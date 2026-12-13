@@ -2,7 +2,7 @@
 
 **Logiciel de classe plein écran pour le CP** (et les autres niveaux de l'élémentaire), conçu par **Franck VARAULT**.
 
-« Glacis – Ma classe » (appelé « Ma classe » jusqu'en novembre 2026) est conçu et développé par Franck VARAULT, enseignant de CP : conception pédagogique, choix des fonctionnalités, architecture, tests en classe et validation de chaque version.
+« Glacis – Ma classe » (appelé « Ma classe » jusqu'en novembre 2026) est conçu et développé par Franck VARAULT, enseignant de CP : conception pédagogique, choix des fonctionnalités, architecture, tests en classe et validation de chaque version. Le code a été écrit avec l'aide d'assistants de programmation par IA, sous sa direction.
 
 Version : dernière version stable : **6.0.0** (11 décembre 2026, première version stable de Glacis) ; **6.1 en préparation** (bêtas publiées pour essai).
 
