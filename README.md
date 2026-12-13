@@ -44,14 +44,10 @@ aucune donnée de classe, pour une clé USB). L'**application Windows** (Tauri 2
 mise à jour automatique signée (une marque qui prouve qu'elle vient bien de l'auteur). Les mises à jour sont servies par le site public
 [`glacis-classe.fr`](https://glacis-classe.fr/).
 
-## Deux dépôts
+## Applis intégrées
 
-| Dépôt | Contenu | Public ? |
-|---|---|---|
-| `Glacis` (celui-ci) | le code de Glacis, ses tests, sa documentation ; le site `glacis-classe.fr` (`site/`) et la publication des versions, installateur Windows compris ([`docs/PUBLICATION.md`](docs/PUBLICATION.md)) | oui |
-| `Applis-classe` | l'atelier des applis intégrées (sources, construction ; le dossier construit est recopié dans `src/applis/integrees/`) | non |
-
-Les autres dépôts gardent leur nom d'avant « Glacis ».
+Les applis intégrées (Échecs, Labo des signes, La dizaine cachée, Les sons) sont fournies **déjà construites**, dans
+`src/applis/integrees/` (un dossier par appli) : la construction de Glacis les range telles quelles dans sa page.
 
 ## Organisation du dépôt
 

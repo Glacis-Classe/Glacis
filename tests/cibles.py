@@ -9,6 +9,8 @@ complète avant chaque publication). Voir docs/TESTS.md § 1 bis.
     python3 tests/cibles.py numeration outils ces scénarios-là
     python3 tests/cibles.py --tous            toute la suite de tests/tout.py, en parallèle (avant une publication)
     python3 tests/cibles.py --tous --carte    idem, et refait tests/carte-scenarios.json (modules utilisés, durées)
+    python3 tests/cibles.py --publication     la suite sauf les scénarios de HORS_PUBLICATION : ce que l'action de
+                                              publication lance avant chaque version (docs/PUBLICATION.md)
 
     python3 tests/cibles.py outils ergonomie --repeter 5 --charge 2
                                               durcissement : chaque scénario 5 fois, sans relance, pendant que 2 processus
@@ -49,6 +51,11 @@ SOCLE = [
     "donnees_dossier",
     "depart_robuste",
 ]  # sans « remplacant » (édition hors 6.0, 22 novembre 2026) ; logique : sans navigateur, une seconde
+# Scénarios que l'action de publication ne lance pas (--publication), avec la raison. Tous les autres sont lancés.
+HORS_PUBLICATION = {
+    "inventaire": "rejoue toutes les fonctions : près d'une heure, et instable sur une machine chargée",
+    "metiers_historique": "tirage au hasard qui échoue parfois même sur un code juste (défaut du scénario)",
+}
 # Outils et documents sans effet sur la page : ne lancent rien
 NEUTRES = re.compile(
     r"^(docs/|\.github/|README|LICENSE|.*\.md$|tests/(cibles|carte|tout|_mesure|csp_serveur)\.py$"
@@ -434,6 +441,26 @@ def refaire_carte(durees, tests):
     return len(avec), len(universel)
 
 
+def scenarios_demandes(args, tests, ecrire):
+    """Les scénarios demandés sur la ligne de commande (--tous, --publication ou des noms), ou None s'il faut choisir
+    d'après les changements depuis la base."""
+    if args.tous:
+        ecrire(f"Toute la suite : {len(tests)} scénarios.")
+        return list(tests)
+    if args.publication:
+        noms = [n for n in tests if n not in HORS_PUBLICATION]
+        ecrire(f"Scénarios de la publication : {len(noms)} sur {len(tests)}.")
+        for nom, raison in HORS_PUBLICATION.items():
+            ecrire(f"  sans {nom} : {raison}")
+        return noms
+    if args.scenarios:
+        inconnus = [n for n in args.scenarios if not (ICI / f"{n}.py").exists()]
+        if inconnus:
+            sys.exit("Scénario(s) inconnu(s) : " + ", ".join(inconnus))
+        return args.scenarios
+    return None
+
+
 def main():
     """Choisit les scénarios (toute la suite, nommés, ou touchés par les changements), les joue, affiche le bilan."""
     analyseur = argparse.ArgumentParser(description="Tests ciblés et suite en parallèle (docs/TESTS.md § 1 bis)")
@@ -442,6 +469,7 @@ def main():
     analyseur.add_argument("--liste", action="store_true")
     analyseur.add_argument("--tous", action="store_true")
     analyseur.add_argument("--carte", action="store_true")
+    analyseur.add_argument("--publication", action="store_true")
     analyseur.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     analyseur.add_argument("--sortie")
     analyseur.add_argument("--sans-relance", action="store_true")
@@ -453,15 +481,8 @@ def main():
     if args.carte and not args.tous:
         sys.exit("--carte demande --tous : la carte se compare sur toute la suite.")
     # quels scénarios lancer : toute la suite, ceux qui sont nommés, ou ceux que touchent les changements depuis la base
-    if args.tous:
-        noms = list(tests)
-        ecrire(f"Toute la suite : {len(noms)} scénarios.")
-    elif args.scenarios:
-        inconnus = [n for n in args.scenarios if not (ICI / f"{n}.py").exists()]
-        if inconnus:
-            sys.exit("Scénario(s) inconnu(s) : " + ", ".join(inconnus))
-        noms = args.scenarios
-    else:
+    noms = scenarios_demandes(args, tests, ecrire)
+    if noms is None:
         fichiers = fichiers_modifies(args.base)
         # le point de départ commun avec la base : la carte dit quels scénarios chaque fichier modifié concerne
         base_commune = (git("merge-base", args.base, "HEAD") or "").strip() or args.base

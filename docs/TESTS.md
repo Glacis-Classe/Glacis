@@ -37,6 +37,7 @@ python3 tests/cibles.py --liste          # quels scénarios, et pourquoi (change
 python3 tests/cibles.py                  # les lancer, en parallèle
 python3 tests/cibles.py numeration       # tel scénario (ou plusieurs)
 python3 tests/cibles.py --tous --carte --sortie LOG   # suite complète + carte refaite (avant publication)
+python3 tests/cibles.py --publication    # ce que l'action de publication lance (suite sans HORS_PUBLICATION)
 ```
 
 - **Choix** : dans un module JavaScript modifié, chaque passage changé est rattaché à la **fonction** qui le contient
@@ -409,19 +410,12 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 | `tests/garde_fou_couches.py` | aucune couche hors de la liste autorisée ; détection correcte (méthodes, `Object.assign`, fonctions globales ; pas dans les commentaires) ; la mise à jour ne fait que retirer ; la vraie construction échoue sur une couche ajoutée |
 | `build/verifier-documentation.py` | cohérence documentation ↔ code (modules, accroches, données, scénarios, liens) |
 
-## 5. Validation sur GitHub
+## 5. Tests sur GitHub
 
-- **`.github/workflows/validation.yml` — « Validation de Glacis »** : depuis le 9 novembre 2026 (quota de minutes du
-  dépôt privé), **seulement sur `main`** (sauf envois qui ne changent que `docs/**`, `README.md`,
-  `tests/LISEZ-MOI.md`, `LICENSE`), sur pull request et à la main (« Run workflow », toute branche). Ubuntu 24.04,
-  Python 3.12, Chromium de Playwright, 30 min au plus : construit les deux éditions, lance `tests/tout.py` avec
-  `ARRET_AU_PREMIER_ECHEC=1` (arrêt au premier scénario en échec). Artefacts (3 jours) : **Ma-classe-essai-<commit>**
-  (HTML et ZIP, seulement si tout réussit) et **diagnostics-<commit>** (journaux et captures, **seulement en cas
-  d'échec**).
-- **`.github/workflows/documentation.yml` — « Documentation de Glacis »** : à chaque envoi, **même de documentation
-  seule** ; lance `build/verifier-documentation.py` (quelques secondes).
-- **`.github/workflows/application-windows.yml`** fabrique un installateur d'essai, **à la demande** ; les installateurs
-  publiés sont fabriqués par le dépôt public. Une fabrication réussie ne prouve pas que les tests passent.
-- Sur une branche d'essai, la suite **locale** complète fait foi (aucune validation GitHub à l'envoi) ; le journal en
-  donne le résultat réel. Après une publication sur `main`, relire le résultat de la validation **sur GitHub** pour le
-  commit poussé (`gh run list --branch main`).
+- **`.github/workflows/publier.yml` — « Publier »**, job **« Tests de l'appli »** : à chaque version (étiquette `v*`)
+  et à chaque essai de la chaîne (branche `fabrication`, « Run workflow › essai »). Ubuntu 24.04, Python 3.12,
+  Chromium de Playwright, 60 min au plus : la page construite par le job « page » (celle qui sera publiée) passe
+  `python tests/cibles.py --publication --jobs 4` ; un échec arrête la publication avant la validation. Artefact
+  **tests** (14 jours) : bilan `publication.log` et sortie complète de chaque échec. Détail :
+  [`PUBLICATION.md`](PUBLICATION.md) § 1.
+- Pendant le travail, la suite **locale** (`tests/cibles.py`) fait foi : aucun test ne tourne à chaque envoi.

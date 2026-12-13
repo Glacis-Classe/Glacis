@@ -15,12 +15,21 @@ l'environnement protégé `publication`.
    - **pré-version** (canal d'essai, « Proposer aussi les versions bêta ») : `vX.Y.Z-beta.N` ou `vX.Y.Z-rc.N`, sur
      n'importe quelle branche (en pratique `essai`).
 4. L'action vérifie que l'étiquette est bien le numéro de `version.js`, construit la page et la version en ligne,
-   fabrique l'installateur Windows, puis attend la validation (« Review deployments » › `publication`).
+   fabrique l'installateur Windows et, en même temps, **fait passer les tests de l'appli** à la page construite, puis
+   attend la validation (« Review deployments » › `publication`). Un test en échec arrête tout : rien n'est proposé à la
+   validation.
 5. Après validation : l'installateur est signé, la **Release** de la version est créée (ses fichiers servent aux
    publications suivantes), les fiches sont signées et le site est mis en ligne.
 
 Le site montre toujours la dernière version stable, et la dernière pré-version si elle est plus récente. Une pré-version
 dépassée par une version stable n'est plus proposée : le canal d'essai annonce alors la version stable.
+
+**Les tests de chaque version** : `python tests/cibles.py --publication` (job « Tests de l'appli »), c'est-à-dire
+toute la suite de `tests/tout.py` sauf les scénarios de `HORS_PUBLICATION` (dans `tests/cibles.py`, chacun avec sa
+raison : `inventaire`, près d'une heure, et `metiers_historique`, au tirage parfois faux). Quatre scénarios à la fois ;
+un scénario en échec est relancé seul jusqu'à deux fois. Le bilan (`publication.log`) et la sortie complète de chaque
+échec restent 14 jours dans l'artefact « tests » de l'action : c'est la preuve que la version a passé ses tests.
+Avant de publier, lancer `python tests/cibles.py --publication` chez soi évite une surprise.
 
 **Republier le site** sans nouvelle version (après un changement de `site/` : page de présentation, films…) :
 Actions › Publier › Run workflow › `republier-le-site`. Le site est reconstruit à partir des Releases.

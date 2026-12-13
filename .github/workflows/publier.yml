@@ -4,10 +4,12 @@
 #   1. contrôles : l'étiquette est le numéro de src/coeur/version.js, ses notes existent, tests des outils du site ;
 #   2. la page (édition Classe) et la version en ligne, construites depuis les sources ;
 #   3. l'installateur Windows, fabriqué par Tauri depuis les mêmes sources ;
+#   3 bis. en même temps, les tests de l'appli sur la page construite (« tests/cibles.py --publication » : toute la
+#      suite sauf deux scénarios, voir HORS_PUBLICATION) ; un scénario en échec arrête tout, avant la validation ;
 #   4. après validation dans l'environnement protégé « publication » : signature de l'installateur, Release GitHub de la
 #      version (ses fichiers servent aux publications suivantes), signature des fiches et mise en ligne de
 #      https://glacis-classe.fr (Cloudflare Pages).
-# Envoi sur la branche fabrication, ou « Run workflow » avec « essai » : mêmes étapes 1 à 3, puis toute la chaîne avec
+# Envoi sur la branche fabrication, ou « Run workflow » avec « essai » : mêmes étapes 1 à 3 bis, puis toute la chaîne avec
 # des clés jetables ; rien n'est signé pour de vrai, rien n'est publié.
 # « Run workflow » avec « republier-le-site » : remet le site en ligne à partir des Releases (après un changement de
 # site/, sans nouvelle version de Glacis) ; validation dans « publication » aussi.
@@ -103,6 +105,43 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  tests:
+    # la page testée est celle du job « page » : exactement celle qui sera publiée
+    name: Tests de l'appli
+    needs: [controles, page]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Outils de test (versions fixées, sans scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: dist
+      - name: Scénarios de la publication
+        run: |
+          mkdir -p tests/sorties
+          python tests/cibles.py --publication --jobs 4 --sortie tests/sorties/publication.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tests
+          path: |
+            tests/sorties/publication.log
+            tests/sorties/echecs/
+          if-no-files-found: ignore
+          retention-days: 14
+
   windows:
     # la page vient du job « page » : l'installateur contient exactement la page publiée
     name: Application Windows
@@ -144,7 +183,7 @@ jobs:
 
   essai:
     name: Essai de la chaîne (rien n'est publié)
-    needs: [controles, page, windows]
+    needs: [controles, page, windows, tests]
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
     steps:
@@ -179,7 +218,7 @@ jobs:
 
   publier:
     name: Publier ${{ needs.controles.outputs.version }}
-    needs: [controles, page, windows]
+    needs: [controles, page, windows, tests]
     if: github.ref_type == 'tag'
     environment: publication
     runs-on: ubuntu-24.04
