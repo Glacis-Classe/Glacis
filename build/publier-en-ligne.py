@@ -1,31 +1,20 @@
-"""Dépose la version en ligne de démonstration dans le dépôt du site (« ma-classe-versions »), dossier essayer/.
+"""Prépare la version en ligne de démonstration pour la publication (https://glacis-classe.fr/essayer/) :
 
-    python3 build/publier-en-ligne.py <dossier du dépôt ma-classe-versions>
+    python3 build/publier-en-ligne.py
 
-Construit d'abord la version en ligne (python3 build/construire.py --en-ligne : dist/en-ligne/index.html et ses
-aperçus), puis remplace <dépôt>/essayer/ par une copie de dist/en-ligne/. Le site la sert à l'adresse
-https://glacis-classe.fr/essayer/ (lien « Essayer en ligne » du bandeau de la page de présentation).
-Rien n'est envoyé ni publié ici : le dépôt du site publie lui-même lors d'un envoi sur sa branche main, et seulement
-sur une décision explicite du responsable du projet.
-Garde : refus si un aperçu manque (python3 build/manuel.py prend les captures), si la page n'est pas marquée « en-ligne »
-ou si elle contient des prénoms (même contrôle que build/publier-version.py).
+Construit la version en ligne (python3 build/construire.py --en-ligne : dist/en-ligne/index.html et ses aperçus), puis
+la contrôle : refus si un aperçu manque (python3 build/manuel.py --apercus prend les captures) ou si la page n'est pas
+marquée « en-ligne ». La page est construite sans config/classe.local.json : aucun prénom d'élève.
+Rien n'est envoyé ici : l'action « Publier » (.github/workflows/publier.yml) met dist/en-ligne/ dans le paquet de
+chaque version stable (site/outils/paquet.py), et le site la sert dans essayer/.
 """
 
-import importlib.util, shutil, subprocess, sys
+import subprocess, sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 EN_LIGNE = RACINE / "dist" / "en-ligne"
 MARQUE_EN_LIGNE = b'<meta name="glacis-publication" content="en-ligne">'
-
-
-def controle_des_prenoms():
-    """La fonction sans_eleves de build/publier-version.py (son nom de fichier ne s'importe pas tel quel)."""
-    chemin = RACINE / "build" / "publier-version.py"
-    specification = importlib.util.spec_from_file_location("publier_version", chemin)
-    module = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(module)
-    return module.sans_eleves
 
 
 def construire():
@@ -39,26 +28,17 @@ def construire():
     if sortie.returncode != 0:
         sys.exit(sortie.stderr.strip() or "construction refusée")
     if "Captures absentes" in sortie.stdout:
-        sys.exit("Aperçus incomplets : lancer python3 build/manuel.py, puis recommencer.")
+        sys.exit("Aperçus incomplets : lancer python3 build/manuel.py --apercus, puis recommencer.")
 
 
 def main():
-    """Vérifie le dépôt du site, construit la version en ligne, la contrôle, puis la copie dans <dépôt>/essayer/."""
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    depot = Path(sys.argv[1]).resolve()
-    if not (depot / "outils" / "signer.py").is_file():
-        sys.exit(f"{depot} n'est pas le dépôt du site (outils/signer.py absent)")
+    """Construit la version en ligne et la contrôle."""
     construire()
     page = (EN_LIGNE / "index.html").read_bytes()
     if MARQUE_EN_LIGNE not in page:
         sys.exit("La page construite n'est pas la version en ligne (balise glacis-publication).")
-    controle_des_prenoms()("essayer/index.html", page)
-    cible = depot / "essayer"
-    shutil.rmtree(cible, ignore_errors=True)
-    shutil.copytree(EN_LIGNE, cible)
-    nombre_apercus = len(list((cible / "apercus").glob("*.jpg")))
-    print(f"{cible} : index.html ({len(page) // 1024} Ko) et {nombre_apercus} aperçu(s) déposés ; rien n'est publié.")
+    nombre_apercus = len(list((EN_LIGNE / "apercus").glob("*.jpg")))
+    print(f"dist/en-ligne/ prête : index.html ({len(page) // 1024} Ko) et {nombre_apercus} aperçu(s).")
 
 
 if __name__ == "__main__":

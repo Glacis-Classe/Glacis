@@ -1,0 +1,80 @@
+# Publication
+
+Ce dépôt publie lui-même Glacis : la page, l'installateur Windows signé, les fiches de mise à jour et le site
+[`glacis-classe.fr`](https://glacis-classe.fr/). Tout passe par l'action **« Publier »**
+([`.github/workflows/publier.yml`](../.github/workflows/publier.yml)) ; rien ne part sans une validation dans
+l'environnement protégé `publication`.
+
+## 1. Publier une version
+
+1. Changer le numéro dans `src/coeur/version.js`.
+2. Écrire les notes dans `site/notes/<version>.md` : une ligne `# Titre`, puis un paragraphe par nouveauté. Ce sont
+   elles que Glacis montre dans Réglages › Mises à jour, et que la page de présentation reprend.
+3. Commit, puis étiquette :
+   - **version stable** : `vX.Y.Z` sur un commit de `main` (par exemple `v6.0.1`) ;
+   - **pré-version** (canal d'essai, « Proposer aussi les versions bêta ») : `vX.Y.Z-beta.N` ou `vX.Y.Z-rc.N`, sur
+     n'importe quelle branche (en pratique `essai`).
+4. L'action vérifie que l'étiquette est bien le numéro de `version.js`, construit la page et la version en ligne,
+   fabrique l'installateur Windows, puis attend la validation (« Review deployments » › `publication`).
+5. Après validation : l'installateur est signé, la **Release** de la version est créée (ses fichiers servent aux
+   publications suivantes), les fiches sont signées et le site est mis en ligne.
+
+Le site montre toujours la dernière version stable, et la dernière pré-version si elle est plus récente. Une pré-version
+dépassée par une version stable n'est plus proposée : le canal d'essai annonce alors la version stable.
+
+**Republier le site** sans nouvelle version (après un changement de `site/` : page de présentation, films…) :
+Actions › Publier › Run workflow › `republier-le-site`. Le site est reconstruit à partir des Releases.
+
+**Essayer sans rien publier** : un envoi sur la branche `fabrication`, ou Run workflow › `essai`. Toute la chaîne passe,
+avec des clés jetables ; rien n'est signé pour de vrai ni mis en ligne.
+
+## 2. Ce que contient une Release
+
+| Fichier | Contenu |
+|---|---|
+| `Glacis.html` | la page (édition Classe), construite par `build/construire.py` |
+| `fiche.json` | numéro, date, titre, notes, taille et empreinte SHA-256 de la page |
+| `latest.json` | la fiche de l'application Windows, avec la signature de l'installateur |
+| `Glacis_<version>_x64-setup.exe` | l'installateur (`-essai` à la fin du nom pour une pré-version) |
+| `essayer.zip` | la version en ligne et ses aperçus (versions stables seulement) |
+
+## 3. Les outils (`site/outils/`)
+
+| Script | Rôle |
+|---|---|
+| `paquet.py` | réunit la page, l'installateur, les notes et la version en ligne en un paquet de version |
+| `signer-appli.py` | signe l'installateur du paquet (Minisign, outil Tauri fixé dans `site/outils/signature/`) et revérifie la signature comme l'application, avec la clé `CLE_MAJ` de `tauri/src-tauri/src/lib.rs` |
+| `releases.py` | télécharge les paquets des versions en ligne depuis les Releases |
+| `assembler.py` | range les paquets dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |
+| `signer.py` | signe `versions.json` et `applis.json` (Ed25519) et prépare `site/_site/`, avec la politique de contenu de chaque page (`_headers`) |
+| `chiffres.py` | écrit dans la page de présentation la version, le poids de l'installateur et les nombres d'outils |
+| `vitrine/` | films et captures de la page de présentation ([`site/outils/vitrine/LISEZ-MOI.md`](../site/outils/vitrine/LISEZ-MOI.md)) |
+
+Tests : `python -m unittest discover -s site/outils/tests` (sans réseau). Les dossiers rangés par `assembler.py` sont
+fabriqués : ignorés par Git.
+
+## 4. Clés et secrets
+
+Les secrets n'existent que dans l'environnement `publication` (Settings › Environments) : étiquettes `v*` seulement,
+validation du responsable du projet avant chaque exécution.
+
+| Secret | Sert à | Clé publique correspondante |
+|---|---|---|
+| `MAJ_CLE_PRIVEE` (Ed25519, base64 de 32 octets) | signer `versions.json` et `applis.json` | liste `CLES` de `src/coeur/mises-a-jour.js` |
+| `TAURI_SIGNING_PRIVATE_KEY` et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | signer l'installateur (Minisign) | `CLE_MAJ` de `tauri/src-tauri/src/lib.rs` |
+| `CLOUDFLARE_API_TOKEN` (« Cloudflare Pages : Edit ») et `CLOUDFLARE_ACCOUNT_ID` | mettre en ligne (projet Pages `glacis-classe`) | — |
+
+**Changer une clé** se fait en deux temps : publier d'abord une version qui accepte la nouvelle clé publique (encore
+signée avec l'ancienne), attendre qu'elle soit installée, puis seulement remplacer le secret. Pour les fiches, la liste
+`CLES` accepte plusieurs clés ; `signer.py` refuse de signer si la clé du secret n'est pas acceptée par chaque page
+publiée (celle du dépôt et celle en ligne). Pour l'installateur, `CLE_MAJ` est unique : pendant le passage, l'ancienne
+clé publique s'écrit dans `site/outils/cle-precedente.txt`, que `signer-appli.py` accepte aussi.
+
+GitHub ne laisse jamais relire un secret : chaque clé privée se garde aussi hors de GitHub (gestionnaire de mots de
+passe, clé USB).
+
+## 5. Le site
+
+`site/` contient la page de présentation (`index.html`, `vitrine/`), la page « introuvable », les en-têtes de Cloudflare
+Pages (`_headers`) et le catalogue des applis (`applis/`). Ajouter une page au site : l'écrire dans `site/`, puis
+l'ajouter à la liste `PAGES` de `site/outils/regles.py` (elle reçoit la politique de contenu du bloc `__PAGE__`).

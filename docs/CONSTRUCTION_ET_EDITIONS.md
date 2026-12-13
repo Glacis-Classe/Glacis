@@ -23,11 +23,10 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `python build/construire-appli.py` | vérifie les notices des licences Rust (`licences-rust.py --verifier`), construit l'édition Classe, la copie en `index.html` dans le dossier `www` de `tauri/` (ignoré), reporte la version dans `tauri.conf.json` et `Cargo.toml` (4.18 → 4.18.0) |
 | `python build/dessiner-monnaie.py` | dessine les quinze pièces et billets de `MONNAIE_IMG` (`coeur/monnaie-images.js`) en SVG : aplats, contour sombre, monuments inventés, chiffres tracés de Glacis Lecture, c'est-à-dire d'Andika (aucune police nécessaire) ; dessins propres au projet, pas des reproductions des pièces et billets officiels (remplacent le 17 novembre 2026 les images d'avant et le script des billets « specimen », retiré) ; fonttools et brotli (outil ponctuel, hors construction) |
 | `python build/police-lecture.py <Andika-6.101.zip>` | refait `vendor/polices/glacis-lecture-400.woff2` et `-700.woff2` à partir de l'archive officielle d'Andika (SIL) : sous-ensemble latin, nouveau nom « Glacis Lecture » (licence : noms réservés « Andika » et « SIL »), mêmes octets à chaque lancement |
-| `python build/licences-rust.py [--verifier]` | écrit `tauri/src-tauri/licences/licences-rust.txt` (licences de Tauri et des bibliothèques Rust de l'application Windows, par **cargo-about**, réglé par `tauri/src-tauri/about.toml`) ; `--verifier` dit seulement s'il correspond encore à `Cargo.lock` (refus de `construire-appli.py` et `publier-appli.py` sinon) |
+| `python build/licences-rust.py [--verifier]` | écrit `tauri/src-tauri/licences/licences-rust.txt` (licences de Tauri et des bibliothèques Rust de l'application Windows, par **cargo-about**, réglé par `tauri/src-tauri/about.toml`) ; `--verifier` dit seulement s'il correspond encore à `Cargo.lock` (refus de `construire-appli.py` sinon) |
 | `python build/verifier-documentation.py` | contrôle de cohérence de la documentation (voir `LISEZ-MOI.md`) |
-| `python build/publier-version.py <clone de ma-classe-versions> [--canal stable\|essai]` | prépare la publication des pages (voir Publication) |
-| `python build/publier-appli.py <clone de ma-classe-versions> [--canal stable\|essai]` | dépose la coquille Tauri et `latest.json` dans le dépôt public, qui fabrique l'installateur (après `publier-version.py`) |
-| `python build/publier-applis.py <dossier d'appli> <clone de ma-classe-versions> [--canal stable\|essai]` | paquet et entrée d'une appli pour le Store (catalogue signé par le dépôt public ; voir [`APPLIS.md`](APPLIS.md) § 5) |
+| `python build/publier-en-ligne.py` | construit la version en ligne et la contrôle avant publication (aperçus complets, balise `en-ligne`) |
+| `python build/publier-applis.py <dossier d'appli> site [--canal stable\|essai]` | paquet et entrée d'une appli pour le Store (catalogue signé par le dépôt public ; voir [`APPLIS.md`](APPLIS.md) § 5) |
 
 `dist/` est ignoré par Git : les fichiers construits ne sont **jamais** commités dans le dépôt.
 
@@ -129,10 +128,10 @@ d'essai**. Pas de fichier de l'ordinateur, pas de prénom d'élève ; les foncti
 - **Aperçus** : texte et scènes de `APERCUS` (`coeur/en-ligne.js`) ; la construction copie les captures de ces scènes
   (`dist/manuel/images/<scène>.png`) en `dist/en-ligne/apercus/<scène>.jpg`. Le dossier `dist/en-ligne/` entier se
   publie ensemble. **Rien n'est publié sans l'accord du responsable du projet.**
-- **Dépôt sur le site** : `python3 build/publier-en-ligne.py ../ma-classe-versions` construit la version en ligne, la
-  contrôle (balise `en-ligne`, aucun prénom, aucun aperçu manquant) et la copie dans le dossier `essayer/` du dépôt du
-  site, servi à `https://glacis-classe.fr/essayer/` (lien « Essayer en ligne » du bandeau de la page de présentation).
-  Rien n'est envoyé : la mise en ligne passe par un envoi sur `main` du dépôt du site, sur décision explicite du responsable du projet.
+- **Publication** : `python3 build/manuel.py --apercus` prend les captures des aperçus, puis
+  `python3 build/publier-en-ligne.py` construit la version en ligne et la contrôle (balise `en-ligne`, aucun aperçu
+  manquant). L'action « Publier » la met dans le paquet de chaque version stable ; le site la sert à
+  `https://glacis-classe.fr/essayer/` ([`PUBLICATION.md`](PUBLICATION.md)).
 - Contrôle : `tests/version_en_ligne.py` (construit la version en ligne si elle manque).
 
 ## 3 bis. La fabrication du programme par esbuild (lot 13)
@@ -166,8 +165,7 @@ vérifié) et `python3 build/vitrine.py --verifier`.
 ## 4. L'application Windows
 
 `build/construire-appli.py` prépare `index.html` dans le dossier `www` de `tauri/` (édition Classe, configuration vide en CI) ; l'action GitHub
-« Application Windows » (à la demande) compile ensuite l'installateur NSIS. Les installateurs **publiés** sont fabriqués
-par le dépôt public à partir de la coquille et de la page du canal (`build/publier-appli.py`). Détail : [`APPLICATION_WINDOWS.md`](APPLICATION_WINDOWS.md)
+« Publier » compile ensuite l'installateur NSIS, le signe et le publie avec la page ([`PUBLICATION.md`](PUBLICATION.md)). Détail : [`APPLICATION_WINDOWS.md`](APPLICATION_WINDOWS.md)
 et [`../tauri/LISEZ-MOI.md`](../tauri/LISEZ-MOI.md).
 
 ## 5. Ajouter un module

@@ -1,15 +1,15 @@
 """Prépare l'application de bureau (Tauri, dossier tauri/) :
 
     python build/construire-appli.py
+    python build/construire-appli.py --page <fichier>   # avec une page déjà construite (dist/Glacis.html d'ailleurs)
 
 1. construit l'édition Classe (python build/construire.py) ;
 2. la copie en tauri/www/index.html (la page que l'application affiche) ;
 3. reporte le numéro de version (src/coeur/version.js) dans tauri/src-tauri/tauri.conf.json, Cargo.toml et Cargo.lock.
 Refuse de commencer si tauri/src-tauri/licences/licences-rust.txt ne correspond plus à Cargo.lock (python
 build/licences-rust.py le réécrit avec cargo-about).
-L'installateur Windows se fabrique ensuite avec Tauri (voir tauri/LISEZ-MOI.md) : sur GitHub, l'action
-« Application Windows » (à la demande) fait tout et rend « Glacis_<version>_x64-setup.exe ». Les installateurs
-publiés sont fabriqués par le dépôt public ma-classe-versions (build/publier-appli.py).
+L'installateur Windows se fabrique ensuite avec Tauri (voir tauri/LISEZ-MOI.md) : sur GitHub, l'action « Publier »
+fait tout et rend « Glacis_<version>_x64-setup.exe » (docs/PUBLICATION.md).
 """
 
 import json, re, shutil, subprocess, sys
@@ -34,10 +34,14 @@ def main():
     verification_licences = subprocess.run([sys.executable, str(RACINE / "build" / "licences-rust.py"), "--verifier"])
     if verification_licences.returncode:
         sys.exit(1)
-    subprocess.run([sys.executable, str(RACINE / "build" / "construire.py")], check=True)
+    if "--page" in sys.argv:  # page construite ailleurs (l'action « Publier » la construit une fois, sous Linux)
+        page = Path(sys.argv[sys.argv.index("--page") + 1])
+    else:
+        subprocess.run([sys.executable, str(RACINE / "build" / "construire.py")], check=True)
+        page = RACINE / "dist" / "Glacis.html"
     www = TAURI / "www"
     www.mkdir(exist_ok=True)
-    shutil.copyfile(RACINE / "dist" / "Glacis.html", www / "index.html")
+    shutil.copyfile(page, www / "index.html")
     numero_version = version()
     conf = TAURI / "src-tauri" / "tauri.conf.json"
     configuration = json.loads(conf.read_text(encoding="utf-8"))

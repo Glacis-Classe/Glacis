@@ -93,24 +93,15 @@ installation (« Informations complémentaires » → « Exécuter quand même �
 
 ## 5. Fabriquer
 
-- **Installateurs publiés** (depuis le 9 novembre 2026) : fabriqués par le dépôt **public** `ma-classe-versions`, dont
-  les minutes GitHub ne sont pas limitées. `build/publier-appli.py --canal stable|essai` y copie la coquille dans
-  `coquille/<canal>/` ; l'action « Publier les mises à jour » (le script `fabriquer-appli.py` du dépôt public `ma-classe-versions`) met la page publiée du canal
-  dans `www/index.html`, reporte la version (aussi dans `Cargo.lock`), installe l'outil Tauri par `npm ci --ignore-scripts`
-  (`tauri/package-lock.json`, versions et empreintes fixées, copié avec la coquille depuis le lot C de l'audit de sécurité),
-  compile (`npx tauri build --bundles nsis -- --locked` : rien d'autre que `Cargo.lock`), garde la fabrication en cache
-  tant que coquille et page ne changent pas, puis signe et publie. La page de l'installateur est donc **exactement**
-  celle du canal. Une branche `dev/fabrication-*` du dépôt public fabrique sans rien publier.
-- **Essai d'une coquille dans le dépôt privé** : « Run workflow » (Actions › Application Windows), à la demande seulement
-  (une minute Windows compte double dans le quota). Étapes : Python 3.12 → `construire-appli.py` (numéro reporté aussi
-  dans `Cargo.lock`) → Node 24 → Rust stable (cache) → `npm ci --ignore-scripts` → `npx tauri build --bundles nsis --
-  --locked` ; artefact « Glacis - installateur Windows » (3 jours). Actions désignées par leur commit (Node 24).
-  Les branches `appli-paquets` et `appli-paquets-essai` ne sont plus écrites (historique).
+- **Installateurs publiés** : fabriqués par l'action « Publier » de ce dépôt (job « Application Windows », sur
+  `windows-latest`) : `construire-appli.py` (page de l'édition Classe dans `tauri/www/index.html`, numéro reporté aussi
+  dans `Cargo.lock`) → outil Tauri par `npm ci --ignore-scripts` (`tauri/package-lock.json`, versions et empreintes
+  fixées) → `npx tauri build --bundles nsis -- --locked` (rien d'autre que `Cargo.lock`). L'installateur est ensuite
+  signé et publié avec la page : voir [`PUBLICATION.md`](PUBLICATION.md).
+- **Essayer une modification** sans rien publier : un envoi sur la branche `fabrication` (ou Actions › Publier › Run
+  workflow › `essai`) fabrique l'installateur et le garde 3 jours comme artefact « installateur ».
 - **Poste Windows** (Rust, Node, outils C++ de Visual Studio) :
   `python build/construire-appli.py && cd tauri && npm ci && npx tauri build --bundles nsis`.
-- Les artefacts GitHub ne sont pas téléchargeables depuis certaines machines de travail des assistants (hôte de stockage
-  refusé par le proxy) : c'était la raison d'être des branches de paquets. Depuis que le dépôt public fabrique et publie
-  lui-même l'installateur, aucun artefact n'a plus à être téléchargé.
 
 ## 6. Sécurité
 

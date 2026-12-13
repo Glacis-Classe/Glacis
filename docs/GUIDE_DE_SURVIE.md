@@ -57,8 +57,8 @@ python3 build/manuel.py                         # une fois : les captures que mo
 python3 build/construire.py --en-ligne          # dist/en-ligne/index.html et son dossier apercus/
 ```
 
-Pour l'ouvrir, ouvrez `dist/en-ligne/index.html` comme la page ordinaire. Pour la déposer dans le dépôt du site
-(dossier `essayer/`, sans rien publier) : `python3 build/publier-en-ligne.py ../ma-classe-versions`.
+Pour l'ouvrir, ouvrez `dist/en-ligne/index.html` comme la page ordinaire. Elle est publiée avec chaque version stable
+(`docs/PUBLICATION.md`).
 
 ## 3. Vérifier que tout va bien
 

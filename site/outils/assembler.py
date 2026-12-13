@@ -1,0 +1,113 @@
+"""Range dans site/ les paquets des versions publiées (un par canal), comme outils/signer.py les attend :
+
+    stable/Glacis.html, entrees/stable.json, appli/latest.json et appli/Glacis_<v>_x64-setup.exe, essayer/
+    essai/Glacis.html, entrees/essai.json, appli/essai/latest.json et appli/essai/Glacis_<v>_x64-setup-essai.exe
+
+    python site/outils/assembler.py [--a-blanc] <paquet> [<paquet>]
+
+Chaque paquet est un dossier écrit par outils/paquet.py (ou téléchargé d'une Release par outils/releases.py). Son canal
+se lit dans son numéro : une pré-version va sur le canal d'essai. La version en ligne (essayer/) vient du paquet stable.
+Ces dossiers sont fabriqués : ignorés par Git, refaits à chaque publication.
+
+L'essai suit la stable : quand l'application stable est au moins aussi récente que celle d'essai, appli/essai/latest.json
+annonce l'installateur stable (même fiche signée), et personne ne reste sur une ancienne version d'essai.
+Contrôle final : chaque latest.json a son installateur à côté de lui et une signature (sauf --a-blanc, pour les essais
+de la branche de travail, où rien n'est signé).
+"""
+
+import json, shutil, sys, zipfile
+from pathlib import Path
+from regles import DOSSIER_APPLI, canal_de, ordre_version
+
+SITE = Path(__file__).resolve().parent.parent
+FABRIQUES = ("stable", "essai", "essayer", "entrees", "appli", "_site")
+
+
+def lire_paquet(dossier):
+    """La fiche, la fiche de l'application et le canal d'un paquet ; arrêt si un fichier attendu manque."""
+    dossier = Path(dossier)
+    for nom in ("Glacis.html", "fiche.json", "latest.json"):
+        if not (dossier / nom).is_file():
+            sys.exit(f"{dossier} : {nom} absent (ce n'est pas un paquet de version)")
+    fiche = json.loads((dossier / "fiche.json").read_text(encoding="utf-8"))
+    fiche_appli = json.loads((dossier / "latest.json").read_text(encoding="utf-8"))
+    if fiche["version"] != fiche_appli["version"]:
+        sys.exit(f"{dossier} : fiche en {fiche['version']}, application en {fiche_appli['version']}")
+    return fiche, fiche_appli, canal_de(fiche["version"])
+
+
+def ranger(dossier, fiche, fiche_appli, canal):
+    """Page, fiche du canal, application et (stable) version en ligne, à leur place dans site/."""
+    (SITE / canal).mkdir()
+    shutil.copyfile(dossier / "Glacis.html", SITE / canal / "Glacis.html")
+    fiche["fichiers"]["classe"]["url"] = f"{canal}/Glacis.html"
+    (SITE / "entrees").mkdir(exist_ok=True)
+    (SITE / "entrees" / f"{canal}.json").write_text(
+        json.dumps(fiche, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    appli = SITE / "appli" / DOSSIER_APPLI[canal]
+    appli.mkdir(parents=True, exist_ok=True)
+    nom = fiche_appli["platforms"]["windows-x86_64"]["url"].rsplit("/", 1)[-1]
+    if not (dossier / nom).is_file():
+        sys.exit(f"{dossier} : installateur {nom} absent")
+    shutil.copyfile(dossier / nom, appli / nom)
+    shutil.copyfile(dossier / "latest.json", appli / "latest.json")
+    if canal == "stable":
+        if not (dossier / "essayer.zip").is_file():
+            sys.exit(f"{dossier} : essayer.zip absent (la version stable publie la version en ligne)")
+        with zipfile.ZipFile(dossier / "essayer.zip") as archive:
+            archive.extractall(SITE / "essayer")
+    print(f"{canal} : {fiche['version']} rangée (page, fiche, {nom})")
+
+
+def essai_suit_stable():
+    """appli/essai/latest.json annonce l'installateur stable quand celui-ci est au moins aussi récent (voir l'en-tête)."""
+    fiche_stable, fiche_essai = SITE / "appli" / "latest.json", SITE / "appli" / "essai" / "latest.json"
+    if not fiche_stable.exists():
+        return
+    version = json.loads(fiche_stable.read_text(encoding="utf-8"))["version"]
+    essai = json.loads(fiche_essai.read_text(encoding="utf-8"))["version"] if fiche_essai.exists() else None
+    if essai is not None and ordre_version(essai) > ordre_version(version):
+        return
+    if essai is not None:  # l'ancien installateur d'essai n'est plus annoncé : il n'est plus publié
+        for exe in fiche_essai.parent.glob("*.exe"):
+            exe.unlink()
+    fiche_essai.parent.mkdir(exist_ok=True)
+    shutil.copyfile(fiche_stable, fiche_essai)
+    print(f"appli/essai/latest.json : annonce la version stable {version}" + (f" (essai {essai} dépassé)" if essai else ""))
+
+
+def controler(signe=True):
+    """Chaque latest.json de appli/ a son installateur (et, sauf essai à blanc, sa signature)."""
+    for fichier in sorted((SITE / "appli").rglob("latest.json")):
+        fiche_appli = json.loads(fichier.read_text(encoding="utf-8"))
+        plateforme = fiche_appli["platforms"]["windows-x86_64"]
+        nom = plateforme["url"].rsplit("/", 1)[-1]
+        sous = plateforme["url"].split("/appli/", 1)[1].rsplit("/", 1)
+        exe = SITE / "appli" / (sous[0] if len(sous) == 2 else "") / nom
+        if not exe.is_file():
+            sys.exit(f"{fichier.relative_to(SITE)} annonce {nom}, absent de site/appli/")
+        if signe and not plateforme["signature"]:
+            sys.exit(f"{fichier.relative_to(SITE)} : installateur non signé")
+        print(f"{fichier.relative_to(SITE)} : {fiche_appli['version']} -> {nom} ({exe.stat().st_size} octets)")
+
+
+def main():
+    """Vide les dossiers fabriqués, range chaque paquet, applique « l'essai suit la stable », contrôle."""
+    paquets = [Path(x) for x in sys.argv[1:] if x != "--a-blanc"]
+    if not paquets:
+        sys.exit(__doc__)
+    lus = [(dossier, *lire_paquet(dossier)) for dossier in paquets]
+    canaux = [canal for *_, canal in lus]
+    if len(set(canaux)) != len(canaux):
+        sys.exit(f"deux paquets pour le même canal : {canaux}")
+    for nom in FABRIQUES:
+        shutil.rmtree(SITE / nom, ignore_errors=True)
+    for dossier, fiche, fiche_appli, canal in lus:
+        ranger(dossier, fiche, fiche_appli, canal)
+    essai_suit_stable()
+    controler(signe="--a-blanc" not in sys.argv)
+
+
+if __name__ == "__main__":
+    main()

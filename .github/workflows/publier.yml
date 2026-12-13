@@ -1,0 +1,296 @@
+# Publication de Glacis (détail : docs/PUBLICATION.md).
+#
+# Étiquette vX.Y.Z sur main (version stable) ou vX.Y.Z-beta.N / vX.Y.Z-rc.N (pré-version, canal d'essai) :
+#   1. contrôles : l'étiquette est le numéro de src/coeur/version.js, ses notes existent, tests des outils du site ;
+#   2. la page (édition Classe) et la version en ligne, construites depuis les sources ;
+#   3. l'installateur Windows, fabriqué par Tauri depuis les mêmes sources ;
+#   4. après validation dans l'environnement protégé « publication » : signature de l'installateur, Release GitHub de la
+#      version (ses fichiers servent aux publications suivantes), signature des fiches et mise en ligne de
+#      https://glacis-classe.fr (Cloudflare Pages).
+# Envoi sur la branche fabrication, ou « Run workflow » avec « essai » : mêmes étapes 1 à 3, puis toute la chaîne avec
+# des clés jetables ; rien n'est signé pour de vrai, rien n'est publié.
+# « Run workflow » avec « republier-le-site » : remet le site en ligne à partir des Releases (après un changement de
+# site/, sans nouvelle version de Glacis) ; validation dans « publication » aussi.
+#
+# Sécurité : actions désignées par leur commit (étiquette en commentaire) ; paquets Python à versions et empreintes
+# fixées (site/outils/exigences.txt) ; outils de signature et de mise en ligne installés par « npm ci --ignore-scripts »
+# AVANT que les secrets soient dans l'environnement ; secrets seulement dans l'environnement « publication ».
+# Mettre à jour une action : son nouveau commit (git ls-remote https://github.com/<action> refs/tags/<étiquette>).
+name: Publier
+on:
+  push:
+    tags: ["v*"]
+    branches: [fabrication]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "essai : fabriquer et tout essayer sans rien publier ; republier-le-site : remettre le site en ligne"
+        type: choice
+        options: [essai, republier-le-site]
+        default: essai
+permissions:
+  contents: read
+concurrency:
+  group: publier-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  controles:
+    name: Contrôles
+    if: github.event.inputs.action != 'republier-le-site'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      canal: ${{ steps.version.outputs.canal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Numéro de version et étiquette
+        id: version
+        run: |
+          version=$(python -c "import sys; sys.path.insert(0, 'site/outils'); import paquet; print(paquet.version_du_code())")
+          canal=$(python -c "import sys; sys.path.insert(0, 'site/outils'); import regles; print(regles.canal_de('$version'))")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "canal=$canal" >> "$GITHUB_OUTPUT"
+          echo "Glacis $version (canal $canal)"
+          test -f "site/notes/$version.md" || { echo "::error::notes absentes : site/notes/$version.md"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::étiquette $GITHUB_REF_NAME, mais src/coeur/version.js dit $version (étiquette attendue : v$version)"; exit 1
+            fi
+            if [ "$canal" = "stable" ] && ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::une version stable s'étiquette sur un commit de main"; exit 1
+            fi
+          fi
+      - name: Paquets Python fixés
+        run: pip install --require-hashes --only-binary=':all:' -r site/outils/exigences.txt
+      - name: Tests des outils du site
+        run: python -m unittest discover -s site/outils/tests
+
+  page:
+    name: Page et version en ligne
+    needs: controles
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Outils de construction (versions fixées, sans scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install -r tests/requirements.txt pillow==13.0.0
+          python -m playwright install --with-deps chromium
+      - name: Construire la page
+        run: python build/construire.py
+      - name: Aperçus et version en ligne
+        run: |
+          python build/manuel.py --apercus
+          python build/publier-en-ligne.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page
+          path: |
+            dist/Glacis.html
+            dist/en-ligne/
+          if-no-files-found: error
+          retention-days: 3
+
+  windows:
+    # la page vient du job « page » : l'installateur contient exactement la page publiée
+    name: Application Windows
+    needs: [controles, page]
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # branche stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "tauri/src-tauri -> target"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: fabrique
+      - name: Page de l'application et numéro de version
+        run: python build/construire-appli.py --page fabrique/Glacis.html
+      - name: Fabriquer l'installateur (dépendances fixées)
+        working-directory: tauri
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx tauri build --bundles nsis -- --locked
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installateur
+          path: tauri/src-tauri/target/release/bundle/nsis/*_x64-setup.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  essai:
+    name: Essai de la chaîne (rien n'est publié)
+    needs: [controles, page, windows]
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: fabrique
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Outils fixés (Python, signature)
+        run: |
+          pip install --require-hashes --only-binary=':all:' -r site/outils/exigences.txt
+          cd site/outils/signature && npm ci --ignore-scripts --no-audit --no-fund
+      - name: Paquet de la version
+        run: >-
+          python site/outils/paquet.py paquet
+          --page fabrique/page/Glacis.html
+          --installateur "$(ls fabrique/installateur/*.exe)"
+          --essayer fabrique/page/en-ligne
+      - name: Signature de l'installateur à blanc (clé jetable)
+        run: python site/outils/signer-appli.py --a-blanc paquet
+      - name: Site assemblé et fiches signées avec une clé de test
+        run: |
+          python site/outils/assembler.py --a-blanc paquet
+          MAJ_CLE_PRIVEE=$(python -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())") \
+            python site/outils/signer.py --cle-de-test
+          python site/outils/chiffres.py --montrer
+
+  publier:
+    name: Publier ${{ needs.controles.outputs.version }}
+    needs: [controles, page, windows]
+    if: github.ref_type == 'tag'
+    environment: publication
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # créer la Release de la version
+    concurrency:
+      group: site
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.controles.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: fabrique
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Outils fixés (Python, signature, mise en ligne ; les secrets ne sont pas encore là)
+        run: |
+          pip install --require-hashes --only-binary=':all:' -r site/outils/exigences.txt
+          (cd site/outils/signature && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd site/outils/deploiement && npm ci --ignore-scripts --no-audit --no-fund)
+      - name: Paquet de la version
+        run: |
+          essayer=""
+          if [ "${{ needs.controles.outputs.canal }}" = "stable" ]; then essayer="--essayer fabrique/page/en-ligne"; fi
+          python site/outils/paquet.py paquet --page fabrique/page/Glacis.html \
+            --installateur "$(ls fabrique/installateur/*.exe)" $essayer
+      - name: Signer l'installateur
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: python site/outils/signer-appli.py paquet
+      - name: Release de la version
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release upload "v$VERSION" paquet/* --clobber
+          else
+            options=""
+            if [ "${{ needs.controles.outputs.canal }}" = "essai" ]; then options="--prerelease"; fi
+            gh release create "v$VERSION" paquet/* --verify-tag --title "Glacis $VERSION" \
+              --notes-file "site/notes/$VERSION.md" $options
+          fi
+      - name: Site assemblé à partir des Releases
+        run: |
+          python site/outils/releases.py paquets
+          python site/outils/assembler.py paquets/*
+      - name: Signer versions.json et applis.json
+        env:
+          MAJ_CLE_PRIVEE: ${{ secrets.MAJ_CLE_PRIVEE }}
+        run: python site/outils/signer.py
+      - name: Chiffres de la page de présentation
+        run: python site/outils/chiffres.py
+      - name: Mettre en ligne sur glacis-classe.fr (Cloudflare Pages)
+        working-directory: site/outils/deploiement
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::secrets CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID absents (environnement « publication »)"; exit 1
+          fi
+          npx wrangler pages deploy ../../_site --project-name=glacis-classe --branch=main \
+            --commit-hash="$GITHUB_SHA" --commit-message="Glacis $VERSION" --commit-dirty=true
+
+  republier:
+    name: Republier le site
+    if: github.event.inputs.action == 'republier-le-site'
+    environment: publication
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: site
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Outils fixés (Python, mise en ligne ; les secrets ne sont pas encore là)
+        run: |
+          pip install --require-hashes --only-binary=':all:' -r site/outils/exigences.txt
+          python -m unittest discover -s site/outils/tests
+          (cd site/outils/deploiement && npm ci --ignore-scripts --no-audit --no-fund)
+      - name: Site assemblé à partir des Releases
+        run: |
+          python site/outils/releases.py paquets
+          python site/outils/assembler.py paquets/*
+      - name: Signer versions.json et applis.json
+        env:
+          MAJ_CLE_PRIVEE: ${{ secrets.MAJ_CLE_PRIVEE }}
+        run: python site/outils/signer.py
+      - name: Chiffres de la page de présentation
+        run: python site/outils/chiffres.py
+      - name: Mettre en ligne sur glacis-classe.fr (Cloudflare Pages)
+        working-directory: site/outils/deploiement
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::secrets CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID absents (environnement « publication »)"; exit 1
+          fi
+          npx wrangler pages deploy ../../_site --project-name=glacis-classe --branch=main \
+            --commit-hash="$GITHUB_SHA" --commit-message="Site republié" --commit-dirty=true

@@ -358,7 +358,7 @@ fn servir_appli(app: &AppHandle, uri_chemin: &str) -> tauri::http::Response<Vec<
     }
 }
 
-/// Clé publique des mises à jour (la clé privée n'est que dans le secret TAURI_SIGNING_PRIVATE_KEY de ma-classe-versions).
+/// Clé publique des mises à jour (la clé privée n'est que dans le secret TAURI_SIGNING_PRIVATE_KEY de l'environnement « publication »).
 // Clé FB0BF1610ED78537 (lot C de l'audit de sécurité, 1er décembre 2026, clé privée protégée par un mot de passe) ; elle
 // remplace BA1F29F0A58EC043, dont la clé privée est perdue : une version plus ancienne ne peut pas installer celle-ci
 // d'elle-même, elle se réinstalle à la main une fois.

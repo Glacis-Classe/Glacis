@@ -4,7 +4,7 @@
     python build/licences-rust.py --verifier # dit seulement si le fichier correspond encore à Cargo.lock
 
 À relancer après chaque changement de tauri/src-tauri/Cargo.lock (mise à jour de Tauri ou d'une bibliothèque) :
-build/construire-appli.py et build/publier-appli.py refusent un fichier qui ne correspond plus (empreinte notée en
+build/construire-appli.py refuse un fichier qui ne correspond plus (empreinte notée en
 tête du fichier). Les licences MIT, Apache 2.0, BSD… demandent que leur texte et la mention de droits accompagnent
 tout programme compilé distribué : le fichier est intégré à l'application (commande « licences_rust », lue dans
 Réglages › À propos › Licences des composants) et installé à côté d'elle (« licences » du dossier d'installation).

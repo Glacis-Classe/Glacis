@@ -27,7 +27,7 @@ l'ancienne image du livre ouvert.
 Les notices des bibliothèques Rust sont écrites par `python build/licences-rust.py` (outil **cargo-about**, réglé par
 `tauri/src-tauri/about.toml` : cible Windows, licences acceptées, toutes compatibles avec la GPL 3) à partir de
 `Cargo.lock`. Le fichier est **intégré à l'application** (Réglages › À propos › Licences des composants) et **installé
-avec elle** (dossier `licences` de l'installation). `build/construire-appli.py` et `build/publier-appli.py` refusent un
+avec elle** (dossier `licences` de l'installation). `build/construire-appli.py` refuse un
 fichier qui ne correspond plus à `Cargo.lock` : après toute mise à jour de Tauri ou d'une bibliothèque, relancer
 `python build/licences-rust.py` (cargo-about : `cargo install cargo-about --locked --features cli`). Le chargeur WebView2
 (version 1.0.3800.47, intégrée par `webview2-com-sys` 0.39.1) n'a pas de fichier de licence dans ce paquet Rust : son

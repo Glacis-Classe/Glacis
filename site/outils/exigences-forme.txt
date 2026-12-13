@@ -1,0 +1,21 @@
+# Paquets Python de la vérification de mise en forme (job « forme » de l'action « Publier les mises à jour » :
+# black --check sur outils/) : versions fixées et empreintes exigées (pip install --require-hashes --only-binary :all:
+# -r outils/exigences-forme.txt). Roues pures Python et roues Linux x86_64 pour Python 3.12 (runner ubuntu-latest).
+# La version de black écrit aussi la mise en forme : la changer demande de relancer `black outils` et de noter le commit
+# dans .git-blame-ignore-revs. Empreintes reprises de https://pypi.org/pypi/<paquet>/<version>/json
+black==26.5.1 \
+    --hash=sha256:9d98d4137277c75dfb898ec8d846c4fd68ba1e9cf77f95e2865c203dc18f4c3d \
+    --hash=sha256:4ed7f7da04046d2e488437170797d3b4a4ad83906683bcb7dfc68b673bbce5e2
+click==8.5.1 \
+    --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37
+mypy_extensions==1.2.0 \
+    --hash=sha256:993e7a20aa5671eb41a7132cf555af30062da99729601601b9a8382b11cae768
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+pathspec==1.1.1 \
+    --hash=sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189
+platformdirs==4.14.9 \
+    --hash=sha256:d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea
+pytokens==0.4.1 \
+    --hash=sha256:24afde1f53d95348b5a0eb19488661147285ca4dd7ed752bbc3e1c6242a304d1 \
+    --hash=sha256:26cef14744a8385f35d0e095dc8b3a7583f6c953c2e3d269c7f82484bf5ad2de

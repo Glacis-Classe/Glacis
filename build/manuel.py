@@ -4,6 +4,7 @@
     python3 build/manuel.py                    captures des scènes citées, puis le PDF (quelques minutes)
     python3 build/manuel.py --sans-captures    le PDF seul, avec les captures déjà prises (dist/manuel/images/)
     python3 build/manuel.py --scene accueil    refait seulement cette capture (puis le PDF)
+    python3 build/manuel.py --apercus          seulement les captures des aperçus de la version en ligne, sans PDF
 
 Sources : les chapitres docs/manuel/chapitres/*.md (dans l'ordre de leur nom) et les scènes docs/manuel/scenes.json.
 Une scène dit comment ouvrir l'écran dans la classe de démonstration, quelle zone garder et où poser les repères
@@ -279,6 +280,14 @@ def scenes_voulues(scenes, pages):
     return [nom for nom in dict.fromkeys(citees) if nom in scenes]
 
 
+def scenes_des_apercus():
+    """Les scènes citées par les aperçus de la version en ligne (la liste que lit build/construire.py --en-ligne)."""
+    specification = importlib.util.spec_from_file_location("construire", RACINE / "build" / "construire.py")
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    return module.scenes_des_apercus()
+
+
 def construire_si_besoin():
     """Construit la page (dist/Glacis.html) si elle n'existe pas encore."""
     if not (RACINE / "dist" / "Glacis.html").exists():
@@ -289,6 +298,15 @@ def main():
     """Captures (sauf --sans-captures), document HTML, PDF, puis l'empreinte des sources qui ont servi."""
     scenes = json.loads((MANUEL / "scenes.json").read_text(encoding="utf-8"))
     pages = VERIFICATEUR.chapitres()
+    if "--apercus" in sys.argv:
+        construire_si_besoin()
+        problemes = asyncio.run(capturer(scenes, [nom for nom in scenes_des_apercus() if nom in scenes]))
+        for probleme in problemes:
+            print("  ✗", probleme)
+        print(
+            f"Aperçus de la version en ligne : {len(list(IMAGES.glob('*.png')))} capture(s) dans {IMAGES.relative_to(RACINE)}"
+        )
+        return 1 if problemes else 0
     problemes = []
     if "--sans-captures" not in sys.argv:
         construire_si_besoin()

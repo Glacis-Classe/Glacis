@@ -1,0 +1,25 @@
+# Site glacis-classe.fr (Cloudflare Pages). La page et l application lisent les fiches et les fichiers depuis une autre
+# origine (page ouverte en file://, application Windows) : lecture permise de partout, comme le fait Pages par defaut.
+# Securite (19 novembre 2026) : pas d affichage dans un cadre d un autre site, aucune permission d appareil ; la page de
+# presentation n execute que ses propres scripts (empreintes calculees par outils/signer.py a la place de
+# __SCRIPTS_EN_LIGNE__) et la mesure d audience de Cloudflare. HSTS et HTTPS force : reglages de la zone Cloudflare.
+/*
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Politique de contenu des pages de presentation (liste PAGES de outils/regles.py) : signer.py ecrit ce bloc pour chaque
+# page et chacune de ses adresses (/ et /index.html pour l accueil), avec les empreintes de ses scripts en ligne.
+# Le style et le script de la page sont des fichiers (vitrine/page.css, vitrine/page.js), autorises par 'self'.
+__PAGE__
+  Content-Security-Policy: default-src 'self'; script-src 'self' __SCRIPTS_EN_LIGNE__ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+
+# Politique de contenu de la page Glacis en ligne (essai/Glacis.html, puis la stable) :
+# signer.py ecrit ce bloc pour chaque page publiee, avec les empreintes de ses scripts en ligne et de
+# ceux des applis integrees (cadres blob:, qui heritent de cette politique). Meme politique que l application Windows
+# (tauri/src-tauri/tauri.conf.json), sans ce qui est propre a l application (ipc:, appli:).
+__GLACIS__
+  Content-Security-Policy: default-src 'self'; script-src 'self' __SCRIPTS_EN_LIGNE__ blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://glacis-classe.fr data: blob:; worker-src 'self' blob:; frame-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'

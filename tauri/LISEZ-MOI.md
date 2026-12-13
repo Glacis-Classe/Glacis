@@ -19,23 +19,19 @@ application Windows. Ce qu'elle apporte :
 
 ## Fabriquer l'installateur
 
-**Installateurs publiés (stable et essai)** : fabriqués par le dépôt public `ma-classe-versions` à la publication
-(décision du 9 novembre 2026, minutes GitHub du dépôt privé limitées). `build/publier-appli.py` y dépose la **coquille**
-(`package.json`, `src-tauri/` sans `target/`, et les fichiers de la page que `lib.rs` intègre par `include_str!`) ; son
-action l'assemble avec la page publiée sur le même canal. Tout fichier intégré par le code Rust **part donc dans le
-dépôt public** : n'y intégrer ni configuration, ni donnée, ni secret (le script refuse `config/`, `dist/`, `tests/`).
+**Installateurs publiés (stable et essai)** : fabriqués, signés et publiés par l'action « Publier » de ce dépôt
+([`docs/PUBLICATION.md`](../docs/PUBLICATION.md)). Tout fichier intégré par le code Rust (`include_str!`) part dans
+l'application : n'y intégrer ni configuration, ni donnée, ni secret.
 
-**Essayer une modification de la coquille** sans publier : onglet **Actions › Application Windows › Run workflow** de ce
-dépôt (à la demande seulement ; une minute Windows compte double). L'artefact « Glacis - installateur Windows »
-contient `Glacis_<version>_x64-setup.exe`.
+**Essayer une modification** sans publier : envoi sur la branche `fabrication` ; l'artefact « installateur » contient
+`Glacis_<version>_x64-setup.exe`.
 
 Sur un PC Windows (Rust, Node et les outils de compilation C++ de Visual Studio installés) :
 
     python build/construire-appli.py
     cd tauri && npm ci && npx tauri build --bundles nsis
 
-`package-lock.json` fixe la version et les empreintes de l'outil Tauri ; il part avec la coquille dans le dépôt public
-(`build/publier-appli.py`), qui fabrique par `npm ci --ignore-scripts` (lot C de l'audit de sécurité).
+`package-lock.json` fixe la version et les empreintes de l'outil Tauri ; l'action fabrique par `npm ci --ignore-scripts`.
 
 ## À savoir
 
@@ -71,21 +67,14 @@ Sur un PC Windows (Rust, Node et les outils de compilation C++ de Visual Studio 
   publique `CLE_MAJ` dans `src-tauri/src/lib.rs`), lance l'installateur en mode passif (`/P /UPDATE /R`) et se
   ferme ; l'installateur relance Glacis. Le dossier et les réglages du poste ne bougent pas.
 - Le chemin du dossier « Glacis » est retenu dans `%APPDATA%\fr.glacis-classe.glacis\dossier-glacis.txt`.
-- L'installateur est **fabriqué à la publication par le dépôt public** (`outils/fabriquer-appli.py`), à partir de la
-  coquille déposée par `build/publier-appli.py` et de la page du canal (`<canal>/Glacis.html`, déjà publiée par
-  `build/publier-version.py`). Les anciennes branches `appli-paquets` et `appli-paquets-essai` ne sont plus écrites.
-- La **signature** se fait à la publication, dans le dépôt public `ma-classe-versions` (secret
-  `TAURI_SIGNING_PRIVATE_KEY` de ce dépôt, sans mot de passe, à côté de `MAJ_CLE_PRIVEE` ; la clé privée n'est
-  dans aucun fichier) : son action signe l'installateur et écrit la signature dans `latest.json`.
-- **Publier** (seulement avec l'accord du responsable du projet, juste après `build/publier-version.py` du même canal) :
-
-      python build/publier-appli.py <dossier ma-classe-versions> [--canal essai]
-      (puis commit et envoi dans ma-classe-versions : son action fabrique, signe et publie)
-
+- L'installateur est **fabriqué, signé et publié par l'action « Publier »** de ce dépôt
+  ([`docs/PUBLICATION.md`](../docs/PUBLICATION.md)) : secrets `TAURI_SIGNING_PRIVATE_KEY` et
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` de l'environnement `publication` (la clé privée n'est dans aucun fichier) ; la
+  signature est écrite dans `latest.json`.
 - Première installation, ou si la mise à jour échoue (réseau filtré) : la page
   `https://glacis-classe.fr/#appli` propose l'installateur à télécharger ; il s'installe
   par-dessus l'ancienne version.
-- Sans le secret dans `ma-classe-versions`, la publication de l'application échoue (le site n'est pas changé).
+- Sans le secret, la publication échoue avant toute mise en ligne (le site n'est pas changé).
 
 ## Licences des bibliothèques (cargo-about)
 

@@ -1,7 +1,7 @@
-"""Prépare une appli HTML pour le Store des applis de Glacis (dépôt public « ma-classe-versions »).
+"""Prépare une appli HTML pour le Store des applis de Glacis (dossier site/ de ce dépôt, publié par l'action « Publier »).
 
-    python build/publier-applis.py <dossier de l'appli> <dossier du dépôt ma-classe-versions> [--canal stable|essai]
-    python build/publier-applis.py --retirer <id> <dossier du dépôt ma-classe-versions> [--canal stable|essai]
+    python build/publier-applis.py <dossier de l'appli> site [--canal stable|essai]
+    python build/publier-applis.py --retirer <id> site [--canal stable|essai]
 
 L'appli est un dossier avec une page HTML et un « appli.json » qui donne au moins son nom et sa version :
     {"id":"mon-appli", "nom":"Mon appli", "version":"1.2.0", "description":"…", "couleur":"#7048c2",

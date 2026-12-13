@@ -210,7 +210,7 @@ proposée avec la marque **Essai** ; sinon sa version publiée. Le catalogue n'e
 **Où sont les applis (11 novembre 2026).** Les sources des applis de l'auteur sont dans le dépôt **privé**
 `Applis-classe` (un dossier par appli, `_modele/`,
 ses scripts `nouvelle.py` et `publier.py` (dossier « outils »), journal `JOURNAL.md`) ; les grosses applis
-gardent leur propre dépôt privé. Le dépôt public `ma-classe-versions` reste
+gardent leur propre dépôt privé. Le dossier `site/applis/` de ce dépôt reste
 la seule vitrine lue par le Store. **Le script `publier.py` d'`Applis-classe` est l'outil de référence** : même format que
 `build/publier-applis.py` ci-dessous, avec en plus une **garde** (dossier de l'appli enregistré et poussé, version qui
 ne recule pas), le commit source noté dans l'entrée (`source`, ignoré par Glacis), la date gardée quand le paquet
@@ -220,12 +220,12 @@ restent ici pour la documentation et l'exemple ; « Essai du pont » se publie d
 1. Dans le dossier de l'appli, `appli.json` donne au moins `nom` et `version` (`id`, `description`, `couleur`, `icone`,
    `notes`, `maClasseMin`, `entree` facultatifs ; icône de 64 Ko au plus, intégrée au catalogue). Exemple :
    `exemples/applis/essai-pont/` (compteur d'ouvertures et micro, par le pont).
-2. `python build/publier-applis.py <dossier de l'appli> <clone de ma-classe-versions> --canal essai` (ou `stable`, sur
+2. `python build/publier-applis.py <dossier de l'appli> site --canal essai` (ou `stable`, sur
    la décision de publier) : paquet reproductible `applis/paquets/<id>-<version>.zip` (sans `donnees`, sans fichiers
    cachés), entrée `applis/entrees/<id>.json` ; une version déjà publiée ne peut plus changer de contenu (augmenter
    `version`). `--retirer <id>` retire une appli d'un canal.
-3. Envoyer `main` du dépôt public : son action signe `applis.json` (son script `signer.py`, même clé que `versions.json`) et
-   le publie avec les paquets annoncés. Le journal de l'action affiche « applis.json signé : … ».
+3. Commit sur `main`, puis Actions › Publier › Run workflow › `republier-le-site` : l'action signe `applis.json`
+   (`site/outils/signer.py`, même clé que `versions.json`) et le publie avec les paquets annoncés. Le journal de l'action affiche « applis.json signé : … ».
 
 Le paquet est **public** : aucun contenu dont l'auteur n'a pas les droits (par exemple une méthode commerciale recréée),
 aucune donnée d'élève.

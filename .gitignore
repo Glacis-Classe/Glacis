@@ -5,8 +5,18 @@ Ma classe/
 donnees/
 *.local.*
 
-# Fichiers fabriqués (les versions sont publiées par le dépôt public ma-classe-versions : build/publier-version.py)
+# Fichiers fabriqués (les versions sont publiées par l'action « Publier » : docs/PUBLICATION.md)
 dist/
+# site/ : ce que l'action range à chaque publication (pages, fiches, application, version en ligne, site assemblé)
+site/stable/
+site/essai/
+site/essayer/
+site/entrees/
+site/appli/
+site/_site/
+site/outils/vitrine/_travail/
+/paquet/
+/paquets/
 
 # Tests
 tests/sorties/
