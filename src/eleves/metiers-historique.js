@@ -183,7 +183,7 @@ Metiers.declarerPartie({
     Panneaux.ouvrir(
       "mtPick",
       {
-        titre: nom ? `${nomPoste} : remplacer ${esc(nom)}` : `${nomPoste} : ajouter un élève`,
+        titre: nom ? `${nomPoste} : remplacer ${nom}` : `${nomPoste} : ajouter un élève`,
         icone: "groupe",
         largeur: 46,
         h: 30,

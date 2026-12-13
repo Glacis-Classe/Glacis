@@ -66,7 +66,7 @@ const Ressources = {
       /* une fiche de préparation par activité : la nouvelle remplace l'ancienne (preparer/fiches-preparation.js) */
       ressource = await FichesPrep.choisir(creneau);
       if (!ressource) return;
-      creneau.ress = [...(creneau.ress || []).filter(autre => autre.type !== "fiche"), ressource];
+      creneau.ressources = [...(creneau.ressources || []).filter(autre => autre.type !== "fiche"), ressource];
       await ecrire(plan, "");
       return FichesPrep.apresJoindre();
     } else if (type === "site") {
@@ -76,7 +76,7 @@ const Ressources = {
       ressource = await this.rangerDocument();
       if (!ressource) return;
     }
-    creneau.ress = [...(creneau.ress || []), ressource];
+    creneau.ressources = [...(creneau.ressources || []), ressource];
     ecrire(plan, "");
   },
   /* un site joint : son adresse et le nom de son bouton (null : abandon) */
@@ -156,15 +156,15 @@ const Ressources = {
   /** Retire une ressource d'une activité (liste donnée). */
   retirerA(lire, ecrire, i, k) {
     const plan = structuredClone(lire());
-    if (!plan[i]?.ress) return;
-    plan[i].ress.splice(k, 1);
-    if (!plan[i].ress.length) delete plan[i].ress;
+    if (!plan[i]?.ressources) return;
+    plan[i].ressources.splice(k, 1);
+    if (!plan[i].ressources.length) delete plan[i].ressources;
     ecrire(plan, "");
   },
   /* pastilles compactes (colonnes de la semaine, emploi du temps) */
   puces(creneau) {
-    return creneau.ress?.length
-      ? `<span class="rsPuces">${creneau.ress.map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}</span>`
+    return creneau.ressources?.length
+      ? `<span class="rsPuces">${creneau.ressources.map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}</span>`
       : "";
   },
   /** Branche les puces de ressources d'une activité. */
@@ -174,7 +174,7 @@ const Ressources = {
         (element.onclick = evenement => {
           evenement.stopPropagation();
           const creneau = lire()[+element.closest("[data-ci]").dataset.ci];
-          Visu.ouvrir(creneau.ress[+element.dataset.ressourceVoir], creneau);
+          Visu.ouvrir(creneau.ressources[+element.dataset.ressourceVoir], creneau);
         })
     );
     zone.querySelectorAll("[data-ci] [data-ressource-enlever]").forEach(
@@ -209,13 +209,13 @@ const Ressources = {
       zone
         .querySelectorAll("[data-ressource-voir]")
         .forEach(
-          element => (element.onclick = () => Visu.ouvrir(creneau.ress[+element.dataset.ressourceVoir], creneau))
+          element => (element.onclick = () => Visu.ouvrir(creneau.ressources[+element.dataset.ressourceVoir], creneau))
         );
     });
     racine.querySelector(".jxRess")?.setAttribute("data-tour", "prep.ressources"); // repère des tutoriels : la première activité
   },
   html(creneau) {
-    return `<span class="jxRess">${(creneau.ress || []).map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}
+    return `<span class="jxRess">${(creneau.ressources || []).map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}
     <span class="rsAdd"><span class="small">Documents joints :</span><button class="btn mini" data-ressource-joindre="consignes" title="Des consignes, affichées en grand sur l'Accueil">${RESS_IC.consignes} Consignes</button><button class="btn mini" data-ressource-joindre="doc" title="Un PDF, un document Word ou une image">${RESS_IC.doc} Document</button><button class="btn mini" data-ressource-joindre="site" title="Un site web (il s'ouvrira dans sa propre fenêtre)">${RESS_IC.site} Site</button><button class="btn mini" data-ressource-joindre="seance" title="Une séance enregistrée d'un tableau ou des rituels : elle s'ouvrira d'un clic depuis l'Accueil">${svg("tableau")} Séance</button><button class="btn mini" data-ressource-joindre="fiche" title="Une fiche de préparation : « En ce moment » et « Consignes » la liront pendant l'activité">${svg("fichePrep")} Fiche</button></span></span>`;
   },
 };

@@ -39,7 +39,7 @@ async def controler_joindre_des_documents(docx, pdf, page):
     await page.evaluate(ECRIRE, ["documents/journee/fiche.pdf", pdf])
     await page.evaluate(ECRIRE, ["documents/journee/texte.docx", docx])
     await page.evaluate("""(() => { const d = new Date(2026, 10, 5), plan = structuredClone(planComplet(d));
-      plan[1].ress.push({type:'doc', nom:'fiche.pdf', chemin:'documents/journee/fiche.pdf'}, {type:'doc', nom:'texte.docx', chemin:'documents/journee/texte.docx'}, {type:'site', url:'https://www.google.fr/', nom:'Google'});
+      plan[1].ressources.push({type:'doc', nom:'fiche.pdf', chemin:'documents/journee/fiche.pdf'}, {type:'doc', nom:'texte.docx', chemin:'documents/journee/texte.docx'}, {type:'site', url:'https://www.google.fr/', nom:'Google'});
       Apres.enregistrerPlan(d, plan, true); })()""")
     await page.wait_for_timeout(500)
     verifier(
@@ -180,7 +180,7 @@ async def controler_operations_multiples(navigateur, page, errs):
     await page.click('#tbFond .operationPoseePlan[data-operation-numero="1"]')
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate("OpsTab.sel()") == 1
+        await page.evaluate("OpsTab.indiceChoisi()") == 1
         and await page.locator('#tbFond .operationPoseePlan.elementChoisi[data-operation-numero="1"]').count() == 1,
         "sélection de la 2e opération",
     )

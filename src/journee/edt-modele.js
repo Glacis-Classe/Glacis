@@ -258,8 +258,8 @@ function pisteNiveau(date, niveau) {
     ...liste
       .filter(creneau => !creneau.niveau && !creneau.parallele && !chev(creneau))
       .map(creneau =>
-        creneau.niv?.[niveau]
-          ? { ...creneau, ...creneau.niv[niveau], niv: undefined, commun: true }
+        creneau.variantesParNiveau?.[niveau]
+          ? { ...creneau, ...creneau.variantesParNiveau[niveau], variantesParNiveau: undefined, commun: true }
           : { ...creneau, commun: true }
       ),
     ...propres,

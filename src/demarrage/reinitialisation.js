@@ -11,6 +11,7 @@ import { DOSSIER_NOM, MC } from "../coeur/edition.js";
 import { $, esc } from "../coeur/page.js";
 import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { Sauvegarde } from "../coeur/sauvegardes.js";
@@ -30,7 +31,7 @@ const Reinit = {
     const portee = await Dialogue.ouvrir(
       `<h3>⚠ Réinitialiser Glacis</h3>
       <p class="small">Fonction de maintenance, pour remettre à zéro une copie de démonstration ou de test.</p>
-      <label class="caseACocher rsOpt"><input type="radio" name="rsP" value="nav" checked> <span><b>Ce navigateur seulement</b><br><span class="small">Efface les données gardées dans ce navigateur et oublie le dossier. Les fichiers du dossier « ${DOSSIER_NOM} » (Google Drive) ne sont pas touchés.</span></span></label>
+      <label class="caseACocher rsOpt"><input type="radio" name="rsP" value="nav" checked> <span><b>Ce navigateur seulement</b><br><span class="small">Efface les données gardées dans ce navigateur et oublie le dossier. Les fichiers du dossier « ${DOSSIER_NOM} » (Nuage, clé USB…) ne sont pas touchés.</span></span></label>
       <label class="caseACocher rsOpt${dossier ? "" : " off"}"><input type="radio" name="rsP" value="tout"${dossier ? "" : " disabled"}> <span><b>Ce navigateur et le dossier « ${esc(Dossier.nom || "Glacis")} »</b><br><span class="small">${dossier ? "Efface aussi les réglages, le calendrier, l'appel, le cahier journal et les rapports du dossier. Une sauvegarde complète est faite juste avant (Réglages › Restaurer). Les documents et les sauvegardes sont gardés." : "Aucun dossier connecté dans ce navigateur."}</span></span></label>
       <p>Pour confirmer, tapez <b>RÉINITIALISER</b> :</p><input type="text" id="champMotReinitialisation" autocomplete="off" spellcheck="false">
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale danger" data-ok disabled>Tout effacer</button></div>`,
@@ -78,6 +79,7 @@ const Reinit = {
           await Store.dir.removeEntry(sousDossier, { recursive: true });
         } catch (e) {
           console.warn(sousDossier, e);
+          JournalErreurs.rattrapee(e, "réinitialisation : suppression d'un sous-dossier");
         }
       }
     }
@@ -111,6 +113,7 @@ const Reinit = {
       }
     } catch (e) {
       console.warn(e);
+      JournalErreurs.rattrapee(e, "réinitialisation");
     }
     setTimeout(() => location.reload(), 400);
   },

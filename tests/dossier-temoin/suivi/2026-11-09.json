@@ -26,7 +26,7 @@
         "statut": "fait"
       }
     ],
-    "cur": {
+    "enCours": {
       "i": 5,
       "titre": "Maths",
       "depuis": "2026-11-09T09:30:00.000Z",

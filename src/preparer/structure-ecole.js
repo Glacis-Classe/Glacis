@@ -385,7 +385,7 @@ const Structure = {
      répartition des élèves de chaque niveau entre les types qui le contiennent. */
   vue: "classes",
   /** Lit les réglages de la recherche de propositions (nombre de classes, classes doubles ou triples…). */
-  gen(scenario) {
+  generationDe(scenario) {
     const total = scenario.niveaux
       .filter(niveau => !SE_HORS.includes(niveau.n))
       .reduce((somme, niveau) => somme + (+niveau.effectif || 0), 0);
@@ -396,10 +396,10 @@ const Structure = {
       alleger: 0,
       seuls: [],
       voulus: [],
-      nbVoulus: {},
+      classesVoulues: {},
       tri: "equilibre",
       voir: 6,
-      ...(scenario.gen || {}),
+      ...(scenario.generation || {}),
     };
     if (!generation.n) generation.n = scenario.classes.length || Math.max(1, Math.ceil(total / (scenario.seuil || 26)));
     return generation;
@@ -415,7 +415,7 @@ const Structure = {
      3. Les classes d'un même type se partagent leurs élèves à parts égales. */
   /* le calcul peut prendre une seconde : on le garde tant que les données ne changent pas */
   proposer(scenario) {
-    const generation = this.gen(scenario),
+    const generation = this.generationDe(scenario),
       cle = JSON.stringify([scenario.niveaux, scenario.seuil, { ...generation, voir: 0 }]);
     if (this._memo?.cle !== cle) this._memo = { cle, R: this.proposer0(scenario) };
     return this._memo.R;
@@ -424,7 +424,7 @@ const Structure = {
      plus en plus larges autour de la moyenne, on énumère les combinaisons de classes (combinaisons), puis on répartit
      les élèves de chacune et on la note (evaluer) */
   proposer0(scenario) {
-    const generation = this.gen(scenario),
+    const generation = this.generationDe(scenario),
       niveauxPresents = scenario.niveaux
         .filter(niveau => (+niveau.effectif || 0) > 0 && !SE_HORS.includes(niveau.n))
         .map(niveau => ({ n: niveau.n, e: Math.round(+niveau.effectif) }));
@@ -795,7 +795,7 @@ const Structure = {
   voulus(generation) {
     const resultat = {};
     (generation.voulus || []).forEach(voulu => {
-      resultat[voulu] = Math.max(1, +generation.nbVoulus?.[voulu] || 1);
+      resultat[voulu] = Math.max(1, +generation.classesVoulues?.[voulu] || 1);
     });
     return resultat;
   },
@@ -811,13 +811,13 @@ const Structure = {
   },
   /* ---------- l'affichage ---------- */
   htmlPropos(scenario) {
-    const generation = this.gen(scenario),
+    const generation = this.generationDe(scenario),
       calcul = (this._calc = this.proposer(scenario)),
       seuil = scenario.seuil || 26,
       moy = calcul.T / generation.n,
       comptesVoulus = this.voulus(generation);
     const segG = (cle, valeurChoisie, options) =>
-      `<span class="boutonsSegmentes">${options.map(([valeur, texte]) => `<button class="btn${String(valeurChoisie) === String(valeur) ? " on" : ""}" data-generation-cle="${cle}" data-generation-valeur="${valeur}">${texte}</button>`).join("")}</span>`;
+      `<span class="boutonsSegmentes">${options.map(([valeur, texte]) => `<button class="btn${String(valeurChoisie) === String(valeur) ? " on" : ""}" data-generation-cle="${cle}" data-generation-valeur="${valeur}">${esc(texte)}</button>`).join("")}</span>`;
     /** Écrit les étiquettes (classes doubles ou triples) d'une proposition. */
     const tags = proposition =>
       [
@@ -890,9 +890,9 @@ const Structure = {
   /* change les réglages de la recherche de structures (gen) du scénario courant */
   reglerGen(modifier) {
     return this.modifier(x => {
-      x.gen = this.gen(x);
-      modifier(x.gen);
-      x.gen.voir = x.gen.voir || 6;
+      x.generation = this.generationDe(x);
+      modifier(x.generation);
+      x.generation.voir = x.generation.voir || 6;
     });
   },
   lierPropos(zone, scenario) {
@@ -962,11 +962,15 @@ const Structure = {
         (bouton.onclick = () =>
           this.reglerGen(generation => {
             const effectif = bouton.dataset.effectifVoulu,
-              n = (generation.nbVoulus?.[effectif] || 1) + +bouton.dataset.ecartVoulu;
+              n = (generation.classesVoulues?.[effectif] || 1) + +bouton.dataset.ecartVoulu;
             if (n < 1) {
               generation.voulus = generation.voulus.filter(voulu => voulu !== effectif);
-              delete generation.nbVoulus?.[effectif];
-            } else generation.nbVoulus = { ...(generation.nbVoulus || {}), [effectif]: Math.min(generation.n, n) };
+              delete generation.classesVoulues?.[effectif];
+            } else
+              generation.classesVoulues = {
+                ...(generation.classesVoulues || {}),
+                [effectif]: Math.min(generation.n, n),
+              };
             generation.voir = 6;
           }))
     );
@@ -999,7 +1003,7 @@ const Structure = {
   },
   /** Prépare l'impression des propositions. */
   imprimerPropos(scenario) {
-    const generation = this.gen(scenario),
+    const generation = this.generationDe(scenario),
       propositionsAffichees = this._calc?.liste.slice(0, generation.voir) || [],
       seuil = scenario.seuil || 26,
       pages = [];

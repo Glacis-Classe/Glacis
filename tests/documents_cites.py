@@ -85,7 +85,7 @@ async def controler_les_documents_cites(page):
 async def controler_sans_doublon(page):
     """Un document cité ET déjà joint à l'activité n'apparaît qu'une fois."""
     await page.evaluate("""(() => { const d = maintenant(), l = structuredClone(planComplet(d));
-      l[3].ress = [{type:'doc', nom:'S12.pdf', chemin:'documents/Maths - P2/S12.pdf'}];
+      l[3].ressources = [{type:'doc', nom:'S12.pdf', chemin:'documents/Maths - P2/S12.pdf'}];
       Apres.enregistrerPlan(d, l, true); afficherVue('journee'); })()""")
     await page.wait_for_timeout(400)
     verifier(

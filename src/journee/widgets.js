@@ -502,7 +502,7 @@ const Widgets = {
       ${Object.entries(WG_GROUPES)
         .map(
           ([groupe, titre]) =>
-            `<h4 class="wgGalT">${titre}</h4><div class="wgGal">${this.ordre
+            `<h4 class="wgGalT">${esc(titre)}</h4><div class="wgGal">${this.ordre
               .filter(type => this.types[type].groupe === groupe)
               .map(type => {
                 const definition = this.types[type],

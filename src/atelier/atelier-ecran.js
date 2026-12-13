@@ -4,7 +4,7 @@
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.monter construit l'écran une seule fois, à la première
      ouverture ; un ResizeObserver redessine la page quand la scène change de
      taille (tant que le zoom est automatique). */
-import { $ } from "../coeur/page.js";
+import { $, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { vue } from "../coeur/vues.js";
 import { TexteRiche } from "./texte-riche.js";
@@ -48,7 +48,7 @@ Atelier.declarerPartie({
       .filter(([cle]) => cle !== "icone")
       .map(
         ([cle, typeInfo]) =>
-          `<button type="button" class="atTuile" data-t="${cle}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${Atelier.APERCU[cle]}</svg>${typeInfo.nom}</button>`
+          `<button type="button" class="atTuile" data-t="${cle}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${Atelier.APERCU[cle]}</svg>${esc(typeInfo.nom)}</button>`
       )
       .join("");
     Atelier.dansAtelier("#atIcos").innerHTML = Object.keys(Atelier.ICO)
@@ -240,7 +240,7 @@ Atelier.declarerPartie({
     Atelier.dansAtelier("#atFormats").innerHTML = Object.entries(Atelier.FORMATS)
       .map(
         ([cle, x]) =>
-          `<button type="button" class="btn${cle === Atelier.doc.format ? " on" : ""}" data-f="${cle}">${x.nom}</button>`
+          `<button type="button" class="btn${cle === Atelier.doc.format ? " on" : ""}" data-f="${cle}">${esc(x.nom)}</button>`
       )
       .join("");
     Atelier.dansAtelier("#atGrille").classList.toggle("on", !!Atelier.doc.grille);
@@ -322,13 +322,13 @@ Atelier.declarerPartie({
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${Atelier.RI[k]}</svg>`,
 
   boutonRuban: (reglage, titre, corps, classe = "") =>
-    `<button type="button" class="atelierReglageBouton${classe}" data-r="${reglage}" title="${titre}" aria-label="${titre}">${corps}</button>`,
+    `<button type="button" class="atelierReglageBouton${classe}" data-r="${reglage}" title="${esc(titre)}" aria-label="${esc(titre)}">${corps}</button>`,
 
   duo: (reglage, titre, corps) =>
-    `<span class="atDuo">${Atelier.boutonRuban(reglage, titre, corps + `<i class="atBarreC" data-v="${reglage}"></i>`)}<button type="button" class="atelierReglageBouton atelierReglageFleche" data-p="${reglage}" title="${titre} : choisir" aria-label="${titre} : choisir" aria-haspopup="true">${Atelier.iconeRuban("fleche")}</button></span>`,
+    `<span class="atDuo">${Atelier.boutonRuban(reglage, titre, corps + `<i class="atBarreC" data-v="${reglage}"></i>`)}<button type="button" class="atelierReglageBouton atelierReglageFleche" data-p="${reglage}" title="${esc(titre)} : choisir" aria-label="${esc(titre)} : choisir" aria-haspopup="true">${Atelier.iconeRuban("fleche")}</button></span>`,
 
   groupe: (nom, corps, plus = "") =>
-    `<div class="atelierReglageGroupe"${plus}><div class="atGrL">${corps}</div><span class="atGrT">${nom}</span></div>`,
+    `<div class="atelierReglageGroupe"${plus}><div class="atGrL">${corps}</div><span class="atGrT">${esc(nom)}</span></div>`,
 
   /** Écrit le ruban des réglages de texte. */
   rubanHtml() {
@@ -343,7 +343,7 @@ Atelier.declarerPartie({
     ${Atelier.groupe(
       "Paragraphe",
       `${["gauche", "centre", "droite", "justifie"].map(alignement => Atelier.boutonRuban("al-" + alignement, { gauche: "Aligner à gauche", centre: "Centrer", droite: "Aligner à droite", justifie: "Justifier" }[alignement], Atelier.iconeRuban(alignement))).join("")}
-      <span class="atIcR" title="Interligne">${Atelier.iconeRuban("interligne")}</span><select data-r="lh" aria-label="Interligne" title="Interligne">${Atelier.INTERLIGNES.map(([valeur, libelle]) => `<option value="${valeur}">${libelle}</option>`).join("")}</select>
+      <span class="atIcR" title="Interligne">${Atelier.iconeRuban("interligne")}</span><select data-r="lh" aria-label="Interligne" title="Interligne">${Atelier.INTERLIGNES.map(([valeur, libelle]) => `<option value="${valeur}">${esc(libelle)}</option>`).join("")}</select>
       <label class="atNumR" title="Numéro de la consigne (0 : sans numéro)">N°<input type="number" data-r="num" min="0" max="20" step="1" aria-label="Numéro de la consigne"></label>`
     )}
     ${Atelier.groupe(
@@ -433,7 +433,7 @@ Atelier.declarerPartie({
     const caseActive = Atelier.caseAct,
       pose = e.type === "operation" ? Atelier.poseOp(e) : null,
       nombreRangees = pose ? pose.rows : e.lignes,
-      nombreColonnes = pose ? pose.cols : e.cols,
+      nombreColonnes = pose ? pose.cols : e.colonnes,
       premiereColonne = pose ? pose.de : 0;
     if (Atelier.portee === "ligne")
       for (let colonne = premiereColonne; colonne < nombreColonnes; colonne++) fonction(caseActive.rangee, colonne);
@@ -472,7 +472,7 @@ Atelier.declarerPartie({
   rangee(e, sens, plus) {
     if (e.type !== "tableau") return;
     Atelier.validerLigne();
-    const nombre = sens === "l" ? e.lignes : e.cols;
+    const nombre = sens === "l" ? e.lignes : e.colonnes;
     if (!plus && nombre < 2) return;
     if (plus && nombre >= (sens === "l" ? 20 : 10)) return;
     const ici =
@@ -506,7 +506,7 @@ Atelier.declarerPartie({
         if (plus) ligne.splice(i, 0, "");
         else ligne.splice(i, 1);
       }
-      e.cols += plus ? 1 : -1;
+      e.colonnes += plus ? 1 : -1;
     }
     for (const k of ["fonds", "als"]) {
       const decalee = decale(e[k]);
@@ -515,7 +515,7 @@ Atelier.declarerPartie({
     }
     if (Atelier.caseAct?.id === e.id) {
       if (sens === "l") Atelier.caseAct.rangee = Atelier.bornes(plus ? i : i, 0, e.lignes - 1);
-      else Atelier.caseAct.colonne = Atelier.bornes(i, 0, e.cols - 1);
+      else Atelier.caseAct.colonne = Atelier.bornes(i, 0, e.colonnes - 1);
     }
     Atelier.ajuster(e);
     Atelier.dessiner();
@@ -543,7 +543,7 @@ Atelier.declarerPartie({
     palette.id = "atelierPalette";
     palette.dataset.p = sorte;
     palette.setAttribute("role", "menu");
-    palette.innerHTML = `<div class="atPalC">${teintes.map(([teinte, nom]) => `<button type="button" data-v="${teinte}" style="background:${teinte}" title="${nom}" aria-label="${nom}"></button>`).join("")}</div>
+    palette.innerHTML = `<div class="atPalC">${teintes.map(([teinte, nom]) => `<button type="button" data-v="${teinte}" style="background:${teinte}" title="${esc(nom)}" aria-label="${esc(nom)}"></button>`).join("")}</div>
       <button type="button" class="btn atPalAucun" data-v="">${sorte === "couleur" ? "Automatique (noir)" : sorte === "surlignage" ? "Sans surlignage" : "Sans couleur"}</button>`;
     palette.style.left = Math.min(rect.left, innerWidth - 260) + "px";
     palette.style.top = rect.bottom + 4 + "px";
@@ -633,7 +633,7 @@ Atelier.declarerPartie({
         return Atelier.dessiner();
       }
       if (k === "num" && Atelier.estTexte(e)) {
-        e.num = Atelier.bornes(Math.round(+i.value || 0), 0, 20);
+        e.numero = Atelier.bornes(Math.round(+i.value || 0), 0, 20);
         return Atelier.dessiner();
       }
     });
@@ -700,7 +700,7 @@ Atelier.declarerPartie({
       Atelier.INTERLIGNES.find(([valeur]) => Math.abs((+e?.interligne || 1.25) - valeur) < 0.01)?.[0] ?? 1.25
     );
     const champNumero = $('[data-r="num"]', ruban);
-    if (document.activeElement !== champNumero) champNumero.value = estTexte ? +e.num || 0 : "";
+    if (document.activeElement !== champNumero) champNumero.value = estTexte ? +e.numero || 0 : "";
     for (const i of Atelier.tousLes(".atBarreC", ruban)) i.style.background = Atelier.dernier[i.dataset.v];
   },
 });

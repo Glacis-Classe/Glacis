@@ -670,14 +670,14 @@ const Cartes = {
     // une case de couche, avec (si cleNom) sa case « noms » ; rien si la couche n'est pas disponible sur ce fond
     const couche = (cle, nom, cleNom, dispo = true) =>
       dispo
-        ? `<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="${cle}"${k[cle] ? " checked" : ""}> ${nom}</label>${cleNom ? `<label class="caseACocher small"><input type="checkbox" data-couche="${cleNom}"${k[cleNom] ? " checked" : ""}${k[cle] ? "" : " disabled"}> nommer</label>` : ""}</div>`
+        ? `<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="${cle}"${k[cle] ? " checked" : ""}> ${esc(nom)}</label>${cleNom ? `<label class="caseACocher small"><input type="checkbox" data-couche="${cleNom}"${k[cleNom] ? " checked" : ""}${k[cle] ? "" : " disabled"}> nommer</label>` : ""}</div>`
         : "";
     // le formulaire en quatre étapes : fond de carte, ce qu'on voit, l'exercice, la feuille
     return `<h3>1. Le fond de carte</h3>
       <div class="caFonds">${Object.entries(CA_FONDS)
         .map(
           ([valeur, texte]) =>
-            `<button class="btn${modele.fond === valeur ? " on" : ""}" data-k="fond" data-v="${valeur}">${texte}</button>`
+            `<button class="btn${modele.fond === valeur ? " on" : ""}" data-k="fond" data-v="${valeur}">${esc(texte)}</button>`
         )
         .join("")}</div>
       ${

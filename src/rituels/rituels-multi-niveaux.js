@@ -669,12 +669,12 @@ function droiteFlash(n) {
 }
 /** Le réglage conseillé du Flash Maths par niveau : plage de nombres et représentations. */
 const FLASH_CONSEIL = {
-  GS: { min: 0, max: 10, reps: ["de", "doigts", "collection"] },
-  CP: { min: 0, max: 20, reps: ["de", "doigts", "boite", "collection"] },
-  CE1: { min: 20, max: 999, reps: ["lettres", "boite", "droite"] },
-  CE2: { min: 100, max: 9999, reps: ["lettres", "droite"] },
-  CM1: { min: 1000, max: 999999, reps: ["lettres"] },
-  CM2: { min: 10000, max: 999999999, reps: ["lettres"] },
+  GS: { min: 0, max: 10, representations: ["de", "doigts", "collection"] },
+  CP: { min: 0, max: 20, representations: ["de", "doigts", "boite", "collection"] },
+  CE1: { min: 20, max: 999, representations: ["lettres", "boite", "droite"] },
+  CE2: { min: 100, max: 9999, representations: ["lettres", "droite"] },
+  CM1: { min: 1000, max: 999999, representations: ["lettres"] },
+  CM2: { min: 10000, max: 999999999, representations: ["lettres"] },
 };
 /* une représentation n'est proposée que si elle sait montrer ce nombre */
 

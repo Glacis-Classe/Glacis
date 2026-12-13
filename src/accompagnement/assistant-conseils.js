@@ -116,7 +116,7 @@ Assistant.declarerPartie({
       chemins: [
         ...new Set(
           (planComplet(j) || []).flatMap(creneau =>
-            (creneau.ress || [])
+            (creneau.ressources || [])
               .filter(ressource => ressource.type === "doc" && ressource.chemin)
               .map(ressource => ressource.chemin)
           )

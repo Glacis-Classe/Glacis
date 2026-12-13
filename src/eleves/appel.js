@@ -166,7 +166,7 @@ const apTagsNoms = (ins, abs, ret) =>
     .join("");
 /* la liste des motifs d'absence, celui de l'élève choisi */
 const apOptionsMotif = choisi =>
-  MOTIFS.map(motif => `<option ${choisi === motif ? "selected" : ""}>${motif}</option>`).join("");
+  MOTIFS.map(motif => `<option ${choisi === motif ? "selected" : ""}>${esc(motif)}</option>`).join("");
 /* un absent par ligne : motif à choisir, bouton « Arrivé·e » */
 const apLignesAbsents = (abs, appelJour) =>
   abs
@@ -214,7 +214,7 @@ function apHtmlPrevoir(noms, debut) {
   const aujourdhui = texteDeLaDate(maintenant()),
     choixEleve = noms.map(eleve => `<option>${esc(eleve)}</option>`).join(""),
     choixMotif = MOTIFS.map(
-      motif => `<option${motif === "Absence prévenue" ? " selected" : ""}>${motif}</option>`
+      motif => `<option${motif === "Absence prévenue" ? " selected" : ""}>${esc(motif)}</option>`
     ).join("");
   const ligneEleve = `<label>Élève <select id="appNom">${choixEleve}</select></label>`,
     champDebut = `<label>Du <input type="date" id="appDebut" min="${aujourdhui}" value="${debut}"></label>`,
@@ -934,7 +934,7 @@ const Appel = {
     Panneaux.fermer("apEd");
     Panneaux.ouvrir(
       "apEd",
-      { titre: `${esc(nom)} · ${majuscule(dateTexte(date))}`, icone: "eleves", largeur: 46, h: 30 },
+      { titre: `${nom} · ${majuscule(dateTexte(date))}`, icone: "eleves", largeur: 46, h: 30 },
       conteneur => {
         const choix = { matin: valeur("matin"), apm: valeur("apm") },
           futur = k > texteDeLaDate(maintenant());

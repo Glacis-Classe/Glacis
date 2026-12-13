@@ -18,7 +18,7 @@ FICHE_PIEGEE = """({
   nom: 'Piégée', format: 'zz',
   pages: [{ elements: [
     { id: 'e1" onmouseover="alert(1)', type: 'texte', x: '10mm"><img src=x onerror=alert(2)>', y: 5, w: 80, h: 8,
-      texte: 'Bonjour', taille: 13, interligne: 1.25, couleur: 'red;background:url(//pirate.example/x)', num: 0 },
+      texte: 'Bonjour', taille: 13, interligne: 1.25, couleur: 'red;background:url(//pirate.example/x)', numero: 0 },
     { id: 'e2', type: 'image', x: 0, y: 20, w: 60, h: 40, src: 'https://pirate.example/x.png', ratio: 1.5 },
     { id: 'e3', type: 'script', x: 0, y: 0 },
     { id: 'e4', type: 'droite', x: 0, y: 70, w: 128, h: 16, de: '0,5', jusqua: 10, pas: 1, etiq: 1, vides: '' },

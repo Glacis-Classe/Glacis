@@ -339,7 +339,7 @@ const Manipuler = {
       actions
         .map(action =>
           action.prim
-            ? `<button type="button" class="btn actionPrincipale${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}">${svg(action.icone, "iconeSvg iconeDansTexte")}${action.nom}</button>`
+            ? `<button type="button" class="btn actionPrincipale${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}">${svg(action.icone, "iconeSvg iconeDansTexte")}${esc(action.nom)}</button>`
             : `<button type="button" class="btnIc${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}" aria-label="${esc(action.nom)}">${svg(action.icone)}</button>`
         )
         .join("")

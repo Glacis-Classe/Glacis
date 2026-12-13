@@ -68,7 +68,7 @@ Atelier.declarerPartie({
           );
         else if (e.etiq && i % e.etiq === 0)
           morceaux.push(
-            `<text x="${x}" y="${y + 7.8}" text-anchor="middle" font-size="${taillePolice}" font-family="Glacis Lecture">${texte}</text>`
+            `<text x="${x}" y="${y + 7.8}" text-anchor="middle" font-size="${taillePolice}" font-family="Glacis Lecture">${esc(texte)}</text>`
           );
       }
       return Atelier.svgmm(e, morceaux.join(""));
@@ -93,7 +93,7 @@ Atelier.declarerPartie({
     },
     /** Dessine un tableau de numération. */
     numeration(e) {
-      const colonnes = [...e.cols],
+      const colonnes = [...e.rangs],
         largeurCol = e.w / colonnes.length,
         hauteurTitre = 8,
         hauteurRangee = (e.h - hauteurTitre) / e.lignes,
@@ -199,7 +199,7 @@ Atelier.declarerPartie({
         .join("")}</colgroup>`;
       for (let rangee = 0; rangee < e.lignes; rangee++) {
         h += `<tr style="height:${hauteurLigne}mm">`;
-        for (let k = 0; k < e.cols; k++) {
+        for (let k = 0; k < e.colonnes; k++) {
           const estTitre = (e.entete && rangee === 0) || (e.titres1 && k === 0);
           h += `<td style="background:${TexteRiche.couleur(e.fonds?.[rangee + "," + k]) || (estTitre ? "#e6ecf8" : "#fff")};font-weight:${estTitre || e.gras ? 700 : 400};text-align:${Atelier.alignCase(e, rangee, k)}"><span class="atTxtC">${esc(e.cases?.[rangee]?.[k] || "")}</span></td>`;
         }
@@ -818,7 +818,7 @@ Atelier.declarerPartie({
   htmlEl(e, ecran) {
     const choisi = ecran && Atelier.elementChoisi === e.id;
     if (Atelier.estTexte(e))
-      return `<div class="atelierElement atTxt${choisi ? " elementChoisi" : ""}" data-id="${e.id}" style="left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;font-size:${e.taille}pt;line-height:${+e.interligne || 1.25};font-weight:${e.gras ? 700 : 400};font-style:${e.italique ? "italic" : "normal"};text-decoration:${e.souligne && !TexteRiche.avecMorceaux(e) ? "underline" : "none"};color:${esc(TexteRiche.couleur(e.couleur) || "#111111")};text-align:${Atelier.AL[e.alignement] || "left"};${TexteRiche.police(e.police)}">${e.num ? `<span class="atNum" contenteditable="false">${+e.num}</span>` : ""}<span class="t">${TexteRiche.html(e, esc)}</span></div>`;
+      return `<div class="atelierElement atTxt${choisi ? " elementChoisi" : ""}" data-id="${e.id}" style="left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;font-size:${e.taille}pt;line-height:${+e.interligne || 1.25};font-weight:${e.gras ? 700 : 400};font-style:${e.italique ? "italic" : "normal"};text-decoration:${e.souligne && !TexteRiche.avecMorceaux(e) ? "underline" : "none"};color:${esc(TexteRiche.couleur(e.couleur) || "#111111")};text-align:${Atelier.AL[e.alignement] || "left"};${TexteRiche.police(e.police)}">${e.numero ? `<span class="atNum" contenteditable="false">${+e.numero}</span>` : ""}<span class="t">${TexteRiche.html(e, esc)}</span></div>`;
     const zoneCases = choisi && Atelier.caseAct?.id === e.id ? Atelier.zoneCases(e) : null;
     const forme = Atelier.formeMots(e);
     return `<div class="atelierElement${choisi ? " elementChoisi" : ""}${forme.classes}" data-id="${e.id}" style="left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;height:${e.h}mm${forme.style}">${(Atelier.DESSIN[e.type] || Atelier.DESSIN.quadrillage)(e)}${zoneCases ? `<i class="atCaseAct" style="left:${zoneCases.x}mm;top:${zoneCases.y}mm;width:${zoneCases.w}mm;height:${zoneCases.h}mm"></i>` : ""}${choisi && !e.attache ? '<i class="atPoignee"></i>' : ""}</div>`;

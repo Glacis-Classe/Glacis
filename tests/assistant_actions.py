@@ -11,7 +11,7 @@ PLAN = [
         "titre": "Lecture",
         "type": "francais",
         "icone": "livre",
-        "ress": [{"type": "consignes", "titre": "Lis la page 12", "texte": "Lis la page 12."}],
+        "ressources": [{"type": "consignes", "titre": "Lis la page 12", "texte": "Lis la page 12."}],
     },
     {"debut": "09:30", "fin": "11:30", "titre": "Nombres", "type": "maths", "icone": "nombres"},
     {"debut": "13:30", "fin": "16:30", "titre": "Sport", "type": "eps", "icone": "eps"},

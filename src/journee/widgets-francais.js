@@ -241,7 +241,7 @@ const WidgetPhrase = {
     this.cle = cle;
     // légende : en mode « compter », le total des mots comptés ; sinon, les puces des marques
     const nombre = Object.keys(this.marques).length;
-    const legende = modeActuel.compte
+    const legendeHtml = modeActuel.compte
       ? `<span class="wgPhLeg">Un clic sur chaque mot pour les compter${nombre ? ` : <b>${Math.max(...Object.values(this.marques))}</b>` : ""}</span>`
       : `<span class="wgPhLeg">${modeActuel.cycle.map(mode => `<span class="wgPhPuce" data-marque="${mode}"><i></i>${WG_LEGENDE[mode]}</span>`).join("")}<small>un clic : mot suivant dans l'ordre</small></span>`;
     // le widget : en-tête avec ses boutons, puis les mots cliquables (ou l'analyse « déchiffrable »)
@@ -260,7 +260,7 @@ const WidgetPhrase = {
                   return `<button type="button" class="wgPhM${marque ? " on" : ""}" data-indice="${i}"${modeActuel.compte ? "" : ` data-marque="${marque || ""}"`} title="${modeActuel.compte ? "Compter ce mot" : "Marquer ce mot"}">${modeActuel.compte && marque ? `<span class="wgPhN">${marque}</span>` : ""}<span class="wgPhX">${esc(mot)}</span>${!modeActuel.compte && marque ? `<small>${esc(WG_LEGENDE[marque])}</small>` : ""}</button>`;
                 })
                 .join(" ")}</div>
-          ${legende}<div class="wgRiDefi">${esc(DEFI_PHRASE[niveau] || "")}</div>`
+          ${legendeHtml}<div class="wgRiDefi">${esc(DEFI_PHRASE[niveau] || "")}</div>`
       }</div>`;
   },
 };

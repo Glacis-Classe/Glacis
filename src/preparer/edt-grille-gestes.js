@@ -479,7 +479,7 @@ EdtGrille.declarerPartie({
     const plan = structuredClone(colonne.lire()),
       id = Creneaux.nouvelId(),
       x = { ...structuredClone(creneau), id };
-    ["contenu", "variante", "detail", "ress", "compte"].forEach(champ => delete x[champ]);
+    ["contenu", "variante", "detail", "ressources", "compte"].forEach(champ => delete x[champ]);
     plan.push(x);
     this.selection = { cle: colonne.cle, id, nouveau: true };
     colonne.ecrire(Creneaux.normaliser(plan), `« ${esc(creneau.titre)} » remplacé pendant la période`);

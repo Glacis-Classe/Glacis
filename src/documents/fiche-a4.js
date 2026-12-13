@@ -31,13 +31,14 @@ const A4 = {
 .ficheA4EnTete .ficheA4PrenomDate{font-size:12pt;white-space:nowrap;display:block}.ficheA4EnTete .ficheA4PrenomDate span{display:inline-block;width:42mm;border-bottom:1.3px solid #1d2733;margin:0 3mm 0 1.5mm}
 .a4Cor{position:absolute;top:4mm;right:6mm;font-size:9pt;color:#c23b3b;font-weight:700;letter-spacing:.05em}
 .a4Pied{margin-top:auto;font-size:8.5pt;color:#9aa3ad;text-align:right}`,
-  /** L'en-tête d'une fiche : titre, sous-titre, mention « Corrigé ». @returns {string} */
-  tete(titre, sous = "", cor = false) {
-    return `${cor ? `<div class="a4Cor">CORRIGÉ</div>` : ""}<div class="ficheA4EnTete"><h1>${titre}${sous ? `<small>${sous}</small>` : ""}</h1>${cor ? "" : `<div class="ficheA4PrenomDate">Prénom :<span></span>Date :<span></span></div>`}</div>`;
+  /** L'en-tête d'une fiche : titre, sous-titre, mention « Corrigé ». @param {string} titreHtml du HTML (échappé par l'appelant)
+   *  @param {string} [sous] du HTML aussi @param {boolean} [cor] @returns {string} */
+  tete(titreHtml, sous = "", cor = false) {
+    return `${cor ? `<div class="a4Cor">CORRIGÉ</div>` : ""}<div class="ficheA4EnTete"><h1>${titreHtml}${sous ? `<small>${sous}</small>` : ""}</h1>${cor ? "" : `<div class="ficheA4PrenomDate">Prénom :<span></span>Date :<span></span></div>`}</div>`;
   },
-  /** Une page A4 en HTML. @param {string} contenu @param {string} [orient] « portrait » ou « paysage » @param {string} [taille] @returns {string} */
-  page(contenu, orient, taille) {
-    return `<section class="pageA4${orient === "paysage" ? " paysage" : ""}${taille === "A3" ? " a3" : ""}">${contenu}</section>`;
+  /** Une page A4 en HTML. @param {string} contenuHtml @param {string} [orient] « portrait » ou « paysage » @param {string} [taille] @returns {string} */
+  page(contenuHtml, orient, taille) {
+    return `<section class="pageA4${orient === "paysage" ? " paysage" : ""}${taille === "A3" ? " a3" : ""}">${contenuHtml}</section>`;
   },
   /** aperçu : pages à l'échelle de la zone */
   apercu(zone, pages, { orient = "portrait", css = "" } = {}) {
@@ -105,7 +106,7 @@ const A4 = {
   },
   /** petits morceaux de formulaire */
   seg(cle, valeurActuelle, options) {
-    return `<div class="boutonsSegmentes">${options.map(([valeur, libelle]) => `<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-k="${cle}" data-v="${valeur}">${libelle}</button>`).join("")}</div>`;
+    return `<div class="boutonsSegmentes">${options.map(([valeur, libelle]) => `<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-k="${cle}" data-v="${valeur}">${esc(libelle)}</button>`).join("")}</div>`;
   },
   hasard(n) {
     return Math.floor(Math.random() * n);

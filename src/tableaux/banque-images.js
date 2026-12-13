@@ -78,7 +78,7 @@ const BanqueImages = {
         objets.push({
           id: crypto.randomUUID(),
           kind: "etiquette",
-          txt: x.nom,
+          texte: x.nom,
           police: "script",
           taille: 2.6,
           x: 0.15 + k * 0.05,

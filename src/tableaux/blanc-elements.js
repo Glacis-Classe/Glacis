@@ -48,7 +48,7 @@ Tableau.declarerPartie({
         id: "e" + Date.now().toString(36),
         kind: "texte",
         police,
-        txt: saisie.trim(),
+        texte: saisie.trim(),
         taille: police === "cursive" ? 4.5 : 3.2,
         x: 0.3,
         y: 0.3,
@@ -62,11 +62,11 @@ Tableau.declarerPartie({
       (element, fermer) => {
         $("[data-annuler]", element).onclick = () => fermer(null);
         $("[data-ok]", element).onclick = () =>
-          fermer({ txt: $("#etiTexte", element).value, police: $("#etiPolice", element).value });
+          fermer({ texte: $("#etiTexte", element).value, police: $("#etiPolice", element).value });
         $("#etiTexte", element).focus();
       }
     );
-    const texte = choix?.txt;
+    const texte = choix?.texte;
     if (!texte?.trim()) return;
     const mots = (texte.includes(",") ? texte.split(",") : texte.split(/\s+/))
       .map(morceau => morceau.trim())
@@ -77,7 +77,7 @@ Tableau.declarerPartie({
         objets.push({
           id: "e" + Date.now().toString(36) + i,
           kind: "etiquette",
-          txt: mot,
+          texte: mot,
           police: choix.police,
           taille: 2.6,
           x: 0.04 + (i % 8) * 0.115,
@@ -292,11 +292,11 @@ Tableau.declarerPartie({
         element.style.fontFamily = "Marelle";
         element.classList.add("elementAvecCurseur");
       }
-      if (e.police === "cursive" && Ecriture.baton() && [...e.txt].some(caractere => Ecriture.glyphe(caractere))) {
+      if (e.police === "cursive" && Ecriture.baton() && [...e.texte].some(caractere => Ecriture.glyphe(caractere))) {
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-        element.innerHTML = Ecriture.bloc(e.txt, e.taille * rem, e.kind === "texte");
-        element.title = e.txt;
-      } else element.textContent = e.txt;
+        element.innerHTML = Ecriture.bloc(e.texte, e.taille * rem, e.kind === "texte");
+        element.title = e.texte;
+      } else element.textContent = e.texte;
     }
   },
   /* double-clic : modifier le texte ; boutons − + × (et Aa des étiquettes) */
@@ -306,13 +306,13 @@ Tableau.declarerPartie({
       const saisie = await Dialogue.saisir({
         titre: "Modifier",
         multi: e.kind === "texte",
-        valeur: e.txt,
+        valeur: e.texte,
         ok: "Enregistrer",
       });
       if (saisie == null) return;
       this.regBlanc(objets => {
         const trouve = objets.find(objet => objet.id === e.id);
-        if (trouve) trouve.txt = saisie.trim() || trouve.txt;
+        if (trouve) trouve.texte = saisie.trim() || trouve.texte;
       });
     });
     element.querySelectorAll("[data-a]").forEach(bouton => {

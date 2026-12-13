@@ -5,6 +5,7 @@
    Pourquoi ainsi : les quatre premières aides sont du texte calculé à partir du nombre, sans écran ; elles sont séparées
    de la fenêtre pour se lire (et se tester) une par une. Les représentations réemploient les dessins de la fleur des
    nombres (rituels/) : c'est le seul lien de ce module vers un autre dossier que le socle. */
+import { esc } from "../coeur/page.js";
 import { enLettres, nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { NUM_DEC, NUM_RANGS, rangAuSingulier } from "./numeration-noms.js";
 import { dessinDuDe, flrBatons, flrDoigts, flrDroite, flrMateriel, flrMonnaie } from "./fleur-dessins.js";
@@ -34,17 +35,17 @@ function contexte(nombre) {
 /** « Se lit » : le nombre en toutes lettres ; pour un décimal, « trois unités et vingt-cinq centièmes », puis la
  *  lecture avec « virgule ». */
 function aideLire({ n: entier, chiffresDecimaux: decimales, ecrit }) {
-  let texte = nombreEnLettres(entier);
+  let texteHtml = nombreEnLettres(entier);
   if (decimales) {
     const valeurDecimale = +decimales,
       nom = NUM_DEC[decimales.length - 1];
-    texte =
-      (entier ? `${texte} ${accorder(entier, "unités")} et ` : "") +
+    texteHtml =
+      (entier ? `${texteHtml} ${accorder(entier, "unités")} et ` : "") +
       `${enLettres(valeurDecimale)} ${accorder(valeurDecimale, nom)}`;
     const zerosDevant = decimales.match(/^0*/)[0].length;
-    texte += ` <span class="small">(${nombreEnLettres(entier)} virgule ${"zéro ".repeat(zerosDevant)}${enLettres(+decimales.slice(zerosDevant))})</span>`;
+    texteHtml += ` <span class="small">(${nombreEnLettres(entier)} virgule ${"zéro ".repeat(zerosDevant)}${enLettres(+decimales.slice(zerosDevant))})</span>`;
   }
-  return `<div><b>${ecrit}</b> se lit : <span class="nmLet">${texte}</span></div>`;
+  return `<div><b>${ecrit}</b> se lit : <span class="nmLet">${texteHtml}</span></div>`;
 }
 
 /** « En unités de numération » : 3 centaines, 2 dizaines et 5 unités. */
@@ -68,7 +69,7 @@ function aideDecomposition({ chiffresDecimaux: decimales, rangs, ecrit }, niveau
   [...decimales].forEach((chiffre, place) => {
     if (+chiffre) termes.push("0," + "0".repeat(place) + chiffre);
   });
-  let texte = `<b>${ecrit}</b> = ${termes.join(" + ") || "0"}`;
+  let texteHtml = `<b>${ecrit}</b> = ${termes.join(" + ") || "0"}`;
   if (niveau !== "GS" && niveau !== "CP") {
     const produits = rangs
       .map((chiffre, rang) => (chiffre ? `(${chiffre} × ${groupes(String(10 ** rang))})` : ""))
@@ -77,9 +78,9 @@ function aideDecomposition({ chiffresDecimaux: decimales, rangs, ecrit }, niveau
     [...decimales].forEach((chiffre, place) => {
       if (+chiffre) produits.push(`(${chiffre} × 0,${"0".repeat(place)}1)`);
     });
-    if (produits.length) texte += `<br><b>${ecrit}</b> = ${produits.join(" + ")}`;
+    if (produits.length) texteHtml += `<br><b>${ecrit}</b> = ${produits.join(" + ")}`;
   }
-  return `<div>${texte}</div>`;
+  return `<div>${texteHtml}</div>`;
 }
 
 /** « Combien de… » : le nombre de dizaines, de centaines… que contient le nombre (32 dizaines dans 325). */
@@ -129,7 +130,7 @@ function aideRepresentations({ n: entier, nombreDecimales: nombreDeDecimales, x:
         : `<span class="small">Doigts et dés : jusqu'à 20.</span>`,
     ]);
   return reponses.length
-    ? `<div class="nmReps">${reponses.map(([titre, dessin]) => `<div class="nmRep"><b>${titre}</b>${dessin}</div>`).join("")}</div>`
+    ? `<div class="nmReps">${reponses.map(([titre, dessin]) => `<div class="nmRep"><b>${esc(titre)}</b>${dessin}</div>`).join("")}</div>`
     : "";
 }
 

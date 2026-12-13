@@ -111,7 +111,7 @@ async def controler_periode_piscine(page, heure_depart):
     )
     verifier(duree < 60, f"créé en moins d'une minute : {duree:.0f} s")
     verifier(
-        await page.evaluate(f"(s => [s.detail, s.ress])(({PER})('Piscine').creneaux[0])") == [None, None],
+        await page.evaluate(f"(s => [s.detail, s.ressources])(({PER})('Piscine').creneaux[0])") == [None, None],
         "l'activité reprise ne garde ni la description ni les documents de celle qu'elle remplace",
     )
     titres = await page.evaluate(

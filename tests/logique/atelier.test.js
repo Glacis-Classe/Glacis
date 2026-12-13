@@ -89,14 +89,14 @@ bloc("banque : égalité d'une balance, un thème par niveau, outils d'écriture
 });
 bloc("opération posée : où va chaque chiffre", () => {
   const cel = g => g.C.map(c => `${c.row}:${c.col}=${c.chiffre}`).join(" ");
-  const p1 = Atelier.poseOp({ operation: "+", premier: "8", second: "5", ret: true, res: true });
+  const p1 = Atelier.poseOp({ operation: "+", premier: "8", second: "5", ret: true, avecResultat: true });
   egal([p1.cols, p1.rows, p1.rangeesRetenue], [3, 4, 1], "une rangée de retenues sous le signe");
   egal(cel(p1), "1:2=8 2:2=5 2:0=+ 3:2=3 3:1=1", "13 s'écrit sous le trait, les unités dans la dernière colonne");
-  const p2 = Atelier.poseOp({ operation: "×", premier: "23", second: "4", ret: false, res: true });
+  const p2 = Atelier.poseOp({ operation: "×", premier: "23", second: "4", ret: false, avecResultat: true });
   egal(cel(p2), "0:3=3 0:2=2 1:3=4 1:0=× 2:3=2 2:2=9", "92 : nombres calés à droite");
-  const p3 = Atelier.poseOp({ operation: "÷", premier: "156", second: "12", ret: false, res: true });
+  const p3 = Atelier.poseOp({ operation: "÷", premier: "156", second: "12", ret: false, avecResultat: true });
   egal([p3.cols, p3.rows, p3.barre], [7, 5, 3.5], "la potence est après le dividende");
-  const p4 = Atelier.poseOp({ operation: "−", premier: "12,5", second: "3,25", ret: false, res: true });
+  const p4 = Atelier.poseOp({ operation: "−", premier: "12,5", second: "3,25", ret: false, avecResultat: true });
   egal(
     p4.V,
     [
@@ -124,7 +124,7 @@ bloc("taille qui découle du contenu et calage sur la grille", () => {
   const son = { type: "sons", n: 3, caseColoriee: 5, h: 9 };
   Atelier.taille(son);
   egal([son.caseColoriee, son.w], [3, 31.5], "pas plus de cases cochées que de cases");
-  const tab = { type: "tableau", lignes: 3, cols: 2, taille: 12, h: 4, w: 10 };
+  const tab = { type: "tableau", lignes: 3, colonnes: 2, taille: 12, h: 4, w: 10 };
   Atelier.taille(tab);
   egal([tab.h, tab.w], [15, 16], "5 mm par rangée et 8 mm par colonne au moins");
   const hor = { type: "horloge", w: 200, numerique: "heure" };

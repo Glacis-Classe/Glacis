@@ -2,7 +2,7 @@
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil), fiche par A4 (commun-a4.js).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « horloges » (par A4).
    Accroches : aucune. */
-import { $ } from "../coeur/page.js";
+import { $, esc } from "../coeur/page.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { Preparer } from "./preparer.js";
@@ -207,7 +207,7 @@ const GenHorloges = {
       ]
         .map(
           ([cle, libelle]) =>
-            `<label class="caseACocher"><input type="checkbox" data-min="${cle}"${modele.min[cle] ? " checked" : ""}> ${libelle}</label>`
+            `<label class="caseACocher"><input type="checkbox" data-min="${cle}"${modele.min[cle] ? " checked" : ""}> ${esc(libelle)}</label>`
         )
         .join("")}</div></div>
       <h3>2. Les horloges</h3>

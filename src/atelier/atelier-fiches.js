@@ -105,7 +105,7 @@ Atelier.declarerPartie({
           hauteurConsigne = Atelier.hauteurTexte(consigne, 13, socle.W - 8, true, 1),
           elementConsigne = element("consigne", socle.x + 8, y, socle.W - 8, Atelier.auCranSuperieur(hauteurConsigne), {
             texte: consigne,
-            num: ++numero.n,
+            numero: ++numero.n,
           });
         element("icone", socle.x, y, 6, 6, { i: bloc.i || "ecris", attache: elementConsigne.id });
         y += Atelier.auCranSuperieur(hauteurConsigne + 2);
@@ -122,7 +122,7 @@ Atelier.declarerPartie({
         );
         Atelier.taille(e);
         if (Atelier.estTexte(e) && !hauteurObjet)
-          e.h = Atelier.auCranSuperieur(Atelier.hauteurTexte(e.texte, e.taille, w, e.gras, e.num, e.interligne));
+          e.h = Atelier.auCranSuperieur(Atelier.hauteurTexte(e.texte, e.taille, w, e.gras, e.numero, e.interligne));
         h = Math.max(h, dy + e.h + (e.type === "figure" && e.cotes ? 6 : 0));
       }
       y += Atelier.auCranSuperieur(h) + (bloc.gap ?? 8);
@@ -285,7 +285,7 @@ Atelier.declarerPartie({
      ici, on contrôle ce qui y va tel quel : identifiants, nombres (positions, tailles, réglages), couleurs et images. */
 
   /** Réglages en nombre que tous les types peuvent porter, en plus des nombres de leur valeur de départ. */
-  NOMBRES_COMMUNS: ["x", "y", "w", "h", "taille", "interligne", "num"],
+  NOMBRES_COMMUNS: ["x", "y", "w", "h", "taille", "interligne", "numero"],
   /** Seules les images collées dans la fiche (copiées dedans, en PNG ou JPEG) : aucune adresse vers un autre site. */
   IMAGE_PERMISE: /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/,
   /** Un nombre écrit en texte (« 0,5 ») est gardé : chiffres, signe, point, virgule et espaces ne peuvent rien glisser. */
@@ -531,7 +531,7 @@ Atelier.declarerPartie({
       const carte = modele => {
         const pages = modele.fabriquer(),
           i = Atelier.BANQUE.indexOf(modele);
-        return `<div class="atCarte">${Atelier.mini(pages[0], modele.fmt, 170)}<b>${esc(modele.titre)}</b><small>${esc(Atelier.libelle(modele.niveau, modele.domaine, modele.sous))} · ${Atelier.FORMATS[modele.fmt].nom}${pages.length > 1 ? ` · ${pages.length} pages` : ""}</small>${modele.note ? `<small class="atNote" title="${esc(modele.note)}">${esc(modele.note)}</small>` : ""}
+        return `<div class="atCarte">${Atelier.mini(pages[0], modele.fmt, 170)}<b>${esc(modele.titre)}</b><small>${esc(Atelier.libelle(modele.niveau, modele.domaine, modele.sous))} · ${esc(Atelier.FORMATS[modele.fmt].nom)}${pages.length > 1 ? ` · ${pages.length} pages` : ""}</small>${modele.note ? `<small class="atNote" title="${esc(modele.note)}">${esc(modele.note)}</small>` : ""}
           <div class="atActions"><button type="button" class="btn actionPrincipale" data-o="${i}">Ouvrir une copie</button>${vide || Atelier.doc.format !== modele.fmt ? "" : `<button type="button" class="btn" data-ajouter-fiche="${i}">Ajouter à la suite</button>`}</div></div>`;
       };
       if (recherche)
@@ -564,7 +564,7 @@ Atelier.declarerPartie({
     if (!toutes.length)
       return `<div class="atVide"><b>Aucune fiche enregistrée pour l'instant.</b><br>« Enregistrer », dans la barre de l'Atelier, range la fiche affichée ici. Elle reste modifiable : on la rouvre, on la change, on l'enregistre de nouveau.</div>`;
     const carte =
-      fiche => `<div class="atCarte">${Atelier.mini(fiche.pages[0], fiche.format, 170)}<input class="atNomC champBrut" data-nom="${fiche.i}" value="${esc(fiche.nom)}" aria-label="Nom de la fiche"><small>${Atelier.FORMATS[fiche.format].nom} · ${fiche.pages.length} page${fiche.pages.length > 1 ? "s" : ""} · ${Atelier.dateCourte(fiche.modifiee)}${fiche.id === Atelier.doc.id ? " · affichée" : ""}</small>
+      fiche => `<div class="atCarte">${Atelier.mini(fiche.pages[0], fiche.format, 170)}<input class="atNomC champBrut" data-nom="${fiche.i}" value="${esc(fiche.nom)}" aria-label="Nom de la fiche"><small>${esc(Atelier.FORMATS[fiche.format].nom)} · ${fiche.pages.length} page${fiche.pages.length > 1 ? "s" : ""} · ${Atelier.dateCourte(fiche.modifiee)}${fiche.id === Atelier.doc.id ? " · affichée" : ""}</small>
         <div class="atRang">${Atelier.selNiv("data-rn", fiche.niveau, fiche.i)}${Atelier.selDom("data-rd", fiche.domaine, fiche.i)}</div>
         <div class="atActions"><button type="button" class="btn actionPrincipale" data-ouv="${fiche.i}">Ouvrir</button><button type="button" class="btn" data-dup="${fiche.i}">Dupliquer</button><button type="button" class="btn" data-sup="${fiche.i}">Supprimer</button></div></div>`;
     return Atelier.ranger(fiches, carte) || '<p class="atAide">Aucune fiche ne correspond.</p>';
@@ -814,7 +814,7 @@ Atelier.declarerPartie({
     const estA5 = Atelier.doc.format === "a5",
       nombrePages = Atelier.doc.pages.length,
       choixHtml = (valeur, titre, detail, coche) =>
-        `<label class="atChoix"><input type="radio" name="atMode" value="${valeur}"${coche ? " checked" : ""}><span><b>${titre}</b><small>${detail}</small></span></label>`;
+        `<label class="atChoix"><input type="radio" name="atMode" value="${valeur}"${coche ? " checked" : ""}><span><b>${esc(titre)}</b><small>${detail}</small></span></label>`;
     // la fenêtre : mode d'impression, pages à tirer et rappel des réglages de l'imprimante
     Dialogue.ouvrir(
       `<h3>Imprimer ou enregistrer en PDF</h3>

@@ -1,0 +1,15 @@
+# Page de présentation de Glacis sur la Forge des communs numériques éducatifs (GitLab Pages).
+# Source : .gitlab/pages/index.html ; l'icône et les polices sont reprises du site (site/).
+# Réglage à faire une fois dans la Forge : Paramètres › Déploiement › Pages › décocher « Utiliser un domaine unique »,
+# pour que la page soit servie à https://franckvarault.forge.apps.education.fr/glacis/.
+pages:
+  image: alpine:3.20
+  script:
+    - mkdir -p public/polices
+    - cp .gitlab/pages/index.html site/icone.svg public/
+    - cp site/vitrine/polices/glacis-lecture-400.woff2 site/vitrine/polices/glacis-lecture-700.woff2 site/vitrine/polices/LICENCE-Glacis-Lecture.txt public/polices/
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

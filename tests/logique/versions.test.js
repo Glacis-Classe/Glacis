@@ -1,5 +1,5 @@
 // modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/version.js coeur/mises-a-jour.js
-/* Numéros de version (coeur/mises-a-jour.js, docs/VERSIONS_ET_PUBLICATION.md § 1) : même ordre que build/numeros.py
+/* Numéros de version (coeur/mises-a-jour.js) : même ordre que build/numeros.py
    et tauri/src-tauri/src/chemins.rs (le lanceur Python compare les trois listes triées). */
 const c = (a, b) => MiseAJour.comparer(a, b);
 bloc("nombre par nombre : 4.10 > 4.9", () => {

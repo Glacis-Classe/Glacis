@@ -171,9 +171,9 @@ const Surcouche = {
       historique = this.pile(),
       outil = this.outil;
     const boutonOutil = (id, nom, dessin, actif, titre) =>
-      `<button type="button" class="dockOutil${actif ? " on" : ""}" data-surcouche-outil="${id}" title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
+      `<button type="button" class="dockOutil${actif ? " on" : ""}" data-surcouche-outil="${id}" title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span class="dockLibelle">${esc(nom)}</span></button>`;
     const boutonAction = (id, icone, titre, attr = "") =>
-      `<button type="button" class="dockBouton surcoucheBouton" data-surcouche-outil="${id}" title="${titre}" aria-label="${titre}"${attr}>${svg(icone)}</button>`;
+      `<button type="button" class="dockBouton surcoucheBouton" data-surcouche-outil="${id}" title="${esc(titre)}" aria-label="${esc(titre)}"${attr}>${svg(icone)}</button>`;
     barre.dataset.place = this.place();
     barre.innerHTML =
       boutonOutil(

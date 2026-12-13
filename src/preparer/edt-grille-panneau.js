@@ -156,7 +156,7 @@ EdtGrille.declarerPartie({
         <label class="grilleChamp">Matériel<input id="grilleMateriel" value="${esc(creneau.materiel || "")}" placeholder="Matériel à préparer"></label>`
           : ""
       }
-      ${creneau.type === "pause" ? "" : `<div class="grilleChamp">Documents joints<div class="egDocs">${(creneau.ress || []).map((ressource, indice) => `<span class="egDoc"><button class="grilleDocumentOuvrir" data-ressource-ouvrir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="grilleDocumentRetirer" data-ressource-retirer="${indice}" title="Retirer ce document" aria-label="Retirer">×</button></span>`).join("")}<button class="btn mini" data-joindre>${svg("ajouter")} Joindre</button></div></div>`}
+      ${creneau.type === "pause" ? "" : `<div class="grilleChamp">Documents joints<div class="egDocs">${(creneau.ressources || []).map((ressource, indice) => `<span class="egDoc"><button class="grilleDocumentOuvrir" data-ressource-ouvrir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="grilleDocumentRetirer" data-ressource-retirer="${indice}" title="Retirer ce document" aria-label="Retirer">×</button></span>`).join("")}<button class="btn mini" data-joindre>${svg("ajouter")} Joindre</button></div></div>`}
       ${this.htmlDomaine(creneau, types)}
       ${this.htmlCompte(creneau, types)}
       <div class="egPanB">${creneau.type === "pause" ? "" : `<button class="btn" data-autre-activite-b title="Une autre activité au même moment (atelier, groupe ; un autre niveau en cours double)">∥ En même temps</button>`}<button class="btn" data-scinder${duree >= 2 * this.PAS ? "" : " disabled"} title="Couper en deux activités">Scinder</button><button class="btn" data-fusionner${suivante ? "" : " disabled"} title="${suivante ? `Réunir avec « ${esc(suivante.titre)} »` : "Pas d'activité juste après"}">Fusionner avec la suivante</button><span style="flex:1"></span><button class="btn egSuppr" data-retirer-creneau>${svg("corbeille")} Retirer</button></div>`;
@@ -391,7 +391,9 @@ EdtGrille.declarerPartie({
     // documents joints : ouvrir un document, ou le retirer de l'activité
     panneau
       .querySelectorAll("[data-ressource-ouvrir]")
-      .forEach(bouton => (bouton.onclick = () => Visu.ouvrir(creneau.ress[+bouton.dataset.ressourceOuvrir], creneau)));
+      .forEach(
+        bouton => (bouton.onclick = () => Visu.ouvrir(creneau.ressources[+bouton.dataset.ressourceOuvrir], creneau))
+      );
     panneau
       .querySelectorAll("[data-ressource-retirer]")
       .forEach(

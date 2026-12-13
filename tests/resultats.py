@@ -379,13 +379,13 @@ async def verifier_notation_personnalisee(page, resultat):
         "retour au modèle du livret",
     )
     await page.evaluate(
-        "(() => { const r = Resultats.reg(); r.calquer = true; Resultats.lsu().nbPer = 3; Resultats.vue = 'saisie'; Resultats.rendre(); })()"
+        "(() => { const r = Resultats.reg(); r.calquer = true; Resultats.lsu().nombrePeriodes = 3; Resultats.vue = 'saisie'; Resultats.rendre(); })()"
     )
     await page.wait_for_timeout(200)
     periodes = await page.evaluate("[...document.querySelectorAll('#rsSous [data-per]')].map(b => b.textContent)")
     verifier(periodes == ["Toute l'année", "T1", "T2", "T3"], f"périodes calquées : {periodes}")
     await page.evaluate(
-        "(() => { Resultats.reg().calquer = false; Resultats.reg().coef = false; Resultats.lsu().nbPer = 5; Resultats.vue = 'appr'; Resultats.modeAppreciations = 'eleve'; Resultats.eleve = 'Alice'; Resultats.rendre(); })()"
+        "(() => { Resultats.reg().calquer = false; Resultats.reg().coef = false; Resultats.lsu().nombrePeriodes = 5; Resultats.vue = 'appr'; Resultats.modeAppreciations = 'eleve'; Resultats.eleve = 'Alice'; Resultats.rendre(); })()"
     )
     await page.wait_for_timeout(200)
     return resultat
@@ -419,7 +419,7 @@ async def verifier_pastilles(page, resultat, texte_proposition):
     await page.locator('.rsApC[data-k="g"] textarea').fill("Une bonne période.")
     await page.wait_for_timeout(500)
     texte_proposition = await page.evaluate(
-        "(() => { const L = Resultats.lsu(); L.nbPer = 3; const r = [Resultats.perNom(1), Resultats.perLsuDe(2), Resultats.perLsuDe(4), Resultats.datesCal()[0].fin]; L.nbPer = 5; return r; })()"
+        "(() => { const L = Resultats.lsu(); L.nombrePeriodes = 3; const r = [Resultats.perNom(1), Resultats.perLsuDe(2), Resultats.perLsuDe(4), Resultats.datesCal()[0].fin]; L.nombrePeriodes = 5; return r; })()"
     )
     verifier(texte_proposition == ["T1", 1, 3, "2026-12-18"], f"trimestres : {texte_proposition}")
     # bilan d'un élève avec ses appréciations ; classeur avec la feuille Appréciations

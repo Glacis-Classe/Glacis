@@ -105,11 +105,11 @@ coeur/cadence.js
 coeur/page.js
 coeur/temps.js
 coeur/messages.js
-coeur/appli-bureau.js
 coeur/icones.js
 coeur/noms-des-formats.js
 coeur/conversion-noms.js
 coeur/journal-erreurs.js
+coeur/appli-bureau.js
 coeur/mode-tbi.js
 coeur/construction.js
 coeur/donnees-par-defaut.js
@@ -279,6 +279,9 @@ preparer/cartes.js
 preparer/compteurs.js
 preparer/graphisme.js
 preparer/plan-de-classe.js
+preparer/plan-de-classe-formulaire.js
+preparer/plan-de-classe-placement.js
+preparer/plan-de-classe-sorties.js
 preparer/structure-ecole.js
 resultats/aide.js
 resultats/resultats.js

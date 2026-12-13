@@ -176,7 +176,7 @@ const Apres = {
             ${x?.noteRemplacant ? `<span class="small jxRemp">Remplaçant·e : ${esc(x.noteRemplacant)}</span>` : ""}
             ${["partiel", "nonfait", "passe"].includes(statut) && !x?.reporte ? `<button class="btn mini jxRepB" data-rep title="Reporter la suite à un autre jour">${svg("flecheCoude")} Reporter la suite…</button>` : ""}
             ${x?.reporte ? `<span class="jxRep">${svg("flecheCoude", "iconeSvg iconeDansTexte")}Reporté au ${esc(dateTexte(dateDuTexte(x.reporte.date)).split(" ").slice(0, 3).join(" "))} (${esc(x.reporte.titre)}) <button class="btn mini" data-annrep>annuler</button></span>` : ""}</div>
-          <div class="journeeStatut boutonsSegmentes">${["fait", "partiel", "nonfait"].map(statutPropose => `<button class="btn${statut === statutPropose ? " on" : ""}" data-statut-seance="${statutPropose}" title="${STATUTS[statutPropose].nom}">${STATUTS[statutPropose].icone}</button>`).join("")}</div>
+          <div class="journeeStatut boutonsSegmentes">${["fait", "partiel", "nonfait"].map(statutPropose => `<button class="btn${statut === statutPropose ? " on" : ""}" data-statut-seance="${statutPropose}" title="${esc(STATUTS[statutPropose].nom)}">${STATUTS[statutPropose].icone}</button>`).join("")}</div>
           </div>`;
         })
         .join("")}</div>`;

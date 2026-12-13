@@ -78,7 +78,7 @@ bloc("périodes du livret : 5 périodes, 3 trimestres, 2 semestres", () => {
     ["c2", "c4"],
     "P2 : les siennes et celles de toute l'année"
   );
-  R.donnees().lsu.nbPer = 3;
+  R.donnees().lsu.nombrePeriodes = 3;
   egal(
     [1, 2, 3, 4, 5].map(p => R.perLsuDe(p)),
     [1, 1, 2, 3, 3]
@@ -89,12 +89,12 @@ bloc("périodes du livret : 5 périodes, 3 trimestres, 2 semestres", () => {
     ["c1", "c2", "c4"],
     "T1 = P1 + P2"
   );
-  R.donnees().lsu.nbPer = 2;
+  R.donnees().lsu.nombrePeriodes = 2;
   egal(
     [1, 2, 3, 4, 5].map(p => R.perLsuDe(p)),
     [1, 1, 1, 2, 2]
   );
-  R.donnees().lsu.nbPer = 4;
+  R.donnees().lsu.nombrePeriodes = 4;
   egal(R.decoupe().n, "5 périodes", "découpage inconnu : 5 périodes");
 });
 bloc("disciplines du livret : celles qui ont des compétences", () => {
@@ -248,9 +248,9 @@ bloc("saisie : libellé court d'un attendu (sans la parenthèse finale ni le poi
 bloc("réglages : proposer des dates pour un découpage ne change pas celui qui est enregistré", () => {
   grille([], {});
   const L = R.lsu();
-  L.nbPer = 5;
+  L.nombrePeriodes = 5;
   const d3 = R.datesPour(L, 3),
     d2 = R.datesPour(L, 2);
-  egal([d3.length, d2.length, L.nbPer], [3, 2, 5]);
+  egal([d3.length, d2.length, L.nombrePeriodes], [3, 2, 5]);
   egal((R.periodesHtml(3, d3).match(/data-decoupage-debut=/g) || []).length, 3, "une ligne de dates par période");
 });

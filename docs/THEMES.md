@@ -72,39 +72,28 @@ zones des anciens thèmes ne montrent plus rien.
 Ces zones restent acceptées à l'import (anciens fichiers) ; un thème neuf ne les utilise pas. Depuis le 20 novembre
 2026, Glacis **avertit à l'import** qu'un fichier vise `top`, `sep`, `bas`, un bandeau ou une colonne.
 
-## 2 bis. Aquarelle cuite (maquette du 20 novembre 2026 ; retenue le 21 novembre 2026 pour tous les thèmes livrés)
+## 2 bis. Aquarelle cuite (maquette du 20 novembre 2026 ; thèmes livrés à l'aquarelle retirés le 13 décembre 2026)
 
 **Le style seulement** (aquarelle légère, trait d'encre, couleurs pâles, beaucoup de papier) : rien de
 l'univers du livre (personnages, rose, planète, mouton, serpent, aviateur, nom), protégé en France et déposé comme marque.
 
-- **Peindre** : `themes/aquarelle.py`. Un **lavis** = quelques couches transparentes d'une forme déformée au hasard
-  (bords effilochés, centre plus chargé) ; les lavis d'un objet passent dans un groupe au filtre « bord » (pigment au
-  bord, tremblé, grain) ; le ciel « mouillé dans le mouillé » (taches très floues) ; le **trait d'encre** sépia,
-  tremblé, parfois interrompu ; le **papier** (grain, fibres) par-dessus tout. Neige et reflets : le blanc du papier
-  gardé (formes opaques couleur papier, hors du filtre). Modèle : `themes/hiver_aquarelle.py`.
+- **Retiré le 13 décembre 2026** : les thèmes livrés à l'aquarelle (« Automne », « Saint-Nicolas », « Village sous la
+  neige », « Noël au coin du feu », « Hiver ») et leurs générateurs (aquarelle, hiver à l’aquarelle, automne, Noël, Saint-Nicolas) ne
+  sont plus dans le dépôt : leurs textures (papier, pigment, ciels) étaient des images obtenues hors du projet, et
+  Glacis ne diffuse plus que des dessins faits en code. Ils restent dans l'historique de Git.
+- **Le moteur reste** : un fichier de thèmes importé peut toujours porter un dessin « à cuire » (ci-dessous).
 - **Cuire** : une illustration qui porte `"cuire": true` garde ses filtres complets à l'import (`BALISES_CUITES`,
   `ATTR_CUITES`). Posée en **fond**, elle est affichée **d'abord à plat** (`Themes.aPlat` : sans filtre, sans grain,
   sans tache très floue), puis **recouverte de son image calculée une seule fois** (`Themes.cuire` : SVG → image →
   toile → WebP, à la taille de l'écran, 2 560 px au plus) ; l'image sert à l'écran d'accueil et au fond, et elle est
   reprise si l'on revient au thème. Mesuré dans Chromium sans carte graphique (conteneur à 2 cœurs) : 0,4 s à 1 366 px,
   0,6 à 0,75 s à 1 920 px ; **à mesurer sur le PC de la classe**.
-- **Mode léger** : l'image cuite est masquée, le dessin à plat reste (un ciel de base en dégradé est prévu pour lui).
-- **Ornements** (glaçons, rouge-gorge) : jamais de filtre ; lavis et trait d'encre suffisent à leur taille.
+- **Mode léger** : l'image cuite est masquée, le dessin à plat reste.
+- **Ornements** : jamais de filtre.
 - Ailleurs qu'en fond (scène, ornement), un dessin à cuire s'affiche à plat (contrôle : P5).
-- **Essai C (21 novembre 2026)** : textures d'aquarelle **sans sujet**
-  (papier, lavis de pigment, ciel mouillé), posées sur le dessin cuit (`filtre_textures` : grain de
-  pigment là où il y a de la couleur, puis papier ; `feImage`, images `data:` seulement) ; sujets toujours dessinés en
-  code. Contrôle : **N7** (attention) au lieu de N6 pour un dessin cuit.
-- **Retenu (21 novembre 2026)** : les quatre thèmes livrés sont peints ainsi. Textures dans `themes/textures/`
-  (WebP préparés par `preparer.py`, décrits dans son `LISEZ-MOI.md`), partagées : le papier et le
-  pigment servent à tous les thèmes, chaque thème a son ciel (ou son mur). « Hiver » est repeint à la main
-  (`hiver_aquarelle.py`) ; « Saint-Nicolas », « Village sous la neige » et « Noël au coin du feu » gardent leurs
-  dessins de l'atelier, **convertis** par `aquarelle.aquarelliser` (chaque forme colorée devient un lavis, une forme
-  presque blanche le blanc du papier, un petit détail reste net, un dégradé est gardé tel quel, les sujets de taille
-  moyenne reçoivent un trait d'encre ; `theme_aquarelle` fait le fond cuit et les ornements sans filtre).
-- **Dans la page**, chaque texture n'est écrite qu'une fois (`THEMES_TEXTURES`, renvois `glacis-texture:N`) :
-  environ 420 Ko de textures et 770 Ko de dessins pour les quatre thèmes. Cuisson mesurée dans Chromium sans carte
-  graphique : 0,6 à 1 s à 1 366 px, 0,8 à 1,5 s à 1 920 px (le dessin à plat s'affiche pendant ce temps).
+- Une image `data:` dans un dessin cuit déclenche **N7** (attention) au lieu de N6. Le mécanisme qui écrit une seule fois
+  les images partagées par plusieurs thèmes livrés (`THEMES_TEXTURES`, renvois `glacis-texture:N`) reste en place ; il
+  est vide aujourd'hui.
 
 ## 3. Donner une personnalité
 
@@ -162,10 +151,8 @@ qu'un dessin riche.
 
 - **Les sujets sont dessinés en formes vectorielles**, dans le fichier : aucune photo, aucun sujet en image, aucun
   dessin repris d'un site ou d'une banque d'images (règle de la charte pour tout ce qui est diffusé avec Glacis).
-  Contrôle N6 (erreur), N3 (lien externe). **Exception (21 novembre 2026)** : dans un fond « à cuire », des
-  **textures sans sujet** (papier, grain de pigment, lavis de ciel ou de mur), qui ne représentent ni œuvre, ni
-  auteur, ni sujet ; leur origine est notée dans `themes/textures/LISEZ-MOI.md`
-  (contrôle N7, attention).
+  Contrôle N6 (erreur), N3 (lien externe). Les textures d'aquarelle admises du 21 novembre au 13 décembre 2026 ont été
+  retirées avec les thèmes qui les employaient (§ 2 bis) : un thème livré avec Glacis n'emploie aucune image.
 - **Aucun personnage protégé, logo ni marque**, même redessiné (le renne au nez rouge, les personnages de films ou
   de dessins animés…). Contrôle T3 sur les noms ; **à l'œil** pour les dessins.
 - **Laïcité** : aucun symbole religieux, même dans un thème de fête (crèche, ange, étoile de David, croissant, mitre et
@@ -178,7 +165,7 @@ qu'un dessin riche.
 1. **L'idée** en une phrase, la palette (4 couleurs), le sujet du fond, ce qui entoure l'accueil, le détail récurrent.
 2. **Maquette** sur la vraie page (deux pistes contrastées, planche comparative), puis choix d'une piste.
 3. **Le fichier** : un générateur `themes/<nom>.py` qui s'appuie sur l'atelier commun `themes/atelier.py` (sapins, houx,
-   flocons, guirlandes, maisons…), sur le modèle de `themes/noel.py` ([`../themes/LISEZ-MOI.md`](../themes/LISEZ-MOI.md)) ;
+   flocons, guirlandes, maisons…), ([`../themes/LISEZ-MOI.md`](../themes/LISEZ-MOI.md)) ;
    chaque dessin définit ses propres dégradés.
 4. **Contrôle automatique** : `python build/verifier-theme.py fichier.json --rendu --apercus <dossier>` ; zéro erreur ;
    chaque point d'attention gardé est justifié.
@@ -197,13 +184,13 @@ qu'un dessin riche.
   l'appelle, la passe au contrôle (**une erreur arrête la construction**), puis l'insère dans la page (`THEMES_INTEGRES`).
 - Dans l'appli, ses thèmes sont proposés dans **« Thèmes de Glacis »**, à côté de Glacis, sans collection à choisir. Ils se
   **masquent** (✕) et se réaffichent comme le thème d'origine ; ils ne se retirent pas et ne s'écrivent pas dans le dossier.
-  Leur nom interne est préfixé (`glacis-noel/village`) ; un fichier importé qui prendrait le même nom garde sa place à côté
+  Leur nom interne est préfixé (`glacis-<collection>/<thème>`) ; un fichier importé qui prendrait le même nom garde sa place à côté
   (`-perso`).
 - **L'import de fichiers reste** (Réglages, dossier `Glacis/themes`) pour les thèmes personnels ou de collègues.
-- **Livrés** (ordre du calendrier, `ORDRE` dans chaque générateur) : **« Automne »** (`themes/automne.py`, essai 6.0.0-beta.28), **« Saint-Nicolas »** (`themes/saint_nicolas.py`, sans attribut
-  religieux), **« Village sous la neige »** et **« Noël au coin du feu »** (`themes/noel.py`), **« Hiver »** (`themes/hiver.py`) ;
-  essais 6.0.0-beta.24 (village) et 6.0.0-beta.25 (les trois autres) ; **peints à l'aquarelle** depuis le 21 novembre 2026
-  (§ 2 bis).
+- **Livrés** : **aucun depuis le 13 décembre 2026**. Les cinq thèmes à l'aquarelle livrés de la 6.0.0-beta.24 à la 6.0.0
+  (« Automne », « Saint-Nicolas », « Village sous la neige », « Noël au coin du feu », « Hiver ») ont été retirés avec
+  leurs textures (§ 2 bis). Une classe qui en avait choisi un retrouve le thème Glacis (`themeCourant` revient au
+  premier thème disponible). Le mécanisme reste pour un futur thème dessiné en code.
 
 ## 8. Le contrôle automatique
 

@@ -2,11 +2,13 @@
    Salle à l'échelle (cm), meubles à glisser et tourner, élèves à glisser,
    placement automatique avec des règles, plusieurs plans, enregistrement
    automatique (preparer/plans-de-classe.json), impression, image, étiquettes.
+   Ce fichier : les données des plans (plans, meubles, places), le dessin de la salle et ses gestes, la barre ;
+   le formulaire, le placement automatique et les sorties sont des parties (plan-de-classe-formulaire.js,
+   -placement.js, -sorties.js : Plan.declarerPartie).
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil) ; emploie les élèves (eleves()).
    Données : propriétaire de preparer/plans-de-classe.json (Store « plans », declarerDonnee).
    Accroches : aucune. */
 import { $, el, esc } from "../coeur/page.js";
-import { dateTexte, maintenant } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
@@ -14,11 +16,11 @@ import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { vue } from "../coeur/vues.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
-import { A4 } from "../documents/fiche-a4.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Preparer } from "./preparer.js";
 
 declarerDonnee("plans", "preparer/plans-de-classe.json", { plans: [], courant: null, voisins: {} });
+/** Les meubles du plan : nom, taille en cm (w × h), places assises (décalage depuis le centre), fond. */
 const PL_MEUBLES = {
   double: {
     nom: "Table double",
@@ -73,6 +75,7 @@ const PL_MEUBLES = {
   meuble: { nom: "Rangement", w: 120, h: 45, places: [], fond: "#dfe3e8" },
   coin: { nom: "Coin regroupement", w: 220, h: 160, places: [], fond: "#fff5d6", tapis: true },
 };
+/** Les zones de la salle qu'une règle « Zone » peut demander, avec leur libellé. */
 const PL_ZONES = {
   devant: "Devant (près du tableau)",
   fond: "Au fond",
@@ -80,6 +83,7 @@ const PL_ZONES = {
   porte: "Près de la porte",
   bureau: "Près du bureau",
 };
+/** Les sortes de règles de placement, avec leur libellé. */
 const PL_REGLES = {
   separer: "Séparer",
   ensemble: "Ensemble (tutorat)",
@@ -91,6 +95,14 @@ const PL_REGLES = {
 const Plan = {
   mode: "eleves",
   meubleChoisi: null,
+  /** Ajoute au plan de classe les membres d'une partie écrite dans un autre fichier (plan-de-classe-formulaire.js,
+   *  -placement.js, -sorties.js) ; une partie ajoute, elle ne remplace pas. @param {object} partie */
+  declarerPartie(partie) {
+    for (const k of Object.keys(partie)) {
+      if (Object.hasOwn(this, k)) throw new Error(`Plan.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
+      this[k] = partie[k];
+    }
+  },
   data() {
     return Store.get("plans");
   },
@@ -475,183 +487,6 @@ const Plan = {
       }
     });
   },
-  /** Dessine le formulaire de réglages du plan. */
-  formulaire() {
-    const formulaire = $("#plForm", this.zone),
-      donnees = this.data(),
-      plan = this.courant();
-    if (!plan) return;
-    const sansPlace = this.nonPlaces(plan),
-      listeEleves = eleves();
-    formulaire.innerHTML = this.htmlFormulaire(donnees, plan, sansPlace, listeEleves);
-    this.brancherPlans(formulaire, plan);
-    this.brancherSalle(formulaire, plan);
-    this.brancherRegles(formulaire, plan);
-    this.brancherListes(formulaire);
-  },
-  /* le formulaire : le plan, la salle, les élèves, les règles, les gauchers, l'écriture */
-  htmlFormulaire(donnees, plan, sansPlace, listeEleves) {
-    return `<div class="editeurLigne"><select id="planChoisir" aria-label="Plan de classe" style="flex:1">${donnees.plans.map(autrePlan => `<option value="${autrePlan.id}"${autrePlan.id === plan.id ? " selected" : ""}>${esc(autrePlan.nom)}</option>`).join("")}</select>
-        <button type="button" class="btnIc" id="planNouveau" title="Nouveau plan" aria-label="Nouveau plan">${svg("ajouter")}</button><button type="button" class="btnIc" id="planDupliquer" title="Dupliquer ce plan" aria-label="Dupliquer ce plan">${svg("dupliquer")}</button><button type="button" class="btnIc" id="planRenommer" title="Renommer" aria-label="Renommer">${svg("crayonEdit")}</button><button type="button" class="btnIc danger" id="planSupprimer" title="Supprimer ce plan" aria-label="Supprimer ce plan">${svg("corbeille")}</button></div>
-      <p class="small plAuto">Enregistré automatiquement${Store.dir ? " dans Glacis/preparer" : ""}.</p>
-      <h3>La salle</h3>
-      <div class="editeurLigne"><span>Largeur</span><input aria-label="Largeur" type="number" step="0.1" min="3" max="20" id="planLargeur" value="${plan.salle.largeur / 100}" style="width:5rem"> m <span style="width:.5rem"></span><span>Profondeur</span><input type="number" aria-label="Profondeur" step="0.1" min="3" max="20" id="planProfondeur" value="${plan.salle.profondeur / 100}" style="width:5rem"> m</div>
-      <div class="editeurLigne"><span>Disposition</span><select aria-label="Disposition" id="planDisposition"><option value="">Choisir un modèle…</option><option value="doubles">Rangées de tables doubles</option><option value="simples">Tables simples</option><option value="ilots">Îlots de 4</option><option value="u">En U</option><option value="evaluation">Évaluation (tables écartées)</option><option value="ateliers">Ateliers</option></select></div>
-      <div class="plAdd">${Object.entries(PL_MEUBLES)
-        .map(([cle, type]) => `<button class="btn mini" data-add="${cle}">+ ${type.nom}</button>`)
-        .join("")}</div>
-      <h3>Les élèves <span class="small">(${listeEleves.length})</span></h3>
-      ${listeEleves.length ? "" : `<p class="small">Aucun élève : ajoutez-les dans Réglages › Élèves de la classe.</p>`}
-      <div class="planListeEleves" id="planElevesNonPlaces">${sansPlace.map(eleve => `<span class="plChip${(plan.gauchers || []).includes(eleve) ? " g" : ""}" data-eleve-plan="${esc(eleve)}">${esc(eleve)}</span>`).join("") || (listeEleves.length ? `<span class="small">Tout le monde est placé.</span>` : "")}</div>
-      <div class="editeurLigne"><button class="btn actionPrincipale" id="plAutoB">${svg("eclair", "iconeSvg iconeDansTexte")}Placement automatique</button><button class="btn" id="plVide">Vider les places</button></div>
-      <p class="small">Le placement automatique suit les règles ci-dessous et évite de remettre côte à côte des élèves déjà voisins dans les plans précédents.</p>
-      <h3>Les règles</h3>
-      <div class="planRegles">${(plan.regles || []).map((regle, i) => `<div class="plR${regle.force === "obligatoire" ? " ob" : ""}"><span>${this.texteRegle(regle)}</span><span class="small">${regle.force === "obligatoire" ? "obligatoire" : "souhaitée"}</span><button class="btn mini" data-supprimer-regle="${i}">${svg("fermer")}</button></div>`).join("") || `<p class="small">Aucune règle.</p>`}</div>
-      <div class="planRegleAjout"><select id="planRegleType">${Object.entries(PL_REGLES)
-        .map(([cle, texte]) => `<option value="${cle}">${texte}</option>`)
-        .join("")}</select>
-        <select id="planRegleEleveA">${listeEleves.map(eleve => `<option>${esc(eleve)}</option>`).join("")}</select><select id="planRegleEleveB">${listeEleves.map(eleve => `<option>${esc(eleve)}</option>`).join("")}</select>
-        <select id="planRegleZone">${Object.entries(PL_ZONES)
-          .map(([cle, texte]) => `<option value="${cle}">${texte}</option>`)
-          .join("")}</select>
-        <select id="planRegleForce"><option value="obligatoire">Obligatoire</option><option value="souhaitee">Souhaitée</option></select><button class="btn" id="plRAdd">Ajouter</button></div>
-      <details class="planGauchers"><summary>Gauchers <span class="small">(placés à gauche des tables doubles)</span></summary><div class="planListeEleves">${listeEleves.map(eleve => `<label class="pastilleChoix${(plan.gauchers || []).includes(eleve) ? " on" : ""}"><input type="checkbox" data-gaucher="${esc(eleve)}"${(plan.gauchers || []).includes(eleve) ? " checked" : ""}>${esc(eleve)}</label>`).join("")}</div></details>
-      <div class="editeurLigne"><span>Écriture</span>${A4.seg("police", plan.police || "script", [
-        ["script", "Script"],
-        ["cursive", "Cursive"],
-      ])}</div>`;
-  },
-  /* choisir, créer, dupliquer, renommer, supprimer un plan */
-  brancherPlans(formulaire, plan) {
-    formulaire.addEventListener("keydown", evenement => evenement.stopPropagation());
-    // changer de plan : il devient le plan courant, et on oublie le meuble sélectionné
-    $("#planChoisir", formulaire).onchange = evenement => {
-      const copieDonnees = structuredClone(this.data());
-      copieDonnees.courant = evenement.target.value;
-      this.sauver(copieDonnees);
-      this.meubleChoisi = null;
-      this.rendreTout();
-    };
-    // nouveau plan : on demande son nom (annuler ne crée rien)
-    $("#planNouveau", formulaire).onclick = async () => {
-      const nom = await Dialogue.saisir({ titre: "Nouveau plan", valeur: `Plan ${this.data().plans.length + 1}` });
-      if (nom === null) return;
-      this.nouveau(nom.trim() || "Plan");
-      this.rendreTout();
-    };
-    // dupliquer : copie du plan courant avec un identifiant neuf, qui devient le plan courant
-    $("#planDupliquer", formulaire).onclick = () => {
-      const copieDonnees = structuredClone(this.data()),
-        copie = { ...structuredClone(plan), id: this.id(), nom: plan.nom + " (copie)" };
-      copieDonnees.plans.push(copie);
-      copieDonnees.courant = copie.id;
-      this.sauver(copieDonnees);
-      this.rendreTout();
-    };
-    $("#planRenommer", formulaire).onclick = async () => {
-      const nom = await Dialogue.saisir({ titre: "Nom du plan", valeur: plan.nom });
-      if (nom === null || !nom.trim()) return;
-      this.modifier(brouillon => {
-        brouillon.nom = nom.trim();
-      });
-    };
-    // supprimer après confirmation ; le premier plan restant devient le courant
-    $("#planSupprimer", formulaire).onclick = async () => {
-      if (!(await Dialogue.confirmer(`Supprimer le plan « ${esc(plan.nom)} » ?`, { ok: "Supprimer", danger: true })))
-        return;
-      const copieDonnees = structuredClone(this.data());
-      copieDonnees.plans = copieDonnees.plans.filter(autrePlan => autrePlan.id !== plan.id);
-      copieDonnees.courant = copieDonnees.plans[0]?.id || null;
-      this.sauver(copieDonnees);
-      this.rendreTout();
-    };
-  },
-  /* les dimensions de la salle, un modèle de disposition, ajouter un meuble */
-  brancherSalle(formulaire, plan) {
-    /** Lit une dimension saisie de la salle, en centimètres. */
-    const lire = (champ, defaut) => Math.round(Math.max(3, Math.min(20, +$(champ, formulaire).value || defaut)) * 100);
-    /** Enregistre les dimensions saisies de la salle. */
-    const dim = () =>
-      this.modifier(brouillon => {
-        brouillon.salle.largeur = lire("#planLargeur", 9);
-        brouillon.salle.profondeur = lire("#planProfondeur", 7);
-      });
-    for (const champ of ["#planLargeur", "#planProfondeur"]) $(champ, formulaire).onchange = dim;
-    $("#planDisposition", formulaire).onchange = async evenement => {
-      const valeur = evenement.target.value;
-      if (!valeur) return;
-      if (
-        plan.meubles.length > 4 &&
-        !(await Dialogue.confirmer("Remplacer la disposition actuelle (les élèves seront à replacer) ?", {
-          ok: "Remplacer",
-        }))
-      ) {
-        evenement.target.value = "";
-        return;
-      }
-      this.modifier(brouillon => {
-        brouillon.meubles = this.modele(valeur, brouillon.salle, eleves().length || 22);
-      });
-    };
-    formulaire.querySelectorAll("[data-add]").forEach(
-      bouton =>
-        (bouton.onclick = () =>
-          this.modifier(brouillon => {
-            const gabarit = PL_MEUBLES[bouton.dataset.add],
-              meuble = {
-                id: this.id(),
-                type: bouton.dataset.add,
-                x: Math.round(brouillon.salle.largeur / 2),
-                y: Math.round(brouillon.salle.profondeur / 2),
-                rotation: 0,
-                places: Array(gabarit.places.length).fill(null),
-              };
-            brouillon.meubles.push(meuble);
-            this.meubleChoisi = meuble.id;
-            this.mode = "meubles";
-          }))
-    );
-  },
-  /* placement automatique, vider les places, ajouter une règle */
-  brancherRegles(formulaire, plan) {
-    $("#plAutoB", formulaire).onclick = () => this.auto();
-    $("#plVide", formulaire).onclick = () =>
-      this.modifier(brouillon =>
-        brouillon.meubles.forEach(meuble => {
-          meuble.places = meuble.places.map(() => null);
-        })
-      );
-    /** Lit le type de règle choisi. */
-    const typeR = () => {
-      const type = $("#planRegleType", formulaire).value;
-      $("#planRegleEleveB", formulaire).classList.toggle("hidden", !["separer", "ensemble"].includes(type));
-      $("#planRegleZone", formulaire).classList.toggle("hidden", type !== "zone");
-    };
-    $("#planRegleType", formulaire).onchange = typeR;
-    typeR();
-    $("#plRAdd", formulaire).onclick = () => {
-      const regle = {
-        type: $("#planRegleType", formulaire).value,
-        eleve: $("#planRegleEleveA", formulaire).value,
-        force: $("#planRegleForce", formulaire).value,
-      };
-      if (!regle.eleve) return;
-      if (["separer", "ensemble"].includes(regle.type)) {
-        regle.autreEleve = $("#planRegleEleveB", formulaire).value;
-        if (regle.autreEleve === regle.eleve) return toast("Choisissez deux élèves différents.", "warn");
-      }
-      if (regle.type === "zone") regle.zone = $("#planRegleZone", formulaire).value;
-      if (regle.type === "fixe") {
-        const place = this.places(plan).find(place => place.nom === regle.eleve);
-        if (!place) return toast(`Placez d'abord ${esc(regle.eleve)} à sa place, puis ajoutez la règle.`, "warn");
-        regle.meuble = place.meuble.id;
-        regle.rang = place.i;
-      }
-      this.modifier(brouillon => {
-        brouillon.regles = [...(brouillon.regles || []), regle];
-      });
-    };
-  },
   /* retirer une règle, gauchers, écriture, élèves à placer (glisser) */
   brancherListes(formulaire) {
     formulaire.querySelectorAll("[data-supprimer-regle]").forEach(
@@ -683,18 +518,6 @@ const Plan = {
       .forEach(puce =>
         puce.addEventListener("pointerdown", evenement => this.tirerEleve(evenement, puce.dataset.elevePlan, null))
       );
-  },
-  /** Écrit une règle en une phrase. */
-  texteRegle(regle) {
-    return regle.type === "separer"
-      ? `Séparer <b>${esc(regle.eleve)}</b> et <b>${esc(regle.autreEleve)}</b>`
-      : regle.type === "ensemble"
-        ? `<b>${esc(regle.eleve)}</b> avec <b>${esc(regle.autreEleve)}</b>`
-        : regle.type === "seul"
-          ? `<b>${esc(regle.eleve)}</b> seul à sa table`
-          : regle.type === "zone"
-            ? `<b>${esc(regle.eleve)}</b> : ${PL_ZONES[regle.zone].toLowerCase()}`
-            : `<b>${esc(regle.eleve)}</b> garde sa place`;
   },
   /** Dessine le plan et branche les gestes sur les meubles et les places. */
   dessin() {
@@ -828,246 +651,6 @@ const Plan = {
     addEventListener("pointermove", deplacer);
     addEventListener("pointerup", lacher);
   },
-  /* ----- placement automatique ----- */
-  zoneRang(plan, places) {
-    const el_ = type => plan.meubles.find(meuble => meuble.type === type),
-      out = {};
-    /** Classe les places selon une mesure (0 pour la première, 1 pour la dernière). */
-    const rang = mesure => {
-      const tri = [...places].sort((premier, second) => mesure(premier) - mesure(second)),
-        classement = new Map();
-      tri.forEach((place, rang) => classement.set(place, rang / Math.max(1, tri.length - 1)));
-      return classement;
-    };
-    const dist = type => {
-      const meuble = el_(type);
-      return meuble ? place => Math.hypot(place.x - meuble.x, place.y - meuble.y) : null;
-    };
-    const distTableau = dist("tableau") || (place => place.y);
-    out.devant = rang(distTableau);
-    out.fond = new Map([...rang(distTableau)].map(([place, valeur]) => [place, 1 - valeur]));
-    for (const zone of ["fenetre", "porte", "bureau"]) {
-      const mesureZone = dist(zone);
-      out[zone] = mesureZone ? rang(mesureZone) : null;
-    }
-    return out;
-  },
-  /** Note le plan : plus le coût est bas, mieux les règles sont respectées. */
-  cout(plan, places, aff, rangs, histo) {
-    let colonne = 0;
-    const emplacements = new Map();
-    aff.forEach((eleve, rang) => {
-      if (eleve) emplacements.set(eleve, places[rang]);
-    });
-    const viol = [];
-    /** Ajoute le coût d'une règle non respectée. */
-    const noter = (regle, respecte) => {
-      if (!respecte) {
-        colonne += regle.force === "obligatoire" ? 1000 : 25;
-        viol.push(regle);
-      }
-    };
-    for (const regle of plan.regles || []) {
-      const premier = emplacements.get(regle.eleve),
-        second = regle.autreEleve && emplacements.get(regle.autreEleve);
-      if (!premier) continue;
-      if (regle.type === "separer" && second) noter(regle, !this.voisins(premier, second));
-      if (regle.type === "ensemble" && second) noter(regle, premier.meuble === second.meuble);
-      if (regle.type === "seul")
-        noter(
-          regle,
-          !places.some((place, rang) => aff[rang] && aff[rang] !== regle.eleve && this.voisins(place, premier))
-        );
-      if (regle.type === "zone") {
-        const zoneRang = rangs[regle.zone];
-        if (zoneRang) noter(regle, zoneRang.get(premier) <= 0.34);
-      }
-      if (regle.type === "fixe") noter(regle, premier.meuble.id === regle.meuble && premier.i === regle.rang);
-    }
-    for (let i = 0; i < places.length; i++)
-      for (let j = i + 1; j < places.length; j++) {
-        if (!aff[i] || !aff[j] || places[i].meuble !== places[j].meuble) continue;
-        colonne += 6 * (histo[[aff[i], aff[j]].sort().join("|")] || 0);
-        const gauchers = plan.gauchers || [];
-        if (PL_MEUBLES[places[i].meuble.type].places.length === 2) {
-          const [gauche, droite] = places[i].i === 0 ? [i, j] : [j, i];
-          if (gauchers.includes(aff[droite]) && !gauchers.includes(aff[gauche])) colonne += 8;
-        }
-      }
-    return { total: colonne, viol };
-  },
-  /** Place les élèves automatiquement selon les règles. */
-  auto() {
-    const plan = structuredClone(this.courant()),
-      listeEleves = eleves();
-    if (!plan) return;
-    const places = this.places(plan);
-    if (places.length < listeEleves.length)
-      toast(
-        `Il manque ${listeEleves.length - places.length} place${listeEleves.length - places.length > 1 ? "s" : ""} : ajoutez des tables.`,
-        "warn"
-      );
-    /* mémoire des voisins : le plan actuel compte comme « déjà vu » */
-    const donnees = structuredClone(this.data());
-    donnees.voisins ||= {};
-    const deja = places.filter(place => place.nom);
-    for (let i = 0; i < deja.length; i++)
-      for (let j = i + 1; j < deja.length; j++)
-        if (deja[i].meuble === deja[j].meuble) {
-          const k = [deja[i].nom, deja[j].nom].sort().join("|");
-          donnees.voisins[k] = (donnees.voisins[k] || 0) + 1;
-        }
-    const rangs = this.zoneRang(plan, places),
-      fixes = new Map(
-        (plan.regles || [])
-          .filter(regle => regle.type === "fixe")
-          .map(regle => [
-            regle.eleve,
-            places.findIndex(place => place.meuble.id === regle.meuble && place.i === regle.rang),
-          ])
-      );
-    // les places que les règles « fixe » ne retiennent pas : celles où l'on peut déplacer un élève
-    const mobiles = places
-      .map((_, numeroPlace) => numeroPlace)
-      .filter(numeroPlace => ![...fixes.values()].includes(numeroPlace));
-    let best = null;
-    for (let essai = 0; essai < 4; essai++) {
-      const aff = Array(places.length).fill(null),
-        libres = A4.melanger(mobiles);
-      fixes.forEach((numeroPlace, eleve) => {
-        if (numeroPlace >= 0 && listeEleves.includes(eleve)) aff[numeroPlace] = eleve;
-      });
-      A4.melanger(listeEleves.filter(eleve => !fixes.has(eleve) || fixes.get(eleve) < 0)).forEach(
-        (eleve, numeroPlace) => {
-          if (numeroPlace < libres.length) aff[libres[numeroPlace]] = eleve;
-        }
-      );
-      let coutCourant = this.cout(plan, places, aff, rangs, donnees.voisins).total,
-        temperature = 30;
-      for (let essai = 0; essai < 6000; essai++) {
-        const premier = mobiles[A4.hasard(mobiles.length)],
-          second = mobiles[A4.hasard(mobiles.length)];
-        if (premier === second || (!aff[premier] && !aff[second])) continue;
-        [aff[premier], aff[second]] = [aff[second], aff[premier]];
-        const n = this.cout(plan, places, aff, rangs, donnees.voisins).total;
-        if (n <= coutCourant || Math.random() < Math.exp((coutCourant - n) / temperature)) coutCourant = n;
-        else [aff[premier], aff[second]] = [aff[second], aff[premier]];
-        temperature = Math.max(0.5, temperature * 0.999);
-      }
-      const resultat = this.cout(plan, places, aff, rangs, donnees.voisins);
-      if (!best || resultat.total < best.total) best = { ...resultat, aff: [...aff] };
-    }
-    const planDonnees = donnees.plans.find(autrePlan => autrePlan.id === plan.id);
-    planDonnees.meubles.forEach(meuble => (meuble.places = meuble.places.map(() => null)));
-    places.forEach((place, numeroPlace) => {
-      planDonnees.meubles.find(meuble => meuble.id === place.meuble.id).places[place.i] = best.aff[numeroPlace];
-    });
-    planDonnees.maj = new Date().toISOString();
-    this.sauver(donnees);
-    this.rendreTout();
-    const obligatoires = best.viol.filter(regle => regle.force === "obligatoire");
-    if (obligatoires.length)
-      toast(
-        `Règles impossibles à respecter toutes ensemble : ${obligatoires.map(regle => this.texteRegle(regle).replace(/<[^>]+>/g, "")).join(" ; ")}.`,
-        "warn",
-        12000
-      );
-    else
-      toast(
-        `Plan fait${best.viol.length ? ` (${best.viol.length} souhait${best.viol.length > 1 ? "s" : ""} non respecté${best.viol.length > 1 ? "s" : ""})` : ""}. Relancez pour une autre proposition.`
-      );
-  },
-  /* ----- sorties ----- */
-  imprimer() {
-    const plan = this.courant();
-    if (!plan) return;
-    A4.imprimer(
-      `Plan de classe - ${plan.nom}`,
-      [
-        A4.page(
-          `<div class="ficheA4EnTete"><h1>${esc(plan.nom)}<small>Plan de classe</small></h1><div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div><div class="planImpression">${this.svg(plan)}</div>`,
-          "paysage"
-        ),
-      ],
-      {
-        orient: "paysage",
-        css: `.planImpression{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.planImpression svg{max-width:100%;max-height:100%;width:100%;height:100%}`,
-      }
-    );
-  },
-  /** Exporte le plan en image PNG. */
-  png() {
-    const plan = this.courant();
-    if (!plan) return;
-    // une image SVG n'a pas accès aux polices de la page : on y recopie les règles @font-face de Glacis Lecture et Marelle
-    const font = [...document.styleSheets]
-      .flatMap(feuille => {
-        try {
-          return [...feuille.cssRules];
-        } catch {
-          return [];
-        }
-      })
-      .filter(regleCss => regleCss.type === CSSRule.FONT_FACE_RULE && /Glacis Lecture|Marelle/.test(regleCss.cssText))
-      .map(regleCss => regleCss.cssText)
-      .join("");
-    // taille de l'image : le plan agrandi 2,2 fois
-    const largeurSvg = plan.salle.largeur + 40,
-      hauteurSvg = plan.salle.profondeur + 40,
-      k = 2.2,
-      texteSvg = this.svg(plan)
-        .replace('class="plSvg"', `width="${largeurSvg * k}" height="${hauteurSvg * k}"`)
-        .replace("</svg>", `<style>${font}</style></svg>`);
-    // le SVG est chargé comme une image, puis recopié sur un canvas pour devenir un PNG
-    const image = new Image(),
-      adresse = URL.createObjectURL(new Blob([texteSvg], { type: "image/svg+xml" }));
-    image.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = largeurSvg * k;
-      canvas.height = hauteurSvg * k;
-      const x = canvas.getContext("2d");
-      // fond blanc : le dessin du plan est transparent autour de la salle
-      x.fillStyle = "#fff";
-      x.fillRect(0, 0, canvas.width, canvas.height);
-      x.drawImage(image, 0, 0);
-      URL.revokeObjectURL(adresse);
-      // le PNG est téléchargé par un lien créé puis retiré aussitôt
-      canvas.toBlob(blob => {
-        const lien = el("a", { href: URL.createObjectURL(blob), download: `Plan de classe - ${plan.nom}.png` });
-        document.body.append(lien);
-        lien.click();
-        lien.remove();
-      }, "image/png");
-    };
-    image.onerror = () => toast("Image impossible à créer.", "warn");
-    image.src = adresse;
-  },
-  /** Prépare les étiquettes de noms à imprimer. */
-  etiquettes() {
-    const plan = this.courant(),
-      listeEleves = eleves();
-    if (!listeEleves.length) return toast("Aucun élève dans la classe.", "warn");
-    const estCursive = plan?.police === "cursive",
-      pages = [];
-    for (let k = 0; k < listeEleves.length; k += 8) {
-      pages.push(
-        A4.page(
-          `<div class="planEtiquettesGrille">${listeEleves
-            .slice(k, k + 8)
-            .map(
-              eleve =>
-                `<div class="planEtiquette"><div class="planEtiquetteMoitie"><span>${esc(eleve)}</span></div><div class="planEtiquetteMoitie"><span>${esc(eleve)}</span></div></div>`
-            )
-            .join("")}</div>`
-        )
-      );
-    }
-    A4.imprimer("Étiquettes prénoms", pages, {
-      css: `.pageA4{padding:8mm}.planEtiquettesGrille{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:68mm;gap:0;border-top:.3mm dashed #9aa3ad;border-left:.3mm dashed #9aa3ad}
-.planEtiquette{border-right:.3mm dashed #9aa3ad;border-bottom:.3mm dashed #9aa3ad;display:grid;grid-template-rows:1fr 1fr}.planEtiquetteMoitie{display:flex;align-items:center;justify-content:center;font-family:${estCursive ? "Marelle" : "Glacis Lecture"},sans-serif;font-weight:700;font-size:${estCursive ? 34 : 30}pt}
-.planEtiquetteMoitie:first-child{transform:rotate(180deg);border-top:.3mm dashed #c3c9cf}.planEtiquetteMoitie:last-child{border-top:.4mm dashed #6b7480}`,
-    });
-  },
 };
 Preparer.declarerOutil("plan", {
   rang: 80,
@@ -1077,4 +660,4 @@ Preparer.declarerOutil("plan", {
   rendre: zone => Plan.rendre(zone),
 });
 
-export { Plan };
+export { PL_MEUBLES, PL_ZONES, PL_REGLES, Plan };

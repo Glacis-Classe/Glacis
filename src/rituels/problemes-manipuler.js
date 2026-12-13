@@ -176,7 +176,7 @@ const PbManip = {
     if (!boite) return;
     const e = Probleme.illu(probleme),
       groupes = this.groupes(probleme);
-    const legende = groupes.some(groupe => groupe.nom)
+    const legendeHtml = groupes.some(groupe => groupe.nom)
       ? [...new Map(groupes.filter(groupe => groupe.nom).map(groupe => [groupe.nom + groupe.coul, groupe])).values()]
           .map(groupe => `<span class="pbMpL"><i style="background:${groupe.coul}"></i>${esc(groupe.nom)}</span>`)
           .join("")
@@ -186,7 +186,7 @@ const PbManip = {
         <button class="btn" id="pbMpCasser" title="Casser : une barquette de 10 (un plateau, un billet) redevient 10 éléments (double-clic aussi)">${svg("casser", "iconeSvg iconeDansTexte")}Casser</button>
         <button class="btn" id="pbMpRetirer" title="Retirer les éléments sélectionnés (Suppr)">${svg("corbeille", "iconeSvg iconeDansTexte")}Retirer</button>
         <button class="btn" id="pbMpRaz" title="Remettre les objets de départ">${svg("annuler", "iconeSvg iconeDansTexte")}Remettre</button>
-        <span class="pbMpCompte" id="pbMpCompte" aria-live="polite"></span><span class="pbMpLeg">${legende}</span></div>
+        <span class="pbMpCompte" id="pbMpCompte" aria-live="polite"></span><span class="pbMpLeg">${legendeHtml}</span></div>
       <div class="pbMpZone" id="pbMpZone" title="Clic : choisir un objet · maintenir dans le vide : choisir une zone · maintenir sur un objet : le déplacer · double-clic : casser"></div>`;
     const tapis = $("#pbMpZone", boite);
     this.zone = tapis;

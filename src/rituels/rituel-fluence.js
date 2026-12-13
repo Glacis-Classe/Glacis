@@ -9,7 +9,7 @@
      Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
      Piste : une boucle propre de 15 modules. */
 
-import { $ } from "../coeur/page.js";
+import { $, esc } from "../coeur/page.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
 import { Rituels } from "./problemes.js";
 import { RitProgression, ritSerieFluence } from "./progression.js";
@@ -114,10 +114,11 @@ const RitFluence = {
           ]
       )
         .map(
-          ([valeur, libelle]) => `<option value="${valeur}"${valeur === duree ? " selected" : ""}>${libelle}</option>`
+          ([valeur, libelle]) =>
+            `<option value="${valeur}"${valeur === duree ? " selected" : ""}>${esc(libelle)}</option>`
         )
         .join("")}</select></label>
-      ${tache === "multiplication" ? `<label>Tables <select id="rfTables"><option value="selection">Sélection : ${config.tables.join(", ")}</option>${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(valeur => `<option value="${valeur}">${valeur}</option>`).join("")}<option value="toutes">Toutes les tables construites</option></select></label>` : ""}`;
+      ${tache === "multiplication" ? `<label>Tables <select id="rfTables"><option value="selection">Sélection : ${config.tables.join(", ")}</option>${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(valeur => `<option value="${valeur}">${valeur}</option>`).join("")}<option value="toutes">Toutes les tables (2 à 10)</option></select></label>` : ""}`;
     // changer un réglage l'enregistre dans la progression, puis on redessine
     $("#rfTache").onchange = e => {
       progression.modifier(reglages => (reglages.fluTache = e.target.value));

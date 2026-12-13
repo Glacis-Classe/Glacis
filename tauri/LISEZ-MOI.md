@@ -4,7 +4,7 @@ La même page que dans le navigateur (`dist/Glacis.html`, édition Classe), affi
 application Windows. Ce qu'elle apporte :
 
 - **dossier « Glacis » retenu** (fichier du profil de l'application) : choisi une fois, il est rebranché tout seul à chaque démarrage, même
-  après un redémarrage du PC ou une mise à jour (plus d'autorisation à redonner). S'il est introuvable (Google Drive arrêté,
+  après un redémarrage du PC ou une mise à jour (plus d'autorisation à redonner). S'il est introuvable (synchronisation arrêtée,
   clé débranchée), il n'est jamais recréé vide : l'appli le signale et propose de le choisir ;
 - **plein écran de la fenêtre** (touche F) : le bouton « Plein écran » de la barre de droite disparaît ;
   la fenêtre s'ouvre agrandie ;

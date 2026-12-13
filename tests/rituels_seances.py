@@ -33,7 +33,7 @@ async def attendre_le_demarrage_et_ouvrir(page):
       if(JSON.stringify(sauvee.series.lecture.mots)!==lectureAffichee)throw Error('la série de lecture affichée n\u2019est pas celle de la séance');
       if(!sauvee.series.pb||!sauvee.series.lecture||!sauvee.series.fleur||!sauvee.series.fluence)throw Error('Onglets non visités manquants');
       RitProgression.modifier(c=>{c.bilans['calcul:complements10']={etat:'aise',date:'2026-11-06'};c.enseignes['calcul:complements10']=true;});
-      RitProgression.periodeChanger(5);ritRegler(r=>r.nbChoisi='99');RitMemo.mem={};Probleme.problemeCourant=null;Rituels.rendre();
+      RitProgression.periodeChanger(5);ritRegler(r=>r.nombreChoisi='99');RitMemo.mem={};Probleme.problemeCourant=null;Rituels.rendre();
       const j=structuredClone(jour());j.rituel={mot:'autre'};j.note='Note plus récente';Store.set(Store.cleJour(),j);
     }""")
     await page.click("#rsMenuB")

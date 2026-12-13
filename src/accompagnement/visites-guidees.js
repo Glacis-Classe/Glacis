@@ -1038,7 +1038,7 @@ function menuVisites(conteneur, retour) {
     dispo = ORDRE_VISITE.filter(nomVisite => !VISITES[nomVisite].si || VISITES[nomVisite].si());
   conteneur.innerHTML = `<div class="tvTop"><button class="btn actionPrincipale tvAll" id="visiteCompleteBouton">${svg("lectureMedia")} Visite complète <span>${dispo.reduce((total, nomVisite) => total + nombreE(nomVisite), 0)} étapes · environ 4 min</span></button>
       <p class="small">Un pointeur animé montre chaque bouton sur le vrai écran, sans rien modifier. Avancez avec « Suivant » (ou la flèche →), quittez avec Échap.</p></div>
-    <div class="visiteChoixGrille">${dispo.map(nomVisite => `<button class="visiteChoixCarte" data-v="${nomVisite}"><span class="dessinOutil">${svg(VISITES[nomVisite].icone)}</span><b>${VISITES[nomVisite].titre}</b><span class="small">${nombreE(nomVisite)} étape${nombreE(nomVisite) > 1 ? "s" : ""}</span></button>`).join("")}</div>`;
+    <div class="visiteChoixGrille">${dispo.map(nomVisite => `<button class="visiteChoixCarte" data-v="${nomVisite}"><span class="dessinOutil">${svg(VISITES[nomVisite].icone)}</span><b>${esc(VISITES[nomVisite].titre)}</b><span class="small">${nombreE(nomVisite)} étape${nombreE(nomVisite) > 1 ? "s" : ""}</span></button>`).join("")}</div>`;
   $("#visiteCompleteBouton", conteneur).onclick = () => Tour.lancer(dispo, retour);
   conteneur
     .querySelectorAll("[data-v]")

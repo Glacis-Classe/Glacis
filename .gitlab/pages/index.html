@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glacis – Ma classe · Forge des communs numériques éducatifs</title>
+<meta name="description" content="Glacis – Ma classe : l'environnement de travail complet de l'enseignant, hors ligne, conçu pour le CP. Logiciel libre (GNU GPL 3), ressource de la Forge des communs numériques éducatifs.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: "Glacis Lecture"; src: url("polices/glacis-lecture-400.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Glacis Lecture"; src: url("polices/glacis-lecture-700.woff2") format("woff2"); font-weight: 700; }
+  :root { --encre: rgb(31, 45, 85); --bleu: rgb(47, 79, 168); --papier: #f7f4ec; --carte: #fbfaf5; --trait: rgba(31, 45, 85, 0.14); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papier); color: var(--encre); font: 18px/1.6 "Glacis Lecture", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 22px 64px; }
+  header { display: flex; align-items: center; gap: 18px; margin-bottom: 28px; }
+  header img { width: 84px; height: 84px; }
+  h1 { margin: 0; font-size: 2rem; line-height: 1.15; }
+  h1 span { display: block; font-size: 1.05rem; font-weight: 400; opacity: 0.8; }
+  h2 { font-size: 1.15rem; margin: 0 0 8px; color: var(--bleu); }
+  section { background: var(--carte); border: 1px solid var(--trait); border-radius: 16px; padding: 18px 22px; margin: 16px 0; }
+  p { margin: 0 0 10px; } p:last-child { margin-bottom: 0; }
+  a { color: var(--bleu); }
+  .boutons { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+  .bouton { display: inline-block; padding: 10px 18px; border-radius: 999px; background: var(--bleu); color: #fff; text-decoration: none; font-weight: 700; }
+  .bouton.second { background: transparent; color: var(--bleu); border: 2px solid var(--bleu); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  dt { font-weight: 700; } dd { margin: 0; }
+  footer { margin-top: 28px; font-size: 0.9rem; opacity: 0.8; }
+  @media (max-width: 560px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icone.svg" alt="">
+    <h1>Glacis – Ma classe<span>L'environnement de travail complet de l'enseignant, hors ligne.</span></h1>
+  </header>
+
+  <p>Glacis réunit en une seule page, pensée pour le vidéoprojecteur, ce qui est d'ordinaire dispersé : préparer la
+  classe (emploi du temps, cahier journal, séances), la faire au tableau (journée projetée, rituels, outils de
+  manipulation, minuteurs), gérer le quotidien (appel, cantine, métiers) et suivre les élèves (résultats,
+  appréciations, bilans). Conçu pour le CP, utilisable dans les autres niveaux de l'élémentaire. Il fonctionne
+  <strong>sans Internet</strong> et ne confie <strong>aucune donnée d'élève</strong> à un service en ligne.</p>
+
+  <div class="boutons">
+    <a class="bouton" href="https://glacis-classe.fr/">Télécharger Glacis</a>
+    <a class="bouton second" href="https://forge.apps.education.fr/franckvarault/glacis">Voir le dépôt</a>
+  </div>
+
+  <section>
+    <h2>Fiche de la ressource</h2>
+    <dl>
+      <dt>Auteur</dt>
+      <dd>Franck VARAULT, enseignant de CP : conception pédagogique, fonctionnalités, architecture, tests en classe et validation de chaque version.</dd>
+      <dt>Licence</dt>
+      <dd>Code : <a href="https://www.gnu.org/licenses/gpl-3.0.fr.html">GNU GPL version 3 ou ultérieure</a>, avec les termes additionnels de
+        <a href="https://forge.apps.education.fr/franckvarault/glacis/-/blob/main/MARQUE.md">MARQUE.md</a> (mention de l'auteur, marque).
+        Documentation et contenus pédagogiques : <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>.
+        Composants tiers sous leur propre licence (<a href="https://forge.apps.education.fr/franckvarault/glacis/-/blob/main/vendor/LICENCES.md">liste et crédits</a>).</dd>
+      <dt>Dépôt</dt>
+      <dd><a href="https://forge.apps.education.fr/franckvarault/glacis">forge.apps.education.fr/franckvarault/glacis</a></dd>
+      <dt>Forge</dt>
+      <dd>Ressource de la <a href="https://forge.apps.education.fr/">Forge des communs numériques éducatifs</a>.</dd>
+      <dt>Site</dt>
+      <dd><a href="https://glacis-classe.fr/">glacis-classe.fr</a> : présentation complète, téléchargement, mises à jour.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Intelligence artificielle</h2>
+    <p>Le code a été écrit avec l'aide d'assistants de programmation par IA, sous la direction de l'auteur, qui a relu
+    le résultat et testé chaque version en classe. Glacis n'utilise aucune IA en fonctionnement : les élèves ne
+    manipulent aucun service d'IA. Glacis ne transmet aucune donnée d'élève. Le code publié a été développé et testé
+    avec des prénoms fictifs, et aucune donnée d'élève ne figure dans le dépôt ni dans son historique. Le projet suit le
+    <a href="https://www.education.gouv.fr/cadre-d-usage-de-l-ia-en-education-450647">cadre d'usage de l'IA en éducation</a>.</p>
+  </section>
+
+  <section>
+    <h2>Contribuer</h2>
+    <p>Signalements, idées et retours d'usage sont bienvenus dans les
+    <a href="https://forge.apps.education.fr/franckvarault/glacis/-/issues">tickets du dépôt</a>
+    (<a href="https://forge.apps.education.fr/franckvarault/glacis/-/blob/main/CONTRIBUTING.md">comment contribuer</a>).
+    Jamais de données réelles d'élèves dans un ticket.</p>
+  </section>
+
+  <footer>© 2026 Franck VARAULT · Glacis™ est une marque déposée de Franck VARAULT (INPI, n° 5323435) : le code est libre, le nom ne l'est pas.
+    Polices Glacis Lecture (dérivée d'Andika) sous licence OFL 1.1.</footer>
+</main>
+</body>
+</html>

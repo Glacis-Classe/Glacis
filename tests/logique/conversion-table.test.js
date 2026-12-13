@@ -852,7 +852,7 @@ bloc("préférences : numération (classes), opérations (liste), Manipuler (et 
   egal([prefs.numeration.classes, prefs.profils.CP.numeration.classes], [{ CE1: true }, { CP: false }]);
   egal(
     prefs.tableau.ops.liste[1],
-    JSON.parse('{"operation": "mul", "premier": "23", "second": "4", "prec": 0, "posees": true}')
+    JSON.parse('{"operation": "mul", "premier": "23", "second": "4", "decimalesDuQuotient": 0, "posees": true}')
   );
   for (const manipuler of [prefs.manipuler, prefs.tableau.manipuler]) {
     vrai(Array.isArray(manipuler.balance.gauche) && Array.isArray(manipuler.balance.droite), "plateaux");
@@ -926,7 +926,10 @@ bloc("séance de rituels : toutes les formes, avec la racine (« locks » devien
 });
 bloc("séance de tableau : Manipuler et liste des opérations", () => {
   const seance = controler("fichier:seance-tableau", SEANCE_TABLEAU, OUTILS);
-  egal(seance.prefs.ops.liste[0], JSON.parse('{"operation": "cas", "premier": "52", "second": "17", "prec": 0}'));
+  egal(
+    seance.prefs.ops.liste[0],
+    JSON.parse('{"operation": "cas", "premier": "52", "second": "17", "decimalesDuQuotient": 0}')
+  );
   egal(seance.prefs.manipuler.reglettes.reglettes[0], JSON.parse('{"numero": 4, "longueur": 2, "x": 1, "y": 1}'));
 });
 bloc("plan de classe exporté : salle, rotations et règles relues ; Plan.planDuFichier garde salle et rotations", () => {

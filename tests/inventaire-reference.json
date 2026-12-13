@@ -948,7 +948,7 @@
  "atelier.inserer-consigne": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"consigne\",\"w\":120,\"h\":8,\"t\":\"Écris les nombres.\",\"pt\":13,\"lh\":1.25,\"gras\":true,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"num\":5,\"x\":18,\"y\":105}",
+   "choisi": "{\"type\":\"consigne\",\"w\":120,\"h\":8,\"t\":\"Écris les nombres.\",\"pt\":13,\"lh\":1.25,\"gras\":true,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"numero\":5,\"x\":18,\"y\":105}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,consigne",
    "etat": "pas encore enregistrée",
@@ -1248,7 +1248,7 @@
  "atelier.inserer-numeration": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"numeration\",\"w\":48,\"h\":24,\"cols\":\"cdu\",\"lignes\":2,\"couleurs\":true,\"x\":10,\"y\":105}",
+   "choisi": "{\"type\":\"numeration\",\"w\":48,\"h\":24,\"rangs\":\"cdu\",\"lignes\":2,\"couleurs\":true,\"x\":10,\"y\":105}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,numeration",
    "etat": "pas encore enregistrée",
@@ -1273,7 +1273,7 @@
  "atelier.inserer-operation": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"operation\",\"w\":24,\"h\":21.3,\"op\":\"+\",\"a\":\"46\",\"b\":\"37\",\"c\":6,\"ret\":true,\"grille\":true,\"res\":false,\"nc\":4,\"x\":10,\"y\":105}",
+   "choisi": "{\"type\":\"operation\",\"w\":24,\"h\":21.3,\"op\":\"+\",\"a\":\"46\",\"b\":\"37\",\"c\":6,\"ret\":true,\"grille\":true,\"avecResultat\":false,\"nc\":4,\"x\":10,\"y\":105}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,operation",
    "etat": "pas encore enregistrée",
@@ -1423,7 +1423,7 @@
  "atelier.inserer-tableau": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"tableau\",\"w\":96,\"h\":24,\"lignes\":3,\"cols\":3,\"entete\":true,\"titres1\":false,\"col1\":1,\"pt\":12,\"aligne\":\"centre\",\"cases\":[],\"x\":10,\"y\":105}",
+   "choisi": "{\"type\":\"tableau\",\"w\":96,\"h\":24,\"lignes\":3,\"colonnes\":3,\"entete\":true,\"titres1\":false,\"largeurPremiereColonne\":1,\"pt\":12,\"aligne\":\"centre\",\"cases\":[],\"x\":10,\"y\":105}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,tableau",
    "etat": "pas encore enregistrée",
@@ -1473,7 +1473,7 @@
  "atelier.inserer-texte": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"w\":88,\"h\":8,\"t\":\"Texte\",\"pt\":13,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"num\":0,\"x\":10,\"y\":105}",
+   "choisi": "{\"type\":\"texte\",\"w\":88,\"h\":8,\"t\":\"Texte\",\"pt\":13,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"numero\":0,\"x\":10,\"y\":105}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,texte",
    "etat": "pas encore enregistrée",
@@ -1773,7 +1773,7 @@
  "atelier.retablir": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"w\":88,\"h\":8,\"t\":\"Texte\",\"pt\":13,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"num\":0,\"x\":10,\"y\":105}",
+   "choisi": "{\"type\":\"texte\",\"w\":88,\"h\":8,\"t\":\"Texte\",\"pt\":13,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"numero\":0,\"x\":10,\"y\":105}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,texte",
    "etat": "pas encore enregistrée",
@@ -1798,7 +1798,7 @@
  "atelier.retablir-clavier": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"w\":88,\"h\":8,\"t\":\"Texte\",\"pt\":13,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"num\":0,\"x\":10,\"y\":105}",
+   "choisi": "{\"type\":\"texte\",\"w\":88,\"h\":8,\"t\":\"Texte\",\"pt\":13,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#111111\",\"numero\":0,\"x\":10,\"y\":105}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,texte",
    "etat": "pas encore enregistrée",
@@ -1823,7 +1823,7 @@
  "atelier.ruban-centre": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0,\"al\":\"centre\"}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0,\"al\":\"centre\"}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -1848,7 +1848,7 @@
  "atelier.ruban-couleur": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#d23b3b\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#d23b3b\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -1873,7 +1873,7 @@
  "atelier.ruban-couleur-choisir": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -1898,7 +1898,7 @@
  "atelier.ruban-devant": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,texte",
    "etat": "pas encore enregistrée",
@@ -1923,7 +1923,7 @@
  "atelier.ruban-droite": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0,\"al\":\"droite\"}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0,\"al\":\"droite\"}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -1948,7 +1948,7 @@
  "atelier.ruban-dupliquer": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":17,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":17,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes,texte",
    "etat": "pas encore enregistrée",
@@ -1973,7 +1973,7 @@
  "atelier.ruban-gauche": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -1998,7 +1998,7 @@
  "atelier.ruban-gras": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":true,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":true,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2023,7 +2023,7 @@
  "atelier.ruban-interligne": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":2,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":2,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2048,7 +2048,7 @@
  "atelier.ruban-italique": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":true,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":true,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2073,7 +2073,7 @@
  "atelier.ruban-justifie": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0,\"al\":\"justifie\"}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0,\"al\":\"justifie\"}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2098,7 +2098,7 @@
  "atelier.ruban-numero": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":7}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":7}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2123,7 +2123,7 @@
  "atelier.ruban-plus-grand": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":12,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":12,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2148,7 +2148,7 @@
  "atelier.ruban-plus-petit": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":10,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":10,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2173,7 +2173,7 @@
  "atelier.ruban-police": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0,\"police\":\"cursive\"}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0,\"police\":\"cursive\"}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2198,7 +2198,7 @@
  "atelier.ruban-souligne": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":true,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":true,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2248,7 +2248,7 @@
  "atelier.ruban-surligner": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0,\"m\":[{\"t\":\"Prénom : ..........................      Date : ....................\",\"f\":\"#fff3a3\"}]}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0,\"m\":[{\"t\":\"Prénom : ..........................      Date : ....................\",\"f\":\"#fff3a3\"}]}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2273,7 +2273,7 @@
  "atelier.ruban-surligner-choisir": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":11,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -2298,7 +2298,7 @@
  "atelier.ruban-taille": {
   "dialogues": [],
   "ecran": {
-   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":20,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"num\":0}",
+   "choisi": "{\"type\":\"texte\",\"x\":10,\"y\":9,\"w\":128,\"h\":8,\"t\":\"Prénom : ..........................      Date : ....................\",\"pt\":20,\"lh\":1.25,\"gras\":false,\"ital\":false,\"soul\":false,\"coul\":\"#596575\",\"numero\":0}",
    "dialogue": 0,
    "elements": "texte,texte,consigne,icone:ecris,droite,consigne,icone:compte,tabnombres,numeration,consigne,icone:cherche,balance,balance,consigne,icone:ecris,seyes",
    "etat": "pas encore enregistrée",
@@ -15382,7 +15382,7 @@
    "scenarios": 0,
    "titre": "6 verbes · 1 temps · 10 questions · 1 page"
   },
-  "effet": 4285217097,
+  "effet": 331761082,
   "fenetres": [],
   "impression": null,
   "impressions": 0,

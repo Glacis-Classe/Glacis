@@ -3,7 +3,7 @@
    Données : lit et écrit la section « thermo » des préférences (dont la valeur).
    Accroches : affiché par outils-permanents.js (entrée « thermometre » de OUTILS) ; température dite en lettres par
      coeur/nombres-en-lettres.js. */
-import { $ } from "../coeur/page.js";
+import { $, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { enLettres } from "../coeur/nombres-en-lettres.js";
@@ -105,7 +105,7 @@ const Thermometre = {
     )
       .map(
         ([cle, preset]) =>
-          `<option value="${cle}"${preferences.preset === cle ? " selected" : ""}>${preset.nom}</option>`
+          `<option value="${cle}"${preferences.preset === cle ? " selected" : ""}>${esc(preset.nom)}</option>`
       )
       .join("")}</select>
       ${
@@ -153,7 +153,7 @@ const Thermometre = {
   /* en bas : l'action principale (une température au hasard) et les commandes en icônes */
   capsuleHtml(preferences) {
     const bouton = (att, nom, icone, actif) =>
-      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${nom}" aria-label="${nom}">${svg(icone)}</button>`;
+      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
     return `${bouton('data-thermometre-sens="-1"', "Baisser", "bas")}${bouton('data-thermometre-sens="1"', "Monter", "haut")}
       <button class="btn actionPrincipale" id="thAlea" title="Une température au hasard, valeur cachée">${svg("de", "iconeSvg iconeDansTexte")}Au hasard</button>
       ${bouton('id="thCach"', "Montrer ou cacher la valeur", preferences.cacher ? "cache" : "oeil", !preferences.cacher)}`;

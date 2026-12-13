@@ -78,15 +78,10 @@ officielle de SIL (empreintes vérifiées ; mêmes octets à chaque lancement ; 
 
 Marelle : `Marelle-Regular.woff` est la compression WOFF, sans aucune autre modification, de `Marelle-Regular.ttf` (supprimé du dépôt le 4 novembre 2026, toujours dans l'historique Git). Les conditions de la licence pour garder le nom réservé « Marelle » sont décrites sur [openfontlicense.org](https://openfontlicense.org/webfonts-and-reserved-font-names/). Pour la régénérer : `python3 -c "from fontTools.ttLib import TTFont; f = TTFont('Marelle-Regular.ttf', recalcTimestamp=False, recalcBBoxes=False); f.flavor = 'woff'; f.save('Marelle-Regular.woff', reorderTables=False)"` (paquet `fonttools`).
 
-## Thèmes de saison
+## Thèmes
 
-Les sujets des thèmes (« Automne », « Saint-Nicolas », « Village sous la neige », « Noël au coin du feu », « Hiver ») sont
-dessinés en code par Franck VARAULT (`themes/`, voir LICENSE). Leurs **textures d'aquarelle sans sujet** (papier, grain de
-pigment, lavis de ciel ou de mur, `themes/textures/`) sont des images obtenues sous licence commerciale : les conditions du fournisseur
-cèdent à l'abonné les droits qu'il détient sur ces images, sans attribution demandée. Elles ne représentent aucune
-œuvre, aucun auteur, aucun personnage ni aucun sujet, et ont été retravaillées (réduites, répétées, normalisées, éclaircies :
-`themes/textures/LISEZ-MOI.md`) ; ces textures sont diffusées avec Glacis sous la licence du code, sans autre revendication. Décision du
-21 novembre 2026.
+Glacis ne livre aujourd'hui que son thème d'origine, dessiné en code. Les thèmes de saison à l'aquarelle et leurs
+textures, livrés jusqu'à la version 6.0.0, ont été retirés le 13 décembre 2026 (`docs/THEMES.md` § 2 bis).
 
 ## Banque d’images CP
 

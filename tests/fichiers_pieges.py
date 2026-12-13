@@ -6,6 +6,7 @@ exécuter de code dans Glacis. Dans les deux éditions, à 1366 × 768 :
   réglages du tableau inchangés ; une séance riche fabriquée par l'appli (textes avec < > " ', bulle, étiquette,
   image, flèche, modèle d'écriture, texte de la Lecture) est acceptée telle quelle et ses textes restent du texte ;
 - vignette d'un .tableau.json dans les Documents : dessin piégé → pas d'image, dessin intégré → vignette ;
+- titre de fenêtre (prénom, nom de document) : un texte avec < > & " s'affiche tel quel, sans rien exécuter ;
 - plan de classe importé : nombres, types, identifiants et règles recopiés proprement, dessin sans injection ; un
   plan exporté avec les anciens noms courts (salle { l, p }, meubles[].r) garde sa salle et ses rotations.
 Le piège pose window.__piege ; aucun test ne doit le voir à vrai."""
@@ -175,9 +176,9 @@ async def controler_seance_riche_acceptee(nom, page):
     await page.wait_for_timeout(400)
     await page.evaluate(
         """([t, jpeg, png]) => {
-      Tableau.regBlanc(l => { l.push({id:'t1', kind:'texte', police:'script', txt:t, taille:3.2, x:.1, y:.1},
-        {id:'t2', kind:'etiquette', police:'cursive', txt:t, taille:2.6, x:.1, y:.3},
-        {id:'t3', kind:'bulle', police:'cursive', txt:t + '\\nseconde ligne', lignes:3, largeur:34, taille:2.6, x:.4, y:.1},
+      Tableau.regBlanc(l => { l.push({id:'t1', kind:'texte', police:'script', texte:t, taille:3.2, x:.1, y:.1},
+        {id:'t2', kind:'etiquette', police:'cursive', texte:t, taille:2.6, x:.1, y:.3},
+        {id:'t3', kind:'bulle', police:'cursive', texte:t + '\\nseconde ligne', lignes:3, largeur:34, taille:2.6, x:.4, y:.1},
         {id:'t4', kind:'image', src:jpeg, w:8, x:.6, y:.5, nom:t},
         {id:'t5', kind:'image', src:BANQUE_CP[0]?.src || png, w:8, x:.7, y:.5, nom:'chat'},
         {id:'t6', kind:'fleche', forme:'droite', couleur:'#d23b3b', trait:2, x:.2, y:.7, dx:.1, dy:0}); });
@@ -305,6 +306,22 @@ async def controler_ancien_plan_exporte(nom, contexte, page, erreurs):
     await contexte.close()
 
 
+async def controler_titre_de_fenetre_piege(nom, page):
+    """Un titre de fenêtre (un prénom, le nom d'un document reçu) est un texte : ses < > & " s'affichent tels quels."""
+    titre = '<img src=x onerror="window.__piege=(window.__piege||0)+1">Zoé & Léo'
+    titre_lu = await page.evaluate(
+        """titre => {
+            Panneaux.ouvrir("essaiPiege", { titre, icone: "eleves", largeur: 30, h: 20 }, () => {});
+            const texte = document.querySelector("#p-essaiPiege .pt").textContent;
+            Panneaux.fermer("essaiPiege");
+            return texte;
+        }""",
+        titre,
+    )
+    assert titre_lu == titre, f"{nom} titre de fenêtre : {titre_lu!r}"
+    assert await piege(page) == 0, f"{nom} titre de fenêtre piégé exécuté"
+
+
 async def verifier(navigateur, nom, dossier):
     """Joue les contrôles de fichiers piégés sur une édition de l'appli."""
     contexte, page, erreurs = await demarrer(navigateur, nom, dossier)
@@ -312,6 +329,7 @@ async def verifier(navigateur, nom, dossier):
     await controler_word_sans_injection(nom, page)
     await controler_seance_riche_acceptee(nom, page)
     await controler_images_et_vignettes_piegees(nom, page)
+    await controler_titre_de_fenetre_piege(nom, page)
     await controler_ancien_plan_exporte(nom, contexte, page, erreurs)
 
 
@@ -322,7 +340,9 @@ async def main():
         await verifier(navigateur, "Glacis.html", "")
         # édition Remplaçant hors 6.0 (décision du 22 novembre 2026) : la page de la classe seulement
         await navigateur.close()
-    print("Fichiers piégés : Word, tableaux, vignettes et plans sans injection ; séance riche acceptée")
+    print(
+        "Fichiers piégés : Word, tableaux, vignettes, titres de fenêtre et plans sans injection ; séance riche acceptée"
+    )
     print("erreurs: aucune")
 
 

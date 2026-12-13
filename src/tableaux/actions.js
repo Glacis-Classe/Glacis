@@ -27,7 +27,7 @@ import { EncreTab } from "./encre-tableaux.js";
 import { HistoTab } from "./historique.js";
 
 /* une action de la barre, en mots ; inactif : le bouton reste à sa place, grisé (il n'y a rien sur quoi agir) */
-const fabriqueAction = (id, label, title, actif, inactif) => ({ id, label, title, on: actif, inactif });
+const fabriqueAction = (id, contenuHtml, title, actif, inactif) => ({ id, contenuHtml, title, on: actif, inactif });
 /* une action du lexique (charte § 14.2, article 3) : un bouton-icône, son nom dans l'infobulle et pour les lecteurs d'écran */
 const fabriqueIcone = (id, icone, nom, title, actif) => ({ id, icone, nom, title, on: actif });
 
@@ -46,9 +46,9 @@ Tableau.declarerPartie({
     const i = ZOOMS_TAB.indexOf(zoom),
       pourcentage = Math.round(zoom * 100) + " %";
     const boutonZoom = (k, icone, titre, off) =>
-      `<button class="dockBouton" id="${id}${k}" type="button" title="${titre}" aria-label="${titre}"${off ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${ICONES[icone]}</svg></button>`;
-    return `<span class="dkSep"></span><span class="dkZoom" role="group" aria-label="${titre.nom}"><span class="dockZoomBoutons">${boutonZoom("Zm", "zoomMoins", titre.moins, i <= 0)}
-      <button class="dockZoomRevenir" id="${id}Zv" type="button" title="Revenir à 100 %" aria-label="${titre.nom} : ${pourcentage} (revenir à 100 %)">${pourcentage}</button>${boutonZoom("Zp", "zoomPlus", titre.plus, i >= ZOOMS_TAB.length - 1)}</span><span class="dockLibelle">Zoom</span></span>`;
+      `<button class="dockBouton" id="${id}${k}" type="button" title="${esc(titre)}" aria-label="${esc(titre)}"${off ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${ICONES[icone]}</svg></button>`;
+    return `<span class="dkSep"></span><span class="dkZoom" role="group" aria-label="${esc(titre.nom)}"><span class="dockZoomBoutons">${boutonZoom("Zm", "zoomMoins", titre.moins, i <= 0)}
+      <button class="dockZoomRevenir" id="${id}Zv" type="button" title="Revenir à 100 %" aria-label="${esc(titre.nom)} : ${pourcentage} (revenir à 100 %)">${pourcentage}</button>${boutonZoom("Zp", "zoomPlus", titre.plus, i >= ZOOMS_TAB.length - 1)}</span><span class="dockLibelle">Zoom</span></span>`;
   },
   /** Branche les boutons de zoom (moins, plus, rétablir). */
   brancherZoom(conteneur, id, action) {
@@ -349,7 +349,7 @@ Tableau.declarerPartie({
             .map(action =>
               action.icone
                 ? `<button type="button" class="btnIc ac${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}" aria-label="${esc(action.nom)}"${action.on !== undefined ? ` aria-pressed="${!!action.on}"` : ""}>${svg(action.icone)}</button>`
-                : `<button class="btn ac${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}"${action.inactif ? " disabled" : ""}>${action.label}</button>`
+                : `<button class="btn ac${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}"${action.inactif ? " disabled" : ""}>${action.contenuHtml}</button>`
             )
             .join("")
         )
@@ -360,9 +360,9 @@ Tableau.declarerPartie({
      la palette de dessin s'ouvre dans le dock, au-dessus. La Numération n'a que ses trois outils de manipulation. */
   dockHtml(outils, propres, enPlus, encre, tbi, teintes) {
     const tuile = (id, nom, dessin, actif, title) =>
-      `<button class="dockOutil${actif ? " on" : ""}" id="${id}" title="${esc(title)}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
+      `<button class="dockOutil${actif ? " on" : ""}" id="${id}" title="${esc(title)}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${esc(nom)}</span></button>`;
     const icone = (nomIcone, label, attrs, actif) =>
-      `<button class="dockBouton${actif ? " on" : ""}" ${attrs} title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${nomIcone}</svg></button>`;
+      `<button class="dockBouton${actif ? " on" : ""}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true">${nomIcone}</svg></button>`;
     const icones = DOCK_ICONES;
     const boutonEpingle = `<button class="dkEpingle" id="tbEpingle" type="button" aria-pressed="${!!Prefs.lire().dockEpingle}" title="Garder les outils visibles en bas du tableau" aria-label="Garder les outils visibles en bas du tableau">${svg("epingle")}</button>`;
     /* deux rangées quand on dessine : la palette au-dessus, les outils et les actions dessous (le dock garde la largeur de la plus longue) */

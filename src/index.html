@@ -2,6 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- Politique de contenu de la page : elle ne joint que le site des mises à jour (et, dans l'application, son pont « ipc »),
+     et n'accepte ni objet intégré (« object ») ni autre adresse de base. Les scripts ne sont pas limités ici : la page
+     les porte en elle-même ; l'application et le site ajoutent leur propre politique, plus stricte. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' ipc: http://ipc.localhost https://glacis-classe.fr data: blob:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glacis – Ma classe</title>
 <meta name="author" content="Franck VARAULT">

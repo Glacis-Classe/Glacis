@@ -20,7 +20,7 @@ structure de l'école).
 | `edition-creneaux.js`, `ressources.js`, `annuler.js` | modifier un créneau sur la carte ; joindre des ressources à une activité ; annuler les 20 derniers changements |
 | `fiches-preparation.js` | les fiches de préparation simplifiées (`FichesPrep`) |
 | `modeles-ecriture.js`, `graphisme.js`, `conjugaison.js`, `horloges.js`, `cartes.js`, `compteurs.js`, `compteurs-formes.js` | les générateurs de fiches ; chacun est un outil de Préparer |
-| `plan-de-classe.js`, `structure-ecole.js` | le plan de la salle ; les effectifs et les scénarios de répartition |
+| `plan-de-classe.js` (et ses parties `plan-de-classe-formulaire.js`, `-placement.js`, `-sorties.js`), `structure-ecole.js` | le plan de la salle ; les effectifs et les scénarios de répartition |
 | `aide.js` | les bulles du « ? » de Préparer |
 
 ## Ce que ce dossier ne fait pas

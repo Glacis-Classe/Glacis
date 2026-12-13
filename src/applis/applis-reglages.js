@@ -8,8 +8,8 @@
      pas nul, Applis.rendre appelle rendreReglages) ; les réglages sont protégés par le code, comme ceux de Glacis. */
 import { $, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
 import { svg } from "../coeur/icones.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { Code } from "../coeur/code-protection.js";
@@ -32,8 +32,8 @@ Applis.declarerPartie({
     if (this.reglage.choix) return this.rendreChoixDossier(corps);
     const configuration = this.config(),
       applis = await this.lireApplis();
-    const pastille = (attr, allume, nom, aide = "") =>
-      `<label class="apLig"><span class="apLigT"><b>${nom}</b>${aide ? `<span class="small">${aide}</span>` : ""}</span><input type="checkbox" class="apInt" ${attr}${allume ? " checked" : ""}></label>`;
+    const pastille = (attr, allume, nomHtml, aide = "") =>
+      `<label class="apLig"><span class="apLigT"><b>${nomHtml}</b>${aide ? `<span class="small">${aide}</span>` : ""}</span><input type="checkbox" class="apInt" ${attr}${allume ? " checked" : ""}></label>`;
     corps.innerHTML = `<div class="apReg">
       <section><h4>Onglets</h4><p class="small">Les onglets allumés apparaissent en haut du panneau. On peut éteindre « Documents » et ne garder que quelques-uns de ses dossiers.</p>
         <div class="apLigs">${configuration.base.map(ongletBase => pastille(`data-base="${ongletBase.id}"`, ongletBase.actif, `${svg(ongletBase.icone)} ${esc(ongletBase.nom)}`)).join("")}</div></section>

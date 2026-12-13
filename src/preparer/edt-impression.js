@@ -140,16 +140,16 @@ const EdtImpression = {
       h = Math.max(12, y(bloc.fin) - positionDebut - 2),
       teinte = this.coul(creneau.type),
       estPause = creneau.type === "pause";
-    const titre =
+    const titreHtml =
         esc(creneau.titre) + (alternance && creneau.enSemaineB ? ` <i>/ ${esc(creneau.enSemaineB.titre)}</i>` : ""),
       plage = `${heureTexte(bloc.debut)} – ${heureTexte(bloc.fin)}`;
-    const lieu = [creneau.lieu, creneau.intervenant].filter(Boolean).map(esc).join(" · ");
+    const lieuHtml = [creneau.lieu, creneau.intervenant].filter(Boolean).map(esc).join(" · ");
     /* version détaillée : une ligne (titre, horaire, lieu) pour une activité courte ; sinon la description en plus */
     const corps = detail
       ? h < 40
-        ? `<b class="edtImpressionTitre edtUnique">${titre}</b><span class="edtImpressionHoraire edtUnique">${plage}${lieu ? " · " + lieu : ""}</span>`
-        : `<b class="edtImpressionTitre">${titre}</b><span class="edtImpressionHoraire">${plage}</span>${lieu ? `<span class="edtImpressionLieu">${lieu}</span>` : ""}${creneau.detail && !estPause && h >= 42 ? `<span class="edtImpressionDetail" style="-webkit-line-clamp:${h >= 56 ? 2 : 1}">${esc(creneau.detail)}</span>` : ""}${alternance && creneau.enSemaineB?.detail && h >= 62 ? `<span class="edtImpressionDetail"><b>B :</b> ${esc(creneau.enSemaineB.detail)}</span>` : ""}`
-      : `<span class="edtImpressionIcone" style="background:${teinte}">${svg(creneau.icone || "etoile")}</span><b class="edtImpressionTitre">${titre}</b>${h >= 34 ? `<span class="edtImpressionHoraire">${plage}${lieu ? " · " + lieu : ""}</span>` : ""}`;
+        ? `<b class="edtImpressionTitre edtUnique">${titreHtml}</b><span class="edtImpressionHoraire edtUnique">${plage}${lieuHtml ? " · " + lieuHtml : ""}</span>`
+        : `<b class="edtImpressionTitre">${titreHtml}</b><span class="edtImpressionHoraire">${plage}</span>${lieuHtml ? `<span class="edtImpressionLieu">${lieuHtml}</span>` : ""}${creneau.detail && !estPause && h >= 42 ? `<span class="edtImpressionDetail" style="-webkit-line-clamp:${h >= 56 ? 2 : 1}">${esc(creneau.detail)}</span>` : ""}${alternance && creneau.enSemaineB?.detail && h >= 62 ? `<span class="edtImpressionDetail"><b>B :</b> ${esc(creneau.enSemaineB.detail)}</span>` : ""}`
+      : `<span class="edtImpressionIcone" style="background:${teinte}">${svg(creneau.icone || "etoile")}</span><b class="edtImpressionTitre">${titreHtml}</b>${h >= 34 ? `<span class="edtImpressionHoraire">${plage}${lieuHtml ? " · " + lieuHtml : ""}</span>` : ""}`;
     return `<div class="eiC${estPause ? " pz" : ""}${h < 30 ? " xs" : ""}${detail && h < 40 ? " ligne" : ""}${creneau.parallele ? " pll" : ""}" style="top:${positionDebut + 1}px;height:${h}px;left:calc(${(numeroColonne * COL + AXE + bloc.x0 * COL).toFixed(1)}px + 2px);width:calc(${((bloc.x1 - bloc.x0) * COL).toFixed(1)}px - 4px);--c:${teinte}">${corps}</div>`;
   },
   /* le pied de la version détaillée : semaines A et B, périodes particulières */

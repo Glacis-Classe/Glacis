@@ -17,6 +17,7 @@ import { $, el, esc } from "../coeur/page.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -277,7 +278,7 @@ const Lecture = {
     ]
       .map(
         ([cle, nom, titre]) =>
-          `<button class="btn${affichage === cle ? " on" : ""}" data-lecture-affichage="${cle}" title="${titre}">${nom}</button>`
+          `<button class="btn${affichage === cle ? " on" : ""}" data-lecture-affichage="${cle}" title="${esc(titre)}">${esc(nom)}</button>`
       )
       .join("")}</span>`;
     conteneur.querySelectorAll("[data-lecture-affichage]").forEach(
@@ -307,7 +308,8 @@ const Lecture = {
         ["capitales", "CAPITALES"],
       ]
         .map(
-          ([cle, libelle]) => `<option value="${cle}"${reglages.police === cle ? " selected" : ""}>${libelle}</option>`
+          ([cle, libelle]) =>
+            `<option value="${cle}"${reglages.police === cle ? " selected" : ""}>${esc(libelle)}</option>`
         )
         .join("")}</select></label>
       <label>Taille <input type="range" id="lectureTaille" min="1.4" max="7" step="0.1" value="${reglages.taille}"></label>
@@ -351,7 +353,7 @@ const Lecture = {
   actions() {
     if (this.enSyllabaire()) return Syllabaire.actions();
     const reglages = this.p(),
-      fabrique = (id, label, title, modifier, actif) => ({ id, label, title, faire: modifier, on: actif });
+      fabrique = (id, contenuHtml, title, modifier, actif) => ({ id, contenuHtml, title, faire: modifier, on: actif });
     return Fluence.actionsLecture([
       fabrique(
         "acLOuv",
@@ -396,6 +398,7 @@ const Lecture = {
       await parcourir(await Store.sousDossier(["documents"], true), [], 0);
     } catch (e) {
       console.warn(e);
+      JournalErreurs.rattrapee(e, "lecture : liste des documents");
     }
     return out.sort((premier, second) =>
       [...premier.chemin, premier.nom]

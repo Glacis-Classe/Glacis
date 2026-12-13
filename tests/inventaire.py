@@ -197,9 +197,13 @@ async def geste(onglet, un_geste):
         await onglet.locator(saisie["sel"]).first.fill(str(saisie["texte"]), timeout=4000)
         await onglet.keyboard.press(saisie.get("puis", "Tab"))
     elif "choisir" in un_geste:
-        await onglet.locator(un_geste["choisir"]["sel"]).first.select_option(
-            str(un_geste["choisir"]["valeur"]), timeout=4000
-        )
+        choix_voulu = un_geste["choisir"]
+        liste = onglet.locator(choix_voulu["sel"]).first
+        # « rang » choisit une option par sa place : utile quand sa valeur est un identifiant tiré au hasard
+        if "rang" in choix_voulu:
+            await liste.select_option(index=choix_voulu["rang"], timeout=4000)
+        else:
+            await liste.select_option(str(choix_voulu["valeur"]), timeout=4000)
     elif "curseur" in un_geste:
         await onglet.locator(un_geste["curseur"]["sel"]).first.fill(str(un_geste["curseur"]["valeur"]), timeout=4000)
     elif "deposer" in un_geste:  # glisser un élément jusque sur un autre

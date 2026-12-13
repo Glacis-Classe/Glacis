@@ -11,7 +11,7 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de manipulation.js (1 151 lignes de code), sans rien changer ; membres
      ajoutés à Manip par declarerPartie, comme les autres objets écrits en plusieurs fichiers. */
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { Mouv } from "../coeur/animations.js";
 import { Physique } from "../coeur/physique.js";
@@ -626,23 +626,23 @@ Manip.declarerPartie({
       .filter(cle => comptes[cle])
       .map(cle => `${comptes[cle]} ${comptes[cle] > 1 ? RANGS[cle].nom : RANGS[cle].sg}`)
       .join(" et ");
-    const message =
+    const messageHtml =
       rangs.length > 1
         ? `Un paquet se fait avec 10 éléments <b>identiques</b>. Ici, il y a ${decrit}.`
         : !MANIP_SUP[rang]
           ? `On ne fait pas de paquet de ${RANGS[rang].nom} ici.`
-          : `Il faut exactement <b>10 ${RANGS[rang].nom}</b> pour faire 1 ${RANGS[MANIP_SUP[rang]].sg}. Ici, il y en a ${comptes[rang]}.`;
+          : `Il faut exactement <b>10 ${esc(RANGS[rang].nom)}</b> pour faire 1 ${RANGS[MANIP_SUP[rang]].sg}. Ici, il y en a ${comptes[rang]}.`;
     /* un tracé = un essai : on revient au déplacement des éléments (sauf si les Réglages gardent l'outil) */
     fin();
-    this.attention($("#tbFond .tableauNumerationZone") || zone, message);
+    this.attention($("#tbFond .tableauNumerationZone") || zone, messageHtml);
   },
-  /** Montre un message d'attention près de la zone. */
-  attention(zone, message) {
+  /** Montre un messageHtml d'attention près de la zone. */
+  attention(zone, messageHtml) {
     zone.querySelector(".manipulationAnnonce")?.remove();
     const alerte = el(
       "div",
       { class: "manipulationAnnonce" },
-      `<div class="mnpAP"><svg viewBox="0 0 60 54"><path d="M30 3L57 50H3z" fill="#f2b705" stroke="#1d2733" stroke-width="3" stroke-linejoin="round"/><path d="M30 18v16" stroke="#1d2733" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="42" r="3.2" fill="#1d2733"/></svg></div><div><b>Attention !</b><p>${message}</p></div>`
+      `<div class="mnpAP"><svg viewBox="0 0 60 54"><path d="M30 3L57 50H3z" fill="#f2b705" stroke="#1d2733" stroke-width="3" stroke-linejoin="round"/><path d="M30 18v16" stroke="#1d2733" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="42" r="3.2" fill="#1d2733"/></svg></div><div><b>Attention !</b><p>${messageHtml}</p></div>`
     );
     alerte.onclick = () => alerte.remove();
     zone.append(alerte);

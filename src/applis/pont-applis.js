@@ -7,7 +7,7 @@
    Ce fichier n'est pas assemblé dans la page de Glacis : l'application le sert aux applis à l'adresse
    /_ma-classe/pont.js (src-tauri/src/lib.rs). Une appli l'ajoute dans sa page :
        <script src="/_ma-classe/pont.js"></script>
-   puis enregistre ses données dans « Glacis/Applis/<son dossier>/donnees/ » (synchronisé par Google Drive) :
+   puis enregistre ses données dans « Glacis/Applis/<son dossier>/donnees/ » (synchronisé avec le dossier de la classe) :
        if (await MaClasse.pret) { await MaClasse.ecrireJSON("progres.json", {...}); }
        const p = await MaClasse.lireJSON("progres.json", {});            // valeur par défaut si absent
        await MaClasse.ecrire("voix/a.webm", blob);                        // sous-dossiers créés au besoin

@@ -169,7 +169,7 @@ import { AtelierBanque } from "./banque.js";
                     ]
                   : []),
               ],
-              { titres1: true, col1: 1.4, hauteurLigne: 9 }
+              { titres1: true, largeurPremiereColonne: 1.4, hauteurLigne: 9 }
             ),
           ],
         },

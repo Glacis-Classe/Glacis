@@ -61,6 +61,7 @@ const Panneaux = {
   },
   /* tiroir:true (boîte à outils, 20 novembre 2026) : la fenêtre sort du bord gauche de l'écran, sur toute la hauteur
      sous la barre de menus ; ni déplacée, ni redimensionnée, ni agrandie ; sa poignée est la languette « Outils » */
+  /* titre : un texte simple (un prénom, un nom de document), échappé ici */
   ouvrir(id, { titre, icone, x, y, largeur: largeurVoulue, h, agrandir = true, tiroir = false }, construire) {
     if (Crochets.traite("panneau:demande", id)) return document.getElementById("p-" + id); // ex. fenêtre réduite : restaurée
     let panneau = document.getElementById("p-" + id);
@@ -90,7 +91,7 @@ const Panneaux = {
     const head = el(
       "div",
       { class: "phead", title: tiroir ? "" : "Tirer pour déplacer · double-clic : taille et place d'origine" },
-      `<div class="pt">${svg(icone)}${titre}</div>`
+      `<div class="pt">${svg(icone)}${esc(titre)}</div>`
     );
     if (!tiroir)
       head.addEventListener("dblclick", evenement => {

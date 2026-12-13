@@ -76,8 +76,8 @@ async def controler_corbeille_du_tableau_blanc(page):
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(200)
     verifier(
-        await page.evaluate("Tableau.prefs().blanc.elements[0]?.txt") == "le chat",
-        f"bulle : la frappe aussitôt après le clic arrive dans la bulle ({await page.evaluate('Tableau.prefs().blanc.elements[0]?.txt')})",
+        await page.evaluate("Tableau.prefs().blanc.elements[0]?.texte") == "le chat",
+        f"bulle : la frappe aussitôt après le clic arrive dans la bulle ({await page.evaluate('Tableau.prefs().blanc.elements[0]?.texte')})",
     )
     await page.click("#tbVider")
     await page.wait_for_timeout(200)

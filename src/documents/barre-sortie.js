@@ -37,7 +37,7 @@ const BarreSortie = {
    *  @param {boolean} [corrige] le corrigé de la fiche @returns {string} */
   pdf(pour, nom, corrige = false) {
     const titre = `Enregistrer ${corrige ? "le corrigé" : "la fiche"} en PDF, dans le dossier de votre choix`;
-    return `<button type="button" class="btnIc boutonSortiePdf${corrige ? " pdfC" : ""}" data-pdf-pour="${pour}" data-pdf-nom="${esc(nom + (corrige ? " - corrigé" : ""))}" title="${titre}" aria-label="${titre}">${svg("pdf")}</button>`;
+    return `<button type="button" class="btnIc boutonSortiePdf${corrige ? " pdfC" : ""}" data-pdf-pour="${pour}" data-pdf-nom="${esc(nom + (corrige ? " - corrigé" : ""))}" title="${esc(titre)}" aria-label="${esc(titre)}">${svg("pdf")}</button>`;
   },
   /** L'action principale : « Imprimer » (icône et mot), suivie de son PDF.
    *  @param {string} id identifiant du bouton @param {string} libelle le mot (« Imprimer », « Imprimer le plan »…)

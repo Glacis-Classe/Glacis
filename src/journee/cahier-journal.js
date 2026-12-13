@@ -99,7 +99,10 @@ const CahierJournal = {
     }
     EdtDonnees.ecrireCj(copie, Object.keys(jours)); // noté pour « Annuler », activité en cours gardée, puis ⚓ edt:change (Journée, Préparer, calendrier…)
     for (const k of Object.keys(jours))
-      this.recalerJournal(dateDuTexte(k), avant[k], creneaux(dateDuTexte(k))).catch(e => console.warn("bilan", e));
+      this.recalerJournal(dateDuTexte(k), avant[k], creneaux(dateDuTexte(k))).catch(e => {
+        console.warn("bilan", e);
+        JournalErreurs.rattrapee(e, "cahier journal : bilan recalé");
+      });
   },
   /* journées enregistrées hors de l'ordre des heures (avant la 5.0.1, « ∥+ » et les échanges ne rangeaient pas la liste) :
      remises dans l'ordre, la journée en cours garde son activité, le bilan suit ses activités */
@@ -128,7 +131,10 @@ const CahierJournal = {
     const copie = structuredClone(Store.get("cj"));
     if (copie.jours) delete copie.jours[k];
     EdtDonnees.ecrireCj(copie, [k]);
-    this.recalerJournal(date, avant, creneaux(date)).catch(e => console.warn("bilan", e));
+    this.recalerJournal(date, avant, creneaux(date)).catch(e => {
+      console.warn("bilan", e);
+      JournalErreurs.rattrapee(e, "cahier journal : bilan recalé");
+    });
   },
   /* le bilan d'un jour (deroule.journal) se rattache à chaque activité par son identifiant (entreeBilan, deroule.js) :
      après un changement du plan (activité retirée, déplacée, renommée), chaque entrée reprend le rang et le titre de son activité.
@@ -204,7 +210,7 @@ const CahierJournal = {
   },
   /* un cahier journal Word ne porte pas tout : documents joints, rituel rattaché, icône choisie, suite reportée.
      À la lecture, chaque activité reconnue (même titre) les reprend de ce qui était prévu ce jour-là. */
-  CHAMPS_APP: ["ress", "compte", "report", "modifType"],
+  CHAMPS_APP: ["ressources", "compte", "report", "modifType"],
   /** Reprend les champs de l'ancien plan qui manquent au nouveau. */
   garderExtras(nouveaux, avant) {
     const pris = new Set(),
@@ -277,6 +283,7 @@ const CahierJournal = {
       }
     } catch (e) {
       console.warn("cahier journal", e);
+      JournalErreurs.rattrapee(e, "cahier journal : lecture des cahiers déposés");
     }
   },
 };
@@ -294,6 +301,7 @@ Crochets.sur("dossier:branche", () => {
     CahierJournal.reordonner();
   } catch (e) {
     console.warn("cahier journal", e);
+    JournalErreurs.rattrapee(e, "cahier journal : remise en ordre");
   }
 });
 
@@ -317,17 +325,17 @@ function realignerDeroule() {
   let i = avant.id ? plan.findIndex(creneau => creneau.id === avant.id) : -1;
   if (i < 0) i = plan.findIndex(creneau => creneau.titre === avant.titre);
   const etatDeroule = structuredClone(jour().deroule),
-    courant = etatDeroule?.cur;
+    courant = etatDeroule?.enCours;
   if (i < 0 || !courant || courant.fin) return;
   if (courant.i === i && courant.titre === plan[i].titre && (courant.id || null) === (plan[i].id || null)) return;
-  etatDeroule.cur = {
+  etatDeroule.enCours = {
     ...courant,
     i,
     titre: plan[i].titre,
     depuis: avant.debut ? avant.debut.toISOString() : courant.depuis,
   };
-  if (plan[i].id) etatDeroule.cur.id = plan[i].id;
-  else delete etatDeroule.cur.id;
+  if (plan[i].id) etatDeroule.enCours.id = plan[i].id;
+  else delete etatDeroule.enCours.id;
   delete etatDeroule.force;
   Deroule.enregistrer(etatDeroule);
 }
@@ -393,7 +401,8 @@ const EditeurPlan = {
           ${coursDouble() || creneau.niveau ? `<select data-champ="niveau" class="epNiv" title="Pour quel niveau ? (toute la classe, ou un seul niveau : plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">Tous</option>${[...new Set([...niveauxClasse(), ...(creneau.niveau ? [creneau.niveau] : [])])].map(valeur => `<option${creneau.niveau === valeur ? " selected" : ""}>${valeur}</option>`).join("")}</select>` : ""}
           <select data-champ="type">${Object.entries(typesActivites())
             .map(
-              ([cle, type]) => `<option value="${cle}" ${creneau.type === cle ? "selected" : ""}>${type.nom}</option>`
+              ([cle, type]) =>
+                `<option value="${cle}" ${creneau.type === cle ? "selected" : ""}>${esc(type.nom)}</option>`
             )
             .join("")}</select>
           <input type="text" value="${esc(creneau.titre)}" data-champ="titre" placeholder="Activité">

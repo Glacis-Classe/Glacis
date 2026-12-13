@@ -170,10 +170,10 @@ Atelier.declarerPartie({
     // au moins 5 mm par ligne et 8 mm par colonne
     if (e.type === "tableau") {
       e.lignes = Atelier.bornes(Math.round(+e.lignes || 1), 1, 20);
-      e.cols = Atelier.bornes(Math.round(+e.cols || 1), 1, 10);
+      e.colonnes = Atelier.bornes(Math.round(+e.colonnes || 1), 1, 10);
       e.taille = Atelier.bornes(+e.taille || 12, 8, 28);
       e.h = Math.max(5 * e.lignes, e.h);
-      e.w = Math.max(8 * e.cols, e.w);
+      e.w = Math.max(8 * e.colonnes, e.w);
     }
   },
 
@@ -220,7 +220,7 @@ Atelier.declarerPartie({
       },
       cible = Atelier.elt(Atelier.elementChoisi);
     if (type === "consigne") {
-      e.num = els.filter(element => element.num).length + 1;
+      e.numero = els.filter(element => element.numero).length + 1;
       e.w = socle.W - 8;
     }
     if (endroit) {
@@ -563,7 +563,7 @@ Atelier.declarerPartie({
     // ce qui s'écrivait ailleurs est validé d'abord ; la case visée est ramenée dans le tableau
     Atelier.validerLigne();
     rangee = Atelier.bornes(rangee, 0, e.lignes - 1);
-    colonne = Atelier.bornes(colonne, 0, e.cols - 1);
+    colonne = Atelier.bornes(colonne, 0, e.colonnes - 1);
     const x = Atelier.colsTab(e),
       hauteurLigne = e.h / e.lignes,
       i = document.createElement("input");
@@ -582,11 +582,11 @@ Atelier.declarerPartie({
     i.onkeydown = evenement => {
       if (evenement.key === "Enter" || evenement.key === "Tab") {
         evenement.preventDefault();
-        const n = rangee * e.cols + colonne + (evenement.shiftKey ? -1 : 1),
-          aSuivante = n >= 0 && n < e.lignes * e.cols;
+        const n = rangee * e.colonnes + colonne + (evenement.shiftKey ? -1 : 1),
+          aSuivante = n >= 0 && n < e.lignes * e.colonnes;
         Atelier.validerLigne();
         Atelier.dessiner();
-        if (aSuivante) Atelier.ecrireCase(e, Math.floor(n / e.cols), n % e.cols);
+        if (aSuivante) Atelier.ecrireCase(e, Math.floor(n / e.colonnes), n % e.colonnes);
       }
       if (evenement.key === "Escape") i.remove();
       evenement.stopPropagation();

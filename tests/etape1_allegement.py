@@ -135,10 +135,23 @@ async def controler_site_isole(navigateur, page, errs):
     """Un site isolé garde ses scripts mais ne peut pas remplacer Glacis par sa page."""
     # un site isolé garde ses scripts, mais ne peut pas remplacer Glacis par sa page
     avant = await page.evaluate("window.__garde = 1, location.href")
-    await page.evaluate(
-        """window.__msg = []; addEventListener('message', e => window.__msg.push(e.data));
-      Sites.afficher({nom:'Piège', micro:false, url:'data:text/html,' + encodeURIComponent("<script>parent.postMessage('script','*');try{top.location.replace('about:blank');parent.postMessage('navigue','*')}catch(e){parent.postMessage('refuse','*')}</script>")})"""
+    # une adresse qui n'est pas celle d'un site web (data:, localhost…) n'est jamais affichée : aucun cadre créé
+    refusees = await page.evaluate(
+        """['data:text/html,x', 'http://tauri.localhost/', 'http://ipc.localhost/', 'javascript:1'].map(url => {
+          Sites.afficher({nom:'Refusé', micro:false, url}); return !!Sites.cadres[url]; })"""
     )
+    verifier(refusees == [False, False, False, False], f"adresses non web affichées : {refusees}")
+    # le site piège est servi par le test (aucun réseau) : ses scripts tournent, mais il ne peut pas remplacer Glacis
+    await page.route(
+        "https://piege.example/**",
+        lambda route: route.fulfill(
+            content_type="text/html",
+            body="<script>parent.postMessage('script','*');try{top.location.replace('about:blank');"
+            "parent.postMessage('navigue','*')}catch(e){parent.postMessage('refuse','*')}</script>",
+        ),
+    )
+    await page.evaluate("""window.__msg = []; addEventListener('message', e => window.__msg.push(e.data));
+      Sites.afficher({nom:'Piège', micro:false, url:'https://piege.example/'})""")
     await page.wait_for_timeout(800)
     msg = await page.evaluate("window.__msg")
     reste = await page.evaluate("[window.__garde, location.href]")

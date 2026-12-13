@@ -13,7 +13,7 @@ import { Panneaux } from "../coeur/panneaux.js";
 const CONV_FAMILLES = {
   long: {
     nom: "Longueurs",
-    cols: [
+    colonnes: [
       ["km", 3],
       ["hm", 2],
       ["dam", 1],
@@ -25,7 +25,7 @@ const CONV_FAMILLES = {
   },
   masse: {
     nom: "Masses",
-    cols: [
+    colonnes: [
       ["t", 6],
       ["q", 5],
       ["", 4],
@@ -40,7 +40,7 @@ const CONV_FAMILLES = {
   },
   cont: {
     nom: "Contenances",
-    cols: [
+    colonnes: [
       ["kL", 3],
       ["hL", 2],
       ["daL", 1],
@@ -52,7 +52,7 @@ const CONV_FAMILLES = {
   },
   tout: {
     nom: "Les trois",
-    cols: [
+    colonnes: [
       ["kilo", 3],
       ["hecto", 2],
       ["déca", 1],
@@ -80,7 +80,7 @@ const Conversion = {
   /** Famille affichée (pour vider le tableau quand on en change). */
   fam: null,
   /** Texte du résultat de la dernière conversion, sous le tableau. */
-  res: "",
+  resultatHtml: "",
   /* espace insécable entre les classes de la partie entière : « 1 500 », « 2 000 » */
   groupes(ent) {
     return String(ent).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
@@ -168,13 +168,13 @@ const Conversion = {
       ? famille.lignes.flatMap((ligne, rang) =>
           ligne.map((unite, colonne) => ({ n: unite, colonne: colonne, grandeur: rang }))
         )
-      : famille.cols.map(([nomUnite], colonne) => ({ n: nomUnite, colonne: colonne })).filter(unite => unite.n);
+      : famille.colonnes.map(([nomUnite], colonne) => ({ n: nomUnite, colonne: colonne })).filter(unite => unite.n);
   },
   /** Vide le tableau : trois lignes de cases vides. */
   vider() {
-    const n = this.famille().cols.length;
+    const n = this.famille().colonnes.length;
     this.lignes = [0, 1, 2].map(() => ({ cells: Array(n).fill(""), virg: null, ajout: [], unite: null }));
-    this.res = "";
+    this.resultatHtml = "";
   },
   /** Dessine toute la fenêtre : tableau, résultat, saisie du nombre et choix des unités. */
   construire() {
@@ -198,7 +198,7 @@ const Conversion = {
       liste.findIndex(unite => ["m", "g", "L"].includes(unite.n))
     );
     // le tableau et le résultat sont dans la fenêtre
-    corps.innerHTML = `<div class="conversionEnsemble"><div class="cvTab" id="conversionZoneTableau"></div><div class="cvRes" id="conversionResultat">${this.res}</div></div>`;
+    corps.innerHTML = `<div class="conversionEnsemble"><div class="cvTab" id="conversionZoneTableau"></div><div class="cvRes" id="conversionResultat">${this.resultatHtml}</div></div>`;
     // la saisie, dans la capsule : le nombre, l'unité de départ, l'unité d'arrivée (deux rangs plus loin par défaut) et les boutons
     Panneaux.capsule(
       this.fenetre,
@@ -228,12 +228,14 @@ const Conversion = {
     const conteneur = $("#conversionZoneTableau", this.corps);
     if (!conteneur) return;
     const famille = this.famille(),
-      n = famille.cols.length;
-    const unite = colonne => famille.cols[colonne][1] === 0;
+      n = famille.colonnes.length;
+    const unite = colonne => famille.colonnes[colonne][1] === 0;
+    // la classe d'une colonne : l'unité, un multiple ou une partie de l'unité
+    const classeColonne = colonne => (unite(colonne) ? "u" : famille.colonnes[colonne][1] > 0 ? "mul" : "sous");
     const tete = famille.lignes
-      ? `<tr class="cvPre">${famille.cols.map(([nom], colonne) => `<th class="${unite(colonne) ? "u" : famille.cols[colonne][1] > 0 ? "mul" : "sous"}">${nom}</th>`).join("")}</tr>
-        ${famille.lignes.map(ligne => `<tr>${ligne.map((nom, colonne) => `<th class="${unite(colonne) ? "u" : famille.cols[colonne][1] > 0 ? "mul" : "sous"}">${nom}</th>`).join("")}</tr>`).join("")}`
-      : `<tr>${famille.cols.map(([nom, puissance], colonne) => `<th class="${puissance === 0 ? "u" : puissance > 0 ? "mul" : "sous"}${nom ? "" : " vide"}">${nom || ""}</th>`).join("")}</tr>`;
+      ? `<tr class="cvPre">${famille.colonnes.map(([nom], colonne) => `<th class="${classeColonne(colonne)}">${esc(nom)}</th>`).join("")}</tr>
+        ${famille.lignes.map(ligne => `<tr>${ligne.map((nom, colonne) => `<th class="${classeColonne(colonne)}">${esc(nom)}</th>`).join("")}</tr>`).join("")}`
+      : `<tr>${famille.colonnes.map(([nom, puissance], colonne) => `<th class="${puissance === 0 ? "u" : puissance > 0 ? "mul" : "sous"}${nom ? "" : " vide"}">${esc(nom || "")}</th>`).join("")}</tr>`;
     conteneur.innerHTML = `<table class="conversionTableau" style="--n:${n}"><thead>${tete}</thead><tbody>${this.lignes
       .map(
         (ligne, rangee) =>
@@ -303,7 +305,7 @@ const Conversion = {
     for (let k = colonne + 1; k < cases.length; k++) if (cases[k] && cases[k] !== "0") return true;
     return false;
   },
-  colDe(i) {
+  colonneDuRang(i) {
     const x = this.unites()[i];
     return x ? x.colonne : null;
   },
@@ -319,8 +321,8 @@ const Conversion = {
     const [ent0, dec = ""] = saisie.split(","),
       ent = ent0.replace(/^0+(?=\d)/, ""),
       rangDepart = +$("#conversionUniteDepart", this.fenetre).value,
-      colonne = this.colDe(rangDepart),
-      n = this.famille().cols.length;
+      colonne = this.colonneDuRang(rangDepart),
+      n = this.famille().colonnes.length;
     const deb = colonne - (ent.length - 1),
       fin = colonne + dec.length;
     if (deb < 0 || fin >= n) return toast("Ce nombre ne tient pas dans le tableau avec cette unité.", "warn");
@@ -335,7 +337,7 @@ const Conversion = {
     [...ent].forEach((chiffre, indice) => (ligne.cells[deb + indice] = chiffre));
     [...dec].forEach((chiffre, indice) => (ligne.cells[colonne + 1 + indice] = chiffre));
     this.lignes[rangee] = ligne;
-    this.res = "";
+    this.resultatHtml = "";
     this.derniereRangee = rangee;
     this.rendreTab();
     $("#conversionResultat", corps).innerHTML = "";
@@ -352,7 +354,7 @@ const Conversion = {
     }
     const ligne = this.lignes[rangee],
       rangArrivee = +$("#conversionUniteArrivee", this.fenetre).value,
-      colonneArrivee = this.colDe(rangArrivee),
+      colonneArrivee = this.colonneDuRang(rangArrivee),
       cases = ligne.cells,
       liste = this.unites();
     // dans « Les trois », on ne convertit pas une longueur en masse ni en contenance
@@ -361,8 +363,8 @@ const Conversion = {
       liste[ligne.src.rangDepart].grandeur !== liste[rangArrivee].grandeur
     ) {
       const familles = ["longueurs", "masses", "contenances"];
-      this.res = `<span class="cvErr">On ne convertit pas des ${familles[liste[ligne.src.rangDepart].grandeur]} en ${familles[liste[rangArrivee].grandeur]} : choisissez une unité de la même ligne.</span>`;
-      $("#conversionResultat", corps).innerHTML = this.res;
+      this.resultatHtml = `<span class="cvErr">On ne convertit pas des ${familles[liste[ligne.src.rangDepart].grandeur]} en ${familles[liste[rangArrivee].grandeur]} : choisissez une unité de la même ligne.</span>`;
+      $("#conversionResultat", corps).innerHTML = this.resultatHtml;
       return;
     }
     // les cases vides entre le nombre et l'unité d'arrivée reçoivent des zéros, notés dans « ajout » pour s'afficher en orange
@@ -390,9 +392,9 @@ const Conversion = {
         .replace(/0+$/, "");
     const [entiere, decimale] = ligne.src.nombre.split(",");
     // la phrase du résultat : nombre de départ = nombre d'arrivée, par classes de trois chiffres
-    this.res = `<b>${esc(this.groupes(entiere) + (decimale ? "," + decimale : ""))} ${esc(liste[ligne.src.rangDepart].n)}</b> = <b class="conversionValeurTrouvee">${this.groupes(ent)}${dec ? "," + dec : ""} ${esc(liste[rangArrivee].n)}</b>`;
+    this.resultatHtml = `<b>${esc(this.groupes(entiere) + (decimale ? "," + decimale : ""))} ${esc(liste[ligne.src.rangDepart].n)}</b> = <b class="conversionValeurTrouvee">${this.groupes(ent)}${dec ? "," + dec : ""} ${esc(liste[rangArrivee].n)}</b>`;
     this.rendreTab();
-    $("#conversionResultat", corps).innerHTML = this.res;
+    $("#conversionResultat", corps).innerHTML = this.resultatHtml;
   },
 };
 

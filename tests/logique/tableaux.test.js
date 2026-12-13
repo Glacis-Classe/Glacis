@@ -13,7 +13,7 @@ bloc("fichier de tableau : un fichier sain s'ouvre, un fichier piégé est refus
   egal(
     Tableau.refusFichier({
       type: "blanc",
-      prefs: { blanc: { elements: [{ kind: "texte", txt: "<b>du texte</b>" }] } },
+      prefs: { blanc: { elements: [{ kind: "texte", texte: "<b>du texte</b>" }] } },
     }),
     ""
   );

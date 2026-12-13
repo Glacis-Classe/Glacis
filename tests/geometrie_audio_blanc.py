@@ -76,7 +76,7 @@ async def controler_banque_de_dessins(dossier, largeur, page):
     await page.keyboard.press("Enter")
     await page.locator(".tbBulleIn").fill("regarde.")
     await page.keyboard.press("Tab")
-    assert await page.evaluate("Tableau.prefs().blanc.elements.find(e=>e.kind==='bulle').txt") == "Le chat\nregarde."
+    assert await page.evaluate("Tableau.prefs().blanc.elements.find(e=>e.kind==='bulle').texte") == "Le chat\nregarde."
     boite = await page.locator(".tbBulleTete").bounding_box()
     await page.mouse.move(boite["x"] + boite["width"] / 2, boite["y"] + boite["height"] / 2)
     await page.mouse.down()
@@ -97,7 +97,7 @@ async def controler_bulle_apres_rechargement(contexte, page, erreurs):
     )
     assert (
         await page.locator(".tableauBlancElement.bulle").count() == 1
-        and await page.evaluate("Tableau.prefs().blanc.elements.find(e=>e.kind==='bulle').txt") == "Le chat\nregarde."
+        and await page.evaluate("Tableau.prefs().blanc.elements.find(e=>e.kind==='bulle').texte") == "Le chat\nregarde."
     )
     assert not erreurs, erreurs
     await contexte.close()

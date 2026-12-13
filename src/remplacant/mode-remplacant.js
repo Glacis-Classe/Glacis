@@ -117,7 +117,7 @@ const Remplacant = {
       ["mode", "Utiliser Glacis"],
       ["message", "✉ Message pour l'enseignant"],
     ];
-    corps.innerHTML = `<div class="remplacantCorps"><div class="elTabs">${onglets.map(([cle, nom]) => `<button class="btn${this.onglet === cle ? " on" : ""}${cle === "message" ? " msgT" : ""}" data-onglet="${cle}">${nom}</button>`).join("")}</div><div class="remplacantContenu" id="contenuRemplacant"></div></div>`;
+    corps.innerHTML = `<div class="remplacantCorps"><div class="elTabs">${onglets.map(([cle, nom]) => `<button class="btn${this.onglet === cle ? " on" : ""}${cle === "message" ? " msgT" : ""}" data-onglet="${cle}">${esc(nom)}</button>`).join("")}</div><div class="remplacantContenu" id="contenuRemplacant"></div></div>`;
     corps.querySelectorAll("[data-onglet]").forEach(
       bouton =>
         (bouton.onclick = () => {

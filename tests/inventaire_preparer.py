@@ -208,7 +208,7 @@ F_PLAN_CLASSE = [
         "Choisir un autre plan",
         [
             {"clic": "#planDupliquer", "attendre": 400, "prep": True},
-            {"choisir": {"sel": "#planChoisir", "valeur": "v2nrk7y"}, "attendre": 300},
+            {"choisir": {"sel": "#planChoisir", "rang": 0}, "attendre": 300},
         ],
         ["#planChoisir"],
     ),
@@ -230,7 +230,7 @@ F_STRUCTURE = [
         "Choisir un autre scénario",
         [
             {"clic": "#structureDupliquer", "attendre": 400, "prep": True},
-            {"choisir": {"sel": "#structureScenario", "valeur": "v2nrk7y"}, "attendre": 300},
+            {"choisir": {"sel": "#structureScenario", "rang": 0}, "attendre": 300},
         ],
         ["#structureScenario"],
     ),

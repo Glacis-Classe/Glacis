@@ -114,6 +114,7 @@ const ThemesDossier = {
     } catch (e) {
       this.silence = false;
       console.warn(e);
+      JournalErreurs.rattrapee(e, "thèmes : lecture du dossier");
       toast("Dossier des thèmes illisible : " + esc(e.message), "warn");
     }
   },

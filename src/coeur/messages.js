@@ -10,12 +10,12 @@
 import { Crochets } from "./crochets.js";
 import { $, el } from "./page.js";
 
-/** Un message en bandeau, en bas de l'écran. @param {string} texte du HTML (échappé par l'appelant)
+/** Un message en bandeau, en bas de l'écran. @param {string} texteHtml du HTML (échappé par l'appelant)
  *  @param {string} [type] « warn » pour un avertissement @param {number} [duree] en millisecondes */
-function toast(texte, type = "", duree = 4500) {
-  Crochets.annoncer("message", texte, type);
+function toast(texteHtml, type = "", duree = 4500) {
+  Crochets.annoncer("message", texteHtml, type);
   if (type !== "warn") return;
-  const message = el("div", { class: "toast " + type }, `<span>${texte}</span>`);
+  const message = el("div", { class: "toast " + type }, `<span>${texteHtml}</span>`);
   const bouton = el("button", { onclick: () => message.remove() }, "OK");
   message.append(bouton);
   $("#toasts").append(message);

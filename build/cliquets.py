@@ -17,6 +17,10 @@ Comme build/valeurs.py pour les couleurs et les rayons, on compte dans chaque mo
   - pictogramme (modules .js) : un pictogramme dessiné à part (dessin « viewBox="0 0 24 24" », la grille des
     pictogrammes) ou ajouté à ICONES hors de coeur/icones.js (« ICONES.nom = », « ICONES.nom ||= »). Un pictogramme nouveau s'ajoute
     dans coeur/icones.js, avec son sens dans le lexique (charte § 14.2) ;
+  - console-sans-journal (modules .js, 13 décembre 2026) : les « console.warn » qui ne sont pas suivis, dans les trois
+    lignes, d'un JournalErreurs.rattrapee : un échec vu seulement dans la console ne se retrouve pas sur le poste de
+    la classe (Réglages › Journal des erreurs). Un avertissement sans conséquence (icône inconnue, ancienne coquille,
+    repli prévu) peut rester dans la console, mais pas au-delà du nombre d'aujourd'hui ;
   - bouton (feuilles .css ; charte § 14, article 8) : une règle qui donne sa forme à un bouton (sélecteur avec
     « button » ou « btn », et hauteur, marge intérieure, arrondi ou fond) hors de styles/composants.css. Un bouton
     nouveau emploie un composant commun (.btn, .btnIc, .valeur, .pasApas, .capsule) ; une feuille d'écran ne refait pas
@@ -33,7 +37,7 @@ import re
 
 # une mesure apparue après la première écriture de la liste (emoji, pictogramme, bouton) part de l'état du jour où
 # elle apparaît : abaisser() l'inscrit avec les nombres d'aujourd'hui, puis elle ne peut que diminuer comme les autres
-NOUVELLES = ("emoji", "pictogramme", "bouton")
+NOUVELLES = ("emoji", "pictogramme", "bouton", "console-sans-journal")
 # l'emplacement unique des pictogrammes et des boutons
 PICTOS_PERMIS = (
     "coeur/icones.js",
@@ -84,6 +88,17 @@ def boutons_css(css):
     )
 
 
+def avertissements_sans_journal(texte):
+    """Le nombre de « console.warn » sans JournalErreurs.rattrapee dans les trois lignes qui suivent."""
+    lignes = texte.split("\n")
+    return sum(
+        1
+        for rang, ligne in enumerate(lignes)
+        if "console.warn(" in ligne
+        and not any("JournalErreurs.rattrapee(" in suite for suite in lignes[rang : rang + 4])
+    )
+
+
 def compter(module, texte):
     """{mesure: nombre} pour un module."""
     if module.endswith(".js"):
@@ -92,6 +107,7 @@ def compter(module, texte):
             "observateur": len(OBSERVATEUR.findall(texte)),
             "emoji": emojis(texte),
             "pictogramme": 0 if module in PICTOS_PERMIS else len(PICTO.findall(sans_commentaires_js(texte))),
+            "console-sans-journal": avertissements_sans_journal(texte),
         }
     css_nu = sans_commentaires_css(texte)
     return {
@@ -128,6 +144,7 @@ def verifier(textes, chemin):
 ENTETE = """# Cliquets de propreté (voir build/cliquets.py) : « module mesure nombre ». Ces nombres ne peuvent que DIMINUER.
 # catch-vide : « catch {} » des modules .js ; observateur : « new MutationObserver » (lot 4) ; important : « !important » des feuilles ; plan : z-index en nombre >= 10.
 # emoji : symboles dans les commandes (.js) ; pictogramme : dessin d'icône hors de coeur/icones.js (.js) ; bouton : forme de bouton hors de styles/composants.css (.css) (lot H0).
+# console-sans-journal : « console.warn » sans JournalErreurs.rattrapee dans les trois lignes qui suivent (.js).
 # Après un nettoyage : « python build/construire.py --abaisser-valeurs ». Un module absent n'a droit à rien.
 # N'augmenter un nombre qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
 """

@@ -4,7 +4,7 @@
      mode).
    Accroches : s'inscrit dans OUTILS (id « droite ») ; mouvements de coeur/physique.js et de coeur/animations.js ;
      Manipuler.glisser ; nbFr (format français des nombres) est aussi employé par fractions.js. */
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -250,7 +250,7 @@ const Droite = {
       ]
         .map(
           ([cle, libelle]) =>
-            `<option value="${cle}"${preferences.nombres === cle ? " selected" : ""}>${libelle}</option>`
+            `<option value="${cle}"${preferences.nombres === cle ? " selected" : ""}>${esc(libelle)}</option>`
         )
         .join("")}</select>
       <label class="caseACocher"><input type="checkbox" id="droiteCaseUnites"${preferences.unites ? " checked" : ""}> Unités (réglettes)</label>`;
@@ -279,7 +279,7 @@ const Droite = {
   /* la capsule du bas : décaler ‹ ›, le nombre mystère (action principale), puis ce que le mode ajoute */
   capsuleHtml(preferences) {
     const bouton = (id, nom, icone, plus = "") =>
-      `<button type="button" class="btnIc${plus}" id="${id}" title="${nom}" aria-label="${nom}">${svg(icone)}</button>`;
+      `<button type="button" class="btnIc${plus}" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
     const extra = [
       preferences.mode === "pion" || preferences.mode === "bonds"
         ? `<button type="button" class="btnIc${this.voirPion ? " on" : ""}" id="droiteVoirPion" aria-pressed="${this.voirPion}" title="Écrire (ou cacher) le nombre de la graduation du pion" aria-label="Nombre du pion">${svg(this.voirPion ? "oeil" : "cache")}</button>`

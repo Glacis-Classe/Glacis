@@ -1,0 +1,108 @@
+/* PRÉPARER › PLAN DE CLASSE, les sorties : impression du plan, image PNG, étiquettes de prénoms à imprimer.
+   Couche : fonctions (preparer/). Membres ajoutés à Plan (Plan.declarerPartie, preparer/plan-de-classe.js).
+   Données : lit le plan courant ; n'écrit rien.
+   Accroches : aucune. */
+
+import { el, esc } from "../coeur/page.js";
+import { dateTexte, maintenant } from "../coeur/temps.js";
+import { toast } from "../coeur/messages.js";
+import { A4 } from "../documents/fiche-a4.js";
+import { eleves } from "../eleves/eleves-et-appel.js";
+import { Plan } from "./plan-de-classe.js";
+
+Plan.declarerPartie({
+  /* ----- sorties ----- */
+  imprimer() {
+    const plan = this.courant();
+    if (!plan) return;
+    A4.imprimer(
+      `Plan de classe - ${plan.nom}`,
+      [
+        A4.page(
+          `<div class="ficheA4EnTete"><h1>${esc(plan.nom)}<small>Plan de classe</small></h1>` +
+            `<div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>` +
+            `<div class="planImpression">${this.svg(plan)}</div>`,
+          "paysage"
+        ),
+      ],
+      {
+        orient: "paysage",
+        css: `.planImpression{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.planImpression svg{max-width:100%;max-height:100%;width:100%;height:100%}`,
+      }
+    );
+  },
+  /** Exporte le plan en image PNG. */
+  png() {
+    const plan = this.courant();
+    if (!plan) return;
+    // une image SVG n'a pas accès aux polices de la page : on y recopie les règles @font-face de Glacis Lecture et Marelle
+    const font = [...document.styleSheets]
+      .flatMap(feuille => {
+        try {
+          return [...feuille.cssRules];
+        } catch {
+          return [];
+        }
+      })
+      .filter(regleCss => regleCss.type === CSSRule.FONT_FACE_RULE && /Glacis Lecture|Marelle/.test(regleCss.cssText))
+      .map(regleCss => regleCss.cssText)
+      .join("");
+    // taille de l'image : le plan agrandi 2,2 fois
+    const largeurSvg = plan.salle.largeur + 40,
+      hauteurSvg = plan.salle.profondeur + 40,
+      k = 2.2,
+      texteSvg = this.svg(plan)
+        .replace('class="plSvg"', `width="${largeurSvg * k}" height="${hauteurSvg * k}"`)
+        .replace("</svg>", `<style>${font}</style></svg>`);
+    // le SVG est chargé comme une image, puis recopié sur un canvas pour devenir un PNG
+    const image = new Image(),
+      adresse = URL.createObjectURL(new Blob([texteSvg], { type: "image/svg+xml" }));
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = largeurSvg * k;
+      canvas.height = hauteurSvg * k;
+      const x = canvas.getContext("2d");
+      // fond blanc : le dessin du plan est transparent autour de la salle
+      x.fillStyle = "#fff";
+      x.fillRect(0, 0, canvas.width, canvas.height);
+      x.drawImage(image, 0, 0);
+      URL.revokeObjectURL(adresse);
+      // le PNG est téléchargé par un lien créé puis retiré aussitôt
+      canvas.toBlob(blob => {
+        const lien = el("a", { href: URL.createObjectURL(blob), download: `Plan de classe - ${plan.nom}.png` });
+        document.body.append(lien);
+        lien.click();
+        lien.remove();
+      }, "image/png");
+    };
+    image.onerror = () => toast("Image impossible à créer.", "warn");
+    image.src = adresse;
+  },
+  /** Prépare les étiquettes de noms à imprimer. */
+  etiquettes() {
+    const plan = this.courant(),
+      listeEleves = eleves();
+    if (!listeEleves.length) return toast("Aucun élève dans la classe.", "warn");
+    const estCursive = plan?.police === "cursive",
+      pages = [];
+    for (let k = 0; k < listeEleves.length; k += 8) {
+      pages.push(
+        A4.page(
+          `<div class="planEtiquettesGrille">${listeEleves
+            .slice(k, k + 8)
+            .map(
+              eleve =>
+                `<div class="planEtiquette"><div class="planEtiquetteMoitie"><span>${esc(eleve)}</span></div><div class="planEtiquetteMoitie"><span>${esc(eleve)}</span></div></div>`
+            )
+            .join("")}</div>`
+        )
+      );
+    }
+    A4.imprimer("Étiquettes prénoms", pages, {
+      css: `.pageA4{padding:8mm}.planEtiquettesGrille{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:68mm;gap:0;border-top:.3mm dashed #9aa3ad;border-left:.3mm dashed #9aa3ad}
+.planEtiquette{border-right:.3mm dashed #9aa3ad;border-bottom:.3mm dashed #9aa3ad;display:grid;grid-template-rows:1fr 1fr}
+.planEtiquetteMoitie{display:flex;align-items:center;justify-content:center;font-family:${estCursive ? "Marelle" : "Glacis Lecture"},sans-serif;font-weight:700;font-size:${estCursive ? 34 : 30}pt}
+.planEtiquetteMoitie:first-child{transform:rotate(180deg);border-top:.3mm dashed #c3c9cf}.planEtiquetteMoitie:last-child{border-top:.4mm dashed #6b7480}`,
+    });
+  },
+});

@@ -365,7 +365,7 @@ import { AtelierBanque } from "./banque.js";
           ? [
               {
                 consigne: "Écris 64, 78, 91 et 100 dans le tableau.",
-                objets: [blocNumero(0, 0, 72, 40, { cols: "cdu", lignes: 4 })],
+                objets: [blocNumero(0, 0, 72, 40, { rangs: "cdu", lignes: 4 })],
               },
               {
                 i: "cherche",
@@ -886,7 +886,7 @@ import { AtelierBanque } from "./banque.js";
                     lignes: 6,
                     vides: "43 47 52 56 61 64 68 73 77 80 84 89 92 95 99",
                   }),
-                  blocNumero(112, 0, 72, 40, { cols: "cdu", lignes: 4 }),
+                  blocNumero(112, 0, 72, 40, { rangs: "cdu", lignes: 4 }),
                 ],
               },
               {
@@ -941,7 +941,7 @@ import { AtelierBanque } from "./banque.js";
               },
               {
                 consigne: "Écris 245, 308, 520 et 199 dans le tableau.",
-                objets: [blocNumero(0, 0, 96, 40, { cols: "cdu", lignes: 4 })],
+                objets: [blocNumero(0, 0, 96, 40, { rangs: "cdu", lignes: 4 })],
               },
               {
                 i: "compte",
@@ -967,7 +967,7 @@ import { AtelierBanque } from "./banque.js";
               },
               {
                 consigne: "Écris 245, 308 et 520 dans le tableau.",
-                objets: [blocNumero(0, 0, 72, 32, { cols: "cdu", lignes: 3 })],
+                objets: [blocNumero(0, 0, 72, 32, { rangs: "cdu", lignes: 3 })],
               },
               {
                 i: "cherche",
@@ -1076,7 +1076,7 @@ import { AtelierBanque } from "./banque.js";
                 {
                   consigne: "Observe l'exemple.",
                   i: "lis",
-                  objets: [operationPosee(0, 0, "+", 158, 26, { res: true, tailleCase: 8 })],
+                  objets: [operationPosee(0, 0, "+", 158, 26, { avecResultat: true, tailleCase: 8 })],
                 },
               ]),
           ...operations(
@@ -1383,7 +1383,7 @@ import { AtelierBanque } from "./banque.js";
               },
               {
                 consigne: "Écris 2 450, 3 008, 7 196 et 9 060 dans le tableau.",
-                objets: [blocNumero(0, 0, 112, 40, { cols: "mcdu", lignes: 4 })],
+                objets: [blocNumero(0, 0, 112, 40, { rangs: "mcdu", lignes: 4 })],
               },
               {
                 i: "cherche",
@@ -1417,7 +1417,7 @@ import { AtelierBanque } from "./banque.js";
               },
               {
                 consigne: "Écris 2 450, 3 008 et 7 196 dans le tableau.",
-                objets: [blocNumero(0, 0, 96, 32, { cols: "mcdu", lignes: 3 })],
+                objets: [blocNumero(0, 0, 96, 32, { rangs: "mcdu", lignes: 3 })],
               },
               {
                 i: "cherche",
@@ -1561,7 +1561,7 @@ import { AtelierBanque } from "./banque.js";
           {
             consigne: "Observe l'exemple.",
             i: "lis",
-            objets: [operationPosee(0, 0, "×", 236, 4, { res: true, tailleCase: 8 })],
+            objets: [operationPosee(0, 0, "×", 236, 4, { avecResultat: true, tailleCase: 8 })],
           },
           ...operations(
             estA4
@@ -1867,9 +1867,9 @@ import { AtelierBanque } from "./banque.js";
           {
             i: "colorie",
             consigne: "Colorie la fraction de chaque bande.",
-            objets: fractions.flatMap(([fraction, numerateur], i) => [
+            objets: fractions.flatMap(([fraction, nombreDeParts], i) => [
               blocTexte(0, i * 16, 24, fraction, { taille: 16, gras: true }),
-              frac(28, i * 16, numerateur * 10, 10, { n: numerateur }),
+              frac(28, i * 16, nombreDeParts * 10, 10, { n: nombreDeParts }),
             ]),
           },
           // exercice 2 : additions de fractions de même dénominateur et décomposition de 1 (trois lignes de plus au format A4)
@@ -2009,7 +2009,11 @@ import { AtelierBanque } from "./banque.js";
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => ({
         blocs: [
-          { consigne: "Observe l'exemple.", i: "lis", objets: [operationPosee(0, 0, "÷", 87, 3, { res: true })] },
+          {
+            consigne: "Observe l'exemple.",
+            i: "lis",
+            objets: [operationPosee(0, 0, "÷", 87, 3, { avecResultat: true })],
+          },
           ...operations(
             estA4
               ? [
@@ -2415,7 +2419,7 @@ import { AtelierBanque } from "./banque.js";
                     ["Cahiers", "1", "2", "5", "10"],
                     ["Prix (€)", "3", "", "", ""],
                   ],
-              { entete: false, titres1: true, col1: 2, taille: 13, hauteurLigne: 10 }
+              { entete: false, titres1: true, largeurPremiereColonne: 2, taille: 13, hauteurLigne: 10 }
             ),
           ],
         },
@@ -2444,7 +2448,7 @@ import { AtelierBanque } from "./banque.js";
                       ["Âge (ans)", "2", "4", "8"],
                       ["Taille (cm)", "85", "100", "125"],
                     ],
-                    { entete: false, titres1: true, col1: 2, taille: 13, hauteurLigne: 10 }
+                    { entete: false, titres1: true, largeurPremiereColonne: 2, taille: 13, hauteurLigne: 10 }
                   ),
                   blocReponse(0, 24, largeurPage, "", { n: 2 }),
                 ],
@@ -2573,7 +2577,7 @@ import { AtelierBanque } from "./banque.js";
           {
             consigne: "Observe l'exemple.",
             i: "lis",
-            objets: [operationPosee(0, 0, "+", 23, 15, { res: true, tailleCase: 8 })],
+            objets: [operationPosee(0, 0, "+", 23, 15, { avecResultat: true, tailleCase: 8 })],
           },
           ...operations(
             estA4
@@ -2674,7 +2678,7 @@ import { AtelierBanque } from "./banque.js";
                 ["Fruit", "pomme", "banane", "fraise"],
                 ["Élèves", "6", "4", "9"],
               ],
-              { titres1: true, col1: 1.5, taille: 14, hauteurLigne: 10 }
+              { titres1: true, largeurPremiereColonne: 1.5, taille: 14, hauteurLigne: 10 }
             ),
           ],
         },
@@ -2695,7 +2699,7 @@ import { AtelierBanque } from "./banque.js";
                       ["filles", "7", "4"],
                       ["garçons", "8", "3"],
                     ],
-                    { titres1: true, col1: 1.5, taille: 14, hauteurLigne: 10 }
+                    { titres1: true, largeurPremiereColonne: 1.5, taille: 14, hauteurLigne: 10 }
                   ),
                 ],
               },
@@ -2874,7 +2878,7 @@ import { AtelierBanque } from "./banque.js";
                     ["Mois", "sept.", "oct.", "nov."],
                     ["Livres", "125", "148", "96"],
                   ],
-              { titres1: true, col1: 1.5, taille: 13, hauteurLigne: 10 }
+              { titres1: true, largeurPremiereColonne: 1.5, taille: 13, hauteurLigne: 10 }
             ),
           ],
         },
@@ -2901,7 +2905,11 @@ import { AtelierBanque } from "./banque.js";
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => ({
         blocs: [
-          { consigne: "Observe l'exemple.", i: "lis", objets: [operationPosee(0, 0, "×", 127, 34, { res: true })] },
+          {
+            consigne: "Observe l'exemple.",
+            i: "lis",
+            objets: [operationPosee(0, 0, "×", 127, 34, { avecResultat: true })],
+          },
           ...operations(
             estA4
               ? [
@@ -3012,7 +3020,7 @@ import { AtelierBanque } from "./banque.js";
                     ["Transport", "à pied", "voiture", "vélo", "bus"],
                     ["Élèves", "", "", "", ""],
                   ],
-              { titres1: true, col1: 1.6, taille: 13, hauteurLigne: 10 }
+              { titres1: true, largeurPremiereColonne: 1.6, taille: 13, hauteurLigne: 10 }
             ),
           ],
         },
@@ -3577,7 +3585,7 @@ import { AtelierBanque } from "./banque.js";
                 largeurPage,
                 [["Polygone", "Nom", "Nombre de côtés"], ...figures.map(figure => [figure[3], "", ""])],
                 {
-                  col1: 1,
+                  largeurPremiereColonne: 1,
                   hauteurLigne: 8,
                   taille: 12,
                 }
@@ -3962,7 +3970,7 @@ import { AtelierBanque } from "./banque.js";
                 ["Fraction", "1/2", "3/4", "", "7/10", ...(estA4 ? ["", "5/100"] : [])],
                 ["Décimal", "", "", "0,25", "", ...(estA4 ? ["1,5", ""] : [])],
               ],
-              { titres1: true, col1: 1.4, hauteurLigne: 10, taille: 13, entete: false }
+              { titres1: true, largeurPremiereColonne: 1.4, hauteurLigne: 10, taille: 13, entete: false }
             ),
           ],
         },
@@ -4089,7 +4097,7 @@ import { AtelierBanque } from "./banque.js";
                 ["Jour", "lundi", "mardi", "jeudi", "vendredi"],
                 ["Livres", "12", "18", "9", "15"],
               ],
-              { titres1: true, col1: 1.4, hauteurLigne: 9 }
+              { titres1: true, largeurPremiereColonne: 1.4, hauteurLigne: 9 }
             ),
           ],
         },

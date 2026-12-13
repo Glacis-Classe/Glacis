@@ -36,6 +36,15 @@ const WORD_SURLIGNAGE = {
 const wordAttr = (n, k) => (n ? (n.getAttributeNS(W_NS, k) ?? n.getAttribute("w:" + k)) : null),
   wordEnfant = (n, k) => (n ? [...n.children].find(enfant => enfant.localName === k) : null);
 
+/** Le contenu d'un fichier en adresse « data: » (lue par le navigateur). @param {Blob} fichier @returns {Promise<string>} */
+function adresseData(fichier) {
+  return new Promise((reussite, echec) => {
+    const lecteur = new FileReader();
+    lecteur.onload = () => reussite(lecteur.result);
+    lecteur.onerror = () => echec(lecteur.error);
+    lecteur.readAsDataURL(fichier);
+  });
+}
 /** L'image d'un dessin Word : retrouvée dans le fichier .docx, rendue en balise <img> (ou rien si elle manque). */
 async function wordImage(contexte, dessin) {
   const blip = dessin.getElementsByTagNameNS("*", "blip")[0],
@@ -53,7 +62,9 @@ async function wordImage(contexte, dessin) {
       : /\.svg$/i.test(cible)
         ? "image/svg+xml"
         : "image/jpeg";
-  return `<img src="${URL.createObjectURL(new Blob([octets], { type }))}"${w > 0 && w < 1e5 ? ` style="width:${w}px;max-width:100%"` : ""} alt="">`;
+  // adresse « data: » et non « blob: » : une adresse blob: n'est jamais libérée tant que la page reste ouverte (fuite de
+  // mémoire à chaque document Word affiché) ; une adresse data: disparaît avec l'image
+  return `<img src="${await adresseData(new Blob([octets], { type }))}"${w > 0 && w < 1e5 ? ` style="width:${w}px;max-width:100%"` : ""} alt="">`;
 }
 /* la mise en forme d'un morceau de texte (w:rPr) : taille, couleur, surlignage, gras, italique, souligné, barré */
 function wordMiseEnForme(proprietes, h) {

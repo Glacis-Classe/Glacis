@@ -67,7 +67,7 @@ function documentsLies(creneau) {
  *  depuis la journée de l'Accueil ; sans ceux qui lui sont déjà joints. @param {object} creneau une activité
  *  @returns {object[]} */
 function documentsLiesEnPieces(creneau) {
-  const dejaJoints = new Set((creneau?.ress || []).map(ressource => ressource.chemin).filter(Boolean));
+  const dejaJoints = new Set((creneau?.ressources || []).map(ressource => ressource.chemin).filter(Boolean));
   return documentsLies(creneau)
     .map(document => ({ type: "doc", nom: document.nom, chemin: "documents/" + document.chemin }))
     .filter(piece => !dejaJoints.has(piece.chemin));

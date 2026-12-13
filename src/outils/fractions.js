@@ -3,7 +3,7 @@
    Données : lit et écrit la section « fractions » des préférences.
    Accroches : s'inscrit dans OUTILS (id « fractions ») ; nombres en lettres par coeur/nombres-en-lettres.js ; nbFr vient
      de droite-graduee.js. */
-import { $ } from "../coeur/page.js";
+import { $, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { enLettres, nombreEnLettres } from "../coeur/nombres-en-lettres.js";
@@ -151,7 +151,7 @@ const Fractions = {
       n = k ? "num2" : "num",
       qui = k ? "2ᵉ" : "1ʳᵉ",
       pas = (nom, delta, icone) =>
-        `<button type="button" class="btnIc" data-fraction-champ="${n}" data-s="${delta}" title="${nom}" aria-label="${nom}">${svg(icone)}</button>`,
+        `<button type="button" class="btnIc" data-fraction-champ="${n}" data-s="${delta}" title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`,
       dec = valeur => (preferences[champDenominateur] >= 100 && valeur < preferences[champDenominateur] ? valeur : 0),
       mini = (valeur, sens) =>
         dec(valeur)

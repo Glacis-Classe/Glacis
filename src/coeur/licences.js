@@ -11,8 +11,8 @@
    Données : aucune ; les textes viennent de la construction.
    Accroches : aucune. */
 import { $ } from "./page.js";
-import { AppliBureau } from "./appli-bureau.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { AppliBureau } from "./appli-bureau.js";
 import { CONSTRUCTION } from "./construction.js";
 
 /** Les licences des composants : brancher(details) remplit leurs textes complets dans Réglages › À propos. */

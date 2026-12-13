@@ -10,6 +10,7 @@
      d'où vient le message, le nom du dossier et la taille (MAX_OCTETS). Format des messages : docs/APPLIS.md. */
 import { VERSION_APPLI } from "../coeur/version.js";
 import { DOSSIER_NOM, MC } from "../coeur/edition.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { vue } from "../coeur/vues.js";
 import { Applis } from "./applis.js";
@@ -33,6 +34,7 @@ Applis.declarerPartie({
         );
       } catch (e) {
         console.warn("pont", e);
+        JournalErreurs.rattrapee(e, "applis : réponse du pont");
       }
     };
     try {

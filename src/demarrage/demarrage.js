@@ -12,9 +12,9 @@ import { Cadence } from "../coeur/cadence.js";
 import { $, esc } from "../coeur/page.js";
 import { dateTexte, maintenant, majuscule, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
 import { hydraterIcones } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { montrerJournee, vue } from "../coeur/vues.js";
@@ -215,6 +215,7 @@ async function boucle() {
       await Store.lireCle(Store.cleJour(instant));
     } catch (e) {
       console.warn("Chargement du nouvel appel", e);
+      JournalErreurs.rattrapee(e, "démarrage : chargement du nouvel appel");
     } finally {
       chargementJour = false;
     }
@@ -380,6 +381,7 @@ async function demarrerLaClasse() {
       if ((await perm) === "granted") await Dossier.brancher(Dossier.handle);
     } catch (e) {
       console.warn(e);
+      JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
     }
   }
   if (!Store.dir && Dossier.handle) dossierInaccessible();
@@ -387,7 +389,7 @@ async function demarrerLaClasse() {
     toast(
       EditionRemp.actif
         ? "Astuce : dans Réglages, choisissez un dossier (par exemple « Données » sur votre clé USB) pour y garder vos documents et réglages."
-        : "Astuce : choisissez le dossier « Glacis » dans Réglages pour enregistrer vos données dans Google Drive.",
+        : "Astuce : choisissez le dossier « Glacis » dans Réglages pour enregistrer vos données dans un dossier synchronisé par Nuage, ou sur une clé USB.",
       "",
       7000
     );
@@ -401,7 +403,7 @@ async function dossierInaccessible() {
   const reponse = await Dialogue.ouvrir(
     `<h3>Le dossier « ${esc(Dossier.handle?.name || "Glacis")} » n'est pas accessible</h3>
     <p>Les données de la classe (élèves, appel, cahier journal…) sont rangées dans ce dossier : sans lui, elles ne sont pas chargées.</p>
-    <p class="small">Vérifiez que Google Drive est lancé, puis autorisez l'accès. Si vous continuez sans le dossier, ce que vous faites est gardé dans ce navigateur et versé dans le dossier dès qu'il revient.</p>
+    <p class="small">Vérifiez que le dossier est joignable (Nuage lancé, clé USB branchée), puis autorisez l'accès. Si vous continuez sans le dossier, ce que vous faites est gardé dans ce navigateur et versé dans le dossier dès qu'il revient.</p>
     <div class="boutonsDialogue"><button class="btn" data-annuler>Continuer sans le dossier</button><button class="btn actionPrincipale" data-ok>Autoriser l'accès</button></div>`,
     (boiteDialogue, fermer) => {
       $("[data-annuler]", boiteDialogue).onclick = () => fermer(false);
@@ -416,6 +418,7 @@ async function dossierInaccessible() {
         (await Dossier.brancher(Dossier.handle));
     } catch (e) {
       console.warn(e);
+      JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
     }
     if (!accepte) accepte = await Dossier.choisir();
     if (accepte) {
@@ -482,6 +485,7 @@ async function preparerAccueil() {
       await Dossier.brancher(Dossier.handle);
     } catch (e) {
       console.warn(e);
+      JournalErreurs.rattrapee(e, "démarrage : dossier de démonstration");
     }
   } else if (Dossier.supporte) {
     Dossier.retablir({
@@ -496,13 +500,14 @@ async function preparerAccueil() {
           await Dossier.brancher(Dossier.handle);
       } catch (e) {
         console.warn(e);
+        JournalErreurs.rattrapee(e, "démarrage : branchement du dossier");
       }
     }
   }
   if (Dossier.supporte && !Dossier.handle) $("#btnStartDossier").classList.remove("hidden");
   if (!window.__depart?.erreurs.length)
     $("#startNote").textContent = !Dossier.supporte
-      ? "Ce navigateur ne peut pas enregistrer dans un dossier : les données resteront dans le navigateur. Pour utiliser le dossier Google Drive, ouvrez le logiciel avec Microsoft Edge."
+      ? "Ce navigateur ne peut pas enregistrer dans un dossier : les données resteront dans le navigateur. Pour enregistrer dans un dossier (Nuage, clé USB), ouvrez le logiciel avec Microsoft Edge."
       : Store.dir
         ? `Dossier « ${Dossier.nom} » connecté.`
         : Dossier.handle

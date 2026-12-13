@@ -56,26 +56,26 @@ function docxBloc(conteneur) {
       const proprietes = docxEnfant(noeud, "pPr");
       const style = (proprietes && docxEnfant(proprietes, "pStyle")?.getAttribute("w:val")) || "";
       const numerotation = proprietes && docxEnfant(proprietes, "numPr");
-      const texte = docxRuns(noeud);
-      if (!texte.trim()) {
+      const texteHtml = docxRuns(noeud);
+      if (!texteHtml.trim()) {
         fermer();
         continue;
       }
       if (/heading1|titre1/i.test(style)) {
         fermer();
-        html += `<h3 class="titreSectionNotice">${texte}</h3>`;
+        html += `<h3 class="titreSectionNotice">${texteHtml}</h3>`;
       } else if (/heading2|titre2/i.test(style)) {
         fermer();
-        html += `<h4>${texte}</h4>`;
+        html += `<h4>${texteHtml}</h4>`;
       } else if (numerotation) {
         if (!liste) {
           html += "<ul>";
           liste = true;
         }
-        html += `<li>${texte}</li>`;
+        html += `<li>${texteHtml}</li>`;
       } else {
         fermer();
-        html += `<p>${texte}</p>`;
+        html += `<p>${texteHtml}</p>`;
       }
     } else if (noeud.localName === "tbl") {
       fermer();
@@ -111,10 +111,10 @@ function docxSections(html) {
   return parties
     .map((partie, i) => {
       if (!partie.startsWith('<h3 class="titreSectionNotice">')) return `<div class="ntIntro">${partie}</div>`;
-      const titre = partie.match(/<h3 class="titreSectionNotice">([\s\S]*?)<\/h3>/)[1],
+      const titreHtml = partie.match(/<h3 class="titreSectionNotice">([\s\S]*?)<\/h3>/)[1],
         corps = partie.replace(/<h3 class="titreSectionNotice">[\s\S]*?<\/h3>/, "");
-      const conf = /besoins particuliers|confidenti|PAI|santé/i.test(titre + corps.slice(0, 400));
-      return `<details class="sectionNotice${conf ? " conf" : ""}"${!conf && i <= 2 ? " open" : ""}><summary>${titre}${conf ? ' <span class="ntConf">confidentiel : vérifiez que le vidéoprojecteur est éteint ou figé avant d\'ouvrir</span>' : ""}</summary>${corps}</details>`;
+      const conf = /besoins particuliers|confidenti|PAI|santé/i.test(titreHtml + corps.slice(0, 400));
+      return `<details class="sectionNotice${conf ? " conf" : ""}"${!conf && i <= 2 ? " open" : ""}><summary>${titreHtml}${conf ? ' <span class="ntConf">confidentiel : vérifiez que le vidéoprojecteur est éteint ou figé avant d\'ouvrir</span>' : ""}</summary>${corps}</details>`;
     })
     .join("");
 }

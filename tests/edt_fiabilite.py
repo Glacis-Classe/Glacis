@@ -179,7 +179,7 @@ async def verifier_le_retrait_d_une_seance(page):
 
     # ---------- Annuler dans l'emploi du temps : le bouton du haut, puis Ctrl+Z (plus de message en bandeau) ----------
     await page.evaluate(
-        """(() => { const e = structuredClone(Store.get('edt')), l = e.jours.mardi[1]; l.detail = 'Code, jour 2'; l.ress = [{type:'consignes', titre:'Consignes', texte:'Lire le texte'}]; Store.set('edt', e); })()"""
+        """(() => { const e = structuredClone(Store.get('edt')), l = e.jours.mardi[1]; l.detail = 'Code, jour 2'; l.ressources = [{type:'consignes', titre:'Consignes', texte:'Lire le texte'}]; Store.set('edt', e); })()"""
     )
     id_lecture = await page.evaluate("Store.get('edt').jours.mardi[1].id")
     await page.evaluate("Preparer.ouvrir('type')")
@@ -193,7 +193,9 @@ async def verifier_le_retrait_d_une_seance(page):
     verifier(await page.evaluate("!document.querySelector('.toast')"), "pas de bandeau après le retrait")
     await page.click("#ppAnnuler")
     await page.wait_for_timeout(400)
-    resultat = await page.evaluate("(l => [l.titre, l.detail, l.ress?.length, l.id])(Store.get('edt').jours.mardi[1])")
+    resultat = await page.evaluate(
+        "(l => [l.titre, l.detail, l.ressources?.length, l.id])(Store.get('edt').jours.mardi[1])"
+    )
     verifier(
         resultat == ["Lecture", "Code, jour 2", 1, id_lecture],
         f"« Annuler » du haut : Lecture revient avec sa description et sa consigne : {resultat}",

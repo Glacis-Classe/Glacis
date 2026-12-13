@@ -283,7 +283,7 @@ const ModelesEcriture = {
   },
   /* une rangée de boutons exclusifs pour le réglage cle de m (opts : [valeur, libellé]) */
   seg(modele, cle, options) {
-    return `<div class="boutonsSegmentes">${options.map(([valeur, texte]) => `<button class="btn${String(modele[cle]) === String(valeur) ? " on" : ""}" data-cle-reglage="${cle}" data-valeur-reglage="${valeur}">${texte}</button>`).join("")}</div>`;
+    return `<div class="boutonsSegmentes">${options.map(([valeur, texte]) => `<button class="btn${String(modele[cle]) === String(valeur) ? " on" : ""}" data-cle-reglage="${cle}" data-valeur-reglage="${valeur}">${esc(texte)}</button>`).join("")}</div>`;
   },
   /** Dessine le formulaire de réglages. */
   formulaire() {
@@ -314,7 +314,9 @@ const ModelesEcriture = {
       <div class="editeurLigne"><span>Police</span><select aria-label="Police" data-liste-reglage="police">${Object.entries(
         ME_POLICES
       )
-        .map(([cle, texte]) => `<option value="${cle}"${modele.police === cle ? " selected" : ""}>${texte}</option>`)
+        .map(
+          ([cle, texte]) => `<option value="${cle}"${modele.police === cle ? " selected" : ""}>${esc(texte)}</option>`
+        )
         .join("")}</select></div>
       <div class="editeurLigne"><span>Tracé</span>${this.seg(modele, "trace", [
         ["fin", "Fin"],
@@ -339,7 +341,7 @@ const ModelesEcriture = {
           <span class="pastillesTeintes">${Object.entries(ME_COUL)
             .map(
               ([cle, [nom, teinte]]) =>
-                `<button class="pastilleTeinte${ligne.couleur === cle ? " on" : ""}" data-teinte-ligne="${cle}" title="${nom}" style="background:${teinte}"></button>`
+                `<button class="pastilleTeinte${ligne.couleur === cle ? " on" : ""}" data-teinte-ligne="${cle}" title="${esc(nom)}" style="background:${teinte}"></button>`
             )
             .join("")}</span>
           <input type="text" value="${esc(ligne.texte)}" placeholder="Ligne vide (l'élève écrit)" spellcheck="false"></div>`

@@ -555,11 +555,11 @@ const Tableau = {
   /* tableau avec lignages : support (tableau, cahier A5, feuille A4), réglure, taille des lignes, page, marge, niveau */
   optionsLignes(conteneur, reglages) {
     // la barre : support (tableau ou feuille), réglure, taille des lignes (sans feuille), côté de la page (avec feuille), marge, niveau d'écriture
-    conteneur.innerHTML = `<span class="numerationGroupeReglage"><span class="libelleReglage">Support</span><span class="boutonsSegmentes">${[["", "Tableau"], ...Object.entries(FEUILLES).map(([cle, feuille]) => [cle, feuille.nom])].map(([cle, libelle]) => `<button class="btn${(reglages.lignes.feuille || "") === cle ? " on" : ""}" data-support-format="${cle}">${libelle}</button>`).join("")}</span></span>
+    conteneur.innerHTML = `<span class="numerationGroupeReglage"><span class="libelleReglage">Support</span><span class="boutonsSegmentes">${[["", "Tableau"], ...Object.entries(FEUILLES).map(([cle, feuille]) => [cle, feuille.nom])].map(([cle, libelle]) => `<button class="btn${(reglages.lignes.feuille || "") === cle ? " on" : ""}" data-support-format="${cle}">${esc(libelle)}</button>`).join("")}</span></span>
         <label>Réglure <select id="tableauxReglure">${Object.entries(LIGNAGES)
           .map(
             ([cle, libelle]) =>
-              `<option value="${cle}"${(reglages.lignes.lignage || "seyes2") === cle ? " selected" : ""}>${libelle.nom}</option>`
+              `<option value="${cle}"${(reglages.lignes.lignage || "seyes2") === cle ? " selected" : ""}>${esc(libelle.nom)}</option>`
           )
           .join("")}</select></label>
         ${reglages.lignes.feuille ? "" : `<label>Taille des lignes <input type="range" id="tableauxTailleLignes" min="2.5" max="14" step="0.25" value="${reglages.lignes.taille}"></label>`}
@@ -571,7 +571,7 @@ const Tableau = {
               ]
                 .map(
                   ([cle, libelle]) =>
-                    `<button class="btn${(reglages.lignes.cote || "droite") === cle ? " on" : ""}" data-cote="${cle}" title="Page ${libelle} d'un cahier ouvert : la reliure est ${cle === "gauche" ? "à droite" : "à gauche"}">${libelle}</button>`
+                    `<button class="btn${(reglages.lignes.cote || "droite") === cle ? " on" : ""}" data-cote="${cle}" title="Page ${esc(libelle)} d'un cahier ouvert : la reliure est ${cle === "gauche" ? "à droite" : "à gauche"}">${esc(libelle)}</button>`
                 )
                 .join("")}</span></span>`
             : ""

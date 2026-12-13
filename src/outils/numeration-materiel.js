@@ -6,7 +6,7 @@
    Pourquoi ainsi : un seul objet Numeration, écrit en deux fichiers (numeration.js : réglages, mode Chiffres, aides ;
    ce fichier : mode Matériel) par Numeration.declarerPartie ; Numeration.rendreZone choisit le mode. Mouvements communs :
    coeur/physique.js (chute avec rebond, accueil de la colonne, secousse de refus, retour qui se cale), rien en mode léger. */
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
@@ -96,7 +96,7 @@ Numeration.declarerPartie({
    *  tout grouper. @param {number[]} C les blocs de chaque colonne */
   capsuleMateriel(compteurs, nombreColonnes) {
     const bouton = (id, nom, icone, plus = "") =>
-      `<button type="button" class="btnIc" id="${id}" title="${nom}" aria-label="${nom}"${plus}>${svg(icone)}</button>`;
+      `<button type="button" class="btnIc" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}"${plus}>${svg(icone)}</button>`;
     return `<input type="text" id="numerationChampNombre" placeholder="${nombreColonnes > 2 ? "235" : "34"}" inputmode="numeric" autocomplete="off" aria-label="Nombre à construire">
       <button type="button" class="btn actionPrincipale" id="numerationPlacer" title="Construire ce nombre avec le matériel">Placer</button>
       ${bouton("numerationHasard", "Un nombre au hasard, bien rangé", "de")}<span class="filet"></span>${bouton("nmVr", "Une collection en vrac : plus de 9 dans certaines colonnes", "panier")}
@@ -181,7 +181,7 @@ Numeration.declarerPartie({
     return `<div class="nmRsv" role="group" aria-label="Réserve de blocs"><span class="nmRsvN">Réserve${
       proposition < 0
         ? "" // la manière de faire est dans les bulles du « ? » (charte § 14, article 7)
-        : `<small class="nmProp" role="status">10 ${nom}s font 1 ${NUM_BLOC[nombreColonnes - proposition]} : appuyez sur « 10 font 1 ».</small>`
+        : `<small class="nmProp" role="status">10 ${esc(nom)}s font 1 ${NUM_BLOC[nombreColonnes - proposition]} : appuyez sur « 10 font 1 ».</small>`
     }</span>${colonnes
       .map(colonne => {
         const dessin = this.dessin(colonne.rang, 1),
@@ -191,7 +191,7 @@ Numeration.declarerPartie({
           hauteur = Math.max(...decalages.map(decalage => decalage[1])) + dessin.h + 4;
         const nom = NUM_UN_BLOC[colonne.rang],
           valeur = (10 ** colonne.rang).toLocaleString("fr-FR");
-        return `<button type="button" class="nmPileR" data-rang-pile="${colonne.rang}" title="${nom[0].toUpperCase() + nom.slice(1)} (vaut ${valeur}) : la glisser dans une colonne (un clic : un de plus)" aria-label="Réserve : ${nom}, vaut ${valeur}">
+        return `<button type="button" class="nmPileR" data-rang-pile="${colonne.rang}" title="${nom[0].toUpperCase() + nom.slice(1)} (vaut ${valeur}) : la glisser dans une colonne (un clic : un de plus)" aria-label="Réserve : ${esc(nom)}, vaut ${valeur}">
         <svg viewBox="-2 -2 ${largeur} ${hauteur}" style="width:${(largeur * echelles).toFixed(2)}rem;height:${(hauteur * echelles).toFixed(2)}rem">${decalages.map(([x, y]) => `<g transform="translate(${x} ${y})">${dessin.s}</g>`).join("")}</svg><span>${NUM_BLOC[colonne.rang]}</span><small>vaut ${valeur}</small></button>`;
       })
       .join("")}</div>`;

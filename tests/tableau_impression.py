@@ -99,7 +99,7 @@ async def verifier_texte_seul_du_tableau_blanc(page, resultat, mesures):
     """Vérifie qu'un texte seul au milieu du tableau blanc remplit la page."""
     # ---------- tableau blanc : un texte seul au milieu remplit la page ----------
     await page.evaluate(
-        "Tableau.regler(x => x.type = 'blanc'); Tableau.rendre(); Tableau.regBlanc(l => { l.push({id:'e1', kind:'texte', police:'script', txt:'Bonjour la classe', taille:3.2, x:.35, y:.4}); }), 0"
+        "Tableau.regler(x => x.type = 'blanc'); Tableau.rendre(); Tableau.regBlanc(l => { l.push({id:'e1', kind:'texte', police:'script', texte:'Bonjour la classe', taille:3.2, x:.35, y:.4}); }), 0"
     )
     await page.wait_for_timeout(500)
     await page.click("#tbImprimer")

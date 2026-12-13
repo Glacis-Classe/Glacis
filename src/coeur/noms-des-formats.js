@@ -904,6 +904,182 @@ const NOMS_DES_FORMATS = {
     modules: ["rituels/seances.js"],
     applique: "2026-12-04",
   },
+
+  /* ---------- Noms abrégés de plus de deux lettres ---------- */
+  creneauDocumentsEtNiveaux: {
+    description:
+      "Un créneau de l'emploi du temps ou d'une journée préparée : ses documents joints, et ce qui change pour chaque " +
+      "niveau en cours double ({ CE1: { titre, detail } })",
+    sources: {
+      "dossier:edt": ["jours.*[]", "variantes[].creneaux[]"],
+      "dossier:cj": ["jours.*.plan[]"],
+    },
+    autrefois: { ressources: "ress", variantesParNiveau: "niv" },
+    modules: [
+      "journee/cahier-journal.js",
+      "journee/cahier-journal-word.js",
+      "journee/cours-double.js",
+      "journee/edt-excel.js",
+      "journee/edt-excel-export.js",
+      "journee/edt-modele.js",
+      "journee/rapport.js",
+      "journee/rendu.js",
+      "journee/visualisation.js",
+      "accompagnement/assistant-conseils.js",
+      "preparer/edt-grille.js",
+      "preparer/edt-grille-gestes.js",
+      "preparer/edt-grille-panneau.js",
+      "preparer/fiches-preparation.js",
+      "preparer/ressources.js",
+    ],
+    applique: "2026-12-13",
+  },
+  derouleJournee: {
+    description:
+      "Le déroulé de la journée (fichier du jour) : l'activité en cours, posée par les validations ; aussi l'activité " +
+      "en cours gardée par l'action « valider » de l'assistant, pour la défaire",
+    sources: { "dossier:jour": ["deroule"], "dossier:prefs": ["actions.journal[].donnees"] },
+    autrefois: { enCours: "cur" },
+    modules: ["journee/deroule.js", "journee/cahier-journal.js", "journee/rendu.js", "accompagnement/demonstration.js"],
+    applique: "2026-12-13",
+  },
+  numeroAtelier: {
+    description: "Un élément Texte ou Consigne de l'Atelier : le numéro de la consigne (0 : sans numéro)",
+    sources: {
+      "dossier:atelier": ["fiches[].pages[].elements[]"],
+      "navigateur:atelier-brouillon": ["doc.pages[].elements[]"],
+    },
+    autrefois: { numero: "num" },
+    modules: [
+      "atelier/atelier-geometrie.js",
+      "atelier/atelier-ecran.js",
+      "atelier/atelier-gestes.js",
+      "atelier/atelier-word.js",
+    ],
+    applique: "2026-12-13",
+  },
+  tableauAtelier: {
+    description: "Un tableau de l'Atelier : nombre de colonnes, largeur de la première colonne",
+    sources: {
+      "dossier:atelier": ["fiches[].pages[].elements[]"],
+      "navigateur:atelier-brouillon": ["doc.pages[].elements[]"],
+    },
+    quand: { type: "tableau" },
+    autrefois: { colonnes: "cols", largeurPremiereColonne: "col1" },
+    modules: [
+      "atelier/atelier-geometrie.js",
+      "atelier/atelier-ecran.js",
+      "atelier/atelier-gestes.js",
+      "atelier/banque.js",
+    ],
+    applique: "2026-12-13",
+  },
+  numerationAtelier: {
+    description: "Un tableau de numération de l'Atelier : les rangs affichés (« cdu », « mcdu »)",
+    sources: {
+      "dossier:atelier": ["fiches[].pages[].elements[]"],
+      "navigateur:atelier-brouillon": ["doc.pages[].elements[]"],
+    },
+    quand: { type: "numeration" },
+    autrefois: { rangs: "cols" },
+    modules: ["atelier/atelier-geometrie.js", "atelier/atelier-dessins.js", "atelier/banque.js"],
+    applique: "2026-12-13",
+  },
+  resultatOperationAtelier: {
+    description: "Une opération posée de l'Atelier : afficher ou non le résultat",
+    sources: {
+      "dossier:atelier": ["fiches[].pages[].elements[]"],
+      "navigateur:atelier-brouillon": ["doc.pages[].elements[]"],
+    },
+    quand: { type: "operation" },
+    autrefois: { avecResultat: "res" },
+    modules: ["atelier/atelier-geometrie.js", "atelier/atelier-reglages.js", "atelier/banque.js"],
+    applique: "2026-12-13",
+  },
+  elementTableau: {
+    description: "Un élément posé sur un tableau (étiquette, texte, bulle) : le texte écrit",
+    sources: {
+      "dossier:prefs": ["tableau.blanc.elements[]", "tableau.lignesEl.elements[]"],
+      "fichier:seance-tableau": ["prefs.blanc.elements[]", "prefs.lignesEl.elements[]"],
+    },
+    autrefois: { texte: "txt" },
+    modules: ["tableaux/blanc-elements.js", "tableaux/blanc-bulles.js", "tableaux/banque-images.js"],
+    applique: "2026-12-13",
+  },
+  reglagesOperationsTableau: {
+    description:
+      "Les réglages du tableau des opérations posées : opération affichée, décimales des nombres tirés, chiffres " +
+      "après la virgule du quotient, explication et illustration montrées",
+    sources: {
+      "dossier:prefs": ["tableau.ops", "tableau.ops.liste[]"],
+      "fichier:seance-tableau": ["prefs.ops", "prefs.ops.liste[]"],
+    },
+    autrefois: {
+      operationChoisie: "sel",
+      decimales: "dec",
+      decimalesDuQuotient: "prec",
+      avecExplication: "explic",
+      avecIllustration: "illus",
+    },
+    modules: ["tableaux/operations.js"],
+    applique: "2026-12-13",
+  },
+  sourcesDesNombresRituels: {
+    description:
+      "Les réglages des rituels du nombre et de la fleur : d'où vient le nombre (proposé, choisi, jours d'école) et " +
+      "le nombre choisi ; aussi ceux gardés pour chaque niveau et période, et ceux d'avant la progression",
+    sources: {
+      "dossier:prefs": ["rituels", "rituels.progressionReglages.*", "rituels.progressionAvant"],
+      "fichier:seance-rituels": ["reglages"],
+    },
+    autrefois: {
+      sourceDuNombre: "nbSource",
+      nombreChoisi: "nbChoisi",
+      sourceDeLaFleur: "flSource",
+      nombreChoisiPourLaFleur: "flChoisi",
+    },
+    modules: [
+      "rituels/rituel-nombre.js",
+      "rituels/fleur-des-nombres.js",
+      "rituels/organisation.js",
+      "rituels/progression.js",
+      "rituels/seances.js",
+    ],
+    applique: "2026-12-13",
+  },
+  reglagesFlash: {
+    description:
+      "Les réglages du Flash Maths : les représentations montrées (« de », « doigts », « collection »…) ; aussi " +
+      "ceux gardés pour chaque niveau et période, et ceux d'avant la progression",
+    sources: {
+      "dossier:prefs": ["rituels.flash", "rituels.progressionReglages.*.flash", "rituels.progressionAvant.flash"],
+      "fichier:seance-rituels": ["reglages.flash"],
+    },
+    autrefois: { representations: "reps" },
+    modules: ["rituels/rituels.js", "rituels/problemes.js", "rituels/progression.js", "rituels/seances.js"],
+    applique: "2026-12-13",
+  },
+  scenarioStructure: {
+    description: "Un scénario de structure de l'école : les réglages de génération des classes",
+    sources: { "dossier:structure": ["scenarios[]"] },
+    autrefois: { generation: "gen" },
+    modules: ["preparer/structure-ecole.js"],
+    applique: "2026-12-13",
+  },
+  generationStructure: {
+    description: "Les réglages de génération des classes d'un scénario : combien de classes de chaque sorte",
+    sources: { "dossier:structure": ["scenarios[].generation", "scenarios[].gen"] },
+    autrefois: { classesVoulues: "nbVoulus" },
+    modules: ["preparer/structure-ecole.js"],
+    applique: "2026-12-13",
+  },
+  livretScolaire: {
+    description: "Les informations du livret scolaire (LSU) : nombre de périodes, direction, enseignant",
+    sources: { "dossier:resultats": ["lsu"] },
+    autrefois: { nombrePeriodes: "nbPer", direction: "dir", enseignant: "ens" },
+    modules: ["resultats/appreciations.js", "resultats/resultats.js"],
+    applique: "2026-12-13",
+  },
 };
 
 export { NOMS_DES_FORMATS };

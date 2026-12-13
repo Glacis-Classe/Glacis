@@ -199,7 +199,7 @@ fn dossier_retenu(app: AppHandle) -> Option<String> {
     (!c.is_empty()).then(|| c.to_string())
 }
 
-/// Fenêtre de Windows pour choisir le dossier « Glacis » (souvent dans Google Drive) ; le choix est retenu.
+/// Fenêtre de Windows pour choisir le dossier « Glacis » (par exemple synchronisé par Nuage, ou sur une clé USB) ; le choix est retenu.
 #[tauri::command]
 async fn choisir_dossier(app: AppHandle) -> Result<Option<String>, String> {
     let a = app.clone();

@@ -98,7 +98,7 @@ const Horloge = {
     )
       .map(
         ([cle, presentation]) =>
-          `<option value="${cle}"${preferences.pres === cle ? " selected" : ""}>${presentation.nom}</option>`
+          `<option value="${cle}"${preferences.pres === cle ? " selected" : ""}>${esc(presentation.nom)}</option>`
       )
       .join("")}</select>
       ${preferences.pres === "cp" ? `<label class="caseACocher"><input type="checkbox" id="horlogeDemiHeure"${preferences.demi ? " checked" : ""}> demi-heures</label>` : ""}`;
@@ -142,7 +142,7 @@ const Horloge = {
   /** Le contenu de la fenêtre : cadran, texte de l'heure et boutons d'heures et de minutes. */
   contenuHtml(preferences, presentation) {
     const pas = (nom, attribut, lab) =>
-      `<span class="pasApas" title="${lab}"><button type="button" class="btnIc" data-${attribut}="-1" title="${lab} de moins" aria-label="${lab} de moins">${svg("moins")}</button><b>${nom}</b><button type="button" class="btnIc" data-${attribut}="1" title="${lab} de plus" aria-label="${lab} de plus">${svg("ajouter")}</button></span>`;
+      `<span class="pasApas" title="${lab}"><button type="button" class="btnIc" data-${attribut}="-1" title="${lab} de moins" aria-label="${lab} de moins">${svg("moins")}</button><b>${esc(nom)}</b><button type="button" class="btnIc" data-${attribut}="1" title="${lab} de plus" aria-label="${lab} de plus">${svg("ajouter")}</button></span>`;
     return `<div class="horlogeEnsemble">
       <div class="hzMain"><div class="hzCad"><svg class="hzSvg" viewBox="-112 -112 224 224" id="horlogeDessinSvg"></svg></div><div class="hzTxt" id="horlogeTexte"></div></div>
       <div class="hzBtns">
@@ -152,8 +152,10 @@ const Horloge = {
   },
   /* en bas : l'action principale (placer les aiguilles, vérifier, une autre) et les actions de l'horloge en icônes */
   capsuleHtml(presentation) {
-    const bouton = (id, nom, icone, actif) =>
-        `<button type="button" class="btnIc${actif ? " on" : ""}" id="${id}" title="${nom}" aria-label="${nom}"${actif === undefined ? "" : ` aria-pressed="${!!actif}"`}>${svg(icone)}</button>`,
+    const bouton = (id, nom, icone, actif) => {
+        const pression = actif === undefined ? "" : ` aria-pressed="${!!actif}"`;
+        return `<button type="button" class="btnIc${actif ? " on" : ""}" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}"${pression}>${svg(icone)}</button>`;
+      },
       cible = this.cible,
       prim = !cible
         ? [svg("cible", "iconeSvg iconeDansTexte"), "À placer"]

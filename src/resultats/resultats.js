@@ -286,7 +286,7 @@ const Resultats = {
   },
   /* ---------- périodes : P1 à P5, ou celles du livret (T1…, S1…) si on les calque sur la saisie ---------- */
   calque() {
-    return !!this.reg().calquer && this.lsu().nbPer !== 5;
+    return !!this.reg().calquer && this.lsu().nombrePeriodes !== 5;
   },
   /** Les périodes proposées : P1 à P5, ou celles du livret (trimestres, semestres) si on les calque. */
   pers() {
@@ -487,8 +487,8 @@ const Resultats = {
     );
   },
   /* écran vide, avec de quoi commencer tout de suite */
-  vide(zone, titre, texte) {
-    zone.innerHTML = `<div class="card rsVide">${titre ? `<h3>${titre}</h3>` : ""}<p>${texte}</p><div class="rsVideB"><button class="btn actionPrincipale" data-ajouter-competence="banque">+ Depuis le programme</button><button class="btn" data-ajouter-competence="libre">+ Compétence libre</button></div></div>`;
+  vide(zone, titre, texteHtml) {
+    zone.innerHTML = `<div class="card rsVide">${titre ? `<h3>${esc(titre)}</h3>` : ""}<p>${texteHtml}</p><div class="rsVideB"><button class="btn actionPrincipale" data-ajouter-competence="banque">+ Depuis le programme</button><button class="btn" data-ajouter-competence="libre">+ Compétence libre</button></div></div>`;
     $('[data-ajouter-competence="banque"]', zone).onclick = () => this.banque();
     $('[data-ajouter-competence="libre"]', zone).onclick = () => this.nouvelleLibre();
   },
@@ -514,7 +514,7 @@ const Resultats = {
       ]
         .map(
           ([valeur, libelle]) =>
-            `<button class="${donnees.note === valeur ? "on" : ""}" data-note="${valeur}">${libelle}</button>`
+            `<button class="${donnees.note === valeur ? "on" : ""}" data-note="${valeur}">${esc(libelle)}</button>`
         )
         .join("")}</div>
       <span style="flex:1"></span><button class="btn actionPrincipale" id="resultatsImprimer">${svg("imprimer", "iconeSvg iconeDansTexte")}Imprimer</button>`;
@@ -664,8 +664,8 @@ const Resultats = {
       .rsBEG ul{list-style:none;margin:0;padding:0}.rsBEG li{display:flex;gap:2mm;font-size:9.5pt;padding:.7mm 0;border-bottom:.2mm dotted #c9cfd6}.rsBEv{min-width:9mm}.rsBEv i{color:#9aa3ad}
       .rsApB{margin:1.2mm 0 0;font-size:9.5pt;font-style:italic;white-space:pre-line}.rsApG{border:.4mm solid #b7bec7;border-radius:2mm;padding:2mm 3mm;margin-top:3mm;break-inside:avoid}.rsApG h3{margin:0 0 1mm;font-size:12pt}.rsApG h3 small{font-weight:400;color:#5a6470}.rsApG p{margin:0;font-size:10.5pt;white-space:pre-line}
       .rsBar span{display:inline-block;width:22mm;height:3mm;background:#eceff3;border-radius:1mm;vertical-align:middle;margin-right:1.5mm;overflow:hidden}.rsBar i{display:block;height:100%}.rsNoms{font-size:8.5pt;text-align:left!important}.rsBCh{font-size:12pt;margin:4mm 0 1.5mm}.small{color:#5a6470}`;
-    const tete = titre =>
-      `<div class="ficheA4EnTete"><h1>${titre}<small>${esc(this.titrePer())}</small></h1><div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>`;
+    const tete = titreHtml =>
+      `<div class="ficheA4EnTete"><h1>${titreHtml}<small>${esc(this.titrePer())}</small></h1><div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>`;
     let pages;
     if (this.sousVue === "eleve")
       pages = [A4.page(`${tete("Bilan de " + esc(this.eleve))}${this.htmlEleve(this.eleve, discs, false)}`)];

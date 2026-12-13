@@ -85,7 +85,7 @@ cadre `sandbox` : aucune commande n'est accessible aux applis. Détails : [`APPL
 3. Rust vérifie la signature avec `CLE_MAJ` (refus sinon), lance l'installateur NSIS en mode passif et quitte ;
    l'installateur relance Glacis. Le dossier retenu et les réglages du poste ne bougent pas.
 4. La signature est **produite à la publication** par le dépôt public (le script `signer-appli.py` du dépôt public, secret
-   `TAURI_SIGNING_PRIVATE_KEY`) : voir `VERSIONS_ET_PUBLICATION.md`.
+   `TAURI_SIGNING_PRIVATE_KEY`) : voir `PUBLICATION.md`.
 
 À ne pas confondre : cette signature de **mise à jour** n'est pas une signature d'**éditeur** Windows. L'installateur
 n'étant pas signé par un certificat de code, SmartScreen affiche « Windows a protégé votre ordinateur » à la première
@@ -94,7 +94,7 @@ installation (« Informations complémentaires » → « Exécuter quand même �
 ## 5. Fabriquer
 
 - **Installateurs publiés** : fabriqués par l'action « Publier » de ce dépôt (job « Application Windows », sur
-  `windows-latest`) : `construire-appli.py` (page de l'édition Classe dans `tauri/www/index.html`, numéro reporté aussi
+  `windows-latest`) : `construire-appli.py` (page de l'édition Classe dans `index.html` du dossier `www` de `tauri/`, fabriqué et ignoré par Git, numéro reporté aussi
   dans `Cargo.lock`) → outil Tauri par `npm ci --ignore-scripts` (`tauri/package-lock.json`, versions et empreintes
   fixées) → `npx tauri build --bundles nsis -- --locked` (rien d'autre que `Cargo.lock`). L'installateur est ensuite
   signé et publié avec la page : voir [`PUBLICATION.md`](PUBLICATION.md).

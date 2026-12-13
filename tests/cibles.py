@@ -31,7 +31,7 @@ module JavaScript du même nom (à défaut, ceux de son dossier) ; src/styles/, 
 config/, tests/commun.py et tout fichier inconnu lancent toute la suite ; la documentation ne lance rien.
 """
 
-import argparse, glob, json, os, pathlib, re, subprocess, sys, time
+import argparse, ast, glob, json, os, pathlib, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ICI = pathlib.Path(__file__).resolve().parent
@@ -58,15 +58,15 @@ HORS_PUBLICATION = {
 }
 # Outils et documents sans effet sur la page : ne lancent rien
 NEUTRES = re.compile(
-    r"^(docs/|\.github/|README|LICENSE|.*\.md$|tests/(cibles|carte|tout|_mesure|csp_serveur)\.py$"
-    r"|tests/carte-scenarios\.json$|build/(inventaire|verifier-documentation|publier-version|publier-appli|licences-rust)\.py$"
+    r"^(docs/|\.github/|\.gitlab/|\.gitlab-ci\.yml$|README|LICENSE|.*\.md$|tests/(cibles|carte|tout|_mesure|csp_serveur)\.py$"
+    r"|tests/carte-scenarios\.json$|build/(inventaire|verifier-documentation|publier-version|publier-appli|licences-rust|verifier-prenoms)\.py$"
     r"|\.gitignore$)"
 )
 
 
 def tests_suite():
     s = (ICI / "tout.py").read_text(encoding="utf-8")
-    return eval(re.search(r"^TESTS = (\[.*?\])", s, re.M | re.S).group(1))
+    return ast.literal_eval(re.search(r"^TESTS = (\[.*?\])", s, re.M | re.S).group(1))
 
 
 def reussi(code, sortie):

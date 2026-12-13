@@ -1,6 +1,7 @@
 # Cliquets de propreté (voir build/cliquets.py) : « module mesure nombre ». Ces nombres ne peuvent que DIMINUER.
 # catch-vide : « catch {} » des modules .js ; observateur : « new MutationObserver » (lot 4) ; important : « !important » des feuilles ; plan : z-index en nombre >= 10.
 # emoji : symboles dans les commandes (.js) ; pictogramme : dessin d'icône hors de coeur/icones.js (.js) ; bouton : forme de bouton hors de styles/composants.css (.css) (lot H0).
+# console-sans-journal : « console.warn » sans JournalErreurs.rattrapee dans les trois lignes qui suivent (.js).
 # Après un nettoyage : « python build/construire.py --abaisser-valeurs ». Un module absent n'a droit à rien.
 # N'augmenter un nombre qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
 accompagnement/assistant.css bouton 14
@@ -25,6 +26,7 @@ coeur/acces-rapides.css bouton 5
 coeur/acces-rapides.css plan 2
 coeur/appli-bureau.js catch-vide 1
 coeur/cadre-fenetre.css bouton 2
+coeur/cadre-fenetre.js console-sans-journal 4
 coeur/dialogues.css bouton 1
 coeur/dialogues.css plan 1
 coeur/edition.js catch-vide 6
@@ -33,6 +35,7 @@ coeur/etiquettes.css plan 1
 coeur/fenetres.css bouton 8
 coeur/fenetres.css plan 1
 coeur/icones-outils.js pictogramme 1
+coeur/icones.js console-sans-journal 1
 coeur/journal-erreurs.js catch-vide 3
 coeur/liens-barre.js catch-vide 3
 coeur/liens-barre.js pictogramme 2
@@ -54,8 +57,10 @@ coeur/verre-liquide.css important 1
 demarrage/demarrage.css bouton 2
 demarrage/demarrage.css plan 2
 demarrage/demarrage.js catch-vide 1
+demarrage/demarrage.js console-sans-journal 1
 demarrage/reinitialisation.js catch-vide 2
 documents/documents.css bouton 6
+documents/documents.js console-sans-journal 1
 documents/export-pdf.js catch-vide 2
 documents/fenetre-document.js catch-vide 1
 documents/presentation.css bouton 5

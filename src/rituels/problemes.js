@@ -225,7 +225,9 @@ const Probleme = {
       [];
     const voirSch = aides.schema || (aides.correction && illOn),
       sol = !!aides.correction;
-    $("#pbCarte").innerHTML = `<div class="pbTxt">${probleme.texte}</div>
+    // l'énoncé est déjà du HTML : ses nombres sont en gras (rituels/problemes-enonces.js)
+    const enonceHtml = probleme.texte;
+    $("#pbCarte").innerHTML = `<div class="pbTxt">${enonceHtml}</div>
       ${aides.comprendre ? `<div class="pbAide">${esc(probleme.aide || "Raconte la situation. Quelles quantités connais-tu ? Quelle quantité cherches-tu ?")}</div>` : ""}
       ${voirSch ? `<div class="pbSchemas">${probleme.schemas?.length ? probleme.schemas.map(schema => this.schema(schema, illOn ? this.illu(probleme) : "", sol)).join("") : `<div class="rpRepresentation">${esc(probleme.representation || "Propose un dessin ou un schéma qui rend visibles les relations.")}</div>`}</div>` : ""}
       ${man && aides.manipuler ? '<div class="problemeManipulation" id="problemeManipulationZone"></div>' : ""}
@@ -306,7 +308,7 @@ const Rituels = {
     conteneur.innerHTML = `<div class="tbBar"><div class="tbTabs">${liste.map(rituel => `<button class="btn${rituel.id === prefs.onglet ? " on" : ""}" data-o="${rituel.id}" title="${esc(rituel.desc)}">${esc(rituel.nom)}</button>`).join("")}
         <button class="btn tbGear" id="ritGear" title="Choisir les rituels affichés">${svg("rouage")}</button>
         <span class="ritNiv">${coursDouble() ? Profils.html() : `<label title="Niveau des élèves : les contenus des rituels s'adaptent">Niveau <select id="ritNivS">${NIVEAUX.map(niveauPropose => `<option${niveauPropose === niveau ? " selected" : ""}>${niveauPropose}</option>`).join("")}</select></label>`}
-        ${definition?.paliers ? `<span class="boutonsSegmentes ritPal" title="Différenciation">${PALIERS.map(([cle, numero, libelle]) => `<button class="btn${ritPalier() === cle ? " on" : ""}" data-pal="${cle}" title="${libelle}">${numero}</button>`).join("")}</span>` : ""}</span></div>
+        ${definition?.paliers ? `<span class="boutonsSegmentes ritPal" title="Différenciation">${PALIERS.map(([cle, numero, libelle]) => `<button class="btn${ritPalier() === cle ? " on" : ""}" data-pal="${cle}" title="${esc(libelle)}">${numero}</button>`).join("")}</span>` : ""}</span></div>
         <button type="button" class="btnIc ritAide" id="ritAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>
         <div class="tbOpts" id="ritOpts"></div></div><div class="ritZone" id="ritZone"></div>`;
     // le bouton d'aide affiche une bulle par commande
@@ -442,7 +444,7 @@ const Rituels = {
                 ...prefs.flash,
                 min: 0,
                 max: contexte.max,
-                reps:
+                representations:
                   contexte.max <= 10
                     ? ["de", "doigts", "collection"]
                     : contexte.max <= 20
@@ -465,7 +467,7 @@ const Rituels = {
       ${Object.entries(REPS)
         .map(
           ([cle, x]) =>
-            `<label class="caseACocher"><input type="checkbox" data-r="${cle}" ${flash.reps.includes(cle) ? "checked" : ""}> ${x.nom}</label>`
+            `<label class="caseACocher"><input type="checkbox" data-r="${cle}" ${flash.representations.includes(cle) ? "checked" : ""}> ${esc(x.nom)}</label>`
         )
         .join("")}
       <label>Affichage <select id="flashDureeAffichage">${[
@@ -477,7 +479,7 @@ const Rituels = {
       ]
         .map(
           ([duree, libelle]) =>
-            `<option value="${duree}" ${flash.duree === duree ? "selected" : ""}>${libelle}</option>`
+            `<option value="${duree}" ${flash.duree === duree ? "selected" : ""}>${esc(libelle)}</option>`
         )
         .join("")}</select></label>`;
     /* une SÉRIE de 6 à 12 cartes numérotées, de la couleur de leur ligne sur le plan à plastifier ; à la fin, le corrigé
@@ -505,8 +507,10 @@ const Rituels = {
       ritRegler(x => {
         x.flash.min = Math.max(0, +$("#flashNombreMinimum").value || 0);
         x.flash.max = Math.max(x.flash.min + 1, +$("#flashNombreMaximum").value || 10);
-        x.flash.reps = [...options.querySelectorAll("[data-r]:checked")].map(caseCochee => caseCochee.dataset.r);
-        if (!x.flash.reps.length) x.flash.reps = ["chiffre"];
+        x.flash.representations = [...options.querySelectorAll("[data-r]:checked")].map(
+          caseCochee => caseCochee.dataset.r
+        );
+        if (!x.flash.representations.length) x.flash.representations = ["chiffre"];
         x.flash.duree = +$("#flashDureeAffichage").value;
       });
     options.querySelectorAll("input,select").forEach(i => (i.onchange = lire));
@@ -523,7 +527,7 @@ const Rituels = {
   serieFlash() {
     const flash = ritPrefs().flash,
       nombreCartes = this.nombreFlash(),
-      reponsesValides = flash.reps.filter(reponse => REPS[reponse]),
+      reponsesValides = flash.representations.filter(reponse => REPS[reponse]),
       out = [],
       vus = new Set();
     let ess = 0;
@@ -652,10 +656,6 @@ const Rituels = {
     const numero = `<span class="flNum">${(this.flash.rangCarte ?? 0) + 1}</span>`;
     if (phase === "cache") {
       zoneCarte.innerHTML = `${numero}<div class="pointInterrogationCarte">?</div>`;
-      return;
-    }
-    if (phase === "cache") {
-      zoneCarte.innerHTML = `<div class="pointInterrogationCarte">?</div>`;
       return;
     }
     // le nombre est montré sous la forme choisie ; en phase « réponse », le nombre écrit s'ajoute
@@ -796,10 +796,10 @@ const Rituels = {
       const zoneMot = $(id);
       if (!zoneMot) return;
       if (!texte) {
-        zoneMot.innerHTML = `<div class="motVide">${titre} : écrivez-le en haut.</div>`;
+        zoneMot.innerHTML = `<div class="motVide">${esc(titre)} : écrivez-le en haut.</div>`;
         return;
       }
-      zoneMot.innerHTML = `<div class="motTitre">${titre}</div><div class="motTexteDroit">${esc(texte)}</div><div class="motTexteCursive"></div>${prefs.verifier ? `<div class="motAnalyse">${analyseHtml(texte)}</div>` : ""}`;
+      zoneMot.innerHTML = `<div class="motTitre">${esc(titre)}</div><div class="motTexteDroit">${esc(texte)}</div><div class="motTexteCursive"></div>${prefs.verifier ? `<div class="motAnalyse">${analyseHtml(texte)}</div>` : ""}`;
       $(".motTexteCursive", zoneMot).append(cursiveSeyes(texte, zoneMot.clientWidth - 30, interligne));
     };
     bloc("#motMot", rituelJour.mot, "Mot du jour", 26);
@@ -1024,7 +1024,7 @@ const SonsEtudies = {
     corps.innerHTML = `<div class="sonsEtudiesContenu">${Object.entries(GRAPHEMES)
       .map(
         ([titre, graphes]) =>
-          `<h4>${titre}</h4><div class="sonsL">${graphes.map(graphe => `<button class="tag${vus.has(graphe) ? " vu" : ""}" data-g="${esc(graphe)}">${esc(graphe)}</button>`).join("")}</div>`
+          `<h4>${esc(titre)}</h4><div class="sonsL">${graphes.map(graphe => `<button class="tag${vus.has(graphe) ? " vu" : ""}" data-g="${esc(graphe)}">${esc(graphe)}</button>`).join("")}</div>`
       )
       .join("")}
       <h4>Mots outils (séparés par des virgules)</h4><textarea id="sonsMotsOutils" rows="3">${esc(prefs.motsOutils)}</textarea>

@@ -30,9 +30,9 @@ import { demarre } from "./application.js";
 import { Cadence } from "./cadence.js";
 import { $, esc } from "./page.js";
 import { toast } from "./messages.js";
-import { AppliBureau } from "./appli-bureau.js";
 import { svg } from "./icones.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { AppliBureau } from "./appli-bureau.js";
 import { Dossier, Store } from "./stockage.js";
 import { Prefs } from "./preferences.js";
 import { Dialogue } from "./dialogues.js";
@@ -88,7 +88,7 @@ const MiseAJour = {
   adresse() {
     return this.prefs().adresse.trim() || this.ADRESSE;
   },
-  /* Numéros façon « versionnage sémantique » (docs/VERSIONS_ET_PUBLICATION.md § 1) : 4.10 > 4.9 (nombre par nombre) ;
+  /* Numéros façon « versionnage sémantique » (build/numeros.py) : 4.10 > 4.9 (nombre par nombre) ;
      une pré-version passe avant sa version finale : 6.0.0-beta.2 < 6.0.0-beta.10 < 6.0.0-rc.1 < 6.0.0 = 6.0 */
   decouper(numero) {
     const [base, preversion] = String(numero ?? "")
@@ -469,7 +469,9 @@ const MiseAJour = {
         ))
       )
         return;
-      const verifie = this.info?.version === version && (await this.empreinte(octets)) === this.info.fichier.sha256;
+      // une fiche sans empreinte (ou sans fichier) ne vérifie rien : le fichier est alors « non vérifié »
+      const empreinteAttendue = this.info?.version === version ? this.info?.fichier?.sha256 : null,
+        verifie = !!empreinteAttendue && (await this.empreinte(octets)) === empreinteAttendue;
       if (
         !verifie &&
         !(await Dialogue.confirmer(

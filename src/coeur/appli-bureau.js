@@ -21,6 +21,7 @@
 import { DEMO, MC } from "./edition.js";
 import { esc } from "./page.js";
 import { toast } from "./messages.js";
+import { JournalErreurs } from "./journal-erreurs.js";
 
 /** L'application de bureau (Tauri) : actif, le dossier par les commandes Rust, plein écran, fenêtres, mises à jour de l'application. */
 const AppliBureau = {
@@ -69,6 +70,7 @@ const AppliBureau = {
       repris = await this.appeler("reprendre_dossier", { chemin });
     } catch (e) {
       console.warn("dossier retenu", e);
+      JournalErreurs.rattrapee(e, "application : dossier retenu");
       return this.dossier(chemin);
     }
     return repris ? this.dossier(chemin) : null;
@@ -89,6 +91,7 @@ const AppliBureau = {
   pleinEcran(etat) {
     return this.appeler("plein_ecran", { etat: etat ?? null }).catch(erreur => {
       console.warn("plein écran", erreur);
+      JournalErreurs.rattrapee(erreur, "application : plein écran");
       return false;
     });
   },
@@ -102,6 +105,7 @@ const AppliBureau = {
   ouvrirSite(site) {
     return this.appeler("ouvrir_site", { url: site.url, titre: site.nom || "Site" }).catch(erreur => {
       console.warn("site", erreur);
+      JournalErreurs.rattrapee(erreur, "application : ouverture d'un site");
       this.ouvrirNavigateur(site.url);
     });
   },

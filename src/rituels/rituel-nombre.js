@@ -151,16 +151,16 @@ const RitNombre = {
     const progression = RitProgression,
       contexte = progression.contexte(),
       prefs = ritPrefs(),
-      src = prefs.nbSource || "auto",
+      src = prefs.sourceDuNombre || "auto",
       dec = ["CM1", "CM2"].includes(contexte.niveau) && contexte.periode >= 2;
-    return RitMemo.prendre("nombre", [src, prefs.nbChoisi, progression.scope("nombre")].join("|"), () => {
+    return RitMemo.prendre("nombre", [src, prefs.nombreChoisi, progression.scope("nombre")].join("|"), () => {
       const nombreDecimales = dec && contexte.periode >= 4 ? 2 : 1;
       let n = dec ? alea(11, 999) / 10 ** nombreDecimales : alea(1, contexte.max);
       if (src === "jours" && ["GS", "CP"].includes(contexte.niveau) && Calendrier.rang(maintenant()))
         n = Calendrier.rang(maintenant());
       if (src === "choisi") {
         const saisie = Number(
-          String(prefs.nbChoisi || "")
+          String(prefs.nombreChoisi || "")
             .replace(/\s/g, "")
             .replace(",", ".")
         );
@@ -289,15 +289,15 @@ const RitNombre = {
     const progression = RitProgression,
       contexte = progression.contexte(),
       prefs = ritPrefs(),
-      src = prefs.nbSource || "auto";
+      src = prefs.sourceDuNombre || "auto";
     $("#ritOpts").innerHTML =
-      `<label>Nombre <select id="nombreSource"><option value="auto"${src === "auto" ? " selected" : ""}>Proposé pour la période</option>${["GS", "CP"].includes(contexte.niveau) ? `<option value="jours"${src === "jours" ? " selected" : ""}>Jours d'école</option>` : ""}<option value="choisi"${src === "choisi" ? " selected" : ""}>Choisi</option></select></label>${src === "choisi" ? `<input id="nombreValeur" type="text" value="${esc(prefs.nbChoisi || "")}" aria-label="Nombre choisi" style="width:8rem">` : ""}`;
+      `<label>Nombre <select id="nombreSource"><option value="auto"${src === "auto" ? " selected" : ""}>Proposé pour la période</option>${["GS", "CP"].includes(contexte.niveau) ? `<option value="jours"${src === "jours" ? " selected" : ""}>Jours d'école</option>` : ""}<option value="choisi"${src === "choisi" ? " selected" : ""}>Choisi</option></select></label>${src === "choisi" ? `<input id="nombreValeur" type="text" value="${esc(prefs.nombreChoisi || "")}" aria-label="Nombre choisi" style="width:8rem">` : ""}`;
     $("#nombreSource").onchange = e => {
-      ritRegler(reglages => (reglages.nbSource = e.target.value));
+      ritRegler(reglages => (reglages.sourceDuNombre = e.target.value));
       Rituels.rendre();
     };
     $("#nombreValeur")?.addEventListener("change", e => {
-      ritRegler(reglages => (reglages.nbChoisi = e.target.value.trim()));
+      ritRegler(reglages => (reglages.nombreChoisi = e.target.value.trim()));
       RitMemo.oublier("nombre");
       Rituels.rendre();
     });

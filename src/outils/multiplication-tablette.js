@@ -13,7 +13,7 @@
      tablette est un quadrillage rectangulaire, la représentation de référence de la multiplication à l'école. Les couleurs
      des apparences sont posées par ce module (variables CSS de la tablette), la feuille de style n'en écrit aucune.
      Mouvements par coeur/physique.js. */
-import { $ } from "../coeur/page.js";
+import { $, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Physique } from "../coeur/physique.js";
 
@@ -71,7 +71,7 @@ const Tablette = {
       <div class="tmBar mtOptions"><span class="small">Apparence :</span>
         <span class="boutonsSegmentes" id="mtApparence">${APPARENCES.map(
           choix =>
-            `<button type="button" class="btn${choix.id === this.apparence ? " on" : ""}" data-apparence="${choix.id}">${choix.nom}</button>`
+            `<button type="button" class="btn${choix.id === this.apparence ? " on" : ""}" data-apparence="${choix.id}">${esc(choix.nom)}</button>`
         ).join("")}</span>
         <span class="mtDroite">
           <button type="button" class="btn" id="mtQuart" title="Un quart de tour : rangées et colonnes s'échangent">${svg("quartDeTour", "iconeSvg iconeDansTexte")}Quart de tour</button>
@@ -216,7 +216,7 @@ const Tablette = {
       cache = this.resultatCache && totalEnCours === undefined ? " cache" : "",
       phrase = `${this.rangees} rangée${this.rangees > 1 ? "s" : ""} de ${this.colonnes}`;
     $("#mtEgalite", this.corps).innerHTML =
-      `${this.rangees} × ${this.colonnes} = <span class="mtResultat${cache}">${produit}</span> <small class="mtPhrase">${phrase}</small>`;
+      `${this.rangees} × ${this.colonnes} = <span class="mtResultat${cache}">${produit}</span> <small class="mtPhrase">${esc(phrase)}</small>`;
   },
   /** Cache ou montre le résultat. */
   basculerResultat(bouton) {

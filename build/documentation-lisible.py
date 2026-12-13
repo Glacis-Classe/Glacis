@@ -47,7 +47,6 @@ def documents_de_reference():
 
 # fichiers du dépôt de publication, absents de celui-ci : leur mention n'est pas un écart
 INTERNES = {
-    "docs/VERSIONS_ET_PUBLICATION.md",
     "build/publier-appli.py",
     "build/publier-version.py",
     "build/verifier-documentation.py",

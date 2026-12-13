@@ -63,8 +63,8 @@ const RitOrganisation = {
   cleNombre(id) {
     const prefs = ritPrefs();
     return id === "nombre"
-      ? [prefs.nbSource || "auto", prefs.nbChoisi, RitProgression.scope("nombre")].join("|")
-      : [ritNiveau(), ritPalier(), prefs.flSource || "auto", prefs.flChoisi || ""].join("|");
+      ? [prefs.sourceDuNombre || "auto", prefs.nombreChoisi, RitProgression.scope("nombre")].join("|")
+      : [ritNiveau(), ritPalier(), prefs.sourceDeLaFleur || "auto", prefs.nombreChoisiPourLaFleur || ""].join("|");
   },
   /** Passe de la vue « Nombre » à la vue « Fleur » (ou l'inverse) en gardant le même nombre. */
   changerVue(vue) {
@@ -74,11 +74,11 @@ const RitOrganisation = {
       x = this.nombre(origine);
     ritRegler(prefs => {
       if (origine === "nombre") {
-        prefs.flSource = prefs.nbSource || "auto";
-        prefs.flChoisi = prefs.nbChoisi || "";
+        prefs.sourceDeLaFleur = prefs.sourceDuNombre || "auto";
+        prefs.nombreChoisiPourLaFleur = prefs.nombreChoisi || "";
       } else {
-        prefs.nbSource = prefs.flSource || "auto";
-        prefs.nbChoisi = prefs.flChoisi || "";
+        prefs.sourceDuNombre = prefs.sourceDeLaFleur || "auto";
+        prefs.nombreChoisi = prefs.nombreChoisiPourLaFleur || "";
       }
     });
     if (x && Number.isFinite(x.n) && !RitMemo.verrou(cible))

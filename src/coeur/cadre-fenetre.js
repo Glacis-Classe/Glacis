@@ -17,8 +17,8 @@
    Données : aucune.
    Accroches : aucune. */
 import { $ } from "./page.js";
-import { AppliBureau } from "./appli-bureau.js";
 import { svg } from "./icones.js";
+import { AppliBureau } from "./appli-bureau.js";
 
 /** Le cadre de la fenêtre de l'application Windows : ses trois pastilles (réduire, agrandir, fermer) dans la barre de menus. */
 const CadreFenetre = {

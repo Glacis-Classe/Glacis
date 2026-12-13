@@ -62,20 +62,24 @@ le dossier est déconnecté et le message indique la copie de l'état précéden
 utiliser après résolution de la panne. Les sauvegardes automatiques gardent les
 huit dernières copies terminées ; les copies avant restauration sont conservées.
 
-## Modules qui en complètent d'autres
+## Objets écrits en plusieurs modules
 
-Le logiciel a grandi par ajouts successifs : certains modules plus récents remplacent ou
-enrichissent des fonctions définies avant eux. Ils sont signalés ici et seront peu à peu
-**fondus dans le module d'origine**.
+Un objet de Glacis peut être écrit dans plusieurs fichiers : `Tableau` a ses actions dans `tableaux/actions.js`,
+`Resultats` ses appréciations dans `resultats/appreciations.js`, etc. Le fichier secondaire **ajoute** des membres
+par la fonction `declarerPartie` de l'objet, qui refuse un membre qui existe déjà : une partie ajoute, elle ne
+remplace jamais (37 modules le font). Les autres liens passent par un registre (`Manipuler.declarerOutil`,
+`declarerIcones`…) ou une accroche (`journee:rendu`, `dossier:branche`…). Le tableau ci-dessous dit où trouver
+chaque partie.
 
-**Garde-fou (depuis le 4 novembre 2026) :** `build/construire.py` refuse toute **nouvelle** couche
-(méthode `Objet.f = function…`, `Object.assign(Objet, {…})` ou fonction globale redéfinie par un autre
-module que celui qui la définit). Les couches existantes sont listées dans `build/couches-autorisees.txt`
-(172 au départ) : cette liste ne doit que diminuer. Après avoir fondu une couche dans son module,
-`python build/construire.py --retirer-couches-disparues` la retire de la liste ; ajouter une ligne demande
-l'accord du responsable du projet. Détection : `build/couches.py` ; test : `tests/garde_fou_couches.py`.
+**Aucune redéfinition entre modules.** On appelait « couche » un module qui remplaçait ou enveloppait la fonction
+d'un autre (`Objet.f = function…`, `Object.assign(Objet, {…})`, fonction globale redéfinie). Il y en avait 172 au
+départ ; elles ont toutes été fondues dans leur module d'origine. `build/construire.py` refuse toute couche nouvelle
+(détection : `build/couches.py` ; test : `tests/garde_fou_couches.py`) et `build/couches-autorisees.txt` n'en garde
+qu'**une**, volontaire : `coeur/mode-leger.js` complète `Element.prototype.animate`, une fonction du **navigateur**
+et non d'un module, pour que le mode léger coupe d'un coup toutes les animations de la page. Ajouter une ligne à
+cette liste demande l'accord du responsable du projet.
 
-| Module | Complète |
+| Module | Partie, registre ou accroche |
 |---|---|
 | `rituels/commandes.js` | Après les séances/PDF : vocabulaire d’icônes commun, noms accessibles et synchronisation des yeux/cadenas lors des rendus partiels ; la languette manuelle est montée par `coeur/onglets.js`. |
 | `rituels/seances.js`, `rituels/pdf.js` | Après les barres/fenêtres : séances complètes du niveau courant dans `documents/rituels`, reprises des tirages sans montage des onglets cachés, PDF avec les mêmes dialogues que les impressions via `ExportPdf` ; menu natif `popover` des séances, suppression confirmée et icône seule à droite avec le rouage. |
@@ -83,11 +87,11 @@ l'accord du responsable du projet. Détection : `build/couches.py` ; test : `tes
 | `rituels/progression-banque.js` | Catalogues et propositions en cinq périodes GS–CM2 ; données séparées des rendus |
 | `rituels/progression.js` | Contexte période/objectif, limite des nombres, fiches et bilans (`RitProgression`), appelés par `rituels-multi-niveaux.js`, `garder-imprimer.js`, `fleur-des-nombres.js` et `problemes.js`, où sont définis les rituels eux-mêmes (lot 3.4) |
 | `rituels/progression-problemes.js` | `RitProblemes` : situations et aides par objectif ; `Probleme` (`problemes.js`) les tire, `Probleme.fabriquer` garde le générateur historique |
-| `preparer/apres-classe.js` | `Apres` (journee/journee.js jusqu'au lot 11) : écran du soir et préparation d'un jour. L'état et le déroulé qui suivent l'horaire, l'aperçu (`Apercu`) et le menu d'une activité sont dans `deroule.js`, l'affichage dans `rendu.js` (lot 3.5) |
+| `preparer/apres-classe.js` | `Apres` : écran du soir et préparation d'un jour. L'état et le déroulé qui suivent l'horaire, l'aperçu (`Apercu`) et le menu d'une activité sont dans `deroule.js`, l'affichage dans `rendu.js` (lot 3.5) |
 | `journee/cahier-journal-word.js` | `lireCahierJournal` (lecture tolérante, appelée par `CahierJournal.importerFichier`), création du .docx |
 | `preparer/preparer.js` | L'onglet Préparer ; boutons de l'aperçu par l'accroche `journee:rendu` |
-| `preparer/edt-periodes.js` | `EdtPeriodes` : périodes particulières (lot 5, D3) : barre, fenêtre, grille d'une période sur `EdtGrille` (l'année en fond), étiquettes du calendrier et de La semaine |
-| `preparer/edt-horaires.js` | `EdtHoraires` : volume horaire sous la grille, horaires officiels par niveau et par année (lot 6, D4 : écart à la demande), cibles (`edt.cibles`) |
+| `preparer/edt-periodes.js` | `EdtPeriodes` : périodes particulières : barre, fenêtre, grille d'une période sur `EdtGrille` (l'année en fond), étiquettes du calendrier et de La semaine |
+| `preparer/edt-horaires.js` | `EdtHoraires` : volume horaire sous la grille, horaires officiels par niveau et par année (écart à la demande), cibles (`edt.cibles`) |
 | `preparer/edt-impression.js` | `EdtImpression` : emploi du temps en A4 paysage (affichage de classe, version détaillée), impression ou PDF, sur l'axe de `EdtGrille` |
 | `preparer/edt-semaine.js` | `EdtSemaine` : copier une journée, rituel rattaché à une matière (`compte`, puce), volume horaire ; appelé par `Preparer` et `EdtGrille` |
 | `journee/journee-faites.js` | Case « faite » par activité dans la frise (accroche `journee:rendu`), rapport du jour ; les comptes du rapport de la semaine sont dans `Rapport.texte` |
@@ -101,11 +105,11 @@ l'accord du responsable du projet. Détection : `build/couches.py` ; test : `tes
 | `coeur/icones.js` | **Seule source des pictogrammes** : `ICONES` (catalogue du 4 novembre 2026 + noms historiques), `icone(nom)` (avertit une fois pour un nom inconnu, ne met pas d'étoile à la place), `svg(nom)` (décoratif, `aria-hidden`). Aucun autre module n'ajoute ni ne redessine d'icône ; `DOCK_ICONES` et `ONG_IC` ne font que choisir des noms |
 | `themes/themes-dossier.js` | `ThemesDossier` : un fichier par collection dans `Glacis/themes` (accroches `dossier:branche`, `dossier:recharge`) ; ornements, style, masques et import sont dans `Themes` (`themes-importes.js`) |
 | `coeur/monnaie-images.js` | Pièces et billets dessinés (`MONNAIE_IMG`, SVG écrits par `build/dessiner-monnaie.py`, données seules) ; le glisser-déposer est dans `Monnaie` (`outils/monnaie.js`). Les fractions décimales sont dans `outils/fractions.js` |
-| `coeur/nombres-en-lettres.js` | Nombres écrits en toutes lettres, en orthographe rectifiée (« six-cent-trente-cinq » ; « million » et « milliard » restent séparés) ; au socle depuis le lot 5 parce que les outils (horloge, thermomètre, fractions, numération) et les rituels (nombre du jour, fleur des nombres) l'emploient tous |
-| `outils/numeration-noms.js`, `numeration-aides.js`, `numeration.js`, `numeration-materiel.js` | Le tableau de numération en quatre modules (lot 5) : les noms des rangs, les aides (HTML calculé, testé sans écran), la fenêtre et le mode Chiffres, le mode Matériel (ajouté à `Numeration` par `declarerPartie`) |
+| `coeur/nombres-en-lettres.js` | Nombres écrits en toutes lettres, en orthographe rectifiée (« six-cent-trente-cinq » ; « million » et « milliard » restent séparés) ; au socle parce que les outils (horloge, thermomètre, fractions, numération) et les rituels (nombre du jour, fleur des nombres) l'emploient tous |
+| `outils/numeration-noms.js`, `numeration-aides.js`, `numeration.js`, `numeration-materiel.js` | Le tableau de numération en quatre modules : les noms des rangs, les aides (HTML calculé, testé sans écran), la fenêtre et le mode Chiffres, le mode Matériel (ajouté à `Numeration` par `declarerPartie`) |
 | `outils/manipuler.js` et ses trois outils | `Manipuler.declarerOutil(id, objet, normaliser)` : la Balance des nombres, le Triangle des opérations et les Réglettes s'inscrivent à Manipuler ; Manipuler n'importe plus aucun d'eux (la boucle de quatre modules est défaite, lot 5) |
 | `outils/outils-permanents.js`, `remplacant/notice.js` | Données et fonctions d'aide (outils permanents ; mise en forme de la notice) ; la grille des outils et la notice sont dans `Outils` et `Remplacant` |
-| `tableaux/actions.js`, `resultats/appreciations.js`, `resultats/propositions.js`, `eleves/metiers-historique.js` | **Extensions** : `Object.assign` qui n'ajoute que des méthodes nouvelles à `Tableau`, `Resultats`, `Metiers` (aucune n'en redéfinit) ; restent dans la liste du garde-fou |
+| `tableaux/actions.js`, `resultats/appreciations.js`, `resultats/propositions.js`, `eleves/metiers-historique.js` | **Parties** : `declarerPartie` n'ajoute que des méthodes nouvelles à `Tableau`, `Resultats`, `Metiers` (une partie qui en redéfinirait une est refusée au chargement) |
 | `remplacant/edition-remplacant.js` | plusieurs modules, seulement dans l'édition remplaçant |
 
 ## Points d'accroche

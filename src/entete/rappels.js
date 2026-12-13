@@ -775,7 +775,7 @@ const Rappels = {
       ]
         .map(
           ([cle, libelle]) =>
-            `<button class="btn${x.quand === cle ? " on" : ""}" data-quand="${cle}">${libelle}</button>`
+            `<button class="btn${x.quand === cle ? " on" : ""}" data-quand="${cle}">${esc(libelle)}</button>`
         )
         .join("")}</div>
       ${
@@ -784,7 +784,7 @@ const Rappels = {
         <span class="boutonsSegmentes">${this.raccourcis()
           .map(
             ([libelle, valeur]) =>
-              `<button class="btn mini${(x.date || texteDeLaDate(maintenant())) === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${libelle}</button>`
+              `<button class="btn mini${(x.date || texteDeLaDate(maintenant())) === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${esc(libelle)}</button>`
           )
           .join(
             ""
@@ -792,11 +792,11 @@ const Rappels = {
         ${estAlarme ? "" : `<label class="caseACocher"><input type="checkbox" id="rpGarder"${x.garder === false ? "" : " checked"}> si elle n'est pas cochée ce jour-là, la garder en jaune les jours suivants</label>`}`
           : ""
       }
-      ${x.quand === "semaine" ? `<div class="joursSemaineRappel">${RP_JOURS.map(([j, nom]) => `<label class="caseACocher"><input type="checkbox" data-jour-semaine="${j}"${(x.jours || []).includes(j) ? " checked" : ""}> ${nom}</label>`).join("")}</div>` : ""}
+      ${x.quand === "semaine" ? `<div class="joursSemaineRappel">${RP_JOURS.map(([j, nom]) => `<label class="caseACocher"><input type="checkbox" data-jour-semaine="${j}"${(x.jours || []).includes(j) ? " checked" : ""}> ${esc(nom)}</label>`).join("")}</div>` : ""}
       ${
         estAlarme
           ? `<div class="rpHeure"><label>À <input type="time" id="champHeureRappel" value="${esc(x.heure)}"></label>
-        <label>Prévenir <select id="choixAvanceRappel">${RP_AVANCE.map(([valeur, libelle]) => `<option value="${valeur}"${(x.avance || 0) === valeur ? " selected" : ""}>${libelle}</option>`).join("")}</select></label>
+        <label>Prévenir <select id="choixAvanceRappel">${RP_AVANCE.map(([valeur, libelle]) => `<option value="${valeur}"${(x.avance || 0) === valeur ? " selected" : ""}>${esc(libelle)}</option>`).join("")}</select></label>
         <label class="caseACocher"><input type="checkbox" id="caseSonRappel"${x.son ? " checked" : ""}> avec un son, en continu jusqu'à « C'est noté »</label></div>
         <div class="rpHeure"><label>Son <select id="rpSonId">${Sonnerie.liste()
           .map(

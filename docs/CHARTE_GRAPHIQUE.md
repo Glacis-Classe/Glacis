@@ -421,9 +421,8 @@ pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence do
   (fond, accueil `start`, coins des cartes `now` / `next` / `frise`, fond de l'Accueil `journee`) et zones à ne plus
   utiliser (`top`, `sep`, `bas`, `date`, `nowIc`, `nextIc`, bandeau, colonne), personnalité, lisibilité, robustesse,
   droits, contrôle automatique `build/verifier-theme.py`. **Thèmes livrés avec Glacis** (depuis le 20 novembre 2026) : proposés
-  dans « Thèmes de Glacis » à côté de Glacis, masquables, construits depuis `themes/*.py` (`pack_integre`) ; livrés : « Automne », « Saint-Nicolas », « Village sous la neige », « Noël au coin du feu », « Hiver », **peints à l'aquarelle** depuis le
-  21 novembre 2026 (lavis superposés, trait d'encre sépia, blanc du papier gardé ; ciel ou mur, grain de pigment et papier en
-  textures sans sujet ; fond calculé une seule fois, à plat en mode léger ; ornements sans filtre) : `docs/THEMES.md` § 2 bis.
+  dans « Thèmes de Glacis » à côté de Glacis, masquables, construits depuis `themes/*.py` (`pack_integre`) ; **aucun livré depuis le 13 décembre 2026** (les cinq
+  thèmes à l'aquarelle et leurs textures ont été retirés : `docs/THEMES.md` § 2 bis et § 7 bis).
 - Un nouvel élément suit le style de ses voisins **y compris les styles de thème** (ex. pastilles colorées) : vérifier
   l'harmonie avec un **thème importé décoré**, pas seulement avec Glacis.
 - Depuis le 11 novembre 2026, chaque thème d'origine a son **fond d'écran** (§ 1.5) ; l'ancienne zone d'illustration de la navigation a disparu.
@@ -449,7 +448,7 @@ pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence do
 - **Laïcité** : aucun symbole religieux (thèmes de fêtes compris). **Droits d'auteur** : jamais de personnage protégé,
   de logo ou d'œuvre reproduits, même « dans le style de ».
 - **Images** : pictogrammes dessinés en SVG ; illustrations sous licence libre documentée dans `vendor/LICENCES.md`
-  (la branche 5.0.3 ajoute OpenMoji, CC BY-SA 4.0) ; les **textures sans sujet** des thèmes à l'aquarelle (papier, grain de pigment, lavis de ciel ou de mur) sont documentées dans `themes/textures/LISEZ-MOI.md`.
+  (la branche 5.0.3 ajoute OpenMoji, CC BY-SA 4.0) ; aucune image obtenue hors du projet dans les thèmes livrés.
 - **Données d'élèves** : aucune capture d'écran avec de vrais prénoms dans le dépôt ni dans une maquette partagée.
 
 ## 11. Méthode et contrôles avant livraison

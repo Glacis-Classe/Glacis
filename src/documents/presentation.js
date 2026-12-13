@@ -14,8 +14,8 @@
    Boucle admise avec documents.js et fenetre-document.js : voir documents.js. */
 import { $, el } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
 import { svg } from "../coeur/icones.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { libelleDocument } from "./documents.js";
 

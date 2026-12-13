@@ -49,7 +49,7 @@ const DOSSIER_ATTENDU = () =>
 const mtChoix = (icone, choisie) => {
   const estImage = icone.startsWith("metier-");
   const nom = estImage ? esc(METIERS_ILLUSTRES[icone.slice("metier-".length)].nom) : "";
-  return `<button class="mtEdC${icone === choisie ? " on" : ""}${estImage ? " mtImg" : ""}" data-pic="${icone}" title="${nom}">${iconeDuMetier(icone)}</button>`;
+  return `<button class="mtEdC${icone === choisie ? " on" : ""}${estImage ? " mtImg" : ""}" data-pic="${icone}" title="${esc(nom)}">${iconeDuMetier(icone)}</button>`;
 };
 /* une ligne de l'éditeur : icône, nom, nombre d'élèves, monter, descendre, supprimer (et la palette d'icônes quand elle est ouverte) */
 const mtLigne = (poste, i, lignes, ouvert, icones) => `<div class="mtEdR" data-i="${i}">

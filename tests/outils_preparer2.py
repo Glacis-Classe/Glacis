@@ -47,7 +47,7 @@ async def ouvrir_preparer(playwright):
 
     # --- propositions automatiques : plusieurs structures, toutes justes, puis « Utiliser »
     await page.evaluate(
-        "Structure.modifier(x => { x.niveaux = [['CP',48],['CE1',45],['CE2',52],['CM1',47],['CM2',50]].map(([n,e]) => ({n, effectif:e})); x.classes = []; x.gen = {n:10}; })"
+        "Structure.modifier(x => { x.niveaux = [['CP',48],['CE1',45],['CE2',52],['CM1',47],['CM2',50]].map(([n,e]) => ({n, effectif:e})); x.classes = []; x.generation = {n:10}; })"
     )
     await page.wait_for_timeout(300)
     await page.click('[data-vue="propos"]')
@@ -76,7 +76,7 @@ async def verifier_cours_doubles_souhaites(page, propositions):
     )
     # plusieurs cours doubles identiques : 3 CE1-CE2 et 3 CM1-CM2
     proposition_cp = await page.evaluate(
-        """() => { const s = {seuil:26, niveaux:[['CP',50],['CE1',38],['CE2',36],['CM1',37],['CM2',39]].map(([n,e]) => ({n, effectif:e})), classes:[], gen:{n:8, voulus:['CE1-CE2','CM1-CM2'], nbVoulus:{'CE1-CE2':3,'CM1-CM2':3}}};
+        """() => { const s = {seuil:26, niveaux:[['CP',50],['CE1',38],['CE2',36],['CM1',37],['CM2',39]].map(([n,e]) => ({n, effectif:e})), classes:[], generation:{n:8, voulus:['CE1-CE2','CM1-CM2'], classesVoulues:{'CE1-CE2':3,'CM1-CM2':3}}};
       const p = Structure.proposer(s).liste[0]; return [p.manque, Structure.nommer(p.classes).join(' ')]; }"""
     )
     verifier(
@@ -86,7 +86,7 @@ async def verifier_cours_doubles_souhaites(page, propositions):
     await page.click('[data-effectif-voulu="CM1-CM2"][data-ecart-voulu="1"]')
     await page.wait_for_timeout(300)
     verifier(
-        await page.evaluate("Structure.voulus(Structure.gen(Structure.courant()))['CM1-CM2']") == 2,
+        await page.evaluate("Structure.voulus(Structure.generationDe(Structure.courant()))['CM1-CM2']") == 2,
         "compteur ×2 du cours double souhaité",
     )
     await page.click('[data-generation-cle="tri"][data-generation-valeur="plus"]')
@@ -98,7 +98,7 @@ async def verifier_cours_doubles_souhaites(page, propositions):
     await page.click('[data-seul="CM1"]')
     await page.wait_for_timeout(300)
     verifier(
-        await page.evaluate("!Structure.gen(Structure.courant()).voulus.includes('CM1-CM2')"),
+        await page.evaluate("!Structure.generationDe(Structure.courant()).voulus.includes('CM1-CM2')"),
         "« jamais en double » n'a pas retiré CM1-CM2",
     )
     await page.click('[data-generation-cle="max"][data-generation-valeur="1"]')
@@ -158,7 +158,7 @@ async def verifier_compteurs(page):
       return g.coordinates.some(p => { const xs = p[0].map(c => c[0]), ys = p[0].map(c => c[1]); return Math.max(...xs) - Math.min(...xs) > 80 && Math.max(...ys) - Math.min(...ys) < 5; }); }); }"""
     )
     verifier(not bande, "bande parasite sur la carte d'Europe")
-    await page.evaluate("Cartes.regler(x => { x.fond = 'france-regions'; x.mode = 'muette'; x.nb = false; })")
+    await page.evaluate("Cartes.regler(x => { x.fond = 'france-regions'; x.mode = 'muette'; x.numeros = false; })")
     await page.wait_for_timeout(400)
 
 

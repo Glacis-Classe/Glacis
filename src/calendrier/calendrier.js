@@ -319,7 +319,7 @@ const VueCal = {
   monterEnTete(fenetre) {
     this.fenetre = fenetre;
     const bouton = (id, nom, icone) =>
-      `<button type="button" class="btnIc" id="${id}" title="${nom}" aria-label="${nom}">${svg(icone)}</button>`;
+      `<button type="button" class="btnIc" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
     Panneaux.gabarit(fenetre, { aide: () => this.bulles() });
     Panneaux.commandes(
       fenetre,
@@ -354,8 +354,6 @@ const VueCal = {
     const fenetreVue = $("#calendrierVue");
     if (!fenetreVue) return;
     this.dessiner();
-    const boutonImprimer = this.fenetre && $("#calPrint", this.fenetre);
-    if (boutonImprimer) boutonImprimer.onclick = () => this.imprimer();
   },
   /** Imprime le mois affiché, en A4 paysage. */
   imprimer() {
@@ -469,7 +467,7 @@ const VueCal = {
         if (!this.edition) Panneaux.fermer("jour");
         this.rendre();
       };
-      $("#calPrint", fenetre).onclick = () => window.print();
+      $("#calPrint", fenetre).onclick = () => this.imprimer();
       $("#calCocher", fenetre).onclick = () => this.cocherJusquaHier();
       const e = $("#calEdit", fenetre);
       e.classList.toggle("on", this.edition);

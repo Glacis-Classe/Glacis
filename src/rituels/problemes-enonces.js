@@ -6,6 +6,7 @@
    Accroches : aucune.
    Pourquoi ainsi : le grand « switch » de Probleme.fabriquer (433 lignes) est devenu une table par type ; un type inconnu
      donne l'énoncé « prixTotal », comme l'ancien cas par défaut. */
+import { esc } from "../coeur/page.js";
 import { PB_MOMENTS, PB_SCENES } from "./problemes-donnees.js";
 import { alea, choix } from "./rituels.js";
 
@@ -48,7 +49,7 @@ const ENONCES = {
       quantiteB = alea(1, maximum - quantiteA),
       [lieu1, lieu2] = [...objet.lieux].sort(() => Math.random() - 0.5);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)} ${lieu1} et ${grasAccorde(quantiteB, objet.pluriel)} ${lieu2}. Combien ${de_(objet.pluriel)} a ${prenomA} en tout ?`,
+      texte: `${esc(prenomA)} a ${grasAccorde(quantiteA, objet.pluriel)} ${lieu1} et ${grasAccorde(quantiteB, objet.pluriel)} ${lieu2}. Combien ${de_(objet.pluriel)} a ${esc(prenomA)} en tout ?`,
       reponse: `${prenomA} a ${accorde(quantiteA + quantiteB, objet.pluriel)} en tout.`,
       calculs: [`${quantiteA} + ${quantiteB} = ?`],
       resultat: quantiteA + quantiteB,
@@ -69,7 +70,7 @@ const ENONCES = {
       quantiteB = total - quantiteA,
       [lieu1, lieu2] = [...objet.lieux].sort(() => Math.random() - 0.5);
     return {
-      texte: `${prenomA} a ${grasAccorde(total, objet.pluriel)} en tout. ${gras(quantiteA)} ${quantiteA > 1 ? "sont" : "est"} ${lieu1}, les autres sont ${lieu2}. Combien ${de_(objet.pluriel)} sont ${lieu2} ?`,
+      texte: `${esc(prenomA)} a ${grasAccorde(total, objet.pluriel)} en tout. ${gras(quantiteA)} ${quantiteA > 1 ? "sont" : "est"} ${lieu1}, les autres sont ${lieu2}. Combien ${de_(objet.pluriel)} sont ${lieu2} ?`,
       reponse: `${quantiteB} ${quantiteB > 1 ? objet.pluriel : objet.pluriel.replace(/s\b/g, "")} ${quantiteB > 1 ? "sont" : "est"} ${lieu2}.`,
       calculs: [`${quantiteA} + ? = ${total}`, `${total} − ${quantiteA} = ?`],
       resultat: quantiteB,
@@ -90,9 +91,12 @@ const ENONCES = {
   }) {
     const quantiteA = alea(1, maximum - 1),
       quantiteB = alea(1, maximum - quantiteA),
-      moment = choix(PB_MOMENTS);
+      moment = choix(PB_MOMENTS),
+      prenomHtml = esc(prenomA);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)}. ${moment}, ${prenomA} en ${objet.verbesGain[0]} ${gras(quantiteB)}. Combien ${de_(objet.pluriel)} a ${prenomA} maintenant ?`,
+      texte:
+        `${prenomHtml} a ${grasAccorde(quantiteA, objet.pluriel)}. ${moment}, ${prenomHtml} en ${objet.verbesGain[0]} ${gras(quantiteB)}. ` +
+        `Combien ${de_(objet.pluriel)} a ${prenomHtml} maintenant ?`,
       reponse: `${prenomA} a maintenant ${accorde(quantiteA + quantiteB, objet.pluriel)}.`,
       calculs: [`${quantiteA} + ${quantiteB} = ?`],
       resultat: quantiteA + quantiteB,
@@ -121,9 +125,12 @@ const ENONCES = {
   }) {
     const quantiteA = alea(2, maximum),
       quantiteB = alea(1, quantiteA - 1),
-      moment = choix(PB_MOMENTS);
+      moment = choix(PB_MOMENTS),
+      prenomHtml = esc(prenomA);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)}. ${moment}, ${prenomA} en ${objet.verbesPerte[0]} ${gras(quantiteB)}. Combien ${de_(objet.pluriel)} reste-t-il à ${prenomA} ?`,
+      texte:
+        `${prenomHtml} a ${grasAccorde(quantiteA, objet.pluriel)}. ${moment}, ${prenomHtml} en ${objet.verbesPerte[0]} ${gras(quantiteB)}. ` +
+        `Combien ${de_(objet.pluriel)} reste-t-il à ${prenomHtml} ?`,
       reponse: `Il reste ${accorde(quantiteA - quantiteB, objet.pluriel)} à ${prenomA}.`,
       calculs: [`${quantiteA} − ${quantiteB} = ?`],
       resultat: quantiteA - quantiteB,
@@ -222,9 +229,13 @@ const ENONCES = {
   /** Comparaison : on cherche l'écart entre deux quantités. */
   compEcart({ A: prenomA, B: prenomB, objetTire: objet, M: maximum, U: grasAccorde, Q: accorde }) {
     const quantiteA = alea(1, maximum - 1),
-      quantiteB = alea(quantiteA + 1, maximum);
+      quantiteB = alea(quantiteA + 1, maximum),
+      premierHtml = esc(prenomA),
+      secondHtml = esc(prenomB);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)}. ${prenomB} a ${grasAccorde(quantiteB, objet.pluriel)}. Combien ${de_(objet.pluriel)} ${prenomB} a de plus que ${prenomA} ?`,
+      texte:
+        `${premierHtml} a ${grasAccorde(quantiteA, objet.pluriel)}. ${secondHtml} a ${grasAccorde(quantiteB, objet.pluriel)}. ` +
+        `Combien ${de_(objet.pluriel)} ${secondHtml} a de plus que ${premierHtml} ?`,
       reponse: `${prenomB} a ${accorde(quantiteB - quantiteA, objet.pluriel)} de plus que ${prenomA}.`,
       calculs: [`${quantiteA} + ? = ${quantiteB}`, `${quantiteB} − ${quantiteA} = ?`],
       resultat: quantiteB - quantiteA,
@@ -250,7 +261,7 @@ const ENONCES = {
     const quantiteA = alea(1, maximum - 2),
       ecart = alea(1, maximum - quantiteA);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)}. ${prenomB} en a ${gras(ecart)} de plus. Combien ${de_(objet.pluriel)} a ${prenomB} ?`,
+      texte: `${esc(prenomA)} a ${grasAccorde(quantiteA, objet.pluriel)}. ${esc(prenomB)} en a ${gras(ecart)} de plus. Combien ${de_(objet.pluriel)} a ${esc(prenomB)} ?`,
       reponse: `${prenomB} a ${accorde(quantiteA + ecart, objet.pluriel)}.`,
       calculs: [`${quantiteA} + ${ecart} = ?`],
       resultat: quantiteA + ecart,
@@ -273,7 +284,7 @@ const ENONCES = {
     const quantiteA = alea(2, maximum),
       ecart = alea(1, quantiteA - 1);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)}. ${prenomB} en a ${gras(ecart)} de moins. Combien ${de_(objet.pluriel)} a ${prenomB} ?`,
+      texte: `${esc(prenomA)} a ${grasAccorde(quantiteA, objet.pluriel)}. ${esc(prenomB)} en a ${gras(ecart)} de moins. Combien ${de_(objet.pluriel)} a ${esc(prenomB)} ?`,
       reponse: `${prenomB} a ${accorde(quantiteA - ecart, objet.pluriel)}.`,
       calculs: [`${quantiteA} − ${ecart} = ?`],
       resultat: quantiteA - ecart,
@@ -296,7 +307,7 @@ const ENONCES = {
     const quantiteB = alea(2, maximum),
       ecart = alea(1, quantiteB - 1);
     return {
-      texte: `${prenomB} a ${grasAccorde(quantiteB, objet.pluriel)}. C'est ${gras(ecart)} de plus que ${prenomA}. Combien ${de_(objet.pluriel)} a ${prenomA} ?`,
+      texte: `${esc(prenomB)} a ${grasAccorde(quantiteB, objet.pluriel)}. C'est ${gras(ecart)} de plus que ${esc(prenomA)}. Combien ${de_(objet.pluriel)} a ${esc(prenomA)} ?`,
       reponse: `${prenomA} a ${accorde(quantiteB - ecart, objet.pluriel)}.`,
       calculs: [`? + ${ecart} = ${quantiteB}`, `${quantiteB} − ${ecart} = ?`],
       resultat: quantiteB - ecart,
@@ -335,7 +346,7 @@ const ENONCES = {
       k = alea(2, Math.max(2, Math.min(6, Math.floor(M30 / n)))),
       total = n * k;
     return {
-      texte: `${prenomA} partage ${grasAccorde(total, objet.pluriel)} entre ${gras(n)} enfants. Chaque enfant en reçoit autant. Combien ${de_(objet.pluriel)} reçoit chaque enfant ?`,
+      texte: `${esc(prenomA)} partage ${grasAccorde(total, objet.pluriel)} entre ${gras(n)} enfants. Chaque enfant en reçoit autant. Combien ${de_(objet.pluriel)} reçoit chaque enfant ?`,
       reponse: `Chaque enfant reçoit ${accorde(k, objet.pluriel)}.`,
       calculs: [`${Array(n).fill("?").join(" + ")} = ${total}`, `${n} fois ? = ${total}`],
       resultat: k,
@@ -373,7 +384,7 @@ const ENONCES = {
       quantiteB = alea(1, Math.max(1, maximum - quantiteA)),
       quantiteC = alea(1, quantiteA + quantiteB - 1);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)}. ${prenomA} en ${objet.verbesGain[0]} ${gras(quantiteB)}, puis en ${objet.verbesPerte[0]} ${gras(quantiteC)}. Combien ${de_(objet.pluriel)} a ${prenomA} à la fin ?`,
+      texte: `${esc(prenomA)} a ${grasAccorde(quantiteA, objet.pluriel)}. ${esc(prenomA)} en ${objet.verbesGain[0]} ${gras(quantiteB)}, puis en ${objet.verbesPerte[0]} ${gras(quantiteC)}. Combien ${de_(objet.pluriel)} a ${esc(prenomA)} à la fin ?`,
       reponse: `À la fin, ${prenomA} a ${accorde(quantiteA + quantiteB - quantiteC, objet.pluriel)}.`,
       calculs: [
         `${quantiteA} + ${quantiteB} = ${quantiteA + quantiteB}`,
@@ -400,7 +411,7 @@ const ENONCES = {
       difference = alea(1, Math.max(1, Math.floor(maximum / 2) - quantiteA)),
       quantiteB = quantiteA + difference;
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, objet.pluriel)}. ${prenomB} en a ${gras(difference)} de plus. Combien ${de_(objet.pluriel)} les deux enfants ont-ils en tout ?`,
+      texte: `${esc(prenomA)} a ${grasAccorde(quantiteA, objet.pluriel)}. ${esc(prenomB)} en a ${gras(difference)} de plus. Combien ${de_(objet.pluriel)} les deux enfants ont-ils en tout ?`,
       reponse: `Les deux enfants ont ${accorde(quantiteA + quantiteB, objet.pluriel)} en tout.`,
       calculs: [`${quantiteA} + ${difference} = ${quantiteB}`, `${quantiteA} + ${quantiteB} = ?`],
       suite: true,
@@ -450,7 +461,7 @@ const ENONCES = {
       quantiteB = alea(1, quantiteA - 1),
       j = choix(["un livre", "une balle", "un ballon", "un puzzle", "une toupie"]);
     return {
-      texte: `${prenomA} a ${grasAccorde(quantiteA, "euros")}. ${prenomA} achète ${j} à ${grasAccorde(quantiteB, "euros")}. Combien d'euros reste-t-il à ${prenomA} ?`,
+      texte: `${esc(prenomA)} a ${grasAccorde(quantiteA, "euros")}. ${esc(prenomA)} achète ${j} à ${grasAccorde(quantiteB, "euros")}. Combien d'euros reste-t-il à ${esc(prenomA)} ?`,
       reponse: `Il reste ${accorde(quantiteA - quantiteB, "euros")} à ${prenomA}.`,
       calculs: [`${quantiteA} − ${quantiteB} = ?`],
       resultat: quantiteA - quantiteB,
@@ -471,7 +482,7 @@ const ENONCES = {
         () => Math.random() - 0.5
       );
     return {
-      texte: `${prenomA} achète ${jouet1} à ${grasAccorde(quantiteA, "euros")} et ${jouet2} à ${grasAccorde(quantiteB, "euros")}. Combien coûtent les deux jouets ensemble ?`,
+      texte: `${esc(prenomA)} achète ${jouet1} à ${grasAccorde(quantiteA, "euros")} et ${jouet2} à ${grasAccorde(quantiteB, "euros")}. Combien coûtent les deux jouets ensemble ?`,
       reponse: `Les deux jouets coûtent ${accorde(quantiteA + quantiteB, "euros")}.`,
       calculs: [`${quantiteA} + ${quantiteB} = ?`],
       resultat: quantiteA + quantiteB,

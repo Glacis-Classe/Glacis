@@ -118,7 +118,7 @@ bloc("structure d'école : tous les élèves placés, contraintes tenues, messag
     ],
     classes: [],
     seuil: 26,
-    gen: { n: 3 },
+    generation: { n: 3 },
   };
   // 26 + 22 + 25 = 73 élèves à répartir en 3 classes
   const R = Structure.proposer0(s);
@@ -143,18 +143,21 @@ bloc("structure d'école : tous les élèves placés, contraintes tenues, messag
   }
   egal(R.liste[0].doubles, 0, "à l'équilibre, la meilleure n'a pas de cours double (26, 22, 25)");
   // un niveau déclaré « seul » (CE1) ne doit jamais partager sa classe
-  const seul = Structure.proposer0({ ...s, gen: { n: 3, seuls: ["CE1"] } });
+  const seul = Structure.proposer0({ ...s, generation: { n: 3, seuls: ["CE1"] } });
   vrai(
     seul.liste.every(p => p.classes.every(c => !("CE1" in c) || Object.keys(c).length === 1)),
     "« jamais en double » tenu"
   );
   // un cours double souhaité (CP-CE1) doit apparaître dès la première structure
-  const voulu = Structure.proposer0({ ...s, gen: { n: 3, voulus: ["CP-CE1"] } });
+  const voulu = Structure.proposer0({ ...s, generation: { n: 3, voulus: ["CP-CE1"] } });
   egal(voulu.liste[0].manque, 0, "le cours double souhaité est dans la première structure");
   // les cas sans solution donnent un message clair
-  egal(Structure.proposer0({ niveaux: [], classes: [], gen: {} }).msg, "Indiquez d'abord les effectifs par niveau.");
   egal(
-    Structure.proposer0({ niveaux: [{ n: "CP", effectif: 3 }], classes: [], gen: { n: 5 } }).msg,
+    Structure.proposer0({ niveaux: [], classes: [], generation: {} }).msg,
+    "Indiquez d'abord les effectifs par niveau."
+  );
+  egal(
+    Structure.proposer0({ niveaux: [{ n: "CP", effectif: 3 }], classes: [], generation: { n: 5 } }).msg,
     "Il y a plus de classes que d'élèves."
   );
   // un dispositif (ULIS) ne s'ajoute pas au total des élèves à répartir
@@ -164,7 +167,7 @@ bloc("structure d'école : tous les élèves placés, contraintes tenues, messag
       { n: "ULIS", effectif: 8 },
     ],
     classes: [],
-    gen: { n: 1 },
+    generation: { n: 1 },
   });
   egal(ulis.T, 20, "les élèves d'un dispositif (ULIS) ne sont pas comptés à part");
 });

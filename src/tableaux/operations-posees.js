@@ -60,7 +60,7 @@ function grille(nombreCols) {
     etapes.push(texte);
     if (ill.modeleCourant) {
       ill.l.push(clone(ill.modeleCourant));
-      ill.modeleCourant.cols.forEach(colonne => {
+      ill.modeleCourant.colonnes.forEach(colonne => {
         colonne.ech = false;
       });
     }
@@ -70,7 +70,7 @@ function grille(nombreCols) {
     ill.modeleCourant = modele;
     ill.init = clone(modele);
   };
-  const actif = j => ill.modeleCourant?.cols.forEach((colonne, i) => (colonne.actif = i === j));
+  const actif = j => ill.modeleCourant?.colonnes.forEach((colonne, i) => (colonne.actif = i === j));
   return { C: nombreCols, lignes, deco, etapes, ligne, pose, etape, ill, illustrer, actif };
 }
 /* chiffres d'un nombre posé, avec les zéros ajoutés après la virgule en gris (étape eZ) */
@@ -127,7 +127,7 @@ function addition(x, y) {
     k,
     chiffresA,
     chiffresB,
-    col: colonne,
+    colonne: colonne,
     ligneRetenue,
     ligneSomme,
   });
@@ -151,7 +151,7 @@ function introAddition(feuille, x, y, k) {
 function illustrerAddition(feuille, premier, second, somme) {
   feuille.illustrer({
     type: "add",
-    cols: Array.from({ length: nombreCh(somme) }, (_, j) => ({
+    colonnes: Array.from({ length: nombreCh(somme) }, (_, j) => ({
       a: chiffre(premier, j),
       b: chiffre(second, j),
       res: null,
@@ -164,7 +164,7 @@ function illustrerAddition(feuille, premier, second, somme) {
 /* une colonne après l'autre, des unités vers la gauche : la somme, la retenue et l'étape expliquée */
 function colonnesAddition(
   feuille,
-  { premier, second, k, chiffresA, chiffresB, col: colonne, ligneRetenue, ligneSomme }
+  { premier, second, k, chiffresA, chiffresB, colonne: colonne, ligneRetenue, ligneSomme }
 ) {
   const n = Math.max(chiffresA, chiffresB);
   let ret = 0;
@@ -193,7 +193,7 @@ function colonnesAddition(
 }
 /* l'illustration de la colonne j : les deux nombres deviennent le résultat, la dizaine échangée part à gauche */
 function illustrerColonneAddition(feuille, j, somme, dernier) {
-  const colonnes = feuille.ill.modeleCourant.cols;
+  const colonnes = feuille.ill.modeleCourant.colonnes;
   feuille.actif(j);
   colonnes[j].res = somme % 10;
   colonnes[j].ech = somme >= 10;
@@ -261,11 +261,11 @@ function cassage(depart1, depart2) {
   /* cur : chiffres du haut tels qu'ils sont devenus ; ou : la case qui montre chacun (barrée quand on casse) */
   const contexte = {
     feuille,
-    cur: courant,
+    courant: courant,
     ou: casses,
     k,
     chiffresB,
-    col: colonne,
+    colonne: colonne,
     ligneHaute,
     ligneSomme,
     garde,
@@ -285,7 +285,7 @@ function cassage(depart1, depart2) {
 function illustrerCassage(feuille, premier, second, chiffresA) {
   feuille.illustrer({
     type: "cas",
-    cols: Array.from({ length: chiffresA }, (_, j) => ({
+    colonnes: Array.from({ length: chiffresA }, (_, j) => ({
       n: chiffre(premier, j),
       nouv: 0,
       casse: 0,
@@ -299,7 +299,7 @@ function illustrerCassage(feuille, premier, second, chiffresA) {
 /* cassage en cascade : une étape par cassage, du rang le plus haut vers la colonne en cours.
    Chaque rang qui reçoit 10 a son petit 1 ; un 0 devenu 10 est ensuite barré et devient 9. */
 function casserEnCascade(
-  { feuille, cur: courant, ou: casses, k, col: colonne, ligneHaute, ligneSomme, garde },
+  { feuille, courant: courant, ou: casses, k, colonne: colonne, ligneHaute, ligneSomme, garde },
   j,
   chiffreB
 ) {
@@ -320,7 +320,8 @@ function casserEnCascade(
     casses[indice] = feuille.pose(ligneHaute, colonne(indice), courant[indice], e, "cas");
     casses[indice - 1].sup = { texte: "1", et: e };
     courant[indice - 1] += 10;
-    if (feuille.ill.modeleCourant?.cols) illustrerCassageRang(feuille.ill.modeleCourant.cols, indice, j, chiffreB);
+    if (feuille.ill.modeleCourant?.colonnes)
+      illustrerCassageRang(feuille.ill.modeleCourant.colonnes, indice, j, chiffreB);
     let phrase =
       (indice === top ? debut : "") +
       `Je casse 1 ${rang1(indice - k)} en 10 ${rang(indice - 1 - k)} : il reste ${courant[indice]} ${rang(indice - k)}, et j'ai ${courant[indice - 1]} ${rang(indice - 1 - k)}.`;
@@ -346,10 +347,14 @@ function illustrerCassageRang(colonnes, indice, j, chiffreB) {
   }
 }
 /* une colonne où le chiffre du haut suffit : la différence, sans zéro écrit au début du nombre */
-function colonneSansCassage({ feuille, cur: courant, k, chiffresB, col: colonne, ligneSomme, garde }, j, chiffreB) {
+function colonneSansCassage(
+  { feuille, courant: courant, k, chiffresB, colonne: colonne, ligneSomme, garde },
+  j,
+  chiffreB
+) {
   const ligne = courant[j] - chiffreB,
     numeroRang = j - k,
-    colonnes = feuille.ill.modeleCourant?.cols;
+    colonnes = feuille.ill.modeleCourant?.colonnes;
   if (colonnes) {
     colonnes[j].enleve = chiffreB;
     colonnes[j].fait = true;
@@ -391,7 +396,7 @@ function compensation(depart1, depart2) {
   if (!k && premier <= 9999)
     feuille.illustrer({
       type: "comp",
-      cols: Array.from({ length: chiffresA }, (_, j) => ({
+      colonnes: Array.from({ length: chiffresA }, (_, j) => ({
         haut: chiffre(premier, j),
         bas: chiffre(second, j),
         plusH: 0,
@@ -417,7 +422,7 @@ function compensation(depart1, depart2) {
       basCase.sub = { texte: "+1", et: e };
       ligne = chiffreA + 10 - bas;
       if (feuille.ill.modeleCourant) {
-        const colonnes = feuille.ill.modeleCourant.cols;
+        const colonnes = feuille.ill.modeleCourant.colonnes;
         colonnes[j].haut += 10;
         colonnes[j].plusH = 10;
         colonnes[j].ech = true;
@@ -434,7 +439,7 @@ function compensation(depart1, depart2) {
       ret = 0;
     }
     if (j >= garde) phrase += " Je n'écris pas de 0 au début d'un nombre.";
-    if (feuille.ill.modeleCourant) feuille.ill.modeleCourant.cols[j].fait = true;
+    if (feuille.ill.modeleCourant) feuille.ill.modeleCourant.colonnes[j].fait = true;
     feuille.etape(phrase);
     if (j < garde) feuille.pose(ligneSomme, colonne(j), ligne, e, "res", { saisie: true });
   }
@@ -499,11 +504,11 @@ function multiplication(x, y) {
         i,
         lignesProduits,
         rRet,
-        col: colonne,
+        colonne: colonne,
       })
     );
   const rFin = nbm > 1 ? rTot : lignesProduits[0];
-  if (nbm > 1) additionnerPartiels(feuille, { partiels, P: produit, rTot, rRS, col: colonne });
+  if (nbm > 1) additionnerPartiels(feuille, { partiels, P: produit, rTot, rRS, colonne: colonne });
   // enfin, la virgule du produit
   if (decimalesProduit)
     virguleDuProduit(feuille, {
@@ -514,7 +519,7 @@ function multiplication(x, y) {
       P: produit,
       decimalesProduit,
       rFin,
-      col: colonne,
+      colonne: colonne,
     });
   const enonce = `${ecrire(premier, x.k)} × ${ecrire(second, y.k)}`;
   feuille.etape(`Résultat : ${enonce} = ${ecrire(produit, decimalesProduit)}.`);
@@ -522,7 +527,7 @@ function multiplication(x, y) {
 }
 /* la ligne du produit par le chiffre de rang i du multiplicateur : zéros de décalage, puis chiffre par chiffre avec ses
    retenues ; rend ce produit partiel */
-function ligneDuProduit(feuille, { premier, second, i, lignesProduits, rRet, col: colonne }) {
+function ligneDuProduit(feuille, { premier, second, i, lignesProduits, rRet, colonne: colonne }) {
   // ligne du produit par le chiffre de rang i du multiplicateur : le produit partiel vaut premier × chiffre × 10^i
   const chiffreMult = chiffre(second, i),
     cls = "res p" + (i % 3),
@@ -568,7 +573,7 @@ function ligneDuProduit(feuille, { premier, second, i, lignesProduits, rRet, col
   return partiel;
 }
 /* plusieurs chiffres au multiplicateur : l'addition des produits partiels, colonne par colonne */
-function additionnerPartiels(feuille, { partiels, P: produit, rTot, rRS, col: colonne }) {
+function additionnerPartiels(feuille, { partiels, P: produit, rTot, rRS, colonne: colonne }) {
   feuille.etape(`J'additionne les ${partiels.length} lignes : ${partiels.join(" + ")}.`);
   let ret = 0;
   const n = nombreCh(produit);
@@ -586,7 +591,7 @@ function additionnerPartiels(feuille, { partiels, P: produit, rTot, rRS, col: co
   }
 }
 /* la virgule du produit : autant de chiffres après la virgule que dans les deux facteurs réunis */
-function virguleDuProduit(feuille, { x, y, premier, second, P: produit, decimalesProduit, rFin, col: colonne }) {
+function virguleDuProduit(feuille, { x, y, premier, second, P: produit, decimalesProduit, rFin, colonne: colonne }) {
   const det =
     x.k && y.k
       ? `${x.k} chiffre${x.k > 1 ? "s" : ""} après la virgule dans ${ecrire(premier, x.k)} et ${y.k} dans ${ecrire(second, y.k)} : `
@@ -651,8 +656,8 @@ function division(x, diviseur, { posees = true, decimales = 0 } = {}) {
     posees,
     ligneDonnee,
     ligneQuotient,
-    colD: colonneD,
-    colQ: colonneQ,
+    colonneDuDividende: colonneD,
+    colonneDuQuotient: colonneQ,
   };
   premierPartage(etat);
   return conclureDivision(etat, Dtx, partager(etat));
@@ -693,7 +698,7 @@ function dernierRangDuQuotient(dig, rangDepart, total, diviseur, reel, chiffresE
   return total - 1;
 }
 /* un 0 ajouté au dividende après ses chiffres (avec la virgule, s'il n'en avait pas) */
-function ajouterZero({ feuille, x, chiffresEntiers, ligneDonnee, colD: colonneD }, position, e) {
+function ajouterZero({ feuille, x, chiffresEntiers, ligneDonnee, colonneDuDividende: colonneD }, position, e) {
   feuille.pose(ligneDonnee, colonneD(position), "0", e, "don pad");
   if (!x.k && position === chiffresEntiers)
     feuille.deco.push({ type: "virg", ligne: ligneDonnee, colonne: colonneD(chiffresEntiers - 1), et: e });
@@ -716,8 +721,8 @@ function premierPartage(etat) {
     chiffresQuotient,
     ligneDonnee,
     ligneQuotient,
-    colD: colonneD,
-    colQ: colonneQ,
+    colonneDuDividende: colonneD,
+    colonneDuQuotient: colonneQ,
   } = etat;
   let phrase =
     rangDepart > 1
@@ -741,7 +746,17 @@ function premierPartage(etat) {
 }
 /* les étapes du partage, un chiffre du quotient après l'autre ; rend le dernier nombre partagé */
 function partager(etat) {
-  const { feuille, diviseur, dig, rangDepart, fin, posees, ligneQuotient, colD: colonneD, colQ: colonneQ } = etat;
+  const {
+    feuille,
+    diviseur,
+    dig,
+    rangDepart,
+    fin,
+    posees,
+    ligneQuotient,
+    colonneDuDividende: colonneD,
+    colonneDuQuotient: colonneQ,
+  } = etat;
   let part = +dig.slice(0, rangDepart).join(""),
     libre = ligneQuotient,
     dernier = null;
@@ -782,7 +797,14 @@ function partager(etat) {
   return part;
 }
 /* le produit soustrait, écrit sous le nombre partagé, et son trait */
-function poserProduit({ feuille, colD: colonneD }, ligneProduit, position, prod, part, etapeSoustraction) {
+function poserProduit(
+  { feuille, colonneDuDividende: colonneD },
+  ligneProduit,
+  position,
+  prod,
+  part,
+  etapeSoustraction
+) {
   const produitTexte = String(prod);
   for (let indice = 0; indice < produitTexte.length; indice++)
     feuille.pose(
@@ -821,8 +843,8 @@ function abaisser(etat, position, rest, dernier) {
     debutQuotient,
     ligneDonnee,
     ligneQuotient,
-    colD: colonneD,
-    colQ: colonneQ,
+    colonneDuDividende: colonneD,
+    colonneDuQuotient: colonneQ,
   } = etat;
   const e = feuille.etapes.length + 1;
   let phrase = "";

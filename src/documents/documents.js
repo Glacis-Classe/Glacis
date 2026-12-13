@@ -71,6 +71,7 @@ const Pdf = {
         document.head.append(balise);
       } catch (e) {
         console.warn("pdf.js", e);
+        JournalErreurs.rattrapee(e, "documents : chargement de pdf.js");
         fini(false);
       }
     }));
@@ -95,6 +96,7 @@ const Pdf = {
       }
     } catch (e) {
       console.warn(e);
+      JournalErreurs.rattrapee(e, "documents : préparation de pdf.js");
     }
     return (this.pret = true);
   },
@@ -223,6 +225,7 @@ const Docs = {
       }
     } catch (e) {
       console.warn(e);
+      JournalErreurs.rattrapee(e, "documents : liste du dossier");
     }
     items.sort(
       (premier, second) =>
@@ -253,8 +256,6 @@ const Docs = {
           const data = JSON.parse(await (await entree.h.getFile()).text());
           Panneaux.fermer("documents");
           this.tableaux.restaurer(data);
-          if (data.dessin) {
-          }
         } catch {
           toast("Ce tableau est illisible.", "warn");
         }
@@ -313,6 +314,7 @@ const Docs = {
         pdf.destroy();
       } catch (e) {
         console.warn("vignette", it.nom, e);
+        JournalErreurs.rattrapee(e, "documents : vignette d'un PDF");
       }
     }
   },
@@ -634,15 +636,15 @@ const Visionneuse = {
           menu.remove();
         })
     );
-    // un appui ailleurs referme le menu ; l'écouteur se retire au premier appui, où qu'il soit
+    // un appui ailleurs referme le menu ; un appui dans le menu le laisse ouvert et garde l'écouteur, qui se retire
+    // dès que le menu est fermé (par un choix, par le bouton de pourcentage ou par cet appui ailleurs)
     setTimeout(
       () =>
         document.addEventListener(
           "pointerdown",
           function fermerSiAilleurs(evenement) {
-            if (!evenement.target.closest(".zMenu,#documentZoomPourcentage")) {
-              menu.remove();
-            }
+            if (menu.isConnected && evenement.target.closest(".zMenu,#documentZoomPourcentage")) return;
+            menu.remove();
             document.removeEventListener("pointerdown", fermerSiAilleurs, true);
           },
           true

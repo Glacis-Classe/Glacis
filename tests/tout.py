@@ -132,6 +132,7 @@ TESTS = [
     "dock_sites",
     "fichiers_pieges",
     "csp_application",
+    "csp_page",
     "dock_lanceur",
     "deux_postes",
     "journee_validation",

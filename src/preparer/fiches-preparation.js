@@ -141,7 +141,9 @@ const FichesPrep = {
   },
   /* la fiche liée à une activité (la première de ses pièces jointes) */
   lien(activite) {
-    return (activite?.ress || []).find(ressource => ressource.type === "fiche" && this.trouver(ressource.id)) || null;
+    return (
+      (activite?.ressources || []).find(ressource => ressource.type === "fiche" && this.trouver(ressource.id)) || null
+    );
   },
   deActivite(activite) {
     const ressource = this.lien(activite);
@@ -151,7 +153,8 @@ const FichesPrep = {
   /* ----- où une fiche est utilisée : jours préparés (du plus récent au plus ancien) et emploi du temps ----- */
   usages(id) {
     const usages = [],
-      utilise = activite => (activite.ress || []).some(ressource => ressource.type === "fiche" && ressource.id === id);
+      utilise = activite =>
+        (activite.ressources || []).some(ressource => ressource.type === "fiche" && ressource.id === id);
     for (const [k, j] of Object.entries(Store.get("cj").jours || {}))
       (j.plan || []).forEach((activite, i) => {
         if (utilise(activite)) usages.push({ quoi: "jour", date: k, i, activite });
@@ -175,8 +178,8 @@ const FichesPrep = {
       const e = structuredClone(Store.get("edt")),
         activite = e.jours?.[usage.jour]?.[usage.i];
       if (!activite) return false;
-      activite.ress = action(activite.ress || []);
-      if (!activite.ress.length) delete activite.ress;
+      activite.ressources = action(activite.ressources || []);
+      if (!activite.ressources.length) delete activite.ressources;
       await Annuler.lot(`Fiche de « ${usage.activite.titre} » (emploi du temps)`, () => EdtDonnees.ecrireEdt(e));
       return true;
     }
@@ -184,8 +187,8 @@ const FichesPrep = {
       plan = structuredClone(planComplet(dateIso) || []),
       activite = plan[usage.i];
     if (!activite) return false;
-    activite.ress = action(activite.ress || []);
-    if (!activite.ress.length) delete activite.ress;
+    activite.ressources = action(activite.ressources || []);
+    if (!activite.ressources.length) delete activite.ressources;
     await Annuler.lot(`Fiche de « ${activite.titre} » (${dateTexte(dateIso)})`, () =>
       CahierJournal.enregistrerPlan(dateIso, plan, true)
     );

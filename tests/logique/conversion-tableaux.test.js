@@ -123,10 +123,10 @@ bloc("opérations posées : operation, premier, second, chiffresPremier, chiffre
           second: "356",
           chiffresPremier: 3,
           chiffresSecond: 2,
-          dec: 0,
-          sel: 1,
+          decimales: 0,
+          operationChoisie: 1,
           liste: [
-            { operation: "mul", premier: "12", second: "3", prec: 0 },
+            { operation: "mul", premier: "12", second: "3", decimalesDuQuotient: 0 },
             { operation: "div", premier: "9", second: "2" },
           ],
         },

@@ -6,8 +6,8 @@
 import { MC, modeRestreint } from "./edition.js";
 import { $, el, esc } from "./page.js";
 import { toast } from "./messages.js";
-import { AppliBureau } from "./appli-bureau.js";
 import { ICONES, svg } from "./icones.js";
+import { AppliBureau } from "./appli-bureau.js";
 import { Prefs } from "./preferences.js";
 import { Dialogue } from "./dialogues.js";
 import { EnLigne } from "./en-ligne.js";
@@ -69,9 +69,26 @@ const LIEN_COULEURS = [
   "#d63384",
   "#4a5563",
 ];
+/** La couleur de fond d'un site, si c'est une couleur « #rrggbb » (ou « #rgb ») ; sinon aucune. La couleur vient des
+ *  réglages (un fichier qu'on peut modifier à la main) : elle n'entre dans le dessin qu'après cette vérification.
+ *  @param {string} couleur @returns {string} */
+const couleurLienSure = couleur => (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(couleur || "")) ? couleur : "");
+/** Vrai si l'adresse est celle d'un vrai site web, que Glacis peut ouvrir : « http » ou « https », un nom de site, et
+ *  jamais « localhost » ni « *.localhost » (la page de Glacis, ses applis et le canal des commandes de l'application
+ *  Windows y vivent : un site affiché à ces adresses aurait les droits de Glacis). Même règle que site_web_permis
+ *  (tauri/src-tauri/src/appli.rs). @param {string} adresse @returns {boolean} */
+function siteWebPermis(adresse) {
+  try {
+    const url = new URL(adresse),
+      hote = url.hostname.toLowerCase().replace(/\.+$/, "");
+    return /^https?:$/.test(url.protocol) && hote !== "" && hote !== "localhost" && !hote.endsWith(".localhost");
+  } catch {
+    return false;
+  }
+}
 /** L'icône d'un site (pictogramme, couleur ou lettres). @param {object} l le site @param {string} [cls] @returns {string} du HTML */
 function iconeLien(lien, cls = "iconeSvg") {
-  const teinte = lien.couleur || "",
+  const teinte = couleurLienSure(lien.couleur),
     fond = teinte ? `<rect x=".5" y=".5" width="23" height="23" rx="6" fill="${teinte}" stroke="none"/>` : "";
   if (lien.lettres) {
     const lettres = esc(lien.lettres.slice(0, 3)),
@@ -184,6 +201,8 @@ const Sites = {
     "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-presentation allow-pointer-lock allow-orientation-lock allow-storage-access-by-user-activation",
   /** Affiche un site dans son cadre (créé au besoin). */
   afficher(lien) {
+    if (!siteWebPermis(lien.url))
+      return toast("Cette adresse n'est pas celle d'un site web : Glacis ne l'ouvre pas.", "warn");
     let cadre = this.cadres[lien.url];
     if (cadre && cadre.iframe.getAttribute("allow") !== this.permissions(lien)) {
       cadre.iframe.remove();
@@ -260,6 +279,8 @@ const OUVERTURES_LIEN = {
 const modeLien = lien => (OUVERTURES_LIEN[lien?.ouverture] ? lien.ouverture : lien?.fenetre ? "fenetre" : "ici");
 /** Ouvre un site selon sa façon (navigateur, dans Glacis ou dans sa fenêtre). @param {object} l */
 function ouvrirLien(lien) {
+  if (!siteWebPermis(lien?.url))
+    return toast("Cette adresse n'est pas celle d'un site web : Glacis ne l'ouvre pas.", "warn");
   const modeOuverture = modeLien(lien);
   if (modeOuverture === "navigateur") ouvrirDansNavigateur(lien.url);
   else if (modeOuverture === "fenetre") ouvrirFenetre(lien);
@@ -283,7 +304,7 @@ async function creerSite() {
     )
       .map(
         ([cle, ouverture]) =>
-          `<button type="button" class="btn${cle === "navigateur" ? " on" : ""}" data-ouv="${cle}" title="${esc(ouverture.aide)}" aria-pressed="${cle === "navigateur"}">${ouverture.nom}</button>`
+          `<button type="button" class="btn${cle === "navigateur" ? " on" : ""}" data-ouv="${cle}" title="${esc(ouverture.aide)}" aria-pressed="${cle === "navigateur"}">${esc(ouverture.nom)}</button>`
       )
       .join("")}</span></div>
     <p class="small" id="nsAide">S'ouvre dans ${esc(OUVERTURES_LIEN.navigateur.aide)}.</p>
@@ -321,7 +342,7 @@ async function creerSite() {
         if (!/^https?:\/\//i.test(adresse)) adresse = "https://" + adresse;
         try {
           const x = new URL(adresse);
-          if (!/\./.test(x.hostname)) throw 0;
+          if (!/\./.test(x.hostname) || !siteWebPermis(x.href)) throw 0;
           adresse = x.href;
         } catch {
           return toast("Cette adresse n'est pas celle d'un site (exemple : https://www.exemple.fr).", "warn");

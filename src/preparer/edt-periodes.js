@@ -157,11 +157,13 @@ const EdtPeriodes = {
       variante.portee === "journee"
         ? []
         : base.filter(creneau => !variante.creneaux.some(autreCreneau => chev(creneau, autreCreneau)));
+    // la colonne : son titre, ses activités, le fond (l'emploi du temps ordinaire) et ses deux gestes lire et écrire
     const titre = variante.jour === "tous" ? "Tous les jours" : majuscule(variante.jour);
     return [
       {
         cle: "per-" + id,
-        titre: `${titre} <small class="egPerN">${esc(variante.nom)}</small>`,
+        titre,
+        sousTitre: variante.nom,
         nomJour: `${titre} (${variante.nom})`,
         attr: `data-periode="${esc(id)}"`,
         un: true,

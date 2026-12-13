@@ -1094,7 +1094,7 @@ import { AtelierBanque } from "./banque.js";
                     ...verbes.map(() => ""),
                   ]),
                 ],
-                { titres1: true, col1: 1.4, taille: 13, hauteurLigne: 9 }
+                { titres1: true, largeurPremiereColonne: 1.4, taille: 13, hauteurLigne: 9 }
               ),
             ],
           },
@@ -2223,7 +2223,7 @@ import { AtelierBanque } from "./banque.js";
                     ...verbes.map(() => ""),
                   ]),
                 ],
-                { titres1: true, col1: 1.4, taille: 13, hauteurLigne: 9 }
+                { titres1: true, largeurPremiereColonne: 1.4, taille: 13, hauteurLigne: 9 }
               ),
             ],
           },
@@ -2275,7 +2275,7 @@ import { AtelierBanque } from "./banque.js";
             [[verbe, "présent", "imparfait", "futur"], ...pronoms.map(pronom => [pronom, "", "", ""])],
             {
               titres1: true,
-              col1: 1.3,
+              largeurPremiereColonne: 1.3,
               taille: 13,
               hauteurLigne: 9,
             }
@@ -2501,7 +2501,7 @@ import { AtelierBanque } from "./banque.js";
         const motsGauche = estA4
             ? ["poule", "roue", "mouche", "tortue", "lune", "tomate"]
             : ["poule", "roue", "mouche", "tortue"],
-          motsDroite = estA4 ? ["mouche ; tortue ; tomate ; poule ; lune ; roue"] : ["mouche ; tortue ; poule ; roue"];
+          motsDroite = estA4 ? ["mouche ; lune ; tortue ; tomate ; poule ; roue"] : ["mouche ; tortue ; poule ; roue"];
         return {
           blocs: [
             // exercice 1 : entourer les dessins dont le nom contient [ou]

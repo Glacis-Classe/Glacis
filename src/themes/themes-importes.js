@@ -790,7 +790,7 @@ const Themes = {
   mini(id) {
     const theme = this.def(id);
     return theme
-      ? `<svg viewBox="0 0 24 24" style="fill:${theme.motif};stroke:${theme.motif}">${this.isoler(theme.svg)}</svg>`
+      ? `<svg viewBox="0 0 24 24" style="fill:${esc(theme.motif)};stroke:${esc(theme.motif)}">${this.isoler(theme.svg)}</svg>`
       : "";
   },
   /* ----- ornements et style (illustrations posées sur l'en-tête, la date, la barre… ; papier, cartes, puces, barre, cadre) ----- */

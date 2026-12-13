@@ -13,6 +13,7 @@ import { Crochets } from "../coeur/crochets.js";
 import { el, esc } from "../coeur/page.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { CONSTRUCTION } from "../coeur/construction.js";
 import { Store } from "../coeur/stockage.js";
 import { cheminsXlsx, indexDeColonne, lireZip } from "../coeur/xlsx-lecture.js";
@@ -300,6 +301,7 @@ const EdtNiveaux = {
       resultat = await this.adapter(await (await h.getFile()).arrayBuffer(), niveaux);
     } catch (err) {
       console.warn("emploi du temps", err);
+      JournalErreurs.rattrapee(err, "emploi du temps : lecture du fichier Excel");
       toast(`Fichier Excel de l'emploi du temps non adapté (${esc(err.message)}).`, "warn");
       return "bloque";
     }
@@ -372,7 +374,7 @@ EdtXlsx.declarerPartie({
         niveau: creneau.niveau || "",
       };
       for (const niveau of extra) {
-        const x = creneau.niv?.[niveau];
+        const x = creneau.variantesParNiveau?.[niveau];
         if (x) {
           ligneObj["activite " + texteDeRecherche(niveau)] = x.titre || "";
           ligneObj["detail " + texteDeRecherche(niveau)] = x.detail || "";

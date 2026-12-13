@@ -89,10 +89,10 @@ const GenCompteurs = {
       const debutPalier = deb * largeurCase,
         finPalier = fin * largeurCase;
       if (i < modele.paliers.length - 1) {
-        const texte = vert
+        const trace = vert
           ? `M${departX - 1.5} ${(departY + longueur - finPalier).toFixed(2)}h${epaisseur + 3}`
           : `M${(departX + finPalier).toFixed(2)} ${departY - 1.5}v${epaisseur + 3}`;
-        dessin.push(`<path d="${texte}" stroke="${modele.couleur ? palier.couleur : "#1d2733"}" stroke-width=".9"/>`);
+        dessin.push(`<path d="${trace}" stroke="${modele.couleur ? palier.couleur : "#1d2733"}" stroke-width=".9"/>`);
       }
       if (modele.couleur)
         dessin.push(
@@ -228,7 +228,7 @@ const GenCompteurs = {
     for (let numeroPage = 0; numeroPage * par < nombre; numeroPage++) {
       const cel = [];
       for (let k = numeroPage * par; k < Math.min(nombre, (numeroPage + 1) * par); k++) {
-        const legende = `${modele.premiereLegende ? `<div class="cptL1">${esc(modele.premiereLegende)}</div>` : ""}${modele.secondeLegende ? `<div class="cptL2">${esc(modele.secondeLegende)}</div>` : ""}`;
+        const legendeHtml = `${modele.premiereLegende ? `<div class="cptL1">${esc(modele.premiereLegende)}</div>` : ""}${modele.secondeLegende ? `<div class="cptL2">${esc(modele.secondeLegende)}</div>` : ""}`;
         const hTexte =
           (modele.premiereLegende ? (format.rangees > 6 ? 5 : 7) : 0) +
           (modele.secondeLegende ? 5 : 0) +
@@ -241,7 +241,7 @@ const GenCompteurs = {
           largeurJauge = largeurZone - 6,
           hauteurJauge = Math.max(12, hauteurZone - hTexte - 4 - (legendeTexte ? 6 : 0));
         cel.push(
-          `<div class="cptC${modele.format === "affiche" ? " aff" : ""}">${legende}${this.jauge(modele, largeurJauge, mat ? hauteurJauge : Math.min(hauteurJauge, modele.format === "affiche" ? 60 : 30))}${legendeTexte}${modele.prenom ? `<div class="compteurPrenomLigne">Prénom : <span></span></div>` : ""}</div>`
+          `<div class="cptC${modele.format === "affiche" ? " aff" : ""}">${legendeHtml}${this.jauge(modele, largeurJauge, mat ? hauteurJauge : Math.min(hauteurJauge, modele.format === "affiche" ? 60 : 30))}${legendeTexte}${modele.prenom ? `<div class="compteurPrenomLigne">Prénom : <span></span></div>` : ""}</div>`
         );
       }
       pages.push(

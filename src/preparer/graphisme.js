@@ -335,7 +335,7 @@ const GenGraphisme = {
       )
         .map(
           ([cle, libelle]) =>
-            `<option value="${cle}"${modele.lignage === cle ? " selected" : ""}>${libelle.nom}</option>`
+            `<option value="${cle}"${modele.lignage === cle ? " selected" : ""}>${esc(libelle.nom)}</option>`
         )
         .join("")}</select>
         ${lignage.type === "seyes" ? `<label class="caseACocher"><input type="checkbox" id="graphismeZones"${modele.zones ? " checked" : ""}> Interlignes colorés</label>` : ""}</div>
@@ -351,7 +351,7 @@ const GenGraphisme = {
           (frise, i) => `<div class="graphismeFormulaireFrise" data-frise="${i}">
         <div class="grFrH"><b>${i + 1}</b><span class="grIcW" style="color:${frise.couleur}">${icone(frise.motif)}</span>
           <select data-champ="motif" aria-label="Motif">${Object.entries(GR_MOTIFS)
-            .map(([cle, x]) => `<option value="${cle}"${frise.motif === cle ? " selected" : ""}>${x.nom}</option>`)
+            .map(([cle, x]) => `<option value="${cle}"${frise.motif === cle ? " selected" : ""}>${esc(x.nom)}</option>`)
             .join("")}</select>
           <select data-champ="motif2" title="Alterner avec un second motif"><option value="">— seul —</option>${Object.entries(
             GR_MOTIFS
@@ -363,7 +363,10 @@ const GenGraphisme = {
             .join("")}</select>
           <span style="flex:1"></span><button class="btn mini" data-deplacement="-1" title="Monter">${svg("haut")}</button><button class="btn mini" data-deplacement="1" title="Descendre">${svg("bas")}</button><button class="btn mini" data-x title="Supprimer">${svg("fermer")}</button></div>
         <div class="grFrB"><select data-champ="mode" aria-label="Mode de tracé">${Object.entries(GR_MODES)
-          .map(([cle, libelle]) => `<option value="${cle}"${frise.mode === cle ? " selected" : ""}>${libelle}</option>`)
+          .map(
+            ([cle, libelle]) =>
+              `<option value="${cle}"${frise.mode === cle ? " selected" : ""}>${esc(libelle)}</option>`
+          )
           .join("")}</select>
           <label>Hauteur <select data-champ="h">${hauteurs.map(hauteur => `<option value="${hauteur}"${+frise.h === hauteur ? " selected" : ""}>${hauteur} ${lignage.type === "seyes" ? "interligne" : lignage.type === "mat" ? "interligne" : "carreau"}${hauteur > 1 ? "s" : ""}</option>`).join("")}</select></label>
           ${frise.mode !== "modele" ? `<label>Départ <select data-champ="depart">${[1, 2, 3, 4].map(numero => `<option value="${numero}"${+frise.depart === numero ? " selected" : ""}>${numero} motif${numero > 1 ? "s" : ""}</option>`).join("")}</select></label>` : ""}

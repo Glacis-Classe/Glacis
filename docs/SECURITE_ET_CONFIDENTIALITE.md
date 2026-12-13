@@ -12,7 +12,7 @@ secrets GitHub. Le PC de classe est en libre accès : Réglages et Résultats so
 
 | Règle | Comment elle est tenue |
 |---|---|
-| Aucune donnée de classe dans le dépôt | prénoms seulement dans `config/classe.local.json` (ignoré par Git) ou dans le dossier ; tests avec des prénoms fictifs ; `.gitignore` : `config/classe.local.json`, `Glacis/`, `donnees/`, `*.local.*` |
+| Aucune donnée de classe dans le dépôt | prénoms seulement dans `config/classe.local.json` (ignoré par Git) ou dans le dossier ; tests avec des prénoms fictifs ; `.gitignore` : `config/classe.local.json`, `Glacis/`, `donnees/`, `*.local.*` ; contrôle : `python3 build/verifier-prenoms.py` compare le dépôt, tout son historique et les messages de commits aux prénoms de `config/classe.local.json`, et n'affiche que des nombres (jamais un prénom ; `--chemins` pour les fichiers du dossier concernés) |
 | Aucune donnée de classe dans un fichier diffusé | éditions publiées construites avec `config/classe.exemple.json` (vide) ; `build/publier-version.py` refuse si un fichier de prénoms existe ou si une page contient des listes d'élèves non vides ; édition Remplaçant toujours vide ; installateur Windows construit en CI sans configuration |
 | Aucune donnée dans le navigateur quand le dossier est relié | copies `glacis:<clé>` effacées après écriture ; seules restent les préférences d'appareil (test `donnees_dossier`) |
 | Aucune donnée dans les messages ni dans le journal | règle du dépôt ; remplacer un prénom par « un élève » |
@@ -21,7 +21,7 @@ secrets GitHub. Le PC de classe est en libre accès : Réglages et Résultats so
 | Archives du cahier journal | un Word par journée, **sans prénom** (test `archives_cahier_journal`) |
 | Fichiers Excel des résultats, données LSU | restent dans le dossier de la classe (`resultats/`) |
 
-Le choix du stockage du dossier (Google Drive synchronisé, disque, clé USB) appartient à l'enseignant ; l'application
+Le choix du stockage du dossier (dossier synchronisé par Nuage, disque, clé USB) appartient à l'enseignant ; l'application
 n'y ajoute aucun transfert. Les règles de protection des données personnelles qui s'appliquent à l'école (RGPD,
 consignes de l'académie) sortent du champ de ce document : **à vérifier auprès de la direction ou du délégué à la
 protection des données** si la diffusion aux collègues ou une version en ligne sont envisagées.
@@ -88,7 +88,7 @@ Règle pour tout nouveau format de fichier : **valider à l'entrée** (types, li
   publiée ; fabrication par `npm ci` et `cargo --locked`.
 - Clés **privées** : seulement dans les secrets `MAJ_CLE_PRIVEE` et `TAURI_SIGNING_PRIVATE_KEY` du dépôt public ;
   **jamais** dans un dépôt, un fichier du projet, un message ou le journal. Voir
-  `VERSIONS_ET_PUBLICATION.md`.
+  `PUBLICATION.md`.
 
 ## 5. Points de vigilance connus
 

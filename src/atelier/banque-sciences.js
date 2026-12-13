@@ -194,7 +194,7 @@ import { AtelierBanque } from "./banque.js";
                     ]
                   : []),
               ],
-              { col1: 1.6, hauteurLigne: estA4 ? 11 : 9, aligne: "gauche" }
+              { largeurPremiereColonne: 1.6, hauteurLigne: estA4 ? 11 : 9, aligne: "gauche" }
             ),
           ],
         },
@@ -513,7 +513,13 @@ import { AtelierBanque } from "./banque.js";
                 ["Comment il se déplace", ""],
                 ["Son petit", ""],
               ],
-              { entete: false, titres1: true, col1: 1.4, hauteurLigne: estA4 ? 16 : 11, aligne: "gauche" }
+              {
+                entete: false,
+                titres1: true,
+                largeurPremiereColonne: 1.4,
+                hauteurLigne: estA4 ? 16 : 11,
+                aligne: "gauche",
+              }
             ),
           ],
         },

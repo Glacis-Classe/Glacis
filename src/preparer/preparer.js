@@ -47,7 +47,6 @@ const Preparer = {
   onglet: "jour",
   date: null,
   lundi: null,
-  jt: null,
   lignes: null,
   sale: false,
   /* les outils de préparation (chaque outil s'inscrit ici : nom, icône, aide, rendre(zone, barre)) */
@@ -162,7 +161,7 @@ const Preparer = {
     if (!estJournee) this.OUTILS.journee.fermer?.();
     const masq = Prefs.lire().preparerMasques || [],
       vis = Object.entries(this.OUTILS).filter(([cle]) => cle === this.outil || !masq.includes(cle));
-    ecran.innerHTML = `<div class="ppBar"><nav class="ppOuts" id="ppOutils">${vis.map(([cle, outil]) => `<button class="ppOut${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${svg(outil.icone)}<span>${outil.nom}</span></button>`).join("")}</nav><button class="ppGear" id="ppGear" title="Choisir les outils affichés">${svg("rouage")}</button><button class="ppGear" id="ppAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button></div>
+    ecran.innerHTML = `<div class="ppBar"><nav class="ppOuts" id="ppOutils">${vis.map(([cle, outil]) => `<button class="ppOut${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${svg(outil.icone)}<span>${esc(outil.nom)}</span></button>`).join("")}</nav><button class="ppGear" id="ppGear" title="Choisir les outils affichés">${svg("rouage")}</button><button class="ppGear" id="ppAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button></div>
       ${estJournee ? `<div class="ppSous">${this.OUTILS.journee.sous(avecFiches)}</div>` : ""}
       <div class="ppZone" id="ppZone"></div>`;
     $("#ppGear", ecran).onclick = () => this.choisirOutils();
@@ -260,17 +259,13 @@ Crochets.sur("journee:rendu", () => {
         `<button class="btn" data-pas-apercu="-1" title="Jour de classe précédent">‹</button><button class="btn" data-pas-apercu="1" title="Jour de classe suivant">›</button><button class="btn actionPrincipale" data-pas-apercu="x">${svg("fermer")} Quitter l'aperçu</button>`
       )
     );
-    // ‹ › changent de jour ; x ferme l'aperçu (la valeur p ouvrirait ce jour dans Préparer, mais aucun bouton ne la porte)
+    // ‹ › changent de jour ; x ferme l'aperçu
     frise.querySelectorAll("[data-pas-apercu]").forEach(
       element =>
         (element.onclick = () => {
           const k = element.dataset.pasApercu;
           if (k === "x") Apercu.fermer();
-          else if (k === "p") {
-            const date = Apercu.date;
-            Apercu.fermer();
-            Preparer.ouvrir("jour", date);
-          } else Apercu.changerJour(+k);
+          else Apercu.changerJour(+k);
         })
     );
   }

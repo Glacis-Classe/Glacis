@@ -167,13 +167,13 @@ const Minute = {
   actions() {
     const resultats = {
       id: "acSyRes",
-      label: svg("resultats", "iconeSvg iconeDansTexte") + "Résultats",
+      contenuHtml: svg("resultats", "iconeSvg iconeDansTexte") + "Résultats",
       title: "Résultats de fluence de la classe",
       faire: () => this.fluence?.resultats(),
     };
     const nouvelle = {
       id: "acSyNouv",
-      label: svg("de", "iconeSvg iconeDansTexte") + "Nouvelle grille",
+      contenuHtml: svg("de", "iconeSvg iconeDansTexte") + "Nouvelle grille",
       title: "Tirer une autre grille",
       faire: () => this.changerDeGrille(),
     };
@@ -181,7 +181,7 @@ const Minute = {
       return [
         {
           id: "acSyStop",
-          label: svg("pauseMedia", "iconeSvg iconeDansTexte") + "Arrêter",
+          contenuHtml: svg("pauseMedia", "iconeSvg iconeDansTexte") + "Arrêter",
           title: "L'élève a tout lu avant la fin de la minute",
           faire: () => this.arreter(),
           on: true,
@@ -192,7 +192,7 @@ const Minute = {
       return [
         {
           id: "acSyEnr",
-          label: svg("coche", "iconeSvg iconeDansTexte") + `Enregistrer pour ${esc(this.eleve)}`,
+          contenuHtml: svg("coche", "iconeSvg iconeDansTexte") + `Enregistrer pour ${esc(this.eleve)}`,
           title: "Ranger ce résultat dans la fluence de l'élève",
           faire: () => this.enregistrer(),
         },
@@ -203,7 +203,7 @@ const Minute = {
     return [
       {
         id: "acSyGo",
-        label: svg("chrono", "iconeSvg iconeDansTexte") + "Commencer",
+        contenuHtml: svg("chrono", "iconeSvg iconeDansTexte") + "Commencer",
         title: "Lancer la minute",
         faire: () => this.eleve && this.commencer(),
         on: !!this.eleve,

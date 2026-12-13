@@ -17,7 +17,7 @@
      secoue, un message dit pourquoi, le bloc revient) ; un bloc glissé dans la colonne juste à sa droite se casse en 10 blocs
      du rang inférieur (animation « 1 font 10 ») ; un bloc du tableau glissé hors du tableau, ou rendu à la réserve, est retiré ;
      le 10ᵉ bloc d'une colonne la signale et propose « 10 font 1 » (jamais de groupement automatique : c'est l'élève qui groupe). */
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -259,7 +259,7 @@ const Numeration = {
           gros = NUM_LETTRE[colonne.rang] || "";
           nom = NUM_RANGS[colonne.rang];
         }
-        return `<th class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && nombreDecimales ? " virg" : ""}" data-col="${i}" title="Clic : surligner cette colonne">${gros ? `<b>${gros}</b>` : ""}<span>${nom}</span></th>`;
+        return `<th class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && nombreDecimales ? " virg" : ""}" data-col="${i}" title="Clic : surligner cette colonne">${gros ? `<b>${gros}</b>` : ""}<span>${esc(nom)}</span></th>`;
       })
       .join("")}</tr>`;
     return h;
@@ -329,7 +329,7 @@ const Numeration = {
       ]
         .map(
           ([cle, libelle]) =>
-            `<button class="btn${this.aides.has(cle) ? " on" : ""}" data-aide="${cle}">${libelle}</button>`
+            `<button class="btn${this.aides.has(cle) ? " on" : ""}" data-aide="${cle}">${esc(libelle)}</button>`
         )
         .join("")}</div>
       <div class="nmRes" id="numerationResultat"></div>`;

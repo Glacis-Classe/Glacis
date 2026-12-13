@@ -144,7 +144,7 @@ const OutilsPerso = {
     Panneaux.basculer(
       "o-" + id,
       {
-        titre: esc(outil.nom),
+        titre: outil.nom,
         icone: outil.icone,
         largeur: 62,
         h: 34,

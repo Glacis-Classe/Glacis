@@ -63,7 +63,7 @@ const TYPES_NOMS = {
   pause: "pause",
 };
 /* ce que le fichier décrit d'un créneau ; le reste (description, documents joints, rituel rattaché…) n'existe que dans Glacis */
-const EDT_CHAMPS_FICHIER = ["debut", "fin", "titre", "type", "icone", "detail", "niveau", "niv", "avec"];
+const EDT_CHAMPS_FICHIER = ["debut", "fin", "titre", "type", "icone", "detail", "niveau", "variantesParNiveau", "avec"];
 /** Les jours de la semaine type, dans l'ordre des feuilles. */
 const EDT_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 /** L'emploi du temps et Excel : lire un classeur (analyser, grille), l'importer avec aperçu (choisirEtImporter, importer, apercu, appliquer), l'exporter (edt-excel-export.js : classeur, exporter, telecharger). */
@@ -257,7 +257,7 @@ const EdtXlsx = {
     for (const colonneNiveau of ligneTableau.niveaux || []) {
       const texteNiveau = String(ligneTableau.get("activite " + colonneNiveau.cle) ?? "").trim();
       if (texteNiveau)
-        (creneau.niv ||= {})[colonneNiveau.nom] = {
+        (creneau.variantesParNiveau ||= {})[colonneNiveau.nom] = {
           titre: texteNiveau,
           detail: String(ligneTableau.get("detail " + colonneNiveau.cle) ?? "").trim(),
         };
@@ -651,7 +651,11 @@ const EdtXlsx = {
      fichier ne les donne pas, champs propres à Glacis gardés ; diff liste, jour par jour, ajouts, retraits, modifications. */
   valeurChamp(activite, k) {
     const valeur = activite?.[k];
-    return k === "niv" ? (valeur && Object.keys(valeur).length ? JSON.stringify(valeur) : "") : (valeur ?? "");
+    return k === "variantesParNiveau"
+      ? valeur && Object.keys(valeur).length
+        ? JSON.stringify(valeur)
+        : ""
+      : (valeur ?? "");
   },
   champsChanges(premier, activite) {
     return EDT_CHAMPS_FICHIER.filter(champ => this.valeurChamp(premier, champ) !== this.valeurChamp(activite, champ));
@@ -885,7 +889,7 @@ const EdtXlsx = {
       icone: "icône",
       detail: "détail",
       niveau: "niveau",
-      niv: "autres niveaux",
+      variantesParNiveau: "autres niveaux",
       avec: "avec l'enseignant",
     };
     const court = texte => ((texte = String(texte)).length > 48 ? texte.slice(0, 46).trim() + "…" : texte);
@@ -895,7 +899,7 @@ const EdtXlsx = {
         ? heureTexte(minutesDepuisMinuit(activite[k]))
         : k === "type"
           ? types[activite.type]?.nom || activite.type || "—"
-          : k === "niv"
+          : k === "variantesParNiveau"
             ? "…"
             : activite[k]
               ? `« ${court(activite[k])} »`

@@ -29,6 +29,7 @@ import {
 } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { ajouterJours, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
@@ -192,6 +193,7 @@ const ArchivesCJ = {
             faits[texteDeLaDate(date)] = new Date().toISOString();
           } catch (e) {
             console.warn("archive", texteDeLaDate(date), e);
+            JournalErreurs.rattrapee(e, "cahier journal : archive Word d'une semaine");
           }
         }
       }
@@ -237,6 +239,7 @@ const ArchivesCJ = {
         n++;
       } catch (e) {
         console.warn("archive", e);
+        JournalErreurs.rattrapee(e, "cahier journal : archive Word");
       }
     }
     EdtDonnees.enregistrerCj(copie);
@@ -266,7 +269,14 @@ const ArchivesCJ = {
 };
 /* à l'ouverture du dossier (après la lecture des cahiers journaux déposés) */
 Crochets.sur("dossier:branche", () => {
-  setTimeout(() => ArchivesCJ.auto().catch(e => console.warn("archives", e)), 5000);
+  setTimeout(
+    () =>
+      ArchivesCJ.auto().catch(e => {
+        console.warn("archives", e);
+        JournalErreurs.rattrapee(e, "cahier journal : archives automatiques");
+      }),
+    5000
+  );
 });
 /* et chaque lundi, si l'appli reste ouverte d'une semaine à l'autre */
 Cadence.chaque(3600, () => {

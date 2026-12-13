@@ -88,7 +88,7 @@ pub fn dans_racine(racine: &Path, cible: &Path) -> Result<PathBuf, String> {
     Ok(cible.to_path_buf())
 }
 
-/// Numéro de version façon « versionnage sémantique » (docs/VERSIONS_ET_PUBLICATION.md § 1) : nombres, et un suffixe
+/// Numéro de version façon « versionnage sémantique » (build/numeros.py) : nombres, et un suffixe
 /// de pré-version pour les essais (« 6.0.0-beta.3 » → n = [6, 0, 0], pre = ["beta", "3"]).
 /// Même ordre que MiseAJour.comparer (page) et build/numeros.py : 5.2.51 < 6.0.0-beta.2 < 6.0.0-beta.10 < 6.0.0-rc.1 < 6.0.0.
 #[derive(Debug, Default, PartialEq, Eq, Clone)]

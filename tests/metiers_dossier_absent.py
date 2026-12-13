@@ -1,4 +1,4 @@
-"""Métiers : un dossier de la classe pas encore joignable à l'ouverture (application Windows lancée avant Google Drive,
+"""Métiers : un dossier de la classe pas encore joignable à l'ouverture (application Windows lancée avant le client de synchronisation,
 accès à redonner dans le navigateur) ne fait perdre ni les métiers de la semaine ni leur historique.
 Tant que le dossier n'est pas lu, la carte « Métiers » de l'Accueil l'explique et rien n'est tiré ; dès qu'il est relié,
 le dossier garde ses semaines et une nouvelle semaine est tirée avec elles. Prénoms fictifs.

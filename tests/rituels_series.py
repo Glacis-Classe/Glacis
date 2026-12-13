@@ -111,7 +111,7 @@ async def verifier_nombre_du_jour(page, cartes):
     """Vérifie le nombre du jour : questions de la période, une couleur chacune."""
     # ----- Nombre du jour -----
     await page.evaluate(
-        "ritRegler(x=>{x.onglet='nombre';x.nbSource='choisi';x.nbChoisi='27'}); RitMemo.oublier('nombre'); afficherVue('rit'); Rituels.rendre()"
+        "ritRegler(x=>{x.onglet='nombre';x.sourceDuNombre='choisi';x.nombreChoisi='27'}); RitMemo.oublier('nombre'); afficherVue('rit'); Rituels.rendre()"
     )
     await page.wait_for_timeout(700)
     cartes = await page.evaluate(CARTES)
@@ -146,7 +146,7 @@ async def verifier_nombre_du_jour(page, cartes):
         "Nombre : choix gardé pour le niveau",
         await page.evaluate("RitSerie.reglages('nombre').questions.CP.length") == 4,
     )
-    await page.evaluate("ritRegler(x=>{x.nbChoisi='7'}); RitMemo.oublier('nombre'); Rituels.rendre()")
+    await page.evaluate("ritRegler(x=>{x.nombreChoisi='7'}); RitMemo.oublier('nombre'); Rituels.rendre()")
     await page.wait_for_timeout(500)
     cartes = await page.evaluate(CARTES)
     verifier(

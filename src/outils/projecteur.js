@@ -15,7 +15,7 @@
    Pourquoi ainsi : une seule surface (l'ombre immense du faisceau fait le voile) plutôt qu'un masque ou un flou, pour
      rester fluide sur un vieux PC ; dans outils/ et pas dans coeur/, parce qu'il s'inscrit dans la boîte à outils. */
 
-import { el } from "../coeur/page.js";
+import { el, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
@@ -233,8 +233,8 @@ Object.assign(Projecteur, {
   /** La capsule des commandes : forme, plus petit, plus grand, obscurité, fixer, éteindre. */
   creerCapsule() {
     const choix = (identifiant, nom, valeurs) =>
-      `<div class="ppSeg" id="${identifiant}" role="group" aria-label="${nom}">${valeurs
-        .map(([valeur, texte]) => `<button type="button" data-valeur="${valeur}">${texte}</button>`)
+      `<div class="ppSeg" id="${identifiant}" role="group" aria-label="${esc(nom)}">${valeurs
+        .map(([valeur, texte]) => `<button type="button" data-valeur="${valeur}">${esc(texte)}</button>`)
         .join("")}</div>`;
     const capsule = el(
       "nav",

@@ -1,4 +1,4 @@
-// modules: coeur/edition.js tableaux/operations-posees.js tableaux/operations-illustration.js
+// modules: coeur/edition.js coeur/page.js tableaux/operations-posees.js tableaux/operations-illustration.js
 // couvre: tableaux/operations-illustration.js tableaux/operations-posees.js
 /* Illustration des opérations (tableaux/operations-illustration.js) avec le modèle que construisent les opérations
    posées (tableaux/operations-posees.js) : cubes, barres, plaques et gros cubes qui suivent chaque étape de l'addition
@@ -8,7 +8,7 @@ const valeur = (cols, f) => cols.reduce((t, c, j) => t + f(c) * 10 ** j, 0);
 /* chaque pièce dessinée est un groupe <g> ou <g opacity…> (Illus : bloc) */
 const pieces = s => (s.match(/<g[ >]/g) || []).length;
 const attendu = m =>
-  m.cols.reduce(
+  m.colonnes.reduce(
     (t, c) =>
       t +
       (m.type === "add"
@@ -67,17 +67,17 @@ function parcourir(fn, op, final) {
 bloc("addition : le résultat dessiné vaut la somme", () =>
   parcourir("addition", "add", (d, f, a, b, m) => {
     egal(
-      valeur(d.cols, c => c.a),
+      valeur(d.colonnes, c => c.a),
       a,
       m + " : 1er nombre"
     );
     egal(
-      valeur(d.cols, c => c.b),
+      valeur(d.colonnes, c => c.b),
       b,
       m + " : 2e nombre"
     );
     egal(
-      valeur(f.cols, c => c.res ?? 0),
+      valeur(f.colonnes, c => c.res ?? 0),
       a + b,
       m + " : résultat"
     );
@@ -86,25 +86,25 @@ bloc("addition : le résultat dessiné vaut la somme", () =>
 bloc("soustraction par dégroupement : rien ne se perd en cassant, il reste la différence", () =>
   parcourir("cassage", "cas", (d, f, a, b, m) => {
     egal(
-      valeur(d.cols, c => c.n),
+      valeur(d.colonnes, c => c.n),
       a,
       m + " : nombre de départ"
     );
     egal(
-      valeur(d.cols, c => c.bas),
+      valeur(d.colonnes, c => c.bas),
       b,
       m + " : nombre à enlever"
     );
     egal(
-      valeur(f.cols, c => c.n),
+      valeur(f.colonnes, c => c.n),
       a,
       m + " : après les dégroupements, le nombre est le même"
     );
-    f.cols.forEach((c, j) => {
+    f.colonnes.forEach((c, j) => {
       vrai(c.fait && c.enleve === c.bas && c.n >= c.enleve, `${m}, rang ${j} : on enlève ce qui est demandé`);
     });
     egal(
-      valeur(f.cols, c => c.n - c.enleve),
+      valeur(f.colonnes, c => c.n - c.enleve),
       a - b,
       m + " : différence"
     );
@@ -113,21 +113,21 @@ bloc("soustraction par dégroupement : rien ne se perd en cassant, il reste la d
 bloc("soustraction par compensation : on ajoute autant en haut qu'en bas", () =>
   parcourir("compensation", "comp", (d, f, a, b, m) => {
     egal(
-      valeur(d.cols, c => c.haut),
+      valeur(d.colonnes, c => c.haut),
       a,
       m + " : nombre du haut"
     );
     egal(
-      valeur(d.cols, c => c.bas),
+      valeur(d.colonnes, c => c.bas),
       b,
       m + " : nombre du bas"
     );
-    f.cols.forEach((c, j) => {
-      if (c.plusH) egal(f.cols[j + 1]?.plusB, 1, `${m}, rang ${j} : 10 en haut, 1 en bas au rang suivant`);
+    f.colonnes.forEach((c, j) => {
+      if (c.plusH) egal(f.colonnes[j + 1]?.plusB, 1, `${m}, rang ${j} : 10 en haut, 1 en bas au rang suivant`);
       vrai(c.haut >= c.bas, `${m}, rang ${j}`);
     });
     egal(
-      valeur(f.cols, c => c.haut - c.bas),
+      valeur(f.colonnes, c => c.haut - c.bas),
       a - b,
       m + " : différence"
     );

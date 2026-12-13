@@ -195,8 +195,8 @@ function ritPreparerFiche({ titre, html, css = "", page = "A4 portrait" }) {
  * @param {string} [niv]
  * @returns {string} le HTML de l'en-tête
  */
-const ritTete = (titre, niveau) =>
-  `<div class="ficheEnTete"><h1>${titre}<span class="ficheNiveau">${esc(niveau || "")}</span></h1><div class="champs">Prénom :<span></span>Date :<span></span></div></div>`;
+const ritTete = (titreHtml, niveau) =>
+  `<div class="ficheEnTete"><h1>${titreHtml}<span class="ficheNiveau">${esc(niveau || "")}</span></h1><div class="champs">Prénom :<span></span>Date :<span></span></div></div>`;
 /* question → html imprimable : les trous deviennent des cases ; sinon une ligne pour répondre */
 function ritItem(question, i) {
   let h = String(question).replace(/<i class=['"]eqT['"]>…<\/i>/g, '<span class="caseReponseVide"></span>');

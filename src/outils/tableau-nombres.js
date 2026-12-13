@@ -21,7 +21,7 @@
      cale sur une case (aimanter). Par défaut elle CACHE ses cinq nombres, à retrouver avec +1, −1, +10, −10 ; un appui
      la soulève (les nombres et leurs écarts apparaissent) ; « Ne voir que la croix » inverse : le reste du tableau
      est caché. Un clic sur une case y amène la croix. Rien ne bouge en mode léger ou avec « réduire les animations ». */
-import { $ } from "../coeur/page.js";
+import { $, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Mouv } from "../coeur/animations.js";
@@ -151,7 +151,7 @@ const TabNombres = {
       ]
         .map(
           ([valeurDebut, libelle]) =>
-            `<button class="btn${preferences.debut === valeurDebut ? " on" : ""}" data-deb="${valeurDebut}" title="La première ligne commence à ${valeurDebut}">${libelle}</button>`
+            `<button class="btn${preferences.debut === valeurDebut ? " on" : ""}" data-deb="${valeurDebut}" title="La première ligne commence à ${valeurDebut}">${esc(libelle)}</button>`
         )
         .join("")}</span>`;
     this.brancherReglages(tiroir);
@@ -198,10 +198,10 @@ const TabNombres = {
   /* la capsule : le nombre mystère (action principale), cacher et montrer ; selon le mode, les couleurs ou la croix */
   capsuleHtml() {
     const bouton = (att, nom, icone, actif) =>
-      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${nom}" aria-label="${nom}">${svg(icone)}</button>`;
+      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
     const paletteCouleurs =
       this.mode === "colorier"
-        ? `<span class="filet"></span><span class="tnCoul">${TN_COULEURS.map(([teinte, nom]) => `<button class="tableauNombresCouleur${this.couleur === teinte ? " on" : ""}" data-coul="${teinte}" style="--c:${teinte}" title="${nom}" aria-label="Colorier en ${nom}"></button>`).join("")}</span>`
+        ? `<span class="filet"></span><span class="tnCoul">${TN_COULEURS.map(([teinte, nom]) => `<button class="tableauNombresCouleur${this.couleur === teinte ? " on" : ""}" data-coul="${teinte}" style="--c:${teinte}" title="${esc(nom)}" aria-label="Colorier en ${esc(nom)}"></button>`).join("")}</span>`
         : "";
     const croix =
       this.mode === "croix"
@@ -546,7 +546,7 @@ const TabNombres = {
       .map(([numero, texte]) => {
         const cadre = this.cellEl(numero)?.getBoundingClientRect();
         if (!cadre) return "";
-        return `<div class="tnCxB${numero === n ? " centre" : ""}" style="left:${cadre.left - cadreZone.left}px;top:${cadre.top - cadreZone.top}px;width:${cadre.width}px;height:${cadre.height}px">${levee && texte ? `<i>${texte}</i>` : ""}</div>`;
+        return `<div class="tnCxB${numero === n ? " centre" : ""}" style="left:${cadre.left - cadreZone.left}px;top:${cadre.top - cadreZone.top}px;width:${cadre.width}px;height:${cadre.height}px">${levee && texte ? `<i>${esc(texte)}</i>` : ""}</div>`;
       })
       .join("");
     zoneCroix.innerHTML = `<div class="tnCxP${levee ? " levee" : ""}${this.croixVoir ? " seule" : ""}">${blocs}</div>`;

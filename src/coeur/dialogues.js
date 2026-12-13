@@ -64,9 +64,9 @@ const Dialogue = {
     );
   },
   /** Demande une confirmation (oui ou non). */
-  confirmer(texte, { ok: texteOk = "Confirmer", danger = false } = {}) {
+  confirmer(texteHtml, { ok: texteOk = "Confirmer", danger = false } = {}) {
     return this.ouvrir(
-      `<p style="font-size:1.15rem;margin:.2rem 0 1rem">${texte}</p>
+      `<p style="font-size:1.15rem;margin:.2rem 0 1rem">${texteHtml}</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale${danger ? " danger" : ""}" data-ok>${esc(texteOk)}</button></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = () => fermer(false);

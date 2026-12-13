@@ -260,7 +260,7 @@ const Notes = {
             ]
               .map(
                 ([k, libelle]) =>
-                  `<button class="btn${x.quand === k ? " on" : ""}" data-quand="${k}">${libelle}</button>`
+                  `<button class="btn${x.quand === k ? " on" : ""}" data-quand="${k}">${esc(libelle)}</button>`
               )
               .join("")}</div>
         ${
@@ -269,7 +269,7 @@ const Notes = {
           <span class="boutonsSegmentes">${Rappels.raccourcis()
             .map(
               ([libelle, valeur]) =>
-                `<button class="btn mini${(x.date || texteDeLaDate(maintenant())) === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${libelle}</button>`
+                `<button class="btn mini${(x.date || texteDeLaDate(maintenant())) === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${esc(libelle)}</button>`
             )
             .join("")}</span></div>
           <label class="caseACocher"><input type="checkbox" id="rpGarder"${x.garder === false ? "" : " checked"}> si elle n'est pas cochée ce jour-là, rester en jaune les jours suivants</label>`

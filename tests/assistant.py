@@ -114,7 +114,7 @@ async def verifier_conseil_repropose_et_report(page):
     await page.wait_for_function("!Assistant.liste.some(x=>x.regle==='reprises')")
     # Pièce jointe inexistante : vraie lecture du dossier, sans afficher son nom.
     await page.evaluate(
-        """plan => {const p=structuredClone(plan);p[0].ress=[{type:'doc',nom:'Document privé.pdf',chemin:'documents/journee/absent.pdf'}];CahierJournal.enregistrerJours({'2026-11-10':{plan:p,complet:true}},'Préparé dans Glacis')}""",
+        """plan => {const p=structuredClone(plan);p[0].ressources=[{type:'doc',nom:'Document privé.pdf',chemin:'documents/journee/absent.pdf'}];CahierJournal.enregistrerJours({'2026-11-10':{plan:p,complet:true}},'Préparé dans Glacis')}""",
         PLAN,
     )
     await page.locator("#asActualiser").click()
@@ -133,7 +133,7 @@ async def verifier_piece_jointe_du_jour(largeur, ctx, page, erreurs):
     """Vérifie la pièce jointe d'aujourd'hui, classe en cours : elle est vérifiée aussi et proposée avant le prochain jour."""
     # Pièce jointe d'aujourd'hui, classe en cours : vérifiée aussi, et proposée avant le prochain jour.
     await page.evaluate(
-        """plan => {const p=structuredClone(plan);p[1].ress=[{type:'doc',nom:'Support du jour.pdf',chemin:'documents/journee/manque-aujourdhui.pdf'}];CahierJournal.enregistrerJours({'2026-11-09':{plan:p,complet:true}},'Préparé dans Glacis')}""",
+        """plan => {const p=structuredClone(plan);p[1].ressources=[{type:'doc',nom:'Support du jour.pdf',chemin:'documents/journee/manque-aujourdhui.pdf'}];CahierJournal.enregistrerJours({'2026-11-09':{plan:p,complet:true}},'Préparé dans Glacis')}""",
         PLAN,
     )
     await page.locator("#asActualiser").click()

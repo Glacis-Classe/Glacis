@@ -218,7 +218,7 @@ const Demonstration = {
         [h, minutes] = debut.split(":").map(Number);
       return i < 0
         ? {}
-        : { cur: { i, titre: liste[i].titre, depuis: new Date(2026, 10, 9, h, minutes).toISOString() } };
+        : { enCours: { i, titre: liste[i].titre, depuis: new Date(2026, 10, 9, h, minutes).toISOString() } };
     };
     /* le dernier jour de classe (vendredi 6) : bilan complet */
     dossier.poser(

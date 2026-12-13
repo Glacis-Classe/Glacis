@@ -105,7 +105,7 @@ const AtelierBanque = {
       dy,
       w,
       h,
-      { cols: "du", lignes: 2, couleurs: true, ...reglages },
+      { rangs: "du", lignes: 2, couleurs: true, ...reglages },
     ],
     /** Fabrique une balance. */
     bal: (dx, dy, gauche, droite, etat = "equilibre", w = 60, h = 36) => [
@@ -191,11 +191,11 @@ const AtelierBanque = {
         hauteurLigne * cases.length,
         {
           lignes: cases.length,
-          cols: Math.max(...cases.map(ligne => ligne.length)),
+          colonnes: Math.max(...cases.map(ligne => ligne.length)),
           cases,
           entete: true,
           titres1: false,
-          col1: 1,
+          largeurPremiereColonne: 1,
           taille: 12,
           aligne: "centre",
           ...reste,
@@ -216,7 +216,7 @@ const AtelierBanque = {
         tailleCase: 6,
         ret: operateur !== "÷",
         grille: true,
-        res: false,
+        avecResultat: false,
         colonnes: 0,
         ...reglages,
       },

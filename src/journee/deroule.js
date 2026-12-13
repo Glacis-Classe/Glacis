@@ -164,21 +164,21 @@ const Deroule = {
      en arrière en décochant l'activité validée par erreur ; « depuis » : heure de début, maintenant par défaut */
   pointer(suivi, plan, k, depuis = maintenant()) {
     const avant =
-      suivi.cur && !suivi.cur.fin
+      suivi.enCours && !suivi.enCours.fin
         ? {
-            i: suivi.cur.i,
-            ...(suivi.cur.id ? { id: suivi.cur.id } : {}),
-            titre: suivi.cur.titre,
-            depuis: suivi.cur.depuis,
+            i: suivi.enCours.i,
+            ...(suivi.enCours.id ? { id: suivi.enCours.id } : {}),
+            titre: suivi.enCours.titre,
+            depuis: suivi.enCours.depuis,
           }
-        : suivi.cur?.fin
-          ? { fin: true, depuis: suivi.cur.depuis }
+        : suivi.enCours?.fin
+          ? { fin: true, depuis: suivi.enCours.depuis }
           : null;
-    suivi.cur =
+    suivi.enCours =
       k >= plan.length
         ? { fin: true, depuis: depuis.toISOString() }
         : { i: k, ...(plan[k].id ? { id: plan[k].id } : {}), titre: plan[k].titre, depuis: depuis.toISOString() };
-    if (avant) suivi.cur.avant = avant;
+    if (avant) suivi.enCours.avant = avant;
     delete suivi.force;
     delete suivi.i;
     delete suivi.debut;
@@ -191,13 +191,13 @@ const Deroule = {
     const date = maintenant(),
       plan = creneaux(date);
     if (!plan?.length) return false;
-    const courant = this.etat().cur;
+    const courant = this.etat().enCours;
     if (courant && this.resoudre(courant, plan, date)) return false;
     const e = etatJournee(date);
     if (e.type !== "cours" || e.avant || e.apercu) return false;
     const creneau = plan[e.i],
       etatDeroule = { journal: [], ...structuredClone(jour().deroule || {}) };
-    etatDeroule.cur = {
+    etatDeroule.enCours = {
       i: e.i,
       ...(creneau.id ? { id: creneau.id } : {}),
       titre: creneau.titre,
@@ -264,7 +264,7 @@ const Deroule = {
     this.modifier(suivi => {
       suivi.journal ||= [];
       const creneau = plan[i],
-        avant = suivi.cur?.avant,
+        avant = suivi.enCours?.avant,
         retour = avant && !avant.fin && this.resoudre(avant, plan)?.i === i;
       const x = entreeBilan(suivi.journal, creneau, i);
       if (x?.statut === "fait") this.noter(suivi, i, creneau, null);
@@ -339,7 +339,7 @@ const Deroule = {
       if (e.apercu || !["cours", "apres"].includes(e.type)) return;
       if (nouveauStatut && e.type === "cours" && i === e.i && creneau.type !== "pause")
         return this.pointer(suivi, plan, this.apres(suivi, plan, i));
-      const avant = suivi.cur?.avant;
+      const avant = suivi.enCours?.avant;
       if (
         !nouveauStatut &&
         avant &&
@@ -515,7 +515,7 @@ function etatJournee(date) {
   if (indexCourant < 0) indexCourant = plan.length;
   const apres = () => ({ type: "apres", sl: plan, jour: date, demain: prochainJourDeClasse(date), ih: indexCourant });
   // le pointeur de l'enseignant (activité validée) passe avant l'horaire, mais seulement pour aujourd'hui
-  const courant = memeJour(date, maintenant()) ? Deroule.etat().cur : null,
+  const courant = memeJour(date, maintenant()) ? Deroule.etat().enCours : null,
     pointe = courant ? Deroule.resoudre(courant, plan, date) : null;
   if (pointe) {
     // journée finie : dernière activité validée, ou 15 min (FIN_GRACE) après la fin prévue, sauf pointeur posé après ce délai

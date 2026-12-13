@@ -28,7 +28,7 @@ const ReglagesNum = {
     // liste des rangs (unités, dizaines…) jusqu'au rang du niveau, pour les touches et les flèches
     const option = (selection, lim) =>
       ORDRE_R.slice(0, ORDRE_R.indexOf(lim) + 1)
-        .map(rang => `<option value="${rang}" ${selection === rang ? "selected" : ""}>${RANGS[rang].nom}</option>`)
+        .map(rang => `<option value="${rang}" ${selection === rang ? "selected" : ""}>${esc(RANGS[rang].nom)}</option>`)
         .join("");
     // pas de la bande : ceux qui laissent au moins 10 graduations dans le niveau
     const PAS = [1, 2, 5, 10, 20, 50, 100, 1000].filter(candidat => candidat * 10 <= lim);
@@ -39,7 +39,9 @@ const ReglagesNum = {
         ["c", "CE1 · jusqu'à 1 000"],
         ["m", "CE2 et plus · jusqu'à 10 000"],
       ]
-        .map(([valeur, texte]) => `<option value="${valeur}" ${n.rang === valeur ? "selected" : ""}>${texte}</option>`)
+        .map(
+          ([valeur, texte]) => `<option value="${valeur}" ${n.rang === valeur ? "selected" : ""}>${esc(texte)}</option>`
+        )
         .join("")}</select></div>
       <p class="small">Changer de niveau règle tout d'un coup : colonnes du tableau, bande, touches, nombre mystère.</p>
       <h4>Bande numérique</h4>
@@ -53,7 +55,7 @@ const ReglagesNum = {
       ]
         .map(
           ([cle, texte]) =>
-            `<button class="btn${(couleurs || "classique") === cle ? " on" : ""}" data-reglage-numeration-couleurs="${cle}" title="${esc(COULEURS_NUM[cle].nom)}">${texte}</button>`
+            `<button class="btn${(couleurs || "classique") === cle ? " on" : ""}" data-reglage-numeration-couleurs="${cle}" title="${esc(COULEURS_NUM[cle].nom)}">${esc(texte)}</button>`
         )
         .join("")}</span></div>
       <label class="caseACocher ligne"><input type="checkbox" data-garder${maths.garderCouleurs === false ? "" : " checked"}> Un paquet garde les couleurs de ses éléments</label>

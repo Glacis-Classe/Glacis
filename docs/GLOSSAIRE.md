@@ -33,7 +33,7 @@
 | **Description** | ce qui se fait d'habitude dans une activité (`detail`), écrit dans l'emploi du temps ; affichée sur l'Accueil et dans « Le jour » |
 | **Dock** | barre d'outils en bas d'un tableau, propre à chaque tableau |
 | **Documents joints** | consignes, document (PDF, Word, image) ou site attachés à une activité (`ress`), ouverts en fenêtre pendant la classe |
-| **Dossier « Glacis »** | le dossier de données choisi par l'enseignant (souvent dans Google Drive) ; « Données » dans l'édition Remplaçant |
+| **Dossier « Glacis »** | le dossier de données choisi par l'enseignant (par exemple synchronisé par Nuage, ou sur une clé USB) ; « Données » dans l'édition Remplaçant |
 | **Édition Remplaçant** | la même page que la classe depuis le 12 novembre 2026, sans données de classe : `EDITION = "remplacant"` décidée au démarrage (`coeur/edition.js`), préfixe `glremp` (`MC`) |
 | **Emploi du temps** (EDT) | semaine type (`edt`), modifiée dans Glacis ; importée ou exportée à la demande par `reglages/emploi-du-temps.xlsx` |
 | **Essai** | version à faire valider avant publication : fichier « Glacis - essai.html » ou canal d'essai |

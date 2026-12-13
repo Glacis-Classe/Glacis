@@ -1,4 +1,4 @@
-"""Dossier synchronisé (Insync, Google Drive, OneDrive) : un fichier momentanément absent ou à moitié écrit pendant que
+"""Dossier synchronisé (Nuage, Insync, OneDrive) : un fichier momentanément absent ou à moitié écrit pendant que
 le client de synchronisation le remplace ne doit jamais faire perdre la classe (22 novembre
 2026). Glacis relit avant de conclure ; un fichier qui reste illisible est copié à côté avant tout remplacement.
 Prénoms fictifs. Voir coeur/stockage.js (Store.charger)."""

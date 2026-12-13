@@ -61,7 +61,7 @@ tutoTab(
               id: "tuto-bulle",
               kind: "bulle",
               police: "cursive",
-              txt: "le chat dort",
+              texte: "le chat dort",
               lignes: 2,
               largeur: 34,
               taille: 2.6,
@@ -83,7 +83,7 @@ tutoTab(
               id: "tuto-bulle",
               kind: "bulle",
               police: "cursive",
-              txt: "le chat dort",
+              texte: "le chat dort",
               lignes: 2,
               largeur: 34,
               taille: 2.6,
@@ -132,7 +132,7 @@ tutoTab(
           Tableau.regBlanc(objets =>
             objets.push(
               { id: "tuto-image", kind: "image", src: x.src, nom: x.nom, w: 9, x: 0.3, y: 0.2 },
-              { id: "tuto-mot", kind: "etiquette", txt: x.nom, police: "script", taille: 2.6, x: 0.55, y: 0.32 }
+              { id: "tuto-mot", kind: "etiquette", texte: x.nom, police: "script", taille: 2.6, x: 0.55, y: 0.32 }
             )
           );
         Tableau.choisirOutilBlanc(null);
@@ -251,13 +251,13 @@ tutoTab(
                 {
                   id: "tuto-sel-2",
                   kind: "etiquette",
-                  txt: x ? x.nom : "le chat",
+                  texte: x ? x.nom : "le chat",
                   police: "script",
                   taille: 2.6,
                   x: 0.24,
                   y: 0.56,
                 },
-                { id: "tuto-sel-3", kind: "etiquette", txt: "dort", police: "script", taille: 2.6, x: 0.42, y: 0.56 }
+                { id: "tuto-sel-3", kind: "etiquette", texte: "dort", police: "script", taille: 2.6, x: 0.42, y: 0.56 }
               )
             );
           Tableau.choisirOutilBlanc(null);
@@ -282,13 +282,13 @@ tutoTab(
                 {
                   id: "tuto-sel-2",
                   kind: "etiquette",
-                  txt: x ? x.nom : "le chat",
+                  texte: x ? x.nom : "le chat",
                   police: "script",
                   taille: 2.6,
                   x: 0.24,
                   y: 0.56,
                 },
-                { id: "tuto-sel-3", kind: "etiquette", txt: "dort", police: "script", taille: 2.6, x: 0.42, y: 0.56 }
+                { id: "tuto-sel-3", kind: "etiquette", texte: "dort", police: "script", taille: 2.6, x: 0.42, y: 0.56 }
               )
             );
           Tableau.choisirOutilBlanc(null);
@@ -313,13 +313,13 @@ tutoTab(
                 {
                   id: "tuto-sel-2",
                   kind: "etiquette",
-                  txt: x ? x.nom : "le chat",
+                  texte: x ? x.nom : "le chat",
                   police: "script",
                   taille: 2.6,
                   x: 0.24,
                   y: 0.56,
                 },
-                { id: "tuto-sel-3", kind: "etiquette", txt: "dort", police: "script", taille: 2.6, x: 0.42, y: 0.56 }
+                { id: "tuto-sel-3", kind: "etiquette", texte: "dort", police: "script", taille: 2.6, x: 0.42, y: 0.56 }
               )
             );
           Tableau.choisirOutilBlanc(null);

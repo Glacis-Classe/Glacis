@@ -220,7 +220,7 @@ sauf si « Proposer aussi les versions d'essai (à tester) » est cochée (une v
 en premier) ; nouvelle version proposée sur l'**écran d'accueil**, avant « Commencer » (« Installer maintenant » ou
 « Plus tard ») ; nouveautés affichées ; installation en un clic (page dans le dossier relié remplacée, ancienne gardée dans
 `versions/` ; application Windows : installateur signé) ; « Importer une mise à jour… » depuis une clé USB.
-Code : `coeur/mises-a-jour.js`. Procédure de publication : `../VERSIONS_ET_PUBLICATION.md`.
+Code : `coeur/mises-a-jour.js`. Procédure de publication : `../PUBLICATION.md`.
 
 ## Mode et édition Remplaçant
 

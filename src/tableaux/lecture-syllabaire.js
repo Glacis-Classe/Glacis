@@ -325,7 +325,7 @@ const Syllabaire = {
       .join("");
     const modes = MODES.map(
       ([mode, pictogramme, titre]) =>
-        `<button class="btn${reglages.mode === mode ? " on" : ""}" data-sym="${mode}" title="${titre}" aria-label="${titre.split(" :")[0]}">${svg(pictogramme, "iconeSvg")}</button>`
+        `<button class="btn${reglages.mode === mode ? " on" : ""}" data-sym="${mode}" title="${esc(titre)}" aria-label="${titre.split(" :")[0]}">${svg(pictogramme, "iconeSvg")}</button>`
     ).join("");
     const polices = [
       ["script", "script"],
@@ -333,7 +333,8 @@ const Syllabaire = {
       ["capitales", "CAPITALES"],
     ]
       .map(
-        ([cle, libelle]) => `<option value="${cle}"${reglages.police === cle ? " selected" : ""}>${libelle}</option>`
+        ([cle, libelle]) =>
+          `<option value="${cle}"${reglages.police === cle ? " selected" : ""}>${esc(libelle)}</option>`
       )
       .join("");
     const tempos = [1, 2, 3, 5]
@@ -386,7 +387,7 @@ const Syllabaire = {
       return [
         {
           id: "acSyTirer",
-          label: svg("de", "iconeSvg iconeDansTexte") + "Tirer une syllabe",
+          contenuHtml: svg("de", "iconeSvg iconeDansTexte") + "Tirer une syllabe",
           title: "Tirer une syllabe lisible (Espace)",
           faire: () => this.tirer(),
         },
@@ -395,7 +396,7 @@ const Syllabaire = {
     return [
       {
         id: "acSyDefile",
-        label:
+        contenuHtml:
           svg(this.minuterie ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte") +
           (this.minuterie ? "Pause" : this.compteur ? "Reprendre" : "Lancer"),
         title: "Lancer ou mettre en pause le défilé (Espace)",
@@ -404,7 +405,7 @@ const Syllabaire = {
       },
       {
         id: "acSyCompte",
-        label: `${this.compteur} ${unite}${this.compteur > 1 ? "s" : ""}`,
+        contenuHtml: `${this.compteur} ${unite}${this.compteur > 1 ? "s" : ""}`,
         title: "Remettre le compteur à zéro",
         faire: () => this.remettreLeCompteurAZero(),
       },
@@ -431,7 +432,7 @@ const Syllabaire = {
     const coches = GraphemesEtudies.coches();
     /* un titre, puis une puce par graphème ou règle ([clé, nom]), allumée quand elle est cochée */
     const puces = (titre, liste) =>
-      `<h4>${titre}</h4><div class="syPuces">${liste
+      `<h4>${esc(titre)}</h4><div class="syPuces">${liste
         .map(
           ([cle, nom]) =>
             `<button type="button" class="syPuce" data-cle="${esc(cle)}" aria-pressed="${coches.has(cle)}">${esc(nom)}</button>`

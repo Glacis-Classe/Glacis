@@ -19,8 +19,8 @@
    Accroches : se déclare auprès du moteur (Widgets.declarer). */
 
 import { $, el, esc } from "../coeur/page.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
 import { svg } from "../coeur/icones.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import { Prefs } from "../coeur/preferences.js";
 import { vue } from "../coeur/vues.js";

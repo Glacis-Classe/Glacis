@@ -250,7 +250,7 @@ const EdtChrono = {
     if (!this.actif()) return "";
     const profil = this.profil();
     return `<div class="ehChr" id="edtChronoBande"><span class="ehChrT">Vigilance des élèves <span class="small">· repères ${esc(profil.nom)}${profil.sur ? "" : ", profil encore en place à cet âge"}</span></span>
-      ${[3, 2, 1].map(degre => `<span class="ehChrN" title="${esc(this.NIVEAUX[degre].conseil)}"><i class="edtChronoPastille edtChronoDegre${degre}"></i><b>${this.NIVEAUX[degre].nom}</b> <span class="small">${esc(this.NIVEAUX[degre].conseil.split(",")[0])}</span></span>`).join("")}
+      ${[3, 2, 1].map(degre => `<span class="ehChrN" title="${esc(this.NIVEAUX[degre].conseil)}"><i class="edtChronoPastille edtChronoDegre${degre}"></i><b>${esc(this.NIVEAUX[degre].nom)}</b> <span class="small">${esc(this.NIVEAUX[degre].conseil.split(",")[0])}</span></span>`).join("")}
       ${this.periodeDifficile() ? `<span class="small ehChrA" title="L'automne et la fin de l'hiver (fin février, début mars) sont les périodes les plus fatigantes de l'année">Période fatigante de l'année : alléger les nouveautés</span>` : ""}
       <button class="btn mini" data-chr-aide title="D'où viennent ces repères ?">${svg("aide")}</button></div>`;
   },

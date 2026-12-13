@@ -48,10 +48,10 @@ const RitSeances = {
     "sonsVus",
     "motsOutils",
     "lfListes",
-    "nbSource",
-    "nbChoisi",
-    "flSource",
-    "flChoisi",
+    "sourceDuNombre",
+    "nombreChoisi",
+    "sourceDeLaFleur",
+    "nombreChoisiPourLaFleur",
     "flCoeur",
     "flOff",
   ],
@@ -270,16 +270,16 @@ const RitSeances = {
       flash.min < 0 ||
       flash.max < flash.min ||
       flash.max > 999999999 ||
-      !Array.isArray(flash.reps) ||
-      !flash.reps.length ||
-      flash.reps.some(reponse => !REPS[reponse])
+      !Array.isArray(flash.representations) ||
+      !flash.representations.length ||
+      flash.representations.some(reponse => !REPS[reponse])
     )
       throw new Error("Réglages Flash invalides.");
     // les réglages facultatifs ne sont contrôlés que s'ils sont présents
-    for (const k of ["nbSource", "flSource"])
+    for (const k of ["sourceDuNombre", "sourceDeLaFleur"])
       if (donnees.reglages[k] !== undefined && !["auto", "choisi", "jours"].includes(donnees.reglages[k]))
         throw new Error("Source du nombre invalide.");
-    for (const k of ["nbChoisi", "flChoisi", "motsOutils"])
+    for (const k of ["nombreChoisi", "nombreChoisiPourLaFleur", "motsOutils"])
       if (donnees.reglages[k] !== undefined && !["string", "number"].includes(typeof donnees.reglages[k]))
         throw new Error("Texte de réglage invalide.");
     if (

@@ -208,7 +208,8 @@ const Cantine = {
       ["historique", "Historique"],
     ]
       .map(
-        ([cle, libelle]) => `<button class="btn${this.onglet === cle ? " on" : ""}" data-o="${cle}">${libelle}</button>`
+        ([cle, libelle]) =>
+          `<button class="btn${this.onglet === cle ? " on" : ""}" data-o="${cle}">${esc(libelle)}</button>`
       )
       .join("")}</div><div class="cantineContenu" id="cantineZone"></div></div>`;
     conteneur.querySelectorAll("[data-o]").forEach(

@@ -15,8 +15,8 @@ import { HistoTab } from "./historique.js";
 Tableau.declarerPartie({
   /* Découpes de gomme vectorielles : le masque retire seulement les pixels parcourus,
      sans changer le trait ni le fond. Coordonnées et rayons normalisés pour les séances. */
-  masqueGomme(contenu, effacements, id, largeur, hauteur, limites) {
-    if (!effacements?.length) return contenu;
+  masqueGomme(dessinSvg, effacements, id, largeur, hauteur, limites) {
+    if (!effacements?.length) return dessinSvg;
     id = id.replace(/[^a-zA-Z0-9_-]/g, "");
     const traces = effacements
       .map(effacement => {
@@ -28,7 +28,7 @@ Tableau.declarerPartie({
         return `<g transform="scale(${rayonX} ${rayonY})" fill="black" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pointsRelatifs.length === 1 ? `<circle cx="${pointsRelatifs[0][0]}" cy="${pointsRelatifs[0][1]}" r="1" stroke="none"/>` : `<path d="M${pointsRelatifs.map(point => point.join(" ")).join("L")}" fill="none"/>`}</g>`;
       })
       .join("");
-    return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="${limites.x}" y="${limites.y}" width="${Math.max(1, limites.w)}" height="${Math.max(1, limites.h)}" style="mask-type:luminance"><rect x="${limites.x}" y="${limites.y}" width="${Math.max(1, limites.w)}" height="${Math.max(1, limites.h)}" fill="white" stroke="none"/>${traces}</mask></defs><g mask="url(#${id})">${contenu}</g>`;
+    return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="${limites.x}" y="${limites.y}" width="${Math.max(1, limites.w)}" height="${Math.max(1, limites.h)}" style="mask-type:luminance"><rect x="${limites.x}" y="${limites.y}" width="${Math.max(1, limites.w)}" height="${Math.max(1, limites.h)}" fill="white" stroke="none"/>${traces}</mask></defs><g mask="url(#${id})">${dessinSvg}</g>`;
   },
   /** Distance du point au segment [début, fin]. */
   distanceSegment(point, debut, fin) {

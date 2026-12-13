@@ -29,7 +29,7 @@ async def ouvrir(navigateur, requete, taille=(1920, 1080), demarrer=True):
 
 ETAT = "(()=>{const e=etatJournee();return {type:e.type,i:e.i,ih:e.ih,titre:e.sl?.[e.i]?.titre,debut:e.debut&&e.debut.toTimeString().slice(0,5),etiq:$('#nowEtiq')?.textContent,hint:$('#nowHint')?.textContent,prim:$('#nowBtns .btn.actionPrincipale')?.textContent.trim(),aVal:!!$('#nowBtns .btn.actionPrincipale.aValider')}})()"
 STATUTS = "Object.fromEntries((Deroule.etat().journal||[]).filter(x=>x.statut).map(x=>[x.titre,x.statut]))"
-POSER = "(([i,h,m])=>{const sl=creneaux(maintenant());Deroule.modifier(d=>{d.cur={i,titre:sl[i].titre,...(sl[i].id?{id:sl[i].id}:{}),depuis:new Date(2026,10,9,h,m).toISOString()}})})"
+POSER = "(([i,h,m])=>{const sl=creneaux(maintenant());Deroule.modifier(d=>{d.enCours={i,titre:sl[i].titre,...(sl[i].id?{id:sl[i].id}:{}),depuis:new Date(2026,10,9,h,m).toISOString()}})})"
 PROP = "(async()=>{const s=Assistant.sonde();return (await Actions.proposees(s,{})).filter(o=>o.id==='valider').map(o=>({titre:o.titre,bouton:o.bouton,gestes:(o.gestes||[]).map(g=>g.nom)}))})()"
 
 
@@ -41,7 +41,7 @@ async def controler_pointeur_et_validation(page):
         e["titre"] == "Lecture" and e["debut"] == "09:00" and e["prim"].startswith("Valider"),
         e,
     )
-    cur = await page.evaluate("Deroule.etat().cur")
+    cur = await page.evaluate("Deroule.etat().enCours")
     verifier(
         "pointeur enregistré dans le suivi du jour",
         bool(cur and cur.get("ancre") and cur.get("titre") == "Lecture"),
@@ -178,7 +178,9 @@ async def controler_avant_et_apres_la_classe(navigateur, statuts):
     e = await page.evaluate(ETAT)
     verifier(
         "avant la classe : rien d'enregistré, « Commencer »",
-        e["etiq"] == "Pour commencer" and e["prim"] == "Commencer" and not await page.evaluate("Deroule.etat().cur"),
+        e["etiq"] == "Pour commencer"
+        and e["prim"] == "Commencer"
+        and not await page.evaluate("Deroule.etat().enCours"),
         e,
     )
     page = await ouvrir(navigateur, "?t=2026-11-09T16:40")

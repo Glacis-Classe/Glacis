@@ -69,8 +69,8 @@ async def ouvrir_l_emploi_du_temps(playwright):
         edt,
     )
     await page.evaluate(
-        """(() => { const e = structuredClone(Store.get('edt')), l = e.jours.lundi[2]; l.ress = [{type:'consignes', titre:'Consignes', texte:'Lire le texte'}]; l.compte = 'francais';
-      e.jours.vendredi[15].ress = [{type:'consignes', titre:'Ordre du jour', texte:'Règles de vie'}]; Store.set('edt', e); })()"""
+        """(() => { const e = structuredClone(Store.get('edt')), l = e.jours.lundi[2]; l.ressources = [{type:'consignes', titre:'Consignes', texte:'Lire le texte'}]; l.compte = 'francais';
+      e.jours.vendredi[15].ressources = [{type:'consignes', titre:'Ordre du jour', texte:'Règles de vie'}]; Store.set('edt', e); })()"""
     )
     return navigateur, page, errs
 
@@ -229,8 +229,8 @@ async def verifier_import_applique(page, id_lecture, resultat):
     verifier(await page.evaluate("window._imp") is True, "import appliqué")
     resultat = await page.evaluate(
         """(() => { const e = Store.get('edt'), l = e.jours.lundi.find(s => s.debut === '09:00'), v = e.jours.vendredi;
-      return {jours:Object.keys(e.jours), lundi:[l.titre, l.id, l.ress?.length, l.compte, l.type], ven:v.filter(s => s.debut >= '14:00' && s.debut < '14:45').map(s => s.titre + ':' + s.type),
-        conseil:[v.find(s => s.debut === '16:05')?.fin, v.find(s => s.debut === '16:05')?.ress?.length], variantes:e.variantes.map(x => x.nom), importe:e.importe?.format, source:e.source}; })()"""
+      return {jours:Object.keys(e.jours), lundi:[l.titre, l.id, l.ressources?.length, l.compte, l.type], ven:v.filter(s => s.debut >= '14:00' && s.debut < '14:45').map(s => s.titre + ':' + s.type),
+        conseil:[v.find(s => s.debut === '16:05')?.fin, v.find(s => s.debut === '16:05')?.ressources?.length], variantes:e.variantes.map(x => x.nom), importe:e.importe?.format, source:e.source}; })()"""
     )
     verifier(
         resultat["jours"] == ["lundi", "mardi", "jeudi", "vendredi"] and resultat["importe"] == "grille",
@@ -358,10 +358,10 @@ async def verifier_cours_double(navigateur, page, errs, resultat):
     # ---------- cours double : colonnes du niveau exportées et relues à l'identique ----------
     resultat = await page.evaluate(
         """(async () => { const el = Store.get('eleves'); Store.set('eleves', {...el, niveaux:['CP','CE1']});
-      const e = structuredClone(Store.get('edt')); e.jours.mardi[2].niv = {CE1:{titre:'Lecture CE1', detail:'Fichier'}}; e.jours.mardi[2].avec = 'tous';
+      const e = structuredClone(Store.get('edt')); e.jours.mardi[2].variantesParNiveau = {CE1:{titre:'Lecture CE1', detail:'Fichier'}}; e.jours.mardi[2].avec = 'tous';
       e.jours.mardi.push({id:'cx1', debut:'09:00', fin:'09:30', titre:'Grammaire', type:'francais', icone:'crayon', detail:'', niveau:'CE1'}); Store.set('edt', e);
       const b = await EdtXlsx.classeur(), res = EdtXlsx.analyser(await lireXlsx(await b.arrayBuffer())), {diff} = EdtXlsx.rapprocher(res);
-      Store.set('eleves', el); return [diff.vide, res.jours.mardi.filter(s => s.niveau === 'CE1').map(s => s.titre), res.jours.mardi.find(s => s.niv)?.niv?.CE1?.titre]; })()"""
+      Store.set('eleves', el); return [diff.vide, res.jours.mardi.filter(s => s.niveau === 'CE1').map(s => s.titre), res.jours.mardi.find(s => s.variantesParNiveau)?.variantesParNiveau?.CE1?.titre]; })()"""
     )
     verifier(
         resultat == [True, ["Grammaire"], "Lecture CE1"],

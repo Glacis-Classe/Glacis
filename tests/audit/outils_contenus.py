@@ -9,9 +9,11 @@ Imprime un JSON ; base possible du scénario `outils`.
 """
 
 import asyncio, os, sys, json
+from pathlib import Path
 from playwright.async_api import async_playwright
 
 CHEMIN_CHROMIUM = os.environ.get("CHROME")
+VITRINE = (Path(__file__).resolve().parents[1] / "vitrine.js").read_text(encoding="utf-8")
 html = sys.argv[1]
 
 # Référence : orthographe traditionnelle (celle du code) et orthographe rectifiée de 1990 (celle du B.O. 2024)
@@ -53,6 +55,8 @@ async def main():
             executable_path=CHEMIN_CHROMIUM, args=["--allow-file-access-from-files"]
         )
         contexte = await navigateur.new_context(viewport={"width": 1920, "height": 1080}, reduced_motion="reduce")
+        # les noms de la vitrine (enLettres, Chrono…) lisibles tels quels, comme dans les scénarios (tests/commun.py)
+        await contexte.add_init_script(VITRINE)
         page = await contexte.new_page()
         errs = []
         page.on("pageerror", lambda e: errs.append(str(e)[:200]))

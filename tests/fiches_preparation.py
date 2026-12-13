@@ -199,7 +199,7 @@ async def verifier_impression_des_fiches(w, nom, onglet, evaluer, resultat):
     await onglet.wait_for_timeout(600)
     resultat = await evaluer(
         f"""(() => {{ const s = creneaux(maintenant()).find(x => x.debut === '10:30'), u = FichesPrep.usages({FICHES}[0].id);
-      return [s.ress?.filter(x => x.type === 'fiche').length, s.ress?.[0]?.id === {FICHES}[0].id, u.length, document.querySelectorAll('#fpForm .fpLien').length, document.querySelector('#fpForm .fpLien')?.textContent.includes('Maths')]; }})()"""
+      return [s.ressources?.filter(x => x.type === 'fiche').length, s.ressources?.[0]?.id === {FICHES}[0].id, u.length, document.querySelectorAll('#fpForm .fpLien').length, document.querySelector('#fpForm .fpLien')?.textContent.includes('Maths')]; }})()"""
     )
     verifier(
         resultat == [1, True, 1, 1, True], f"{nom} fiche liée à l'activité, lien affiché dans la fiche : {resultat}"
@@ -355,7 +355,7 @@ async def verifier_joindre_une_fiche(nom, onglet, evaluer, resultat, i):
     await onglet.wait_for_timeout(800)
     resultat = await evaluer(
         f"""(() => {{ const s = planComplet(maintenant()).find(x => x.debut === '11:00'), f = {FICHES}.find(x => x.id === FichesPrep.courante);
-      return [{FICHES}.length, Preparer.onglet, f?.titre === s.titre, s.ress?.some(x => x.type === 'fiche' && x.id === f?.id), document.querySelector('#fpTitre')?.value === s.titre]; }})()"""
+      return [{FICHES}.length, Preparer.onglet, f?.titre === s.titre, s.ressources?.some(x => x.type === 'fiche' && x.id === f?.id), document.querySelector('#fpTitre')?.value === s.titre]; }})()"""
     )
     verifier(
         resultat == [2, "fiches", True, True, True],
@@ -455,7 +455,7 @@ async def verifier_dupliquer_chercher_supprimer(nom, onglet, errs, contexte, eva
     await onglet.click(".fenetreDialogue [data-ok]")
     await onglet.wait_for_timeout(700)
     resultat = await evaluer(
-        f"[{FICHES}.length, {FICHES}.some(f => f.id === '{id0}'), (creneaux(maintenant()).find(x => x.debut === '10:30').ress || []).length, document.querySelectorAll('.fpCarte').length]"
+        f"[{FICHES}.length, {FICHES}.some(f => f.id === '{id0}'), (creneaux(maintenant()).find(x => x.debut === '10:30').ressources || []).length, document.querySelectorAll('.fpCarte').length]"
     )
     verifier(resultat == [2, False, 0, 2], f"{nom} fiche supprimée, lien retiré de l'activité : {resultat}")
     await evaluer("afficherVue('journee'); rendreJournee(true), 0")

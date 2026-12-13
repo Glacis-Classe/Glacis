@@ -90,7 +90,7 @@ Atelier.declarerPartie({
           if (texte) lignes[lignes.length - 1].push({ ...morceau, texte: texte });
         });
     }
-    const numero = e.num ? this.wordRun(`${+e.num}. `, { ...forme({}), gras: true }) : "";
+    const numero = e.numero ? this.wordRun(`${+e.numero}. `, { ...forme({}), gras: true }) : "";
     return lignes
       .map(
         (ligne, i) =>
@@ -107,7 +107,7 @@ Atelier.declarerPartie({
     let tableau = `<w:tbl><w:tblPr><w:tblpPr w:horzAnchor="page" w:vertAnchor="page" w:tblpX="${enTwips(e.x)}" w:tblpY="${enTwips(e.y)}"/><w:tblW w:w="${enTwips(e.w)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(bord => `<w:${bord} w:val="single" w:sz="8" w:color="111111"/>`).join("")}</w:tblBorders><w:tblCellMar><w:left w:w="57" w:type="dxa"/><w:right w:w="57" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${colonnes.map(largeurCol => `<w:gridCol w:w="${largeurCol}"/>`).join("")}</w:tblGrid>`;
     for (let rangee = 0; rangee < e.lignes; rangee++) {
       tableau += `<w:tr><w:trPr><w:trHeight w:val="${enTwips(hauteurLigne)}" w:hRule="exact"/></w:trPr>`;
-      for (let k = 0; k < e.cols; k++) {
+      for (let k = 0; k < e.colonnes; k++) {
         const estTitre = (e.entete && rangee === 0) || (e.titres1 && k === 0),
           fond = TexteRiche.couleur(e.fonds?.[rangee + "," + k]) || (estTitre ? "#e6ecf8" : ""),
           alignement = { center: "center", right: "right", left: "left" }[Atelier.alignCase(e, rangee, k)] || "center",

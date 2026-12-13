@@ -600,7 +600,7 @@ const AspectBoites = {
   rangee(nom, cle, liste, actuelle) {
     const hex = /^#[0-9a-f]{6}$/i.test(actuelle) ? actuelle : "#d23b3b",
       perso = !liste.includes(actuelle);
-    return `<div class="dizainesAspectLigne" data-ligne="${cle}"><span class="dizainesAspectNom">${nom}</span><span class="dizainesAspectCouleurs">${liste.map(teinte => `<button class="echantillonCouleur${actuelle === teinte ? " on" : ""}" data-${cle}="${teinte}" style="background:${teinte}" title="${esc(nom)}" aria-label="${esc(nom)} : ${teinte}" aria-pressed="${actuelle === teinte}"></button>`).join("")}<label class="dizainesAspectPerso${perso ? " on" : ""}" title="Autre couleur"><input type="color" data-${cle}-p value="${hex}" aria-label="${esc(nom)} : autre couleur"><span>Autre</span></label></span></div>`;
+    return `<div class="dizainesAspectLigne" data-ligne="${cle}"><span class="dizainesAspectNom">${esc(nom)}</span><span class="dizainesAspectCouleurs">${liste.map(teinte => `<button class="echantillonCouleur${actuelle === teinte ? " on" : ""}" data-${cle}="${teinte}" style="background:${teinte}" title="${esc(nom)}" aria-label="${esc(nom)} : ${teinte}" aria-pressed="${actuelle === teinte}"></button>`).join("")}<label class="dizainesAspectPerso${perso ? " on" : ""}" title="Autre couleur"><input type="color" data-${cle}-p value="${hex}" aria-label="${esc(nom)} : autre couleur"><span>Autre</span></label></span></div>`;
   },
   /** Dessine la fenêtre des réglages d'aspect. */
   rendre() {
@@ -643,7 +643,7 @@ const AspectBoites = {
             )
               .map(
                 ([cle, forme]) =>
-                  `<button class="btn${style.forme === cle ? " on" : ""}" data-forme-jeton="${cle}"><svg viewBox="0 0 10 10">${forme.svg(couleurDuRang(style, "d"))}</svg>${forme.nom}</button>`
+                  `<button class="btn${style.forme === cle ? " on" : ""}" data-forme-jeton="${cle}"><svg viewBox="0 0 10 10">${forme.svg(couleurDuRang(style, "d"))}</svg>${esc(forme.nom)}</button>`
               )
               .join("")}</div>`
           : ""

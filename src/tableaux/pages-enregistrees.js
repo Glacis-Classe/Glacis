@@ -371,7 +371,7 @@ const PagesTab = {
   /* fenêtre : nom + couleur (et, pour une page existante, remplacer / supprimer) */
   async fenetre({ titre, nom, couleur, existe }) {
     return Dialogue.ouvrir(
-      `<h3>${titre}</h3>
+      `<h3>${esc(titre)}</h3>
       <label>Nom de la séance <input type="text" id="nomSeanceEnregistree" value="${esc(nom)}" maxlength="40" style="width:100%"></label>
       <div class="pgCoul"><span class="small">Couleur du bouton</span>${PAGES_COUL.map(teinte => `<button class="pastilleCouleurPage${teinte === couleur ? " on" : ""}" data-couleur-choix="${teinte}" style="background:${teinte}" title="${teinte}"></button>`).join("")}</div>
       ${existe ? `<p class="small">« Remplacer » enregistre le tableau affiché à la place de cette séance.</p>` : `<p class="small">La séance s'ajoute au menu « Séances » de ce tableau ; un clic la rouvre telle quelle (cases, bande, dessins).</p>`}

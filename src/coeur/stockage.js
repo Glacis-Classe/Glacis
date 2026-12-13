@@ -12,9 +12,9 @@ import { toutRafraichir } from "./application.js";
 import { esc } from "./page.js";
 import { maintenant, texteDeLaDate } from "./temps.js";
 import { toast } from "./messages.js";
-import { AppliBureau, DossierBureau } from "./appli-bureau.js";
 import { ConversionNoms } from "./conversion-noms.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { AppliBureau, DossierBureau } from "./appli-bureau.js";
 import { EDT_DEFAUT, ELEVES_DEFAUT } from "./donnees-par-defaut.js";
 
 /** Les préférences de départ (section « prefs » de Store). themeAuto : faux (un seul thème d'origine, Glacis) */
@@ -245,6 +245,7 @@ const Store = {
       localStorage.setItem(MC + ":" + cle, texte ?? JSON.stringify(valeur));
     } catch (e) {
       console.warn("stockage local plein", cle, e);
+      JournalErreurs.rattrapee(e, "navigateur : stockage local plein");
     }
   },
   /** Met en mémoire les grosses données gardées dans la base du navigateur (thèmes). */
@@ -262,6 +263,7 @@ const Store = {
         }
       } catch (e) {
         console.warn(e);
+        JournalErreurs.rattrapee(e, "navigateur : relecture du stockage local");
       }
     }
   },
@@ -295,7 +297,7 @@ const Store = {
     }
   },
   enCours: new Set(), // clés dont l'écriture dans le dossier n'est pas terminée
-  /* Une écriture peut échouer un instant sans que rien soit perdu : dossier synchronisé (Google Drive, OneDrive…)
+  /* Une écriture peut échouer un instant sans que rien soit perdu : dossier synchronisé (Nuage, OneDrive…)
      qui tient encore le fichier précédent, antivirus, clé USB lente. On réessaie donc avant d'alerter, on n'alerte
      qu'une fois par fichier et par panne, et on retente plus tard sans rien demander (30 s, puis de plus en plus
      espacé, 5 min au plus). La cause est notée dans le journal des erreurs. */
@@ -398,6 +400,7 @@ const Store = {
         HorsLigne.ajouter(cle);
       } catch (e) {
         console.warn("fermeture", cle, e);
+        JournalErreurs.rattrapee(e, "navigateur : copie de secours à la fermeture");
       }
     }
   },
@@ -537,7 +540,7 @@ const Store = {
     /* ce qui a été fait sans le dossier passe d'abord dans le dossier (c'est la version la plus récente) */
     const aVerser = HorsLigne.liste();
     await this.verserHorsLigne(aVerser);
-    /* Dossier synchronisé (Insync, Google Drive, OneDrive). Pendant que le client de synchronisation remplace un
+    /* Dossier synchronisé (Nuage, Insync, OneDrive). Pendant que le client de synchronisation remplace un
        fichier, celui-ci peut être un instant absent ou à moitié écrit. Le recréer aussitôt avec les valeurs par défaut
        pourrait remplacer une vraie liste d'élèves par une liste vide. Avant de conclure, on relit donc (mêmes
        attentes que les écritures) un fichier illisible, et un fichier absent que ce poste a déjà vu dans ce dossier
@@ -642,6 +645,15 @@ const Dossier = {
   declarerSuite(nom, suite) {
     this.suites[nom] = suite;
   },
+  /** Lance une suite déclarée ; son échec est noté dans le journal des erreurs, sans arrêter les suites suivantes.
+   *  @param {"cahiers"|"documents"|"sauvegarde"} nom @returns {Promise<void>} */
+  async lancerSuite(nom) {
+    try {
+      await this.suites[nom]?.();
+    } catch (erreur) {
+      JournalErreurs.rattrapee(erreur, "dossier : suite « " + nom + " »");
+    }
+  },
   supporte: typeof window.showDirectoryPicker === "function" || AppliBureau.actif,
   nom: null,
   handle: null,
@@ -655,7 +667,7 @@ const Dossier = {
     }
   },
   /** Vrai tant qu'un dossier est relié sur ce poste sans que ses données soient lues : dossier absent au démarrage
-   *  (Google Drive pas encore lancé, accès à redonner) ou lecture en cours. Pendant ce temps, Glacis ne voit que des
+   *  (Nuage pas encore lancé, accès à redonner) ou lecture en cours. Pendant ce temps, Glacis ne voit que des
    *  valeurs par défaut : ce qui se fait tout seul attend (une écriture partirait dans le dossier à son retour et
    *  remplacerait le vrai fichier). @returns {boolean} */
   enAttente() {
@@ -721,7 +733,7 @@ const Dossier = {
   },
   /** Branche le dossier : sous-dossiers, autres postes, lecture des données, puis la suite (cahiers, documents…). */
   async brancher(dossier) {
-    /* application : un dossier absent (Google Drive arrêté, clé débranchée) n'est jamais recréé vide */
+    /* application : un dossier absent (synchronisation arrêtée, clé débranchée) n'est jamais recréé vide */
     if (dossier instanceof DossierBureau && !(await AppliBureau.appeler("infos", { chemin: dossier.chemin }))?.dossier)
       throw new DOMException("Dossier introuvable : " + dossier.chemin, "NotFoundError");
     Store.dir = dossier;
@@ -739,10 +751,9 @@ const Dossier = {
     clearInterval(this._minuterieVerrou);
     this._minuterieVerrou = setInterval(() => this.ecrireVerrou(), 60000);
     toutRafraichir();
-    this.suites
-      .cahiers()
-      .then(() => this.suites.documents())
-      .then(() => this.suites.sauvegarde());
+    this.lancerSuite("cahiers")
+      .then(() => this.lancerSuite("documents"))
+      .then(() => this.lancerSuite("sauvegarde"));
     await Crochets.attendre("dossier:branche", dossier); // thèmes du dossier, archives du cahier journal…
     return true;
   },
@@ -793,7 +804,7 @@ const Dossier = {
     const autre = await this.lirePostes();
     if (autre)
       toast(
-        `Glacis est peut-être ouvert sur « ${esc(autre.poste)} ». Fermez-le là-bas pour éviter les doublons dans Google Drive ; d'ici là, rien n'est fait tout seul sur ce poste (métiers, actions automatiques).`,
+        `Glacis est peut-être ouvert sur « ${esc(autre.poste)} ». Fermez-le là-bas pour éviter les doublons dans le dossier synchronisé ; d'ici là, rien n'est fait tout seul sur ce poste (métiers, actions automatiques).`,
         "warn",
         12000
       );
@@ -816,8 +827,8 @@ const Dossier = {
     await Store.vider();
     await Store.charger(CLES());
     toutRafraichir();
-    await this.suites.cahiers();
-    this.suites.documents();
+    await this.lancerSuite("cahiers");
+    this.lancerSuite("documents");
     toast("Données rechargées depuis le dossier.");
     await Crochets.attendre("dossier:recharge");
   },
@@ -830,6 +841,7 @@ window.addEventListener("pagehide", () => {
     Store.vider().catch(() => {});
   } catch (e) {
     console.warn(e);
+    JournalErreurs.rattrapee(e, "navigateur : copie de secours à la fermeture");
   }
 });
 

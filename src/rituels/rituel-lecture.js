@@ -121,7 +121,7 @@ const RitLecture = {
       ]
         .map(
           ([valeur, libelle]) =>
-            `<option value="${valeur}"${valeur === dureeChoisie ? " selected" : ""}>${libelle}</option>`
+            `<option value="${valeur}"${valeur === dureeChoisie ? " selected" : ""}>${esc(libelle)}</option>`
         )
         .join("")}</select></label>
       <span class="small">${this.liste().length} mots dans la liste</span>`;

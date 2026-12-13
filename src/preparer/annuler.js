@@ -20,6 +20,7 @@ import { Crochets } from "../coeur/crochets.js";
 import { $, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { vue } from "../coeur/vues.js";
 import { Code } from "../coeur/code-protection.js";
@@ -114,9 +115,10 @@ const Annuler = {
       EdtDonnees.ecrireCj(copie, cles, { technique: true });
     }
     for (const k of cles)
-      CahierJournal.recalerJournal(dateDuTexte(k), avant[k], creneaux(dateDuTexte(k))).catch(e =>
-        console.warn("bilan", e)
-      );
+      CahierJournal.recalerJournal(dateDuTexte(k), avant[k], creneaux(dateDuTexte(k))).catch(e => {
+        console.warn("bilan", e);
+        JournalErreurs.rattrapee(e, "annuler : bilan recalé");
+      });
   },
   /** remet l'état d'avant le dernier geste (ou du geste l, s'il est le dernier) */
   async annuler(lot = this.pile.at(-1)) {
@@ -161,7 +163,7 @@ const Annuler = {
   /** ↶ ↷ ronds, le même composant que sur les Tableaux (tableaux/historique.css) ; l'infobulle dit ce qui s'annule */
   bouton() {
     const bouton = (id, icone, actif, titre, nom) =>
-      `<button class="btn tbHistoB" id="${id}" type="button"${actif ? "" : " disabled"} title="${esc(titre)}" aria-label="${nom}">${svg(icone)}</button>`;
+      `<button class="btn tbHistoB" id="${id}" type="button"${actif ? "" : " disabled"} title="${esc(titre)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
     return `<span class="tbHisto" role="group" aria-label="Annuler, rétablir">${bouton("ppAnnuler", "annuler", this.pile.length, this.titre(), "Annuler le dernier changement")}${bouton("ppRetablir", "retablir", this.refaire.length, this.titreR(), "Rétablir le dernier changement annulé")}</span>`;
   },
   /** Met à jour les boutons annuler et rétablir. */

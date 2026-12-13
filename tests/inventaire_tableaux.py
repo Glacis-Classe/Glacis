@@ -115,7 +115,7 @@ IMAGE = (
 )
 # un texte posé sur le tableau blanc (sans passer par la fenêtre de saisie)
 POSER_TEXTE = {
-    "js": "Tableau.regBlanc(l => l.push({ id: 'eessai', kind: 'texte', police: 'script', txt: 'Bonjour', taille: 3.2, x: 0.3, y: 0.3 }))",
+    "js": "Tableau.regBlanc(l => l.push({ id: 'eessai', kind: 'texte', police: 'script', texte: 'Bonjour', taille: 3.2, x: 0.3, y: 0.3 }))",
     "prep": True,
     "attendre": 300,
 }

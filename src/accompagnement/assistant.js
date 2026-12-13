@@ -20,6 +20,7 @@ import { Cadence } from "../coeur/cadence.js";
 import { $, el, esc } from "../coeur/page.js";
 import { dateTexte, heureTexte, maintenant, majuscule } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Actions } from "../coeur/actions.js";
@@ -397,6 +398,7 @@ const Assistant = {
     } catch (e) {
       if (jeton !== this.sequence || !conteneur.isConnected) return;
       console.warn("assistant", e);
+      JournalErreurs.rattrapee(e, "assistant : conseils");
       zone.textContent = "Vérification impossible pour le moment. Cliquez sur Actualiser pour réessayer.";
     } finally {
       if (jeton === this.sequence && conteneur.isConnected) zone.setAttribute("aria-busy", "false");
@@ -613,6 +615,7 @@ const Assistant = {
       this.poserPastille(this.disponibles(this.conseils(contexte)));
     } catch (e) {
       console.warn("assistant", e);
+      JournalErreurs.rattrapee(e, "assistant : pastille");
     } finally {
       this._signalEnCours = false;
     }

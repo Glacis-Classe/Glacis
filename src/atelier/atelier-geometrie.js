@@ -24,7 +24,7 @@ Atelier.declarerPartie({
         italique: false,
         souligne: false,
         couleur: Atelier.COUL[0],
-        num: 0,
+        numero: 0,
       },
     },
     consigne: {
@@ -39,13 +39,13 @@ Atelier.declarerPartie({
         italique: false,
         souligne: false,
         couleur: Atelier.COUL[0],
-        num: 1,
+        numero: 1,
       },
     },
     seyes: { nom: "Lignes Seyès", w: 120, h: 32, base: { pas: 2, style: "pointille", vert: true, lignes: [] } },
     droite: { nom: "Droite graduée", w: 128, h: 16, base: { de: 0, jusqua: 10, pas: 1, etiq: 1, vides: "" } },
     tabnombres: { nom: "Tableau des nombres", w: 80, h: 24, base: { de: 0, lignes: 3, vides: "" } },
-    numeration: { nom: "Tableau de numération", w: 48, h: 24, base: { cols: "cdu", lignes: 2, couleurs: true } },
+    numeration: { nom: "Tableau de numération", w: 48, h: 24, base: { rangs: "cdu", lignes: 2, couleurs: true } },
     balance: { nom: "Balance", w: 60, h: 36, base: { gauche: "8 + 5", droite: "13", etat: "equilibre" } },
     figure: { nom: "Figure", w: 40, h: 40, base: { forme: "carre", cotes: true } },
     quadrillage: { nom: "Quadrillage", w: 60, h: 40, base: { pas: 10 } },
@@ -55,7 +55,16 @@ Atelier.declarerPartie({
       nom: "Tableau",
       w: 96,
       h: 24,
-      base: { lignes: 3, cols: 3, entete: true, titres1: false, col1: 1, taille: 12, aligne: "centre", cases: [] },
+      base: {
+        lignes: 3,
+        colonnes: 3,
+        entete: true,
+        titres1: false,
+        largeurPremiereColonne: 1,
+        taille: 12,
+        aligne: "centre",
+        cases: [],
+      },
     },
     operation: {
       nom: "Opération posée",
@@ -68,7 +77,7 @@ Atelier.declarerPartie({
         tailleCase: 6,
         ret: true,
         grille: true,
-        res: false,
+        avecResultat: false,
         colonnes: 0,
       },
     },
@@ -264,7 +273,7 @@ Atelier.declarerPartie({
       rows = rangRetenue + 1 + 2 * longueurQuotient;
     [...chiffresA].forEach((chiffre, j) => put(j, rangRetenue, chiffre));
     [...chiffresB].forEach((chiffre, j) => put(longueurA + 1 + j, rangRetenue, chiffre));
-    if (e.res && quotient) {
+    if (e.avecResultat && quotient) {
       [...quotient].forEach((chiffre, j) => put(longueurA + 1 + j, rangRetenue + 1, chiffre));
       [...resteDivision].reverse().forEach((chiffre, j) => put(longueurA - 1 - j, rows - 1, chiffre));
     }
@@ -311,7 +320,7 @@ Atelier.declarerPartie({
     traits.push({ row: rangRetenue + 1, debutX: 0, finX: largeurPose + 1 });
     const rows = longueurB > 1 ? rangRetenue + 3 + longueurB : rangRetenue + 3;
     if (longueurB > 1) traits.push({ row: rangRetenue + 1 + longueurB, debutX: 0, finX: largeurPose + 1 });
-    if (e.res) {
+    if (e.avecResultat) {
       const multiplicande = BigInt(chiffresA);
       if (longueurB > 1)
         [...chiffresB].reverse().forEach((chiffre, i) => {
@@ -347,7 +356,7 @@ Atelier.declarerPartie({
     put(0, rangRetenue + 1, operateur === "−" || operateur === "-" ? "−" : "+");
     traits.push({ row: rangRetenue + 1, debutX: 0, finX: nombreEntiers + nombreDecimales + 1 });
     // résultat sur demande seulement (corrigé) ; calculé en nombres entiers (BigInt) pour éviter les erreurs d'arrondi des décimaux
-    if (e.res) {
+    if (e.avecResultat) {
       const k = 10n ** BigInt(nombreDecimales),
         ent = n =>
           BigInt(n.i || "0") * k + BigInt((n.decimales + "0".repeat(nombreDecimales)).slice(0, nombreDecimales) || "0"),
@@ -383,10 +392,10 @@ Atelier.declarerPartie({
 
   /* tableau : bords gauches des colonnes (mm), la première pouvant être plus large */
   colsTab: e => {
-    const largeurCol1 = +e.col1 || 1,
-      unite = e.w / (largeurCol1 + e.cols - 1),
+    const largeurCol1 = +e.largeurPremiereColonne || 1,
+      unite = e.w / (largeurCol1 + e.colonnes - 1),
       x = [0];
-    for (let k = 0; k < e.cols; k++) x.push(x[k] + (k === 0 ? largeurCol1 : 1) * unite);
+    for (let k = 0; k < e.colonnes; k++) x.push(x[k] + (k === 0 ? largeurCol1 : 1) * unite);
     return x;
   },
 

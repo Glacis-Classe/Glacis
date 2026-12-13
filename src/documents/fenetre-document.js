@@ -17,6 +17,7 @@ import { Cadence } from "../coeur/cadence.js";
 import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { docxHtml } from "./word-html.js";
 import { etapesConsigne, pictoConsigne } from "./consignes.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -110,7 +111,7 @@ const FenDoc = {
       y = Math.min((5.4 + n * 1.6) * rem, Math.max(8, innerHeight - h * rem - 8));
     const panneau = Panneaux.ouvrir(
       id,
-      { titre: esc(this.libelle(doc)), icone: nomIcone, largeur: largeurFenetre, h, x, y },
+      { titre: this.libelle(doc), icone: nomIcone, largeur: largeurFenetre, h, x, y },
       conteneur => {
         conteneur.classList.add("fenetreDocumentCorps");
         conteneur.innerHTML = `<div class="fdZone"><div class="docMsg">Ouverture…</div></div><div class="fdBar"></div>`;
@@ -312,6 +313,7 @@ const FenDoc = {
       peindre().catch(e => {
         if (fenetre.jeton === jeton && zone.isConnected) {
           console.warn("page PDF", e);
+          JournalErreurs.rattrapee(e, "documents : page PDF non affichée");
           toast("Impossible d'afficher cette page du PDF.", "warn");
         }
       });
@@ -489,7 +491,8 @@ const FenDoc = {
       pdf = fenetre.pdf,
       liste = doc.liste?.length > 1,
       nombre = this.nbPages(fenetre);
-    const bouton = (attr, texte, tit) => `<button ${attr} title="${tit}" aria-label="${tit}">${texte}</button>`;
+    const bouton = (attr, contenuHtml, tit) =>
+      `<button ${attr} title="${tit}" aria-label="${tit}">${contenuHtml}</button>`;
     barre.innerHTML = `${liste ? bouton('data-fd="prec"', svg("precedent"), "Document précédent") : ""}
       ${pdf ? bouton('data-fd="pres" class="fdPres"', svg("presenter") + "<span>Présenter</span>", "Présenter : une page par écran, en plein écran (F5)") + `<span class="fdSep"></span>` : ""}
       ${nombre ? bouton('data-fd="pp"', svg("precedent"), "Page précédente") + `<span class="fenetreDocumentPage">${fenetre.page || 1} / ${nombre}</span>` + bouton('data-fd="ps"', svg("suivant"), "Page suivante") + `<span class="fdSep"></span>` : ""}

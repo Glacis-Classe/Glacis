@@ -115,14 +115,14 @@ async def controler_report_vers_une_activite_en_parallele(onglet):
 
     # ---------- cahier journal Word : aller-retour ----------
     await onglet.evaluate("""(() => { const d = new Date(2026,10,9), l = structuredClone(planComplet(d));
-      l[0].compte = 'maths'; l[2].contenu = 'Son [ou]'; l[2].ress = [{type:'site', nom:'Lalilo', url:'https://lalilo.com'}]; l[3].icone = 'ardoise'; l[3].modifType = true;
+      l[0].compte = 'maths'; l[2].contenu = 'Son [ou]'; l[2].ressources = [{type:'site', nom:'Lalilo', url:'https://lalilo.com'}]; l[3].icone = 'ardoise'; l[3].modifType = true;
       l.push({debut:'09:00', fin:'09:40', titre:'Atelier fluence', type:'francais', icone:'livre', parallele:true});
       Apres.enregistrerPlan(d, Creneaux.normaliser(l), true); })()""")
     resultat = await onglet.evaluate(
         """(async () => { const d = new Date(2026,10,9), avant = structuredClone(planComplet(d)), nom = CahierJournalWord.nom(lundiDe(d));
       await CahierJournal.importerFichier(new File([CahierJournalWord.document(lundiDe(d))], nom), nom); const apres = planComplet(d);
       const f = (l, t) => l.find(s => s.titre === t) || {};
-      return {n:[avant.length, apres.length], atelier:!!f(apres, 'Atelier fluence').parallele, compte:f(apres, 'Accueil et rituels').compte || '', ress:(f(apres, 'Lecture').ress || []).length,
+      return {n:[avant.length, apres.length], atelier:!!f(apres, 'Atelier fluence').parallele, compte:f(apres, 'Accueil et rituels').compte || '', ressources:(f(apres, 'Lecture').ressources || []).length,
         contenu:f(apres, 'Lecture').contenu || '', icone:f(apres, 'Écriture').icone, conflit:Creneaux.conflit(apres)?.titre || null, source:planDuJour(d).source}; })()"""
     )
     verifier(
@@ -131,7 +131,7 @@ async def controler_report_vers_une_activite_en_parallele(onglet):
     )
     verifier(
         resultat["compte"] == "maths"
-        and resultat["ress"] == 1
+        and resultat["ressources"] == 1
         and resultat["icone"] == "ardoise"
         and resultat["contenu"] == "Son [ou]",
         f"Word : rituel rattaché, document joint, icône et contenu gardés ({resultat})",
@@ -201,7 +201,7 @@ async def controler_double_creneau(onglet):
     )
     k = await onglet.evaluate("planComplet(new Date(2026,10,13)).findIndex(s => s.titre === 'Atelier date')")
     await onglet.evaluate(
-        f"(() => {{ const d = new Date(2026,10,13), l = structuredClone(planComplet(d)); l[{k}].ress = [{{type:'site', nom:'Calendrier', url:'https://example.org'}}]; Apres.enregistrerPlan(d, l, true); }})()"
+        f"(() => {{ const d = new Date(2026,10,13), l = structuredClone(planComplet(d)); l[{k}].ressources = [{{type:'site', nom:'Calendrier', url:'https://example.org'}}]; Apres.enregistrerPlan(d, l, true); }})()"
     )
     await onglet.wait_for_timeout(400)
     await onglet.evaluate("Preparer.rendre()")
@@ -300,7 +300,7 @@ async def controler_atelier_remis_en_parallele(navigateur, onglet):
 
 async def controler_journee_commencee(navigateur, onglet, errs, errs2):
     """Une journée commencée garde son déroulé ; l'emploi du temps et les jeudis suivants changent."""
-    # depuis le 14 novembre 2026, l'activité en cours est le pointeur deroule.cur (journee/deroule.js), lu par etatJournee()
+    # depuis le 14 novembre 2026, l'activité en cours est le pointeur deroule.enCours (journee/deroule.js), lu par etatJournee()
     resultat = await onglet.evaluate(
         "[(e => e.sl[e.i].titre)(etatJournee()), creneaux(maintenant())[2].titre, !!planDuJour(maintenant()), Store.get('edt').jours.jeudi[0].titre, creneaux(new Date(2026,10,12))[0].titre]"
     )

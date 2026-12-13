@@ -54,7 +54,7 @@
    Pourquoi ainsi : « Faire un paquet » et « Casser » (manipulation-paquets.js), la sélection de zone et « Colorier »
      (manipulation-gestes.js) en sont sortis ; le geste sur un élément (brancherItem, 90 lignes)
      est coupé en prendre, bouger, lâcher. */
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { ICONES } from "../coeur/icones.js";
 import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
@@ -218,7 +218,7 @@ const Manip = {
     return Object.entries(FORMES_SEL)
       .map(
         ([cle, x]) =>
-          `<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${titre} : ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.6">${ICONES[x.ic]}</svg>${x.nom}</button>`
+          `<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${esc(titre)} : ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.6">${ICONES[x.ic]}</svg>${esc(x.nom)}</button>`
       )
       .join("");
   },

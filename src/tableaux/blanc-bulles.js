@@ -8,7 +8,7 @@
    Pourquoi ainsi : sorti de actions.js, sans rien changer : la saisie d'une ligne
      (editerBulleLigne, 91 lignes) et la bulle (rendreBulle, 82 lignes) sont coupées en fin de saisie, touches, coin de
      taille. Membres ajoutés à Tableau par declarerPartie. */
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { Tableau } from "./tableaux.js";
@@ -55,7 +55,7 @@ Tableau.declarerPartie({
         id,
         kind: "bulle",
         police: "cursive",
-        txt: "",
+        texte: "",
         lignes: 3,
         largeur: 34,
         taille: 2.6,
@@ -90,7 +90,7 @@ Tableau.declarerPartie({
   svgBulle(e, edition = null) {
     const geometrie = this.geoBulle(e),
       n = Math.max(1, e.lignes || 1),
-      lignes = (e.txt || "").split("\n");
+      lignes = (e.texte || "").split("\n");
     if (edition) lignes[edition.n] = edition.texte;
     let dessin = "";
     for (let k = 0; k < n; k++)
@@ -117,7 +117,7 @@ Tableau.declarerPartie({
     const corps = element.querySelector(".tbBulleCorps");
     if (!corps || corps.querySelector("input")) return;
     const geometrie = this.geoBulle(e),
-      avant = (e.txt || "").split("\n")[n] || "";
+      avant = (e.texte || "").split("\n")[n] || "";
     const champ = el("input", {
       type: "text",
       class: "tbEditIn tbBulleIn",
@@ -162,17 +162,17 @@ Tableau.declarerPartie({
     element.classList.remove("saisie");
     const texte = garder ? champ.value.replace(/[\t\n]/g, " ") : avant;
     champ.remove();
-    const lignes = (e.txt || "").split("\n");
+    const lignes = (e.texte || "").split("\n");
     while (lignes.length <= n) lignes.push("");
     lignes[n] = texte;
-    e.txt = lignes.join("\n").replace(/\n+$/, "");
+    e.texte = lignes.join("\n").replace(/\n+$/, "");
     const plus = suite != null && suite >= (e.lignes || 1);
     if (plus) e.lignes = suite + 1;
     if ((garder && texte !== avant) || plus)
       this.regler(etat => {
         const bulle = etat[this.cleEls(etat)]?.elements?.find(bulle => bulle.id === e.id);
         if (bulle) {
-          bulle.txt = e.txt;
+          bulle.texte = e.texte;
           bulle.lignes = e.lignes;
         }
       });
@@ -320,7 +320,9 @@ Tableau.declarerPartie({
     conteneur.innerHTML = `<label title="Bulles d'écriture et textes en cursive : au CP, les majuscules s'écrivent en bâtons ; ensuite, en cursive">Niveau <select id="tableauxNiveauEcritureBlanc">${Object.entries(
       Ecriture.NIVEAUX
     )
-      .map(([cle, texte]) => `<option value="${cle}"${Ecriture.niveau() === cle ? " selected" : ""}>${texte}</option>`)
+      .map(
+        ([cle, texte]) => `<option value="${cle}"${Ecriture.niveau() === cle ? " selected" : ""}>${esc(texte)}</option>`
+      )
       .join("")}</select></label>
         <label title="Lignes des bulles d'écriture, comme sur le tableau avec lignages">Réglure <select id="tableauxReglureBlanc">${Object.entries(
           REGLURES_BULLE

@@ -248,7 +248,7 @@ const Outils = {
     // mode normal : la grille des outils non masqués, puis « Nouvel outil »
     const vis = OUTILS.filter(outil => !masques.includes(outil.id)),
       outilsPerso = perso.filter(outil => !masques.includes("p:" + outil.id));
-    corps.innerHTML = `<div class="grilleOutils">${vis.map(outil => `<button class="carteOutil" data-o="${outil.id}" title="${esc(outil.desc)}">${iconeOutil(outil.id, outil.icone)}<b>${outil.nom}</b><span class="small">${outil.desc}</span></button>`).join("")}
+    corps.innerHTML = `<div class="grilleOutils">${vis.map(outil => `<button class="carteOutil" data-o="${outil.id}" title="${esc(outil.desc)}">${iconeOutil(outil.id, outil.icone)}<b>${esc(outil.nom)}</b><span class="small">${outil.desc}</span></button>`).join("")}
       ${outilsPerso.map(outil => `<div class="carteOutilEnveloppe"><button class="carteOutil" data-outil-perso="${outil.id}">${iconeOutil("p:" + outil.id, outil.icone)}<b>${esc(outil.nom)}</b><span class="small">${esc(outil.desc || (outil.faces.length > 1 ? outil.faces.length + " images" : "Image"))}</span></button><button class="boutonModifierOutil" data-outil-edition="${outil.id}" title="Modifier : nom, icône, images" aria-label="Modifier : nom, icône, images">${svg("crayonEdit", "iconeSvg")}</button></div>`).join("")}
       <button class="carteOutil carteNouvelle" id="outNouv"><span class="dessinOutil">${svg("ajouter", "iconeSvg")}</span><b>Nouvel outil</b><span class="small">À partir d'une image</span></button></div>
       ${masques.length ? `<p class="small outMq">${masques.length} outil${masques.length > 1 ? "s masqués" : " masqué"} · <button class="boutonLien" id="outVoir">choisir les outils</button></p>` : ""}`;

@@ -34,7 +34,7 @@ protocole `appli` de `tauri/src-tauri/src/lib.rs`. Scénario : `tests/applis.py`
 | Applis | même rouage : afficher/masquer chaque appli ; **Ajouter une appli (dossier)** ou **une page HTML** : copie dans `Glacis/Applis` (les données d'une copie ne remplacent jamais celles de la classe) |
 | Lancer | clic sur l'icône : elle grandit jusqu'à la place de l'appli ; barre : Applis (l'appli reste ouverte), Recharger, Bord à bord, Quitter |
 | Store | dernier onglet (après les dossiers de documents) : les applis de l'auteur, **Obtenir**, **Mettre à jour**, **Ouvrir**, corbeille pour supprimer (données gardées) ; une tuile de l'onglet Applis porte « Mise à jour » quand le catalogue lu propose une version plus récente (§ 5) |
-| Mémoire | réglages dans `prefs.applis` (dossier de la classe, donc suivis par Google Drive) ; dernier onglet ouvert retenu sur ce poste |
+| Mémoire | réglages dans `prefs.applis` (dossier de la classe, donc synchronisés avec lui) ; dernier onglet ouvert retenu sur ce poste |
 
 ## 2. Écrire une appli
 
@@ -92,7 +92,7 @@ Dans la page de l'appli :
   sont refusés (erreur). Une appli ne peut **pas** atteindre les données d'une autre.
 - Glacis n'accepte que les messages de **la page de l'appli affichée** ; chaque demande est rattachée à cette appli
   par le cadre qui l'envoie, jamais par le contenu du message.
-- Toutes les fonctions sont asynchrones et peuvent échouer (dossier débranché, Google Drive arrêté) : prévoir un
+- Toutes les fonctions sont asynchrones et peuvent échouer (dossier débranché, synchronisation arrêtée) : prévoir un
   `try … catch` et un message à l'élève.
 - Protocole (pour une appli qui n'utilise pas ce script) : `parent.postMessage({pont:"ma-classe", n, op, chemin, contenu}, "*")`,
   réponse `{pont:"ma-classe", reponse:n, ok, resultat}` ; opérations `bonjour`, `lire`, `lireOctets`, `ecrire`,

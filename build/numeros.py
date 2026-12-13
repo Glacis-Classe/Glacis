@@ -1,4 +1,4 @@
-"""Numéros de version de Glacis (docs/VERSIONS_ET_PUBLICATION.md § 1), commun aux scripts de build/.
+"""Numéros de version de Glacis (publication : docs/PUBLICATION.md), commun aux scripts de build/.
 
 Format « versionnage sémantique » : MAJEUR.MINEUR.CORRECTIF, et un suffixe de pré-version pour les essais qui mènent à
 une version : « 6.0.0-beta » suivi d'un rang (1, 2, 3…), puis 6.0.0-rc.1 (facultatif) et enfin 6.0.0.

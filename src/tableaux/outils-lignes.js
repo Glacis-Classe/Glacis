@@ -15,7 +15,7 @@
    Pourquoi ainsi : le geste (124 lignes dans brancher()) est coupé en commencer, gommer, bouger
      et finir, son état gardé dans un objet G au lieu de variables de fermeture. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { DOCK_ICONES } from "../coeur/icones-outils.js";
 import { Tableau } from "./tableaux.js";
 
@@ -148,7 +148,7 @@ const OutilsLignes = {
               ]
                 .map(
                   ([cle, libelle]) =>
-                    `<button class="${(this.parCarreau() ? "carreau" : "interligne") === cle ? "on" : ""}" data-par="${cle}" title="${cle === "carreau" ? "Remplir tout le carreau (4 interlignes)" : "Remplir seulement l'interligne cliqué"}">${libelle}</button>`
+                    `<button class="${(this.parCarreau() ? "carreau" : "interligne") === cle ? "on" : ""}" data-par="${cle}" title="${cle === "carreau" ? "Remplir tout le carreau (4 interlignes)" : "Remplir seulement l'interligne cliqué"}">${esc(libelle)}</button>`
                 )
                 .join("")}</span>`
             : "")
@@ -197,7 +197,7 @@ const OutilsLignes = {
   },
   /* les bandes colorées (dans .tbBandes, sous le modèle écrit) */
   bande(cle, teinte, zone, etat, fond, cls = "") {
-    const contenu = Tableau.masqueGomme(
+    const dessinSvg = Tableau.masqueGomme(
       `<rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${zone.h}" fill="${teinte}"/>`,
       etat.lignes.effacements?.[cle],
       "lg-bande-" + cle,
@@ -205,7 +205,7 @@ const OutilsLignes = {
       fond.clientHeight,
       zone
     );
-    return `<i class="${cls}" style="left:${zone.x}px;width:${zone.w}px;top:${zone.y}px;height:${zone.h}px"><svg width="100%" height="100%" viewBox="${zone.x} ${zone.y} ${zone.w} ${zone.h}" preserveAspectRatio="none">${contenu}</svg></i>`;
+    return `<i class="${cls}" style="left:${zone.x}px;width:${zone.w}px;top:${zone.y}px;height:${zone.h}px"><svg width="100%" height="100%" viewBox="${zone.x} ${zone.y} ${zone.w} ${zone.h}" preserveAspectRatio="none">${dessinSvg}</svg></i>`;
   },
   /** Les zones d'interlignes remplies de couleur. */
   zonesRemplis(etat, fond) {

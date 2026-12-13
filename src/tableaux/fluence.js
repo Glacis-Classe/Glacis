@@ -121,7 +121,8 @@ const Fluence = {
           [120, "2 min"],
         ]
           .map(
-            ([valeur, nom]) => `<option value="${valeur}"${valeur === this.duree ? " selected" : ""}>${nom}</option>`
+            ([valeur, nom]) =>
+              `<option value="${valeur}"${valeur === this.duree ? " selected" : ""}>${esc(nom)}</option>`
           )
           .join("")}</select></label>
           <label class="caseACocher"><input type="checkbox" id="fluenceTextePrepare"${this.prepare ? " checked" : ""}> texte préparé</label></div>
@@ -412,7 +413,7 @@ const Fluence = {
     if (!Lecture.p().source) return actions;
     actions.splice(2, 0, {
       id: "acLFlu",
-      label: Fluence.actif ? "⏱ Fluence (ouverte)" : "⏱ Fluence",
+      contenuHtml: Fluence.actif ? "⏱ Fluence (ouverte)" : "⏱ Fluence",
       title: "Chronomètre de fluence : mots correctement lus par minute, résultats par élève",
       faire: () => Fluence.basculer(),
       on: Fluence.actif,

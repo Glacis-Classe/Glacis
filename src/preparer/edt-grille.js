@@ -80,7 +80,7 @@ function bulleDeCarte(item, bloc, plage) {
 /* le titre d'une activité pour un niveau : le premier niveau a le titre de l'activité, les autres le leur s'il existe */
 function titreDuNiveau(item, niveau, niveaux) {
   if (niveau === niveaux[0]) return item.titre;
-  return item.niv?.[niveau]?.titre || item.titre;
+  return item.variantesParNiveau?.[niveau]?.titre || item.titre;
 }
 
 /* le trombone d'une carte qui a des documents joints, avec leur nombre en bulle */
@@ -119,7 +119,8 @@ function enteteDuJour(colonne, numeroColonne, niveaux) {
   const classes = `grilleJourEntete${colonne.auj ? " auj" : ""}${colonne.off ? " off" : ""}`;
   const boutons = niveaux.map(niveau => boutonVoie(colonne, numeroColonne, niveau)).join("");
   const voies = niveaux.length > 1 && !colonne.off ? `<span class="egVoies">${boutons}</span>` : "";
-  const titreHtml = `<div class="grilleJourTitre"><b>${colonne.titre}</b>${colonne.outils || ""}</div>`;
+  const sousTitreHtml = colonne.sousTitre ? ` <small class="egPerN">${esc(colonne.sousTitre)}</small>` : "";
+  const titreHtml = `<div class="grilleJourTitre"><b>${esc(colonne.titre)}${sousTitreHtml}</b>${colonne.outils || ""}</div>`;
   return `<div class="${classes}" ${colonne.attr || ""} data-col="${numeroColonne}">${titreHtml}${colonne.sous || ""}${voies}</div>`;
 }
 
@@ -339,7 +340,8 @@ const EdtGrille = {
       taille = tailleDeCarte(h),
       niveaux = niveauxClasse(),
       plage = `${heureTexte(bloc.debut)} – ${heureTexte(bloc.fin)}`;
-    const deux = item.niv && bloc.w > 1 && niveaux.slice(1).some(niveau => item.niv[niveau]);
+    const deux =
+      item.variantesParNiveau && bloc.w > 1 && niveaux.slice(1).some(niveau => item.variantesParNiveau[niveau]);
     const corps = this.titreDeCarte(item, bloc, niveaux, deux),
       texteDetail = detail(item);
     const ouverture = `<div class="grilleCarte${taille}${marquesDeCarte(item, bloc)}" data-col="${numeroColonne}" data-carte-rang="${bloc.i}" tabindex="0"
@@ -369,7 +371,7 @@ const EdtGrille = {
   pastillesDuHaut(item, taille, texteDetail) {
     const puce = this.quoi === "type" && item.type === "rituel" && taille !== " xs" ? EdtSemaine.puce(item) : "";
     const ligneDetail = texteDetail ? `<span class="grilleCarteDetail">${esc(texteDetail)}</span>` : "";
-    return `${puce}${ligneDetail}${pastilleDocuments(item.ress)}`;
+    return `${puce}${ligneDetail}${pastilleDocuments(item.ressources)}`;
   },
   /* la seconde ligne d'une carte : la période particulière, le lieu et la pastille de la semaine A ou B */
   pastillesDuBas(item, taille) {

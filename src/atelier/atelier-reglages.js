@@ -58,7 +58,7 @@ Atelier.declarerPartie({
     ],
     numeration: [
       [
-        "cols",
+        "rangs",
         "Colonnes",
         "sel",
         [
@@ -320,11 +320,11 @@ Atelier.declarerPartie({
     icone: [["i", "Icône", "sel", Object.entries(Atelier.ICONOM)]],
     tableau: [
       ["lignes", "Lignes", "num"],
-      ["cols", "Colonnes", "num"],
+      ["colonnes", "Colonnes", "num"],
       ["entete", "1re ligne en titre", "chk"],
       ["titres1", "1re colonne en titre", "chk"],
       [
-        "col1",
+        "largeurPremiereColonne",
         "1re colonne",
         "sel",
         [
@@ -373,7 +373,7 @@ Atelier.declarerPartie({
       ],
       ["ret", "Ligne des retenues", "chk"],
       ["grille", "Cases dessinées", "chk"],
-      ["res", "Résultat écrit (exemple, corrigé)", "chk"],
+      ["avecResultat", "Résultat écrit (exemple, corrigé)", "chk"],
     ],
     /** Les champs de réglage d'une zone de réponse. */
     reponse: e => [
@@ -471,7 +471,8 @@ Atelier.declarerPartie({
   },
   /* rien de choisi : la page, ses réglages d'ensemble, l'image et le rangement de la fiche */
   propsPage(zone, format) {
-    zone.innerHTML = `<h3>Page ${Atelier.cur + 1} sur ${Atelier.doc.pages.length}</h3><p class="atAide">Format <b>${format.nom}</b> (${format.w} × ${format.h} mm), imprimé à <b>taille réelle</b>.</p>
+    const formatHtml = `Format <b>${esc(format.nom)}</b> (${format.w} × ${format.h} mm)`;
+    zone.innerHTML = `<h3>Page ${Atelier.cur + 1} sur ${Atelier.doc.pages.length}</h3><p class="atAide">${formatHtml}, imprimé à <b>taille réelle</b>.</p>
       <p class="atAide"><b>Grille ${Atelier.doc.grille ? "activée" : "coupée"}</b> : ${Atelier.doc.grille ? "ce que vous posez se cale sur des carreaux de 8 mm (les points), au demi-carreau près. Un carreau = un carreau Seyès. Les points ne s'impriment pas." : "placement libre, au millimètre."}</p>
       <h3>Image</h3><div class="atActions"><button type="button" class="btn" id="atImgChoisir">Choisir une image…</button><button type="button" class="btn" id="atImgColler">Coller une image</button></div>
       <h3>Ranger la fiche</h3><label class="atChamp"><span>Niveau</span>${Atelier.selNiv("data-cl", Atelier.doc.niveau, "niveau")}</label><label class="atChamp"><span>Domaine</span>${Atelier.selDom("data-cl", Atelier.doc.domaine, "domaine")}</label>
@@ -503,18 +504,16 @@ Atelier.declarerPartie({
   /* un élément choisi : ses champs, sa place et sa taille */
   propsElement(zone, e) {
     const champ = ([k, nom, typeChamp, x]) =>
-      `<label class="atChamp"><span>${nom}</span>${typeChamp === "sel" ? `<select data-k="${k}">${x.map(([valeur, libelle]) => `<option value="${valeur}"${String(e[k]) === String(valeur) ? " selected" : ""}>${libelle}</option>`).join("")}</select>` : typeChamp === "chk" ? `<input type="checkbox" data-k="${k}"${e[k] ? " checked" : ""}>` : `<input type="${typeChamp === "num" ? "number" : "text"}"${typeChamp === "num" ? ' step="any"' : ""} data-k="${k}" value="${esc(e[k] ?? "")}" placeholder="${x || ""}">`}</label>`;
-    const texte = "",
-      champCouleur = "";
+      `<label class="atChamp"><span>${esc(nom)}</span>${typeChamp === "sel" ? `<select data-k="${k}">${x.map(([valeur, libelle]) => `<option value="${valeur}"${String(e[k]) === String(valeur) ? " selected" : ""}>${esc(libelle)}</option>`).join("")}</select>` : typeChamp === "chk" ? `<input type="checkbox" data-k="${k}"${e[k] ? " checked" : ""}>` : `<input type="${typeChamp === "num" ? "number" : "text"}"${typeChamp === "num" ? ' step="any"' : ""} data-k="${k}" value="${esc(e[k] ?? "")}" placeholder="${x || ""}">`}</label>`;
     const lignes =
       e.type !== "seyes"
         ? ""
-        : `<h3>Lignes d'écriture</h3>${Array.from({ length: Atelier.nbLignes(e) }, (_, k) => `<div class="atLigne"><span>${k + 1}</span><input type="text" class="champBrut" data-l="${k}" value="${esc(e.lignes?.[k]?.texte || "")}" placeholder="vide" autocapitalize="off"><select data-liste-atelier="${k}">${[["", "par défaut"], ...Object.entries(Atelier.STYLES)].map(([valeur, libelle]) => `<option value="${valeur}"${(e.lignes?.[k]?.style || "") === valeur ? " selected" : ""}>${libelle}</option>`).join("")}</select></div>`).join("")}<p class="atAide">Ou touchez une ligne sur la page : on écrit dessus en cursive, Entrée passe à la ligne suivante.</p>`;
+        : `<h3>Lignes d'écriture</h3>${Array.from({ length: Atelier.nbLignes(e) }, (_, k) => `<div class="atLigne"><span>${k + 1}</span><input type="text" class="champBrut" data-l="${k}" value="${esc(e.lignes?.[k]?.texte || "")}" placeholder="vide" autocapitalize="off"><select data-liste-atelier="${k}">${[["", "par défaut"], ...Object.entries(Atelier.STYLES)].map(([valeur, libelle]) => `<option value="${valeur}"${(e.lignes?.[k]?.style || "") === valeur ? " selected" : ""}>${esc(libelle)}</option>`).join("")}</select></div>`).join("")}<p class="atAide">Ou touchez une ligne sur la page : on écrit dessus en cursive, Entrée passe à la ligne suivante.</p>`;
     const lie =
       e.type !== "icone"
         ? ""
         : e.attache
-          ? `<p class="atAide">Aimantée à la consigne${Atelier.elt(e.attache)?.num ? " n° " + Atelier.elt(e.attache).num : ""} : elle la suit. <button type="button" class="btn mini" data-a="detacher">Détacher</button></p>`
+          ? `<p class="atAide">Aimantée à la consigne${Atelier.elt(e.attache)?.numero ? " n° " + Atelier.elt(e.attache).numero : ""} : elle la suit. <button type="button" class="btn mini" data-a="detacher">Détacher</button></p>`
           : `<p class="atAide">Glissez-la près d'une consigne : elle s'y aimante.</p>`;
     const place = Atelier.propsPlace(e);
     const champs = Atelier.CHAMPS[e.type],
@@ -522,7 +521,7 @@ Atelier.declarerPartie({
     const cases = !["tableau", "operation"].includes(e.type)
       ? ""
       : `<p class="atAide">Touchez une case${e.type === "tableau" ? " (on peut y écrire)" : ""}. Dans la barre du haut, « Cases » : la case, toute sa ligne ou toute sa colonne, puis la couleur de fond${e.type === "tableau" ? " ou l'alignement" : ""}.</p>`;
-    const contenu =
+    const contenuHtml =
       e.type !== "tableau"
         ? ""
         : `<h3>Contenu</h3><textarea class="atNoteE" data-tab rows="5" placeholder="Une ligne par rangée, cases séparées par |">${esc((e.cases || []).map(ligne => (ligne || []).join(" | ")).join("\n"))}</textarea><p class="atAide">Ou touchez une case sur la page pour y écrire : Entrée ou Tab passe à la case suivante.</p>`;
@@ -530,8 +529,8 @@ Atelier.declarerPartie({
       e.type !== "dessin"
         ? ""
         : `<input type="search" class="atImCherche" placeholder="Chercher un dessin" aria-label="Chercher un dessin">${Atelier.grilleImagier().replace(`data-img="${e.nom}" class="`, `data-img="${e.nom}" class="on `)}`;
-    zone.innerHTML = `<h3>${Atelier.TYPES[e.type]?.nom || "Élément"}</h3>${texte}${champCouleur}${images}${(typeof champs === "function" ? champs(e) : champs || []).map(champ).join("")}${aideType ? `<p class="atAide">${aideType}</p>` : ""}${cases}${lie}${lignes}${contenu}
-      <h3>Place et taille (mm)</h3><div class="atPlace">${place.map(([cle, nom]) => `<label class="atChamp"><span>${nom}</span><input type="number" data-k="${cle}" step="${Atelier.doc.grille && !e.attache ? Atelier.G : 1}" value="${Math.round(e[cle] * 10) / 10}"></label>`).join("")}</div>`;
+    zone.innerHTML = `<h3>${esc(Atelier.TYPES[e.type]?.nom || "Élément")}</h3>${images}${(typeof champs === "function" ? champs(e) : champs || []).map(champ).join("")}${aideType ? `<p class="atAide">${aideType}</p>` : ""}${cases}${lie}${lignes}${contenuHtml}
+      <h3>Place et taille (mm)</h3><div class="atPlace">${place.map(([cle, nom]) => `<label class="atChamp"><span>${esc(nom)}</span><input type="number" data-k="${cle}" step="${Atelier.doc.grille && !e.attache ? Atelier.G : 1}" value="${Math.round(e[cle] * 10) / 10}"></label>`).join("")}</div>`;
     Atelier.brancherProps(zone, e);
   },
   /* les champs de place et de taille de l'élément (x, y, largeur, hauteur) */
@@ -592,7 +591,8 @@ Atelier.declarerPartie({
         e[k] =
           i.type === "checkbox"
             ? i.checked
-            : i.type === "number" || ["pas", "etiq", "interligne", "tailleCase", "col1", "esp", "billets"].includes(k)
+            : i.type === "number" ||
+                ["pas", "etiq", "interligne", "tailleCase", "largeurPremiereColonne", "esp", "billets"].includes(k)
               ? +i.value
               : i.value;
         // changer le nombre de lignes garde la hauteur d'une ligne : la hauteur totale suit
@@ -611,7 +611,7 @@ Atelier.declarerPartie({
         while (lignes.length > 1 && lignes[lignes.length - 1].every(cellule => !cellule)) lignes.pop();
         const avant = e.lignes;
         e.cases = lignes;
-        e.cols = Math.max(e.cols, ...lignes.map(ligne => ligne.length));
+        e.colonnes = Math.max(e.colonnes, ...lignes.map(ligne => ligne.length));
         e.lignes = Math.max(e.lignes, lignes.length);
         if (e.lignes !== avant) e.h = (e.h / avant) * e.lignes;
         Atelier.ajuster(e);

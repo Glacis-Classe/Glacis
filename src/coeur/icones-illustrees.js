@@ -11,6 +11,7 @@
    Données : aucune.
    Accroches : aucune.
    Pourquoi ainsi : les aides de dessin (illuRond, illuRect…) sont au premier niveau, sans fonction enveloppante. */
+import { esc } from "./page.js";
 import { maintenant } from "./temps.js";
 import { svg } from "./icones.js";
 
@@ -37,7 +38,7 @@ const illuRect = (x, y, w, h, rayon, teinte, options = "") =>
 const illuTrait = (trace, teinte, w, options = "") =>
   `<path d="${trace}" fill="none" stroke="${teinte}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${options}/>`;
 const illuTexte = (x, y, texte, tailleTexte, teinte, options = "") =>
-  `<text x="${x}" y="${y}" font-size="${tailleTexte}" font-weight="700" text-anchor="middle" fill="${teinte}"${options}>${texte}</text>`;
+  `<text x="${x}" y="${y}" font-size="${tailleTexte}" font-weight="700" text-anchor="middle" fill="${teinte}"${options}>${esc(texte)}</text>`;
 /* points d'un cadran : n repères entre les rayons r1 et r2 autour de (cx, cy) */
 const illuReperes = (centreX, centreY, rayonInterieur, rayonExterieur, n, teinte, w, options = "") =>
   illuTrait(

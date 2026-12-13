@@ -63,21 +63,29 @@ const LSU_POS = {
 /* un champ d'une ligne de code (sigle, libellé, couleur, valeur, aperçu) dans la fenêtre des réglages */
 const rgChamp = (boite, code, classeCss) => $(`tr[data-v="${code}"] .${classeCss}`, boite);
 
+/** Une personne du livret (direction, enseignant), lue dans la fenêtre des informations : civilité, nom, prénom. */
+function personneDuLivret(fenetre, champCivilite, champNom, champPrenom) {
+  return {
+    civ: $(champCivilite, fenetre).value,
+    nom: $(champNom, fenetre).value.trim(),
+    prenom: $(champPrenom, fenetre).value.trim(),
+  };
+}
 Resultats.declarerPartie({
   /* ---------- données du livret ---------- */
   lsu() {
     const donnees = this.donnees();
     donnees.lsu ||= {};
     const livret = donnees.lsu;
-    if (!LSU_DECOUPE[livret.nbPer]) livret.nbPer = 5;
-    livret.dir ||= {};
-    livret.ens ||= {};
+    if (!LSU_DECOUPE[livret.nombrePeriodes]) livret.nombrePeriodes = 5;
+    livret.direction ||= {};
+    livret.enseignant ||= {};
     livret.eleves ||= {};
     livret.dates ||= [];
     return livret;
   },
   decoupe() {
-    return LSU_DECOUPE[this.lsu().nbPer];
+    return LSU_DECOUPE[this.lsu().nombrePeriodes];
   },
   perNom(i) {
     return this.decoupe().lettre + i;
@@ -196,8 +204,8 @@ Resultats.declarerPartie({
       manques = [];
     if (!/^\d{7}[A-Z]$/.test(livret.uai || "")) manques.push("l'UAI de l'école");
     if (!/^\d+$/.test(String(livret.idBe || ""))) manques.push("l'identifiant de la classe (ONDE)");
-    if (!livret.dir.nom || !livret.dir.prenom) manques.push("le directeur ou la directrice");
-    if (!livret.ens.nom || !livret.ens.prenom) manques.push("l'enseignant ou l'enseignante");
+    if (!livret.direction.nom || !livret.direction.prenom) manques.push("le directeur ou la directrice");
+    if (!livret.enseignant.nom || !livret.enseignant.prenom) manques.push("l'enseignant ou l'enseignante");
     if (this.decoupe().periodes.some((_, indice) => !livret.dates[indice]?.debut || !livret.dates[indice]?.fin))
       manques.push("les dates des périodes");
     const sansIne = listeEleves.filter(eleve => !/^[0-9A-Z]{11}$/.test(livret.eleves[eleve]?.ine || "")).length;
@@ -224,7 +232,7 @@ Resultats.declarerPartie({
       ]
         .map(
           ([cle, libelle]) =>
-            `<button class="${this.modeAppreciations === cle ? "on" : ""}" data-mode-appreciation="${cle}">${libelle}</button>`
+            `<button class="${this.modeAppreciations === cle ? "on" : ""}" data-mode-appreciation="${cle}">${esc(libelle)}</button>`
         )
         .join("")}</div>
       <span class="rsCpl${compteurLivret.ok === compteurLivret.n && compteurLivret.n ? " ok" : ""}" title="Pastille verte : bilan complet (appréciation générale et au moins trois disciplines positionnées). Orange : marqué « à finir ». Vide : pas fini.">${compteurLivret.txt}</span>
@@ -258,9 +266,9 @@ Resultats.declarerPartie({
     this.lierChamps(zone, i, discs);
   },
   /* une zone de texte avec son compteur et ses amorces */
-  champ({ e, k, i, val: valeur = "", titre = "", indication: aide = "" }) {
+  champ({ e, k, i, val: valeur = "", titreHtml = "", indication: aide = "" }) {
     const max = k === "g" ? LSU_LIM.generale : LSU_LIM.discipline;
-    return `<div class="rsApC${valeur.trim() ? "" : " vide"}" data-e="${esc(e)}" data-k="${k}">${titre ? `<div class="rsApT">${titre}</div>` : ""}
+    return `<div class="rsApC${valeur.trim() ? "" : " vide"}" data-e="${esc(e)}" data-k="${k}">${titreHtml ? `<div class="rsApT">${titreHtml}</div>` : ""}
       <textarea maxlength="${max}" rows="${k === "g" ? 4 : 2}" placeholder="${esc(aide)}">${esc(valeur)}</textarea>
       <div class="rsApO"><button class="btn mini rsProp" title="Écrire un brouillon d'après les résultats de l'élève (réussites, points à consolider, évolution)">${svg("ampoule")} Proposer</button><select class="resultatsAmorceChoix" title="Insérer une amorce, à reprendre avec vos mots"><option value="">Amorces…</option>${this.amorcesHtml(k, e, i)}</select><span style="flex:1"></span><span class="rsCpt${valeur.length > max * 0.9 ? " haut" : ""}">${valeur.length} / ${max}</span><button class="btn mini rsSup" title="Supprimer cette remarque (Ctrl+Z dans la case la remet)" aria-label="Supprimer cette remarque">${svg("corbeille")}</button></div></div>`;
   },
@@ -272,7 +280,7 @@ Resultats.declarerPartie({
       <option value="">${auto ? `calculé : ${esc(this.sig(auto))}` : "calculé : —"}</option>${Object.entries(LSU_POS)
         .map(
           ([code, libelle]) =>
-            `<option value="${code}"${man === code ? " selected" : ""}>${code === "NE" ? "" : esc(this.sig(code)) + " — "}${libelle}</option>`
+            `<option value="${code}"${man === code ? " selected" : ""}>${code === "NE" ? "" : esc(this.sig(code)) + " — "}${esc(libelle)}</option>`
         )
         .join("")}</select>${this.chipPos(e, x.k, i)}</label>`;
   },
@@ -295,7 +303,7 @@ Resultats.declarerPartie({
         <button class="btn mini rsFin${appreciation.rappel != null ? " on" : ""}" data-fin title="${appreciation.rappel != null ? "Retirer la marque : la pastille redevient verte (bilan complet) ou vide" : "Marquer cet élève « à finir » : la pastille passe à l'orange, avec un rappel"}">${appreciation.rappel != null ? `${svg("coche")} Retirer « à finir »` : "Marquer « à finir »"}</button>
         ${appreciation.rappel != null ? `<button class="rsRappel" data-rap title="Modifier le rappel">${esc(appreciation.rappel || "À finir")}</button>` : ""}
         <span class="rsAcc">${acc.map(code => `<b title="${esc(LSU_ACC.find(ligneLsu => ligneLsu[0] === code)?.[1] || code)}">${code}</b>`).join("")}</span><span style="flex:1"></span><span class="small">${this.perNom(i)} · d'après la grille (P${this.decoupe().periodes[i - 1].join(", P")})</span><button class="btn mini rsPropTous" data-proposer-tous title="Écrire un brouillon dans chaque champ encore vide de cet élève, d'après ses résultats">${svg("ampoule")} Proposer pour les champs vides</button><button class="btn mini rsSupTous" data-supprimer-tous title="Supprimer toutes les remarques de cet élève pour cette période (une confirmation est demandée)">${svg("corbeille")} Tout supprimer</button></div>
-        ${this.champ({ e, k: "g", i, val: appreciation.generale, titre: "<b>Appréciation générale</b>", indication: "Progrès, attitude, réussites, conseils pour la suite…" })}
+        ${this.champ({ e, k: "g", i, val: appreciation.generale, titreHtml: "<b>Appréciation générale</b>", indication: "Progrès, attitude, réussites, conseils pour la suite…" })}
         ${
           discs
             .map(discipline => {
@@ -581,7 +589,7 @@ Resultats.declarerPartie({
       reglagesAvant = structuredClone(this.reg()),
       codes = ["NA", "PA", "A", "D"],
       etat = {
-        nbPer: livret.nbPer,
+        nombrePeriodes: livret.nombrePeriodes,
         dates: livret.dates.length ? livret.dates.map(date => ({ ...date })) : this.datesCal(),
         note: donnees.note || 0,
       };
@@ -590,24 +598,24 @@ Resultats.declarerPartie({
     );
     if (!reponse) return;
     if (
-      reponse.nbPer !== livret.nbPer &&
+      reponse.nombrePeriodes !== livret.nombrePeriodes &&
       Object.keys(donnees.appr || {}).length &&
       !(await Dialogue.confirmer(
-        `Passer à ${LSU_DECOUPE[reponse.nbPer].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
+        `Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
         { ok: "Changer" }
       ))
     ) {
-      reponse.nbPer = livret.nbPer;
+      reponse.nombrePeriodes = livret.nombrePeriodes;
       reponse.dates = livret.dates;
     }
-    const { note: n, nbPer: nombrePeriodes, dates: datesPeriodes, ...reg } = reponse;
+    const { note: n, nombrePeriodes: nombrePeriodes, dates: datesPeriodes, ...reg } = reponse;
     donnees.reglages = reg;
     donnees.note = n;
-    if (nombrePeriodes !== livret.nbPer || reg.calquer !== reglagesAvant.calquer) {
+    if (nombrePeriodes !== livret.nombrePeriodes || reg.calquer !== reglagesAvant.calquer) {
       this.per = 0;
       this.perA = 0;
     }
-    livret.nbPer = nombrePeriodes;
+    livret.nombrePeriodes = nombrePeriodes;
     livret.dates = datesPeriodes;
     this.ecrire(true);
     toast("Réglages des résultats enregistrés.");
@@ -615,10 +623,10 @@ Resultats.declarerPartie({
   },
   /* dates proposées par le calendrier pour un découpage en n périodes (le découpage enregistré n'est pas modifié) */
   datesPour(livret, n) {
-    const ancienNb = livret.nbPer;
-    livret.nbPer = n;
+    const ancienNb = livret.nombrePeriodes;
+    livret.nombrePeriodes = n;
     const x = this.datesCal();
-    livret.nbPer = ancienNb;
+    livret.nombrePeriodes = ancienNb;
     return x;
   },
   /* une ligne de dates (début, fin) par période du découpage choisi */
@@ -662,7 +670,8 @@ Resultats.declarerPartie({
         [20, "sur 20"],
       ]
         .map(
-          ([code, libelle]) => `<button class="${etat.note === code ? "on" : ""}" data-n="${code}">${libelle}</button>`
+          ([code, libelle]) =>
+            `<button class="${etat.note === code ? "on" : ""}" data-n="${code}">${esc(libelle)}</button>`
         )
         .join("")}</div>
         <p class="small">La réussite rapportée à 10 ou à 20 : un repère personnel ; le livret attend un positionnement.</p></fieldset>
@@ -671,10 +680,10 @@ Resultats.declarerPartie({
           .sort((premier, second) => second[0] - premier[0])
           .map(
             ([cle, decoupe]) =>
-              `<button class="${+cle === etat.nbPer ? "on" : ""}" data-nombre-periodes="${cle}">${decoupe.n}</button>`
+              `<button class="${+cle === etat.nombrePeriodes ? "on" : ""}" data-nombre-periodes="${cle}">${decoupe.n}</button>`
           )
           .join("")}</div>
-        <div id="livretPeriodesListe" class="rsPerD">${this.periodesHtml(etat.nbPer, etat.dates)}</div><button class="btn mini" id="livretDatesCalendrier">Dates d'après le calendrier</button>
+        <div id="livretPeriodesListe" class="rsPerD">${this.periodesHtml(etat.nombrePeriodes, etat.dates)}</div><button class="btn mini" id="livretDatesCalendrier">Dates d'après le calendrier</button>
         <label class="rsChk" id="rgCalW"><input type="checkbox" id="resultatsReglagesCalquer"${reglagesAvant.calquer ? " checked" : ""}> Utiliser aussi ces périodes dans la Saisie et le Bilan <span class="small">(T1, T2… au lieu de P1 à P5)</span></label></fieldset>
       <div class="boutonsDialogue"><button class="btn" data-def title="Le modèle « Livret scolaire (LSU) »">Valeurs par défaut</button><span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
   },
@@ -735,8 +744,8 @@ Resultats.declarerPartie({
     boite
       .querySelectorAll("[data-code-validation]")
       .forEach(puce => (puce.innerHTML = this.chipX(puce.dataset.codeValidation, x)));
-    $("#rgCalW", boite).classList.toggle("off", etat.nbPer === 5);
-    $("#resultatsReglagesCalquer", boite).disabled = etat.nbPer === 5;
+    $("#rgCalW", boite).classList.toggle("off", etat.nombrePeriodes === 5);
+    $("#resultatsReglagesCalquer", boite).disabled = etat.nombrePeriodes === 5;
     const combinaisons = [
       ["A"],
       ["A", "PA"],
@@ -781,7 +790,7 @@ Resultats.declarerPartie({
     );
     /** Relit les dates de période saisies dans la fenêtre des réglages. */
     const lireDates = () => {
-      etat.dates = LSU_DECOUPE[etat.nbPer].periodes.map((_, indice) => ({
+      etat.dates = LSU_DECOUPE[etat.nombrePeriodes].periodes.map((_, indice) => ({
         debut: $(`[data-decoupage-debut="${indice}"]`, boite)?.value || "",
         fin: $(`[data-decoupage-fin="${indice}"]`, boite)?.value || "",
       }));
@@ -789,19 +798,19 @@ Resultats.declarerPartie({
     boite.querySelectorAll("[data-nombre-periodes]").forEach(
       bouton =>
         (bouton.onclick = () => {
-          if (+bouton.dataset.nombrePeriodes === etat.nbPer) return;
-          etat.nbPer = +bouton.dataset.nombrePeriodes;
-          etat.dates = this.datesPour(livret, etat.nbPer);
+          if (+bouton.dataset.nombrePeriodes === etat.nombrePeriodes) return;
+          etat.nombrePeriodes = +bouton.dataset.nombrePeriodes;
+          etat.dates = this.datesPour(livret, etat.nombrePeriodes);
           boite
             .querySelectorAll("[data-nombre-periodes]")
             .forEach(element => element.classList.toggle("on", element === bouton));
-          $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nbPer, etat.dates);
+          $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nombrePeriodes, etat.dates);
           exemples();
         })
     );
     $("#livretDatesCalendrier", boite).onclick = () => {
-      etat.dates = this.datesPour(livret, etat.nbPer);
-      $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nbPer, etat.dates);
+      etat.dates = this.datesPour(livret, etat.nombrePeriodes);
+      $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nombrePeriodes, etat.dates);
     };
     /** Applique un modèle de notation (sigles, libellés, couleurs, valeurs, seuils) aux champs de la fenêtre. */
     const modele = modele => {
@@ -826,7 +835,7 @@ Resultats.declarerPartie({
       const x = lire();
       if (this.erreurReglages(boite, codes, x)) return exemples();
       lireDates();
-      fermer({ ...x, note: etat.note, nbPer: etat.nbPer, dates: etat.dates });
+      fermer({ ...x, note: etat.note, nombrePeriodes: etat.nombrePeriodes, dates: etat.dates });
     };
   },
 
@@ -849,8 +858,8 @@ Resultats.declarerPartie({
         <label class="resultatsChamp"><span>UAI (RNE) <small>7 chiffres et une lettre</small></span><input id="livretUai" value="${esc(livret.uai || "")}" maxlength="8" placeholder="0570000A" style="text-transform:uppercase"></label>
         <label class="resultatsChamp"><span>Classe</span><input id="livretClasseNom" value="${esc(classe)}" placeholder="CP"></label>
         <label class="resultatsChamp"><span>Identifiant de la classe <small>dans ONDE</small></span><input id="livretIdentifiantClasse" value="${esc(String(livret.idBe || ""))}" inputmode="numeric" placeholder="123456"></label></div></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Directeur ou directrice</legend><div class="resultatsChampsTroisColonnes">${civ("lsDc", livret.dir.civ)}<input id="lsDn" value="${esc(livret.dir.nom || "")}" placeholder="Nom"><input id="lsDp" value="${esc(livret.dir.prenom || "")}" placeholder="Prénom"></div></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Enseignant ou enseignante</legend><div class="resultatsChampsTroisColonnes">${civ("lsEc2", livret.ens.civ)}<input id="lsEn" value="${esc(livret.ens.nom || "")}" placeholder="Nom"><input id="lsEp" value="${esc(livret.ens.prenom || "")}" placeholder="Prénom"></div></fieldset>
+      <fieldset class="resultatsGroupeChamps"><legend>Directeur ou directrice</legend><div class="resultatsChampsTroisColonnes">${civ("lsDc", livret.direction.civ)}<input id="lsDn" value="${esc(livret.direction.nom || "")}" placeholder="Nom"><input id="lsDp" value="${esc(livret.direction.prenom || "")}" placeholder="Prénom"></div></fieldset>
+      <fieldset class="resultatsGroupeChamps"><legend>Enseignant ou enseignante</legend><div class="resultatsChampsTroisColonnes">${civ("lsEc2", livret.enseignant.civ)}<input id="lsEn" value="${esc(livret.enseignant.nom || "")}" placeholder="Nom"><input id="lsEp" value="${esc(livret.enseignant.prenom || "")}" placeholder="Prénom"></div></fieldset>
       <fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${esc(this.decoupe().n)}${livret.dates.length ? ` · du ${esc(this.dateFr(livret.dates[0].debut))} au ${esc(this.dateFr(livret.dates.at(-1).fin))}` : " · dates à régler"}. Le découpage et les dates se règlent dans les <b>Réglages des résultats</b> (le rouage, en haut à droite).</p></fieldset>
       <fieldset class="resultatsGroupeChamps"><legend>Élèves</legend><p class="small">INE : 11 caractères (sur la fiche de l'élève dans ONDE). Accompagnements : ils figurent dans le livret.</p>
         <table class="rsLsuE"><tbody>${listeEleves
@@ -876,8 +885,8 @@ Resultats.declarerPartie({
             uai: $("#livretUai", d).value.trim().toUpperCase(),
             classe: $("#livretClasseNom", d).value.trim(),
             idBe: $("#livretIdentifiantClasse", d).value.trim(),
-            dir: { civ: $("#lsDc", d).value, nom: $("#lsDn", d).value.trim(), prenom: $("#lsDp", d).value.trim() },
-            ens: { civ: $("#lsEc2", d).value, nom: $("#lsEn", d).value.trim(), prenom: $("#lsEp", d).value.trim() },
+            direction: personneDuLivret(d, "#lsDc", "#lsDn", "#lsDp"),
+            enseignant: personneDuLivret(d, "#lsEc2", "#lsEn", "#lsEp"),
             eleves: Object.fromEntries(
               listeEleves.map((eleve, indice) => {
                 const ligne = $(`tr[data-k="${indice}"]`, d);

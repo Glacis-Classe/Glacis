@@ -84,21 +84,21 @@ Applis.declarerPartie({
     if (!this.peutEtreMarque(element) || this.choix) return "";
     const marque = this.marquePages().includes(element.cle);
     const titre = marque ? "Retirer des marque-pages" : "Ajouter aux marque-pages";
-    return `<span class="apRuban${marque ? " marque" : ""}" role="button" tabindex="0" title="${titre}" aria-label="${titre}" aria-pressed="${marque}" data-cle="${esc(element.cle)}">${svg("marquePage")}</span>`;
+    return `<span class="apRuban${marque ? " marque" : ""}" role="button" tabindex="0" title="${esc(titre)}" aria-label="${esc(titre)}" aria-pressed="${marque}" data-cle="${esc(element.cle)}">${svg("marquePage")}</span>`;
   },
   /** Une tuile ordinaire ou, pour les Essentiels, une grande carte (icône, nom, ce qu'on y fait).
    *  @param {object} element @param {number} rang sa place dans this.items @param {boolean} [carte] @param {boolean} [rangeable] @returns {string} */
   tuileHtml(element, rang, carte = false, rangeable = false) {
     const choisie = this.choix && element.cle;
     const attributs = `class="appliTuile${carte ? " apCarte" : ""}${element.masque ? " apMasque" : ""}" data-i="${rang}" title="${esc(element.desc || element.nom)}"${rangeable ? ' draggable="true"' : ""}${choisie ? ` role="checkbox" aria-checked="${!element.masque}"` : ""}`;
-    const etiquette = element.etiquette
+    const etiquetteHtml = element.etiquette
       ? `<span class="appliMarquePageEtiquette">${esc(element.etiquette)}</span>`
       : "";
     const coche = choisie ? `<span class="appliMarquePageCoche">${svg("coche")}</span>` : "";
-    const nom = carte
+    const nomHtml = carte
       ? `<span class="apCarteTx"><b class="apNom">${esc(element.nom)}</b><small>${esc(element.desc || "")}</small></span>`
       : `<span class="apNom">${esc(element.nom)}</span>`;
-    return `<button type="button" ${attributs}>${this.rubanHtml(element)}<span class="apIcW">${element.icone}</span>${nom}${carte ? "" : etiquette}${coche}</button>`;
+    return `<button type="button" ${attributs}>${this.rubanHtml(element)}<span class="apIcW">${element.icone}</span>${nomHtml}${carte ? "" : etiquetteHtml}${coche}</button>`;
   },
   /** La grille d'un onglet. Dans l'onglet Applis (hors recherche et hors « Choisir »), les quatre applis cœur forment
    *  d'abord la rangée « Essentiels » en grandes cartes, puis viennent les autres applis ; dans Marque-pages, les tuiles

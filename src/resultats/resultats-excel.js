@@ -23,6 +23,7 @@ import { $, el, esc } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
 import { Zip } from "../coeur/zip.js";
@@ -114,7 +115,7 @@ const Xlsx = {
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
-<dxfs count="${codes.length}">${/* même ordre que les règles */ codes.map(code => `<dxf><font><b/><color rgb="FF${code.texte}"/></font><fill><patternFill><bgColor rgb="FF${code.fond}"/></patternFill></fill></dxf>`).join("")}</dxfs></styleSheet>`;
+<dxfs count="${codes.length}">${/* même ordre que les règles */ codes.map(code => `<dxf><font><b/><color rgb="FF${esc(code.texte)}"/></font><fill><patternFill><bgColor rgb="FF${code.fond}"/></patternFill></fill></dxf>`).join("")}</dxfs></styleSheet>`;
     const fichiers = {
       "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${feuilles.map((feuille, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`,
       "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
@@ -484,6 +485,7 @@ const ResultatsExcel = {
       return true;
     } catch (err) {
       console.warn("résultats xlsx", err);
+      JournalErreurs.rattrapee(err, "résultats : fichier Excel");
       if (!this._bloque)
         toast(
           "Le classeur Excel des résultats est ouvert ailleurs : il sera mis à jour quand vous l'aurez fermé.",
@@ -528,6 +530,7 @@ const ResultatsExcel = {
       else if (this._bloque) await this.ecrire();
     } catch (err) {
       console.warn("résultats xlsx", err);
+      JournalErreurs.rattrapee(err, "résultats : fichier Excel");
     } finally {
       this._encours = false;
     }

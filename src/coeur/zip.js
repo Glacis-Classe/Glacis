@@ -7,8 +7,11 @@
      Word et Excel ouvrent ces fichiers ; employé par le cahier journal (journee/cahier-journal-word.js), l'Atelier
      (atelier/atelier-word.js), l'emploi du temps (journee/edt-excel-export.js) et les fichiers Excel des résultats
      (resultats/resultats-excel.js). */
-/** Écriture d'un zip non compressé (un .docx, un .xlsx) : `Zip.creer({ "chemin": texte ou octets })` rend le fichier
- *  (Blob). */
+/** Le type d'un document Word (.docx), donné à l'archive quand l'appelant n'en dit pas d'autre. */
+const TYPE_WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Écriture d'un zip non compressé (un .docx, un .xlsx) : `Zip.creer({ "chemin": texte ou octets }, type)` rend le
+ *  fichier (Blob), du type donné (un document Word si rien n'est dit). */
 const Zip = {
   crcT: null,
   /** Calcule la somme de contrôle (CRC-32) d'un contenu. */
@@ -25,8 +28,8 @@ const Zip = {
     for (let i = 0; i < octets.length; i++) somme = this.crcT[(somme ^ octets[i]) & 0xff] ^ (somme >>> 8);
     return (somme ^ 0xffffffff) >>> 0;
   },
-  /** Fabrique une archive zip à partir de fichiers. */
-  creer(fichiers) {
+  /** Fabrique une archive zip à partir de fichiers ; `type` dit ce qu'elle est (un .docx par défaut, un .xlsx…). */
+  creer(fichiers, type = TYPE_WORD) {
     // un zip = les fichiers à la suite, puis un répertoire central qui les liste (leur nom, leur taille, où ils commencent)
     const enc = new TextEncoder(),
       parts = [],
@@ -70,9 +73,7 @@ const Zip = {
     e.setUint16(10, nombre, true);
     e.setUint32(12, tailleCentre, true);
     e.setUint32(16, position, true);
-    return new Blob([...parts, ...centre, e.buffer], {
-      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    });
+    return new Blob([...parts, ...centre, e.buffer], { type });
   },
 };
 

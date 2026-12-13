@@ -15,6 +15,7 @@ import { $, el, esc } from "../coeur/page.js";
 import { dateTexte, heureTexte, maintenant, majuscule, plage, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { Actions } from "../coeur/actions.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -39,7 +40,7 @@ const JourneeFaites = {
             : statut === "passe"
               ? "Créneau passé : cliquer pour la marquer faite"
               : "Cocher quand l'activité est faite";
-    return `<label class="rowCk${statut ? " " + statut : ""}" title="${texte}"><input type="checkbox"${statut === "fait" ? " checked" : ""} aria-label="Activité faite"><i></i></label>`;
+    return `<label class="rowCk${statut ? " " + statut : ""}" title="${esc(texte)}"><input type="checkbox"${statut === "fait" ? " checked" : ""} aria-label="Activité faite"><i></i></label>`;
   },
   /** Place la case à cocher sur chaque ligne de la journée. */
   poser() {
@@ -234,6 +235,7 @@ Crochets.sur("journee:rendu", () => {
     JourneeFaites.poser();
   } catch (e) {
     console.warn(e);
+    JournalErreurs.rattrapee(e, "journée : activités faites");
   }
   if (JourneeFaites.corps?.isConnected && JourneeFaites.d && memeJour(JourneeFaites.d, maintenant()))
     (clearTimeout(JourneeFaites._t), (JourneeFaites._t = setTimeout(() => JourneeFaites.rendre(), 300)));

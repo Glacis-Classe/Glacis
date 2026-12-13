@@ -128,7 +128,7 @@ On ne travaille jamais directement sur `main` ni sur `essai` ; elles ne reçoive
 ## 7. Où sont les données de la classe
 
 Jamais dans le dépôt. Elles sont dans le dossier « Glacis » choisi au premier lancement (par exemple synchronisé avec
-Google Drive) ; les prénoms facultatifs de `config/classe.local.json` restent sur l'ordinateur (Git les ignore). Une
+Nuage, ou sur une clé USB) ; les prénoms facultatifs de `config/classe.local.json` restent sur l'ordinateur (Git les ignore). Une
 page fabriquée avec des prénoms ne se partage jamais.
 
 ## 8. Quand quelque chose casse
@@ -137,7 +137,7 @@ page fabriquée avec des prénoms ne se partage jamais.
 |---|---|
 | Une erreur dans Glacis | **Réglages › Mises à jour, à propos › Journal des erreurs** : copier le message. S'il cite `Glacis.html:64840`, taper `python3 build/trouver-module.py 64840` : le module et la ligne en cause ([leçon 2](apprendre/2-diagnostiquer.md)) |
 | `build/verifier.py` échoue | lire l'étape en ✗ et son conseil ; si on ne comprend pas, annuler (§ 5) |
-| Une publication échoue | rien n'est cassé chez les utilisateurs : le site garde sa dernière version réussie. Ne rien forcer ; lire `VERSIONS_ET_PUBLICATION.md` § 7 E et § 9 |
+| Une publication échoue | rien n'est cassé chez les utilisateurs : le site garde sa dernière version réussie. Ne rien forcer ; lire `PUBLICATION.md` § 7 E et § 9 |
 | On ne sait plus où on en est | `git status`, puis `git log --oneline -5` ; tant que rien n'est envoyé, tout peut s'annuler |
 
 Pour aller plus loin, dans cet ordre : le [parcours d'apprentissage](apprendre/LISEZ-MOI.md) (trois leçons avec

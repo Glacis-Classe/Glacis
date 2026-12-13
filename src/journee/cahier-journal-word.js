@@ -21,6 +21,7 @@ import {
   texteDeRecherche,
 } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { Actions } from "../coeur/actions.js";
 import { enfantsCorps, lireZip, W_NS } from "../coeur/xlsx-lecture.js";
@@ -313,13 +314,17 @@ const CahierJournalWord = {
       out = [];
     for (const creneau of planComplet(date) || []) {
       if (creneau.niveau && !niveaux.includes(creneau.niveau)) continue;
-      if (!creneau.niveau && creneau.niv && Object.keys(creneau.niv).some(niveau => niveaux.includes(niveau))) {
-        out.push({ ...creneau, niv: undefined, niveau: niveaux[0] });
-        for (const [niveau, x] of Object.entries(creneau.niv))
+      if (
+        !creneau.niveau &&
+        creneau.variantesParNiveau &&
+        Object.keys(creneau.variantesParNiveau).some(niveau => niveaux.includes(niveau))
+      ) {
+        out.push({ ...creneau, variantesParNiveau: undefined, niveau: niveaux[0] });
+        for (const [niveau, x] of Object.entries(creneau.variantesParNiveau))
           if (niveaux.includes(niveau))
             out.push({
               ...creneau,
-              niv: undefined,
+              variantesParNiveau: undefined,
               titre: x.titre,
               detail: x.detail || "",
               contenu: "",
@@ -355,8 +360,8 @@ const CahierJournalWord = {
       )
       .join("");
   },
-  cell(w, contenu, fond) {
-    return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fond ? `<w:shd w:val="clear" w:color="auto" w:fill="${fond}"/>` : ""}</w:tcPr>${contenu || "<w:p/>"}</w:tc>`;
+  cell(w, contenuXml, fond) {
+    return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fond ? `<w:shd w:val="clear" w:color="auto" w:fill="${fond}"/>` : ""}</w:tcPr>${contenuXml || "<w:p/>"}</w:tc>`;
   },
   W: [1450, 2900, 5500, 2900, 2648],
   W2: [1350, 950, 2600, 5150, 2700, 2648],
@@ -521,6 +526,7 @@ const CahierJournalWord = {
         return;
       } catch (e) {
         console.warn("cahier journal", e);
+        JournalErreurs.rattrapee(e, "cahier journal : fichier Word");
       }
     }
     const blob = this.document(lundi),

@@ -9,7 +9,7 @@ import { dessinDuDe, flrBatons, flrCollection, flrDoigts } from "../outils/fleur
 /** Les réglages des rituels avant tout choix : onglet, Flash Maths, sons étudiés, mots outils, vérification des textes. */
 const RIT_DEFAUT = {
   onglet: "flash",
-  flash: { min: 0, max: 10, reps: ["de", "doigts", "boite", "collection"], duree: 2 },
+  flash: { min: 0, max: 10, representations: ["de", "doigts", "boite", "collection"], duree: 2 },
   sonsVus: ["a", "i", "y", "o", "u", "e", "é", "è", "l", "f", "ch", "s", "m", "r", "n", "v"],
   motsOutils: "et, est, un, une, le, la, les, il, elle, a, de, des, dans, sur, avec, il y a",
   verifier: true,

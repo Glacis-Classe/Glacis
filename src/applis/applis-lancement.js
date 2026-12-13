@@ -13,9 +13,9 @@
      garde sa tuile dans le dock jusqu'à ce qu'on la quitte. */
 import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
 import { ICONES, svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
 import { CONSTRUCTION } from "../coeur/construction.js";
 import { Store } from "../coeur/stockage.js";
 import { afficherVue, vue } from "../coeur/vues.js";
@@ -97,6 +97,7 @@ Applis.declarerPartie({
           fiche = JSON.parse(await (await (await h.getFileHandle("appli.json")).getFile()).text()) || {};
         } catch (e) {
           console.warn("appli.json illisible", nom, e);
+          JournalErreurs.rattrapee(e, "applis : appli.json illisible");
         }
       let entree = typeof fiche.entree === "string" && fichiers.includes(fiche.entree) ? fiche.entree : null;
       entree ||=

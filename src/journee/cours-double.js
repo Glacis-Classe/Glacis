@@ -35,6 +35,7 @@ function couloirs(creneau, jourD = maintenant()) {
       : minutesDepuisMinuit(creneau.debut);
   const lanes = niveaux
     .map((niveau, indice) => {
+      // le premier niveau : le créneau lui-même
       if (indice === 0)
         return {
           v: niveau,
@@ -44,6 +45,7 @@ function couloirs(creneau, jourD = maintenant()) {
           type: creneau.type,
           icone: creneau.icone,
         };
+      // un niveau qui a sa propre piste dans l'emploi du temps : son créneau de cet instant
       const autre = autres.find(autre => autre.v === niveau);
       if (autre) {
         const j = Math.max(
@@ -65,8 +67,15 @@ function couloirs(creneau, jourD = maintenant()) {
           suite,
         };
       }
-      return creneau.niv?.[niveau]
-        ? { v: niveau, type: creneau.type, icone: creneau.icone, ...creneau.niv[niveau], avec: creneau.avec }
+      // sinon, ce que le créneau prévoit pour ce niveau
+      return creneau.variantesParNiveau?.[niveau]
+        ? {
+            v: niveau,
+            type: creneau.type,
+            icone: creneau.icone,
+            ...creneau.variantesParNiveau[niveau],
+            avec: creneau.avec,
+          }
         : null;
     })
     .filter(Boolean);
@@ -109,7 +118,7 @@ const Autonomie = {
   /** Choisit la fiche d'autonomie à proposer. */
   choisir(x) {
     if (!x) return null;
-    const base = { titre: x.titre, detail: x.detail, type: x.type, icone: x.icone, ress: x.ress };
+    const base = { titre: x.titre, detail: x.detail, type: x.type, icone: x.icone, ressources: x.ressources };
     if (!this.niv || this.niv === niveauxClasse()[0]) return base;
     const moment = maintenant(),
       minutes = moment.getHours() * 60 + moment.getMinutes(),
@@ -119,9 +128,9 @@ const Autonomie = {
         piste.sl.find(
           creneau => minutesDepuisMinuit(creneau.debut) <= minutes && minutes < minutesDepuisMinuit(creneau.fin)
         ) || piste.sl[0];
-      return { titre: y.titre, detail: y.contenu || y.detail, type: y.type, icone: y.icone, ress: y.ress };
+      return { titre: y.titre, detail: y.contenu || y.detail, type: y.type, icone: y.icone, ressources: y.ressources };
     }
-    return x.niv?.[this.niv] ? { ...base, ...x.niv[this.niv] } : base;
+    return x.variantesParNiveau?.[this.niv] ? { ...base, ...x.variantesParNiveau[this.niv] } : base;
   },
   /** Dessine la zone des autres niveaux. */
   rendre() {

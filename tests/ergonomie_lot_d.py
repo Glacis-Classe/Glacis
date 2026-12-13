@@ -248,7 +248,7 @@ async def preparer_les_seances(nom, onglet):
     verifier(resultat == ["Dizaines du jeudi", "Rituels de la semaine"], f"{nom} choix des séances à lier : {resultat}")
     await evaluer("[...document.querySelectorAll('.slChoix')].find(b => b.textContent.includes('Dizaines')).click(), 0")
     await onglet.wait_for_timeout(500)
-    resultat = await evaluer(f"(planComplet(maintenant())[{i}].ress || []).map(x => [x.type, x.outil, x.nom])")
+    resultat = await evaluer(f"(planComplet(maintenant())[{i}].ressources || []).map(x => [x.type, x.outil, x.nom])")
     verifier(
         resultat == [["seance", "tableau", "Dizaines du jeudi"]],
         f"{nom} séance liée enregistrée dans le jour : {resultat}",
@@ -256,7 +256,7 @@ async def preparer_les_seances(nom, onglet):
     # la séance des rituels sur la dernière activité de la journée (bas de la liste)
     await evaluer(
         """(() => { const dj = maintenant(), plan = structuredClone(planComplet(dj)), k = plan.length - 1;
-      plan[k].ress = [{type:'seance', outil:'rituels', id:'rEssai', fichier:'rEssai.rituels.json', nom:'Rituels de la semaine', couleur:'#d23b3b'}]; Ressources.enregistrer(dj, plan); })()"""
+      plan[k].ressources = [{type:'seance', outil:'rituels', id:'rEssai', fichier:'rEssai.rituels.json', nom:'Rituels de la semaine', couleur:'#d23b3b'}]; Ressources.enregistrer(dj, plan); })()"""
     )
     await evaluer("montrerJournee(), 0")
     await onglet.wait_for_timeout(700)

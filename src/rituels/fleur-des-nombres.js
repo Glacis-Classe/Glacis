@@ -123,7 +123,7 @@ const FLR_PETALES = {
           .filter(Boolean)
           .map(valeur => flrFmt(valeur, 0));
       const texte = morceaux.join(" + ") || "0";
-      return `<div class="flrTx gros fleurTexteUneLigne" style="font-size:${Math.min(4.4, 40 / texte.length).toFixed(2)}cqmin">${texte}</div>`;
+      return `<div class="flrTx gros fleurTexteUneLigne" style="font-size:${Math.min(4.4, 40 / texte.length).toFixed(2)}cqmin">${esc(texte)}</div>`;
     },
   },
   decompMult: {
@@ -218,7 +218,7 @@ const RitFleur = {
   vus: new Set(),
   /* en mode automatique, le nombre suit la progression du niveau et la période */
   tirer() {
-    if (ritPrefs().flSource && ritPrefs().flSource !== "auto") return this.tirerReglage();
+    if (ritPrefs().sourceDeLaFleur && ritPrefs().sourceDeLaFleur !== "auto") return this.tirerReglage();
     const contexte = RitProgression.contexte(),
       dec = ["CM1", "CM2"].includes(contexte.niveau) && contexte.periode >= 2;
     return dec ? { n: alea(11, 999) / 10, decimales: 1 } : { n: alea(1, contexte.max), decimales: 0 };
@@ -228,11 +228,11 @@ const RitFleur = {
     const prefs = ritPrefs(),
       niveau = ritNiveau(),
       pal = ritPalier(),
-      src = prefs.flSource || "auto";
+      src = prefs.sourceDeLaFleur || "auto";
     if (src === "jours" && ["GS", "CP"].includes(niveau) && Calendrier.rang(maintenant()))
       return { n: Calendrier.rang(maintenant()), decimales: 0 };
-    if (src === "choisi" && prefs.flChoisi) {
-      const texte = String(prefs.flChoisi).replace(/\s/g, "").replace(",", "."),
+    if (src === "choisi" && prefs.nombreChoisiPourLaFleur) {
+      const texte = String(prefs.nombreChoisiPourLaFleur).replace(/\s/g, "").replace(",", "."),
         valeur = parseFloat(texte);
       if (isFinite(valeur) && valeur >= 0)
         return { n: valeur, decimales: Math.min(3, (texte.split(".")[1] || "").length) };
@@ -264,7 +264,7 @@ const RitFleur = {
   /** Choisit le nombre et prépare ses pétales (gardés tant que la clé ne change pas). */
   preparer() {
     const prefs = ritPrefs(),
-      cle = [ritNiveau(), ritPalier(), prefs.flSource || "auto", prefs.flChoisi || ""].join("|");
+      cle = [ritNiveau(), ritPalier(), prefs.sourceDeLaFleur || "auto", prefs.nombreChoisiPourLaFleur || ""].join("|");
     return RitMemo.prendre("fleur", cle, () => this.tirer());
   },
   /** Dessine le rituel « Fleur des nombres » : options, nombre et fleur de pétales. */
@@ -273,9 +273,9 @@ const RitFleur = {
       options = $("#ritOpts"),
       niveau = ritNiveau(),
       pal = ritPalier(),
-      src = prefs.flSource || "auto",
+      src = prefs.sourceDeLaFleur || "auto",
       jour = Calendrier.rang(maintenant());
-    const cle = [niveau, pal, src, prefs.flChoisi || ""].join("|");
+    const cle = [niveau, pal, src, prefs.nombreChoisiPourLaFleur || ""].join("|");
     // le nombre, gardé tant que les réglages ne changent pas ; si les réglages ou le nombre changent, les pétales retournés sont oubliés
     const x = this.preparer();
     if (this.cle !== cle + "|" + x.n) {
@@ -286,17 +286,17 @@ const RitFleur = {
       off = (prefs.flOff || {})[niveau] || [];
     // la barre d'options : d'où vient le nombre (hasard, jours d'école, choisi), cœur caché, pétales affichés
     options.innerHTML = `<label>Nombre <select id="fleurSource"><option value="auto"${src === "auto" ? " selected" : ""}>au hasard</option>${["GS", "CP"].includes(niveau) ? `<option value="jours"${src === "jours" ? " selected" : ""}>jours d'école (${jour || "–"})</option>` : ""}<option value="choisi"${src === "choisi" ? " selected" : ""}>choisi…</option></select></label>
-      ${src === "choisi" ? `<input type="text" id="fleurValeur" value="${esc(prefs.flChoisi || "")}" placeholder="Ex. 35 ou 8,35" style="width:8rem">` : ""}
+      ${src === "choisi" ? `<input type="text" id="fleurValeur" value="${esc(prefs.nombreChoisiPourLaFleur || "")}" placeholder="Ex. 35 ou 8,35" style="width:8rem">` : ""}
       <label class="caseACocher" title="Le nombre est caché : on le retrouve grâce aux pétales"><input type="checkbox" id="flCoeur"${prefs.flCoeur ? " checked" : ""}> cœur caché</label>
       <span class="flrChips" title="Pétales affichés">${tous.map(id => `<button class="btn mini${off.includes(id) ? "" : " on"}" data-pet="${id}">${esc(FLR_PETALES[id].titre)}</button>`).join("")}</span>`;
     // changer la source ou le nombre choisi fait tirer un nouveau nombre (RitMemo.oublier)
     $("#fleurSource", options).onchange = evenement => {
-      ritRegler(y => (y.flSource = evenement.target.value));
+      ritRegler(y => (y.sourceDeLaFleur = evenement.target.value));
       RitMemo.oublier("fleur");
       Rituels.rendre();
     };
     $("#fleurValeur", options)?.addEventListener("change", evenement => {
-      ritRegler(y => (y.flChoisi = evenement.target.value.trim()));
+      ritRegler(y => (y.nombreChoisiPourLaFleur = evenement.target.value.trim()));
       RitMemo.oublier("fleur");
       Rituels.rendre();
     });
@@ -388,7 +388,7 @@ const RitFleur = {
     // nouvelle série : on oublie le nombre, et la source repasse « au hasard » (depuis « jours d'école » ou « choisi »)
     $("#flNouv", zone)?.addEventListener("click", () => {
       RitMemo.oublier("fleur");
-      if ((prefs.flSource || "auto") !== "auto") ritRegler(y => (y.flSource = "auto"));
+      if ((prefs.sourceDeLaFleur || "auto") !== "auto") ritRegler(y => (y.sourceDeLaFleur = "auto"));
       Rituels.rendre();
     });
     RitMemo.brancher(zone, "fleur", () => Rituels.rendre());

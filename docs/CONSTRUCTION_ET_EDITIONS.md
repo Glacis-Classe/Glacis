@@ -75,7 +75,7 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `eleves`, `horsTirage` | `coeur/donnees-par-defaut.js` (`ELEVES_DEFAUT`) | `eleves`, `horsTirage` de la configuration |
 | `horsMetiers` | `eleves/metiers.js` | `horsMetiers` de la configuration |
 | `banqueCP` | `tableaux/banque-images.js` (`BANQUE_CP`) | illustrations de `vendor/banque-cp/`, chacune avec son image |
-| `themesIntegres`, `themesTextures` | `themes/themes-importes.js` | thèmes livrés (générateurs de `themes/`) et leurs textures d'aquarelle, écrites une seule fois |
+| `themesIntegres`, `themesTextures` | `themes/themes-importes.js` | thèmes livrés (générateurs de `themes/` qui définissent `pack_integre` ; aucun depuis le 13 décembre 2026) et leurs images partagées, écrites une seule fois |
 | `applisIntegrees` | `applis/applis.js` | applis de `src/applis/integrees/` |
 | `licences` | `coeur/licences.js` | textes complets des licences (`LICENSE`, `vendor/polices/LICENCE-*.txt`, `vendor/pdfjs/LICENSE`, `vendor/geo/LICENCES.txt`, `vendor/banque-cp/SOURCE.md` : liste `LICENCES` de `build/construire.py`), lus dans Réglages › À propos |
 | `modeleEdtXlsx` | `journee/edt-excel.js` | modèle Excel d'emploi du temps (`vendor/modeles/`) en base64 |

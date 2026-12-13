@@ -17,7 +17,7 @@
    · un échange impossible (moins de 10 identiques, pas de valeur dix fois plus grande, rien à casser) secoue les
      éléments (Physique.secouer) et dit pourquoi ;
    · le tapis est mis à jour élément par élément (rien n'est réécrit), pour que les mouvements ne soient pas coupés. */
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { son } from "../coeur/son-et-ecran.js";
@@ -27,7 +27,8 @@ import { Physique } from "../coeur/physique.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { declarerOutils } from "./outils.js";
 
-/** Les pièces et billets en euros : `v` est la valeur en centimes (20000 pour 200 €), `d` le diamètre ou la largeur en millimètres, `t` le métal. */
+/** Les pièces et billets en euros : `valeur` en centimes (20000 pour 200 €) ; pour une pièce, `diametre` en millimètres et
+ *  `matiere` (le métal) ; pour un billet, sa largeur `w` et sa hauteur `h` en millimètres. */
 const PIECES = [
   { valeur: 1, diametre: 16.25, matiere: "cuivre" },
   { valeur: 2, diametre: 18.75, matiere: "cuivre" },
@@ -37,13 +38,13 @@ const PIECES = [
   { valeur: 50, diametre: 24.25, matiere: "or" },
   { valeur: 100, diametre: 23.25, matiere: "e1" },
   { valeur: 200, diametre: 25.75, matiere: "e2" },
-  { valeur: 500, w: 120, h: 62, couleur: "#9aa0a6" },
-  { valeur: 1000, w: 127, h: 67, couleur: "#d0574f" },
-  { valeur: 2000, w: 133, h: 72, couleur: "#4a7fc1" },
-  { valeur: 5000, w: 140, h: 77, couleur: "#e08a32" },
-  { valeur: 10000, w: 147, h: 77, couleur: "#3f9a5c" },
-  { valeur: 20000, w: 153, h: 82, couleur: "#d6b43a" },
-  { valeur: 50000, w: 160, h: 82, couleur: "#8a5bb5" },
+  { valeur: 500, w: 120, h: 62 },
+  { valeur: 1000, w: 127, h: 67 },
+  { valeur: 2000, w: 133, h: 72 },
+  { valeur: 5000, w: 140, h: 77 },
+  { valeur: 10000, w: 147, h: 77 },
+  { valeur: 20000, w: 153, h: 82 },
+  { valeur: 50000, w: 160, h: 82 },
 ];
 /** L'outil Monnaie : pièces et billets à glisser, compter une somme. */
 const Monnaie = {
@@ -132,7 +133,7 @@ const Monnaie = {
   /* la capsule : un prix (ou, avec un prix, Vérifier) en action principale ; les autres commandes en icônes */
   capsuleHtml(preferences) {
     const bouton = (att, nom, icone, actif) =>
-      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${nom}" aria-label="${nom}">${svg(icone)}</button>`;
+      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
     const prix = this.prix != null;
     const tete = prix
       ? `<button class="btn actionPrincipale" id="monnaieVerifier" title="Vérifier le paiement">${svg("coche", "iconeSvg iconeDansTexte")}Vérifier</button>
@@ -432,7 +433,7 @@ const Monnaie = {
   },
   /* refus : les éléments de cette valeur se secouent et un mot dit pourquoi */
   refuser(valeur, message) {
-    this.note = `<span class="verdictFaux">${message}</span>`;
+    this.note = `<span class="verdictFaux">${esc(message)}</span>`;
     this.verdict = "";
     this.dessinerTapis();
     this.tapis.filter(piece => piece.valeur === valeur).forEach(piece => Physique.secouer(this.els.get(piece.id)));

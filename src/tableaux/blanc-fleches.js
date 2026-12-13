@@ -74,7 +74,7 @@ Tableau.declarerPartie({
         Object.entries(FLECHES)
           .map(
             ([cle, x]) =>
-              `<button type="button" class="${style.forme === cle ? "on" : ""}" data-ff="${cle}" aria-pressed="${style.forme === cle}" title="Flèche ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[x.icone]}</svg>${x.nom}</button>`
+              `<button type="button" class="${style.forme === cle ? "on" : ""}" data-ff="${cle}" aria-pressed="${style.forme === cle}" title="Flèche ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[x.icone]}</svg>${esc(x.nom)}</button>`
           )
           .join("") +
           `<span class="dkMenuSep"></span>${FLECHE_COUL.map(teinte => `<button type="button" class="echantillonCouleur${style.couleur === teinte ? " on" : ""}" data-fleche-couleur="${teinte}" style="--sw:${teinte}" title="Couleur de la flèche" aria-label="Couleur ${teinte}"></button>`).join("")}` +

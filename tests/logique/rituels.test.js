@@ -154,7 +154,7 @@ const seance = () => ({
   date: "2026-11-05T09:00:00.000Z",
   niveau: "CP",
   configuration: { periode: 2, mode: "entrainer", tables: [2, 5, 10] },
-  reglages: { flash: { min: 0, max: 10, reps: ["de", "doigts"], duree: 2 } },
+  reglages: { flash: { min: 0, max: 10, representations: ["de", "doigts"], duree: 2 } },
   visibles: ["flash", "calcul"],
   series: {
     calcul: { cartes: [{ question: "3 + 4", reponse: 7 }], exemple: { question: "2 + 2", reponse: 4 } },
@@ -187,7 +187,7 @@ bloc("séance enregistrée : fichier abîmé ou d'un autre format refusé", () =
   refusee(d => (d.configuration.mode = "jouer"), /progression invalides/);
   refusee(d => (d.series.calcul.cartes = [{ question: 3, reponse: 7 }]), /Calculs incomplets/);
   refusee(d => delete d.series.fluence, /manquants/);
-  refusee(d => (d.reglages.flash.reps = ["tambour"]), /Flash invalides/);
+  refusee(d => (d.reglages.flash.representations = ["tambour"]), /Flash invalides/);
   refusee(d => (d.reglages.flash.max = -1), /Flash invalides/);
   refusee(d => (d.reglages.palier = "inconnu"), /Palier invalide/);
   refusee(d => (d.flash.phase = "ailleurs"), /Carte Flash invalide/);
@@ -388,3 +388,15 @@ bloc(
     }, /Mot ou phrase/);
   }
 );
+
+bloc("problèmes : un prénom est échappé dans l'énoncé (HTML), gardé tel quel dans la réponse (texte)", () => {
+  const prenomPiege = "Zoé & <Léo>";
+  for (const [type, fabriquer] of Object.entries(ENONCES)) {
+    for (let essai = 0; essai < 5; essai++) {
+      const probleme = fabriquer(contexteEnonce(prenomPiege, prenomPiege, PB_OBJETS[0], 30));
+      vrai(!String(probleme.texte).includes("<Léo>"), `${type} : prénom brut dans l'énoncé`);
+      if (String(probleme.reponse || "").includes("Léo"))
+        vrai(!String(probleme.reponse).includes("&lt;"), `${type} : réponse échappée deux fois`);
+    }
+  }
+});

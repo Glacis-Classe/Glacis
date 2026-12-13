@@ -343,7 +343,7 @@ async def controler_operation_posee(page, evaluer):
     # ---------- objets : opération posée, tableau, zone de réponse, schéma en barres ----------
     resultat = await evaluer(
         """(() => { const P = Atelier.poseOp, rang = (g, row) => g.C.filter(x => x.row === row).sort((a, b) => a.col - b.col).map(x => x.chiffre).join('');
-      const a = P({operation:'+', premier:'46', second:'37', ret:true, res:true}), s = P({operation:'−', premier:'45,2', second:'18,75', ret:false, res:true}), m = P({operation:'×', premier:'127', second:'34', ret:false, res:true}), d = P({operation:'÷', premier:'438', second:'6', ret:false, res:true});
+      const a = P({operation:'+', premier:'46', second:'37', ret:true, avecResultat:true}), s = P({operation:'−', premier:'45,2', second:'18,75', ret:false, avecResultat:true}), m = P({operation:'×', premier:'127', second:'34', ret:false, avecResultat:true}), d = P({operation:'÷', premier:'438', second:'6', ret:false, avecResultat:true});
       return [a.cols, rang(a, 3), rang(s, 2), s.V.map(v => v.row).join(), rang(m, 2), rang(m, 3), rang(m, 4), rang(d, 0), rang(d, 1), d.rows]; })()"""
     )
     verifier(
@@ -366,7 +366,7 @@ async def controler_operation_posee(page, evaluer):
         f"(() => {{ const x = Atelier.element('{e}'); return [x.tailleCase, x.w, x.colonnes] }})()"
     )
     verifier(resultat == [8, 48, 6], f"cases de 8 mm, puis un nombre plus long : la case garde sa taille : {resultat}")
-    e = await evaluer("Atelier.inserer('tableau', {lignes:2, cols:3, cases:[]}).id")
+    e = await evaluer("Atelier.inserer('tableau', {lignes:2, colonnes:3, cases:[]}).id")
     await page.wait_for_timeout(200)
     position = await evaluer(
         f"(() => {{ const r = document.querySelector('#atPage .atelierElement[data-id=\"{e}\"]').getBoundingClientRect(); return [r.left + r.width / 6, r.top + r.height / 4] }})()"
@@ -394,7 +394,7 @@ async def controler_operation_posee(page, evaluer):
 async def controler_tableau_et_mise_en_forme(page, evaluer, e):
     """Le tableau rempli d'un coup, et la mise en forme de tous les éléments à mots."""
     resultat = await evaluer(
-        f"(() => {{ const x = Atelier.element('{e}'); return [x.lignes, x.cols, x.cases[2][1], document.querySelectorAll('#atPage .atelierElement[data-id=\"{e}\"] td').length] }})()"
+        f"(() => {{ const x = Atelier.element('{e}'); return [x.lignes, x.colonnes, x.cases[2][1], document.querySelectorAll('#atPage .atelierElement[data-id=\"{e}\"] td').length] }})()"
     )
     verifier(resultat == [3, 3, "est", 9], f"tableau rempli d'un coup : {resultat}")
     # mise en forme sur tous les éléments à mots (demande du 29 novembre 2026), pas seulement les textes
@@ -652,7 +652,9 @@ async def controler_gras_et_alignement(page, evaluer, x, gras_premier, gras_seco
         f"tout le texte : centré, en gras, en cursive ; les lettres rouges le restent : {resultat}",
     )
     # un tableau : colonne, fond et alignement réglés au ruban
-    id_tableau = await evaluer("Atelier.inserer('tableau', {lignes:2, cols:3, cases:[['a','b','c'],['d','e','f']]}).id")
+    id_tableau = await evaluer(
+        "Atelier.inserer('tableau', {lignes:2, colonnes:3, cases:[['a','b','c'],['d','e','f']]}).id"
+    )
     await page.wait_for_timeout(200)
     position = await evaluer(
         f"(() => {{ const r = document.querySelector('#atPage .atelierElement[data-id=\"{id_tableau}\"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .75] }})()"

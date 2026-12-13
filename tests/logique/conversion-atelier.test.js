@@ -97,6 +97,10 @@ const FORMES_ATELIER = [
   "friseAtelier",
   "fractionAtelier",
   "sonsAtelier",
+  "numeroAtelier",
+  "tableauAtelier",
+  "numerationAtelier",
+  "resultatOperationAtelier",
 ];
 const TABLE_ATELIER = Object.fromEntries(
   FORMES_ATELIER.map(nom => [
@@ -157,7 +161,7 @@ bloc("formes proposées de l'Atelier : les noms entiers attendus, type par type"
     italique: false,
     souligne: false,
     couleur: "#111111",
-    num: 1,
+    numero: 1,
   });
   egal([e.e20.i, e.e20.couleur, e.e20.attache], ["ecris", "#111111", "e19"], "icône : « i » garde son nom");
   // objets de mathématiques
@@ -165,12 +169,22 @@ bloc("formes proposées de l'Atelier : les noms entiers attendus, type par type"
   egal([e.e28.gauche, e.e28.droite, e.e28.etat], ["10 + 7", "...", "equilibre"], "balance");
   egal(e.e32.lignes[0], { texte: "17  17  17  17", style: "" }, "ligne d'un lignage Seyès");
   egal(
-    [e.e719.operation, e.e719.premier, e.e719.second, e.e719.tailleCase, e.e719.colonnes, e.e719.ret, e.e719.res],
+    [
+      e.e719.operation,
+      e.e719.premier,
+      e.e719.second,
+      e.e719.tailleCase,
+      e.e719.colonnes,
+      e.e719.ret,
+      e.e719.avecResultat,
+    ],
     ["+", "158", "26", 8, 5, true, true],
     "opération posée"
   );
   egal([e.e1153.n, e.e1153.partsColoriees, e.e1153.unites], [2, 0, 2], "fraction");
   egal([e.e1432.taille, e.e1432.aligne], [13, "centre"], "tableau : « aligne » (alignement des cases) garde son nom");
+  egal([e.e1432.colonnes, e.e1432.largeurPremiereColonne], [5, 2], "tableau : colonnes et largeur de la 1re colonne");
+  egal(e.e25.rangs, "du", "tableau de numération : les rangs affichés");
   egal([e.e1919.centaines, e.e1919.dizaines, e.e1919.unites, e.e1919.n, e.e1919.cote], [0, 0, 0, 4, 9], "matériel");
   // dessins, sons, relier, frise, image, texte mis en forme
   egal([e.e3946.enNoirEtBlanc, e.e3946.taille], [false, 14], "dessin");

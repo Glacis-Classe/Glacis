@@ -183,10 +183,10 @@ const RitProgression = {
         ...(prefs.progressionReglages || {}),
         [this.actif]: {
           flash: structuredClone(prefs.flash),
-          nbSource: prefs.nbSource,
-          nbChoisi: prefs.nbChoisi,
-          flSource: prefs.flSource,
-          flChoisi: prefs.flChoisi,
+          sourceDuNombre: prefs.sourceDuNombre,
+          nombreChoisi: prefs.nombreChoisi,
+          sourceDeLaFleur: prefs.sourceDeLaFleur,
+          nombreChoisiPourLaFleur: prefs.nombreChoisiPourLaFleur,
           verifier: prefs.verifier,
         },
       };
@@ -219,10 +219,10 @@ const RitProgression = {
         prefs.progressionAvant = {
           niveau: ritNiveau(),
           flash: structuredClone(prefs.flash),
-          nbSource: prefs.nbSource,
-          nbChoisi: prefs.nbChoisi,
-          flSource: prefs.flSource,
-          flChoisi: prefs.flChoisi,
+          sourceDuNombre: prefs.sourceDuNombre,
+          nombreChoisi: prefs.nombreChoisi,
+          sourceDeLaFleur: prefs.sourceDeLaFleur,
+          nombreChoisiPourLaFleur: prefs.nombreChoisiPourLaFleur,
         };
       // des réglages déjà gardés pour cette période sont remis ; sinon on part de nombres jusqu'au maximum conseillé, avec des représentations adaptées à leur taille
       if (memorise) {
@@ -233,17 +233,17 @@ const RitProgression = {
           ...prefs.flash,
           min: 0,
           max: contexte.max,
-          reps:
+          representations:
             contexte.max <= 10
               ? ["de", "doigts", "collection"]
               : contexte.max <= 20
                 ? ["boite", "doigts", "chiffre"]
                 : ["lettres", "droite", "chiffre"],
         };
-        prefs.nbSource = "auto";
-        prefs.flSource = "auto";
-        prefs.nbChoisi = "";
-        prefs.flChoisi = "";
+        prefs.sourceDuNombre = "auto";
+        prefs.sourceDeLaFleur = "auto";
+        prefs.nombreChoisi = "";
+        prefs.nombreChoisiPourLaFleur = "";
         prefs.verifier = ["GS", "CP"].includes(contexte.niveau);
       }
     });
@@ -305,7 +305,7 @@ const RitProgression = {
             ]
               .map(
                 ([valeur, libelle]) =>
-                  `<option value="${valeur}"${config.mode === valeur ? " selected" : ""}>${libelle}</option>`
+                  `<option value="${valeur}"${config.mode === valeur ? " selected" : ""}>${esc(libelle)}</option>`
               )
               .join("")}</select></label>`
           : ""
@@ -375,7 +375,7 @@ const RitProgression = {
       ]
         .map(
           ([valeur, libelle]) =>
-            `<button class="btn mini${etat === valeur ? " on" : ""}" data-bilan="${valeur}"${bilanIds.length ? "" : " disabled"}>${libelle}</button>`
+            `<button class="btn mini${etat === valeur ? " on" : ""}" data-bilan="${valeur}"${bilanIds.length ? "" : " disabled"}>${esc(libelle)}</button>`
         )
         .join("")}${config.bilans[key] ? `<span class="small">${esc(config.bilans[key].date)}</span>` : ""}</div>`
     );

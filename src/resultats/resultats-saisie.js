@@ -67,7 +67,7 @@ Resultats.declarerPartie({
     ]
       .map(
         ([cle, i, libelle, infobulle]) =>
-          `<button class="${(org ? "org" : "eval") === cle ? "on" : ""}" data-mode="${cle}" title="${infobulle}">${svg(i)}${libelle}</button>`
+          `<button class="${(org ? "org" : "eval") === cle ? "on" : ""}" data-mode="${cle}" title="${infobulle}">${svg(i)}${esc(libelle)}</button>`
       )
       .join("")}</div>
       <div class="ppSeg rsDiscs">${org ? `<button class="${this.disc === "tout" ? "on" : ""}" data-disc="tout">Toutes <small>${donnees.competences.length || ""}</small></button>` : ""}${disciplines.map(discipline => `<button class="${this.disc === discipline.k ? "on" : ""}" data-disc="${discipline.k}"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}${org ? ` <small>${nombreCompetences(discipline.k) || ""}</small>` : ""}</button>`).join("")}</div>${this.segPer()}

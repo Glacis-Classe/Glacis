@@ -415,6 +415,7 @@ const Applis = {
       }
     } catch (e) {
       console.warn("applis", e);
+      JournalErreurs.rattrapee(e, "applis : liste d'Explorer");
       items = [];
     }
     return { items, titre, onglet: onglet, choisissable };

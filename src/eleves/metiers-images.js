@@ -50,7 +50,7 @@ const forme = (trace, teinte) => `<path d="${trace}" fill="${teinte}"/>`;
 const trait = (trace, teinte, epaisseur) =>
   `<path d="${trace}" fill="none" stroke="${teinte}" stroke-width="${epaisseur}" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** Un dessin tourné d'un angle (en degrés) autour du point (x, y). */
-const tourne = (angle, x, y, contenu) => `<g transform="rotate(${angle} ${x} ${y})">${contenu}</g>`;
+const tourne = (angle, x, y, dessinSvg) => `<g transform="rotate(${angle} ${x} ${y})">${dessinSvg}</g>`;
 /** Un personnage simple (tête et buste arrondi), centré en x, les pieds hors du cadre. */
 const personnage = (x, tete, teinte, peau = "#f2c29b") =>
   rond(x, tete, 6.5, peau) + forme(`M${x - 10} 64V${tete + 18}a10 10 0 0 1 20 0V64Z`, teinte);

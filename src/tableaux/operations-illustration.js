@@ -7,6 +7,8 @@
      d'un coup à chaque étape et que les tests rapides le vérifient sans navigateur. La fonction
      anonyme qui enveloppait le module devient des fonctions du module ; svg() est coupé en mesures, en-têtes, une
      rangée de pièces par type d'opération, échanges et bas de la soustraction. */
+import { esc } from "../coeur/page.js";
+
 const NOMS_ILLUS = ["unités", "dizaines", "centaines", "milliers"];
 const GAP = 14,
   LAB = 104,
@@ -97,11 +99,11 @@ function groupePieces(rang, n, departX, departY, style) {
   return dessin;
 }
 const flecheEchange = (x1, x2, y, texte) =>
-  `<path d="M${x1} ${y}C${x1} ${y - 34} ${x2} ${y - 34} ${x2} ${y}" fill="none" stroke="#e0761e" stroke-width="3" marker-end="url(#illustrationFlecheMarque)"/><text x="${(x1 + x2) / 2}" y="${y - 30}" class="illustrationTexteFleche">${texte}</text>`;
+  `<path d="M${x1} ${y}C${x1} ${y - 34} ${x2} ${y - 34} ${x2} ${y}" fill="none" stroke="#e0761e" stroke-width="3" marker-end="url(#illustrationFlecheMarque)"/><text x="${(x1 + x2) / 2}" y="${y - 30}" class="illustrationTexteFleche">${esc(texte)}</text>`;
 /* rendu d'un état */
 /* les mesures du dessin d'un état : colonnes (milliers à gauche), rangées et leur hauteur, cadre */
 function mesuresIllus(modele) {
-  const nombreCols = modele.cols.length,
+  const nombreCols = modele.colonnes.length,
     largeurCol = rang => LARG[rang];
   /** Position horizontale de la colonne d'un rang (les milliers sont à gauche). */
   const departCol = rang => {
@@ -129,7 +131,7 @@ function mesuresIllus(modele) {
     ([, cle]) =>
       Math.max(
         40,
-        ...modele.cols.map(
+        ...modele.colonnes.map(
           (colonne, rang) =>
             tailleGroupe(rang, compte(colonne, cle) + (cle === "n" ? colonne.casse : 0)) +
             (cle === "res" && colonne.ech ? 14 : 0)
@@ -155,7 +157,7 @@ function mesuresIllus(modele) {
 /* en-têtes des colonnes, colonne active surlignée, séparations */
 function entetesIllus(modele, { R: nombreCols, LW: largeurCol, X: departCol, H: hauteurTotale }) {
   let dessin = "";
-  modele.cols.forEach((colonne, rang) => {
+  modele.colonnes.forEach((colonne, rang) => {
     if (colonne.actif)
       dessin += `<rect x="${departCol(rang) - 6}" y="4" width="${largeurCol(rang) + 6}" height="${hauteurTotale - 8}" rx="12" fill="#fff6c8"/>`;
     dessin += `<text x="${departCol(rang) + largeurCol(rang) / 2}" y="30" class="illustrationEntete">${NOMS_ILLUS[rang]}</text>`;
@@ -224,7 +226,7 @@ function rangeesIllus(modele, { LW: largeurCol, X: departCol, Y0: hautEntete, li
   lignes.forEach(([lab, cle], indiceLigne) => {
     dessin += `<text x="6" y="${y + 26}" class="illustrationLibelle">${lab.split(" (")[0]}</text>${lab.includes(" (") ? `<text x="6" y="${y + 46}" class="illustrationLibelle p">(${lab.split(" (")[1]}</text>` : ""}`;
     if (indiceLigne) dessin += `<line x1="8" x2="${largeurTotale - 6}" y1="${y - 6}" y2="${y - 6}" class="ilSep"/>`;
-    modele.cols.forEach((colonne, rang) => {
+    modele.colonnes.forEach((colonne, rang) => {
       const departX = departCol(rang) + 4,
         departY = y + 12;
       if (modele.type === "add") dessin += piecesAddition(colonne, rang, cle, departX, departY, largeurCol);
@@ -241,7 +243,7 @@ function echangesIllus(
   { R: nombreCols, LW: largeurCol, X: departCol, Y0: hautEntete, hLig, H: hauteurTotale }
 ) {
   let dessin = "";
-  modele.cols.forEach((colonne, rang) => {
+  modele.colonnes.forEach((colonne, rang) => {
     if (!colonne.ech) return;
     if (modele.type === "add" && rang < nombreCols - 1)
       dessin += flecheEchange(
@@ -269,7 +271,7 @@ function echangesIllus(
 /* sous la soustraction par dégroupement : ce qu'il faut enlever, puis ce qui reste */
 function basCassageIllus(modele, { LW: largeurCol, X: departCol, H: hauteurTotale }) {
   let dessin = "";
-  modele.cols.forEach((colonne, rang) => {
+  modele.colonnes.forEach((colonne, rang) => {
     dessin += `<text x="${departCol(rang) + largeurCol(rang) / 2}" y="${hauteurTotale - 26}" class="illustrationRetrait">${colonne.fait ? `− ${colonne.enleve}` : `à enlever : ${colonne.bas}`}</text>${colonne.fait ? `<text x="${departCol(rang) + largeurCol(rang) / 2}" y="${hauteurTotale - 6}" class="illustrationRetrait ok">reste ${colonne.n - colonne.enleve}</text>` : ""}`;
   });
   return dessin;

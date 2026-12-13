@@ -347,7 +347,7 @@ function htmlEnMemeTemps(paralleles, creneau) {
 /* sous la carte « En ce moment » : le matériel, les documents liés (un bouton chacun) et la différenciation */
 function rendreMaterielDuMoment(creneau) {
   // un document déjà joint à l'activité a son bouton parmi les pièces jointes (journee/visualisation.js) : pas deux fois
-  const dejaJoints = new Set((creneau.ress || []).map(ressource => ressource.chemin).filter(Boolean)),
+  const dejaJoints = new Set((creneau.ressources || []).map(ressource => ressource.chemin).filter(Boolean)),
     docs = documentsLies(creneau).filter(document => !dejaJoints.has("documents/" + document.chemin)),
     mat = $("#nowMat");
   if (!(creneau.materiel || docs.length || creneau.diff)) return;
@@ -536,9 +536,9 @@ function marquesDeLigne(creneau, { autres, lanes, passe, enCours, aujourdhui, st
    activités du même moment (sans doublon) */
 function piecesDeLaLigne(creneau, autres) {
   if (creneau.type === "pause") return [];
-  const propres = creneau.ress || [];
+  const propres = creneau.ressources || [];
   const desAutres = autres.flatMap(autre =>
-    (autre.ress || [])
+    (autre.ressources || [])
       .filter(ressource => !propres.includes(ressource))
       .map(ressource => ({ ressource: ressource, creneau: autre, de: autre }))
   );
@@ -560,9 +560,10 @@ function autresDuMoment(creneau, dListe) {
       );
     autres.push(...enMemeTemps(dListe, creneau));
   }
-  if (coursDouble() && creneau.niv && creneau.type !== "pause")
-    Object.entries(creneau.niv).forEach(([niveau, x]) => {
-      if (!autres.some(autre => autre.niveau === niveau)) autres.push({ ...creneau, ...x, niveau, niv: undefined });
+  if (coursDouble() && creneau.variantesParNiveau && creneau.type !== "pause")
+    Object.entries(creneau.variantesParNiveau).forEach(([niveau, x]) => {
+      if (!autres.some(autre => autre.niveau === niveau))
+        autres.push({ ...creneau, ...x, niveau, variantesParNiveau: undefined });
     });
   return autres;
 }
@@ -1015,14 +1016,14 @@ Actions.declarer({
     const e = etatJournee();
     if (!aValider(e) || (e.sl[e.i].id || e.i) !== operation.act) return null; // déjà validée entre-temps
     const auto = Actions.mode("valider") === "auto",
-      avant = structuredClone(Deroule.etat().cur || null),
+      avant = structuredClone(Deroule.etat().enCours || null),
       resultat = Deroule.valider(auto ? null : "fait");
     if (!resultat) return null;
     return {
       texte: auto ? `Passé à la suite de « ${resultat.s.titre} » (non cochée)` : `« ${resultat.s.titre} » validée`,
       donnees: {
         date: texteDeLaDate(maintenant()),
-        cur: avant,
+        enCours: avant,
         i: resultat.i,
         id: resultat.s.id || null,
         note: resultat.note,
@@ -1041,8 +1042,8 @@ Actions.declarer({
       const k = x.id ? planJour.findIndex(creneau => creneau.id === x.id) : x.i;
       if (x.note && planJour[k] && entreeBilan(donnees.journal, planJour[k], k)?.statut === "fait")
         Deroule.noter(donnees, k, planJour[k], null);
-      if (x.cur) donnees.cur = x.cur;
-      else delete donnees.cur;
+      if (x.enCours) donnees.enCours = x.enCours;
+      else delete donnees.enCours;
     });
   },
 });

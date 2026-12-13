@@ -151,6 +151,9 @@ const Visu = {
       if (/\.(png|jpe?g|gif|webp|svg)$/i.test(ressource.nom)) {
         const adresse = URL.createObjectURL(fichier);
         zone.innerHTML = `<div class="vzImg"><img src="${adresse}" alt="${esc(ressource.nom)}" style="max-width:${100 * this.z}%"></div>`;
+        // l'image affichée garde ses pixels : l'adresse blob: est libérée dès qu'elle est chargée (ou refusée)
+        const image = $(".vzImg img", zone);
+        image.onload = image.onerror = () => URL.revokeObjectURL(adresse);
         return;
       }
       zone.innerHTML = `<div class="docMsg">Ce type de fichier ne peut pas être affiché ici.</div>`;
@@ -208,13 +211,15 @@ Crochets.sur("journee:rendu", () => {
   const autres = [
     ...enMemeTemps(jourAffiche, creneau),
     ...(coursDouble() ? autresNiveaux(jourAffiche, creneau.debut, creneau.fin).flatMap(groupe => groupe.sl) : []),
-  ].filter(autre => autre !== creneau && autre.ress?.length);
+  ].filter(autre => autre !== creneau && autre.ressources?.length);
   /* la fiche de préparation de l'activité en cours est déjà là : son extrait et son bouton (preparer/fiches-preparation.js) */
   const items = [
-    ...(creneau.ress || [])
+    ...(creneau.ressources || [])
       .filter(ressource => ressource.type !== "fiche")
       .map(ressource => ({ ressource: ressource, creneau: creneau })),
-    ...autres.flatMap(autre => autre.ress.map(ressource => ({ ressource: ressource, creneau: autre, de: autre }))),
+    ...autres.flatMap(autre =>
+      autre.ressources.map(ressource => ({ ressource: ressource, creneau: autre, de: autre }))
+    ),
   ];
   if (!items.length) return;
   const zone = el(
@@ -256,7 +261,7 @@ Actions.declarer({
     const gestes = [];
     if (!Minuteur.fin)
       gestes.push({ nom: "Minuteur jusqu’à la fin", icone: "minuteur", faire: () => Minuteur.jusquaFin() });
-    for (const ressource of (creneau.ress || []).slice(0, 5))
+    for (const ressource of (creneau.ressources || []).slice(0, 5))
       gestes.push({
         nom: Visu.libelle(ressource),
         icone:
@@ -265,7 +270,7 @@ Actions.declarer({
       });
     if (
       creneau.type === "rituel" &&
-      !(creneau.ress || []).some(ressource => ressource.type === "seance" && ressource.outil === "rituels")
+      !(creneau.ressources || []).some(ressource => ressource.type === "seance" && ressource.outil === "rituels")
     )
       gestes.push({ nom: "Ouvrir les rituels", icone: "rituel", faire: () => afficherVue("rit") });
     return gestes.length ? { gestes } : null;

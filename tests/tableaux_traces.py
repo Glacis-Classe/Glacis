@@ -164,14 +164,14 @@ async def verifier_tableau_blanc_et_bulles(page):
     await page.keyboard.press("Enter")
     await page.locator(".tbBulleIn").fill("regarde.")
     await page.keyboard.press("Escape")
-    assert await page.evaluate("Tableau.prefs().blanc.elements[0].txt.split('\\n')[0]") == "Le chat"
-    assert "regarde" not in await page.evaluate("Tableau.prefs().blanc.elements[0].txt")
+    assert await page.evaluate("Tableau.prefs().blanc.elements[0].texte.split('\\n')[0]") == "Le chat"
+    assert "regarde" not in await page.evaluate("Tableau.prefs().blanc.elements[0].texte")
     rayon = await page.evaluate("Tableau.geoBulle(Tableau.prefs().blanc.elements[0]).R")
     corps_bulle = await page.locator(".tbBulleCorps").bounding_box()
     await page.mouse.click(corps_bulle["x"] + corps_bulle["width"] / 2, corps_bulle["y"] + 1.85 * rayon)
     await page.locator(".tbBulleIn").fill("dort.")
     await page.keyboard.press("Tab")
-    assert await page.evaluate("Tableau.prefs().blanc.elements[0].txt.split('\\n')[1]") == "dort."
+    assert await page.evaluate("Tableau.prefs().blanc.elements[0].texte.split('\\n')[1]") == "dort."
     # Le texte est tracé en cursive sur la réglure (Seyès par défaut) ; une seconde bulle s'ouvre à côté.
     assert (
         await page.locator(".tbBulleCorps svg").count() == 1

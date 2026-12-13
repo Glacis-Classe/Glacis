@@ -1,17 +1,67 @@
 # Glacis – Ma classe
 
-**Logiciel de classe plein écran pour le CP** (et les autres niveaux de l'élémentaire), conçu par **Franck VARAULT**.
+**L'environnement de travail complet de l'enseignant**, hors ligne : conçu pour le CP, utilisable dans les autres
+niveaux de l'élémentaire, par **Franck VARAULT**.
+
+Glacis réunit en un seul outil ce qui est d'ordinaire dispersé : préparer la classe (emploi du temps, cahier journal,
+séances), la faire au tableau (journée projetée, rituels, outils de manipulation, minuteurs), gérer le quotidien (appel,
+cantine, métiers) et suivre les élèves (résultats, appréciations, bilans de période).
 
 « Glacis – Ma classe » (appelé « Ma classe » jusqu'en novembre 2026) est conçu et développé par Franck VARAULT, enseignant de CP : conception pédagogique, choix des fonctionnalités, architecture, tests en classe et validation de chaque version. Le code a été écrit avec l'aide d'assistants de programmation par IA, sous sa direction.
 
-Version : dernière version stable : **6.0.0** (11 décembre 2026, première version stable de Glacis) ; **6.1 en préparation** (bêtas publiées pour essai).
+Version : dernière version stable : **6.0.1** (13 décembre 2026, correctifs de la 6.0) ; **6.1 en préparation** (bêtas publiées pour essai).
 
 Un seul fichier (`Glacis.html`) à ouvrir dans Edge ou Chrome sur le PC de la classe relié au vidéoprojecteur, ou
 l'**application Windows** « Glacis » qui affiche la même page. Il fonctionne **sans Internet** et sans rien installer sur le poste de la classe.
 Les données de la classe (élèves, appel, cahier journal, résultats, réglages…) sont rangées dans un dossier « Glacis »
-choisi par l'enseignant (par exemple synchronisé avec Google Drive), **jamais dans ce dépôt**.
+choisi par l'enseignant (par exemple synchronisé avec **Nuage**, le stockage en ligne d'apps.education.fr, ou sur une clé USB entre la maison et l'école), **jamais dans ce dépôt**.
 
-## Vous débutez ?
+## Pourquoi Glacis
+
+Un enseignant de l'élémentaire jongle chaque jour avec une dizaine d'outils : un tableau numérique, un minuteur, un
+tableur pour l'emploi du temps, un traitement de texte pour le cahier journal, un carnet pour l'appel et la cantine, un
+autre fichier pour les résultats. Glacis les réunit dans **une seule page, pensée pour le vidéoprojecteur**, qui
+fonctionne **sans Internet** et ne confie **aucune donnée d'élève** à un service en ligne.
+
+## Utiliser Glacis en classe
+
+1. Télécharger la dernière version sur [**glacis-classe.fr**](https://glacis-classe.fr/) : l'**installateur Windows**
+   (Windows 10 ou 11), ou le fichier **`Glacis.html`** à ouvrir dans Edge ou Chrome, par exemple depuis une clé USB.
+2. Au premier lancement, choisir le **dossier « Glacis »** où ranger les données de la classe (un dossier synchronisé par
+   **Nuage** permet de travailler sur deux ordinateurs ; sinon, une clé USB entre la maison et l'école).
+3. Pour découvrir sans rien enregistrer : la **classe de démonstration** (classe fictive), puis la **Prise en main** et
+   les tutoriels de l'Assistant (Ctrl K pour chercher un écran, un outil ou un réglage).
+
+## Contribuer
+
+Les **signalements** (erreur, texte peu clair, idée) et les **retours d'usage** sont bienvenus, dans les tickets du
+[dépôt de la Forge](https://forge.apps.education.fr/franckvarault/glacis/-/issues). Les demandes de fusion de code ne
+sont pas acceptées pour le moment. Tout est expliqué dans [`CONTRIBUTING.md`](CONTRIBUTING.md). **Jamais de données
+réelles d'élèves dans un ticket.**
+
+## Où vit le projet
+
+Le **code source** et les **tickets** sont sur la [Forge des communs numériques éducatifs](https://forge.apps.education.fr/franckvarault/glacis).
+La **fabrication des versions** (page, installateur Windows signé, mise en ligne du site) et les tests qui la précèdent
+tournent sur GitHub Actions ([`.github/workflows/publier.yml`](.github/workflows/publier.yml)), parce qu'il faut un
+poste Windows et un coffre à clés de signature isolé. Cette fabrication est entièrement décrite dans ce dépôt et
+reproductible à partir de lui ([`docs/PUBLICATION.md`](docs/PUBLICATION.md)) : rien n'y dépend d'un code caché.
+
+## Intelligence artificielle
+
+- **Conception** : le code a été écrit avec l'aide d'**assistants de programmation par IA**, sous la direction de
+  Franck VARAULT, qui a choisi chaque fonction, relu le résultat et testé chaque version en classe avant sa
+  publication. Aucune image ni aucun dessin diffusé avec Glacis n'est produit par une IA : les dessins sont faits en
+  code ou viennent de composants libres crédités (`vendor/LICENCES.md`).
+- **Fonctionnement** : Glacis **n'utilise aucune IA**. L'« Assistant » est une aide intégrée (tutoriels, recherche),
+  sans IA ; rien n'est envoyé hors de l'ordinateur, et les élèves ne manipulent aucun service d'IA.
+- **Données d'élèves** : Glacis ne transmet aucune donnée d'élève. Le code publié a été développé et testé avec des
+  prénoms fictifs, et aucune donnée d'élève ne figure dans le dépôt ni dans son historique (contrôle :
+  `python3 build/verifier-prenoms.py`).
+- Ce projet suit le [**cadre d'usage de l'IA en éducation**](https://www.education.gouv.fr/cadre-d-usage-de-l-ia-en-education-450647)
+  du ministère de l'Éducation nationale (juin 2025) : usage signalé, production vérifiée par un humain.
+
+## Lire ou modifier le code
 
 Lisez d'abord, et seulement, le [**guide de survie**](docs/GUIDE_DE_SURVIE.md) (une page) : installer les outils,
 construire la page, vérifier que tout va bien, voir ce qui a changé, annuler une modification. Il dit lui-même quoi lire
@@ -93,11 +143,15 @@ python3 tests/cibles.py --tous          # toute la suite (environ 145 scénarios
 ```
 
 Une version destinée à la classe n'est publiée qu'après validation de l'auteur, sur le site des mises à jour (voir
-`docs/VERSIONS_ET_PUBLICATION.md`).
+`docs/PUBLICATION.md`).
 
 ## Droits
 
 © 2026 Franck VARAULT.
+
+Glacis est une ressource de la **Forge des communs numériques éducatifs** :
+[forge.apps.education.fr/franckvarault/glacis](https://forge.apps.education.fr/franckvarault/glacis) (page de
+présentation : [franckvarault.forge.apps.education.fr/glacis](https://franckvarault.forge.apps.education.fr/glacis/)).
 
 - **Code de « Glacis »** : logiciel libre sous licence **GNU GPL version 3 ou ultérieure** (`GPL-3.0-or-later`,
   texte complet dans `LICENSE`), avec les **termes additionnels** de son article 7 écrits dans `MARQUE.md` (mention de

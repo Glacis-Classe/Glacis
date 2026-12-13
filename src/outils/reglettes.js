@@ -30,7 +30,7 @@
    État : prefs.manipuler.reglettes = {reglettes:[{numero, longueur, x, y}] (numero : numéro propre
    à la réglette), gamme (5 ou 10), afficherNombres, unites, quad, regle, calc, comparer} ; ↶ remet les réglettes (pas l'affichage). Le reste vit en mémoire. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el } from "../coeur/page.js";
+import { $, el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
 import { Mouv } from "../coeur/animations.js";
@@ -1039,7 +1039,7 @@ const Reglettes = {
   options(options) {
     const reglages = this.lireReglages(),
       bouton = (code, actif, label, title) =>
-        `<button type="button" class="btn${actif ? " on" : ""}" data-rgo="${code}" aria-pressed="${actif}" title="${title}">${label}</button>`;
+        `<button type="button" class="btn${actif ? " on" : ""}" data-rgo="${code}" aria-pressed="${actif}" title="${title}">${esc(label)}</button>`;
     options.insertAdjacentHTML(
       "beforeend",
       `<span class="numerationGroupeReglage"><span class="libelleReglage">Boîte</span><span class="boutonsSegmentes"><button class="btn${reglages.gamme === 5 ? " on" : ""}" data-rgg="5" title="Les réglettes de 1 à 5 (pour commencer)">1 à 5</button><button class="btn${reglages.gamme === 10 ? " on" : ""}" data-rgg="10" title="Les dix réglettes">1 à 10</button></span></span>

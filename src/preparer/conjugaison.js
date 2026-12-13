@@ -505,7 +505,7 @@ const GenConjug = {
     return forme ? esc(forme.mot) + (forme.alt ? ` <span class="cgAlt">(ou ${esc(forme.alt)})</span>` : "") : "—";
   },
   tag(temps) {
-    return `<span class="cgTag" style="--c:${CJ_TEMPS[temps].couleur}">${CJ_TEMPS[temps].nom}</span>`;
+    return `<span class="cgTag" style="--c:${CJ_TEMPS[temps].couleur}">${esc(CJ_TEMPS[temps].nom)}</span>`;
   },
   /* le tableau de conjugaison d'un verbe (q : verbe et temps ; cor : corrigé) */
   tableauVerbe(question, cor) {
@@ -569,7 +569,7 @@ const GenConjug = {
           colle = x => (x.endsWith("'") ? x : x + " ");
         // trois présentations : impératif (sans sujet), pronom + verbe seul, ou phrase complète
         if (question.temps === "imperatif")
-          h = `${ligne(this.rep(forme), 30)} <i>(${question.verbe}, ${question.sujet.texte})</i> ${esc(complement)} !`;
+          h = `${ligne(this.rep(forme), 30)} <i>(${question.verbe}, ${esc(question.sujet.texte)})</i> ${esc(complement)} !`;
         else if (modele.sujets === "pronoms-seuls")
           h = `${esc(colle(sujetTexte))}${ligne(this.rep(forme), 34)} <i>(${question.verbe})</i>`;
         else {
@@ -608,12 +608,12 @@ const GenConjug = {
           apres = question.secondSujet
             ? this.phrase(modele, question.verbe, question.tempsArrivee, question.secondSujet)
             : this.phrase(modele, question.verbe, question.tempsArrivee, question.sujet);
-        const consigne = question.secondSujet
+        const consigneHtml = question.secondSujet
           ? `Avec « ${esc(question.secondSujet.texte)} » :`
           : `${this.tag(question.tempsArrivee)}`;
         blocs.push({
           h: 19,
-          html: `<div class="cgTr2"><div>${this.tag(question.tempsDepart)} ${esc(avant)}</div><div class="cgTr2B">→ ${consigne} ${cor ? `<b class="conjugaisonReponse">${esc(apres)}</b>` : `<span class="conjugaisonLigne conjugaisonLigneLarge"></span>`}</div></div>`,
+          html: `<div class="cgTr2"><div>${this.tag(question.tempsDepart)} ${esc(avant)}</div><div class="cgTr2B">→ ${consigneHtml} ${cor ? `<b class="conjugaisonReponse">${esc(apres)}</b>` : `<span class="conjugaisonLigne conjugaisonLigneLarge"></span>`}</div></div>`,
         });
       });
     }
@@ -702,7 +702,7 @@ const GenConjug = {
       <div class="conjugaisonPastilles">${Object.entries(CJ_TEMPS)
         .map(
           ([cle, temps]) =>
-            `<label class="pastilleChoix${modele.temps.includes(cle) ? " on" : ""}" style="--c:${temps.couleur}"><input type="checkbox" data-temps="${cle}"${modele.temps.includes(cle) ? " checked" : ""}>${temps.nom}</label>`
+            `<label class="pastilleChoix${modele.temps.includes(cle) ? " on" : ""}" style="--c:${temps.couleur}"><input type="checkbox" data-temps="${cle}"${modele.temps.includes(cle) ? " checked" : ""}>${esc(temps.nom)}</label>`
         )
         .join("")}</div>
       <h3>3. Les personnes et les phrases</h3>
@@ -767,7 +767,7 @@ const GenConjug = {
           maj(x => {
             const personne = +caseCochee.dataset.personne;
             x.personnes = caseCochee.checked
-              ? [...new Set([...x.personnes, personne])].sort()
+              ? [...new Set([...x.personnes, personne])].sort((premiere, seconde) => premiere - seconde)
               : x.personnes.filter(per => per !== personne);
           }))
     );

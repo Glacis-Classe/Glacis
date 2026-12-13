@@ -16,9 +16,9 @@ import { Crochets } from "../coeur/crochets.js";
 import { $, el, esc } from "../coeur/page.js";
 import { dateTexte } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
 import { Dossier, Store } from "../coeur/stockage.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -61,7 +61,7 @@ function htmlReglagesClasse(preferences) {
           <div class="ligne"><span class="etatDossier${Store.dir ? " ok" : ""}">${Store.dir ? "Connecté : " + esc(Dossier.nom) : "Non connecté"}</span>
             <button class="btn" id="rgDossier">${svg("dossier")} ${Store.dir ? "Changer de dossier" : "Choisir le dossier"}</button>
             ${Store.dir ? `<button class="btn" id="rgRecharger">Recharger depuis le dossier</button>` : ""}</div>
-          <p class="small">${Dossier.supporte ? (EditionRemp.actif ? "Choisissez un dossier pour vos documents et réglages, par exemple « Données » sur votre clé USB. Ils y sont rangés, et seulement là." : "Choisissez le dossier synchronisé par Google Drive qui contient ce logiciel. Les données de la classe y sont rangées, et seulement là : le navigateur n'en garde pas de copie.") : "Ce navigateur ne permet pas d'enregistrer dans un dossier. Utilisez Microsoft Edge, ou dans Brave activez « native file system API » dans brave://flags puis redémarrez."}</p>
+          <p class="small">${Dossier.supporte ? (EditionRemp.actif ? "Choisissez un dossier pour vos documents et réglages, par exemple « Données » sur votre clé USB. Ils y sont rangés, et seulement là." : "Choisissez le dossier « Glacis » qui contient ce logiciel, par exemple synchronisé par Nuage ou sur une clé USB. Les données de la classe y sont rangées, et seulement là : le navigateur n'en garde pas de copie.") : "Ce navigateur ne permet pas d'enregistrer dans un dossier. Utilisez Microsoft Edge, ou dans Brave activez « native file system API » dans brave://flags puis redémarrez."}</p>
         </section>
         <section><h3>Configuration de la classe</h3><div id="rgConf"></div></section>
         <section><h3>Élèves de la classe</h3>
@@ -95,7 +95,7 @@ function htmlReglagesPoste(preferences) {
             ${notice ? `<button class="btn" id="rgNoticeV">Aperçu</button>` : ""}<input type="file" id="rgNoticeIn" accept=".docx" class="hidden"></div>
         </section>
         <section><h3>Ce poste</h3>
-          <div class="ligne"><input type="text" id="rgPoste" value="${esc(Dossier.poste())}"><span class="small">Nom de cet ordinateur. Si « Glacis » est ouvert en même temps sur un autre ordinateur avec le même dossier, celui-ci prévient : « Glacis est peut-être ouvert sur … » (pour éviter les doublons dans Google Drive).</span></div>
+          <div class="ligne"><input type="text" id="rgPoste" value="${esc(Dossier.poste())}"><span class="small">Nom de cet ordinateur. Si « Glacis » est ouvert en même temps sur un autre ordinateur avec le même dossier, celui-ci prévient : « Glacis est peut-être ouvert sur … » (pour éviter les doublons dans le dossier synchronisé).</span></div>
         </section>
         <section><h3>Visites guidées</h3>
           <div class="ligne"><button class="btn" id="rgTour">${svg("lectureMedia", "iconeSvg iconeDansTexte")}Voir les visites guidées</button><span class="small">Les mêmes que dans le mode remplaçant : un pointeur animé présente chaque fonction.</span></div>
