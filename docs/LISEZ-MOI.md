@@ -1,0 +1,51 @@
+# Documentation de Glacis
+
+Documents techniques publiés avec le code (architecture, construction, tests, références).
+
+- [`APPLICATION_WINDOWS.md`](APPLICATION_WINDOWS.md) : Application Windows (Tauri 2)
+- [`APPLIS.md`](APPLIS.md) : Applis — lanceur façon « Apps » de macOS (toutes les versions)
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) : Architecture
+- [`CHARTE_GRAPHIQUE.md`](CHARTE_GRAPHIQUE.md) : Charte graphique — cahier des charges visuel
+- [`CONSTRUCTION_ET_EDITIONS.md`](CONSTRUCTION_ET_EDITIONS.md) : Construction et éditions
+- [`DECOUPER_UNE_FEUILLE.md`](DECOUPER_UNE_FEUILLE.md) : Découper une grande feuille de style
+- [`GLOSSAIRE.md`](GLOSSAIRE.md) : Glossaire
+- [`GUIDE_DE_SURVIE.md`](GUIDE_DE_SURVIE.md) : Guide de survie
+- [`REGLES_DU_CODE.md`](REGLES_DU_CODE.md) : Règles du code de Glacis
+- [`RENOMMER_LES_NOMS_HTML.md`](RENOMMER_LES_NOMS_HTML.md) : Renommer les noms courts du HTML et des styles
+- [`RENOMMER_LE_PYTHON.md`](RENOMMER_LE_PYTHON.md) : Renommer les noms courts du Python
+- [`RENOMMER_UN_NOM_OFFERT.md`](RENOMMER_UN_NOM_OFFERT.md) : Renommer un nom offert par un module
+- [`RETIRER_UN_IMPORTANT.md`](RETIRER_UN_IMPORTANT.md) : Retirer un `!important`
+- [`RITUELS_PROGRESSIFS.md`](RITUELS_PROGRESSIFS.md) : Rituels progressifs — version 4.8
+- [`SECURITE_ET_CONFIDENTIALITE.md`](SECURITE_ET_CONFIDENTIALITE.md) : Sécurité et confidentialité
+- [`TESTS.md`](TESTS.md) : Tests
+- [`THEMES.md`](THEMES.md) : Créer un thème pour Glacis — cahier des charges
+- [`apprendre/1-utiliser.md`](apprendre/1-utiliser.md) : Leçon 1 — Utiliser
+- [`apprendre/2-diagnostiquer.md`](apprendre/2-diagnostiquer.md) : Leçon 2 — Diagnostiquer
+- [`apprendre/3-corriger.md`](apprendre/3-corriger.md) : Leçon 3 — Corriger
+- [`apprendre/LISEZ-MOI.md`](apprendre/LISEZ-MOI.md) : Apprendre — parcours pour qui débute
+- [`collegues/LISEZ-MOI.md`](collegues/LISEZ-MOI.md) : Glacis pour les collègues
+- [`collegues/donnees-personnelles.md`](collegues/donnees-personnelles.md) : Données personnelles : ce que Glacis enregistre
+- [`collegues/premiers-pas.md`](collegues/premiers-pas.md) : Premiers pas avec Glacis
+- [`collegues/signaler-un-probleme.md`](collegues/signaler-un-probleme.md) : Signaler un problème
+- [`manuel/LISEZ-MOI.md`](manuel/LISEZ-MOI.md) : Le mode d'emploi de Glacis
+- [`manuel/chapitres/01-accueil.md`](manuel/chapitres/01-accueil.md) : L'écran d'accueil
+- [`manuel/chapitres/02-cartes-accueil.md`](manuel/chapitres/02-cartes-accueil.md) : Les cartes de l'Accueil
+- [`manuel/chapitres/10-atelier-resultats-eleves.md`](manuel/chapitres/10-atelier-resultats-eleves.md) : Atelier, Résultats et Élèves
+- [`manuel/chapitres/20-rituels.md`](manuel/chapitres/20-rituels.md) : Les rituels
+- [`manuel/chapitres/21-tableaux.md`](manuel/chapitres/21-tableaux.md) : Les tableaux
+- [`manuel/chapitres/25-preparer.md`](manuel/chapitres/25-preparer.md) : Préparer
+- [`manuel/chapitres/30-outil-projecteur.md`](manuel/chapitres/30-outil-projecteur.md) : Le projecteur
+- [`manuel/chapitres/31-boite-a-outils-temps.md`](manuel/chapitres/31-boite-a-outils-temps.md) : La boîte à outils : le temps et les mesures
+- [`manuel/chapitres/32-outils-maths-nombres.md`](manuel/chapitres/32-outils-maths-nombres.md) : Les outils de maths : nombres et calcul
+- [`manuel/chapitres/33-outils-maths-manipuler.md`](manuel/chapitres/33-outils-maths-manipuler.md) : Les outils de maths : manipuler
+- [`manuel/chapitres/40-appli-les-sons.md`](manuel/chapitres/40-appli-les-sons.md) : L'appli « Les sons »
+- [`manuel/chapitres/50-explorer.md`](manuel/chapitres/50-explorer.md) : Explorer et les marque-pages
+- [`manuel/chapitres/50-tableau-lecture-syllabaire.md`](manuel/chapitres/50-tableau-lecture-syllabaire.md) : Le tableau Lecture et le syllabaire
+- [`manuel/chapitres/55-metiers.md`](manuel/chapitres/55-metiers.md) : Les métiers de la classe
+- [`manuel/chapitres/60-reglages-assistant-remplacant.md`](manuel/chapitres/60-reglages-assistant-remplacant.md) : Réglages, assistant et remplaçant
+- [`manuel/chapitres/70-applis-integrees.md`](manuel/chapitres/70-applis-integrees.md) : Les applis intégrées
+- [`maquettes/2026-12-03/LISEZ-MOI.md`](maquettes/2026-12-03/LISEZ-MOI.md) : Maquettes du 3 décembre 2026
+- [`reference/API.md`](reference/API.md) : API interne — les briques à réutiliser
+- [`reference/DONNEES.md`](reference/DONNEES.md) : Données et formats de fichiers
+- [`reference/FONCTIONNALITES.md`](reference/FONCTIONNALITES.md) : Fonctionnalités par écran
+- [`reference/MODULES.md`](reference/MODULES.md) : Référence des modules

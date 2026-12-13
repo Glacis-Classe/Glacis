@@ -1,0 +1,48 @@
+# Abréviations refusées au début d'un nom (voir build/noms.mjs, mesure « abreviation ») : « abréviation mot entier ».
+# Le mot entier est celui à écrire à la place : « txtAide » devient « texteAide », « nbEleves » devient « nombreEleves ».
+# Une ligne de plus est toujours la bienvenue ; en retirer une demande l'accord du responsable du projet.
+# Restent permis les mots que tout le monde lit : max, min, url, src, svg, pdf, css, html, xml, zip, id.
+arr liste
+btn bouton
+cb rappel
+cfg configuration
+cmd commande
+cnt compte
+col colonne
+coul couleur
+cpt compteur
+ctl controle
+ctx contexte
+cur courant
+def defaut
+elt element
+fen fenetre
+grp groupe
+idx indice
+img image
+ind indice
+inp champ
+lbl etiquette
+lig ligne
+mem memoire
+msg message
+nb nombre
+nbr nombre
+niv niveau
+num numero
+obj objet
+ong onglet
+opt option
+pct pourcentage
+pos position
+prec precedent
+rep reponse
+res resultat
+ress ressource
+sel selection
+str texte
+suiv suivant
+tmp provisoire
+tot total
+txt texte
+val valeur

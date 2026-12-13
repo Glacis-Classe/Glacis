@@ -1,0 +1,25 @@
+#!/bin/sh
+# Garde avant chaque commit : refuse un commit qui casserait la page, les règles du code ou la documentation.
+# Activée une fois par dépôt : « python3 build/verifier.py --installer-garde » (ou git config core.hooksPath .githooks).
+# Pour passer outre une seule fois, en connaissance de cause : git commit --no-verify (docs/GUIDE_DE_SURVIE.md § 3).
+
+racine=$(git rev-parse --show-toplevel) || exit 1
+cd "$racine" || exit 1
+python=$(command -v python3 || command -v python)
+fichiers=$(git diff --cached --name-only --diff-filter=ACMRD)
+[ -z "$fichiers" ] && exit 0
+
+# un commit qui ne touche que la documentation n'a besoin que du contrôle de la documentation (une seconde)
+if echo "$fichiers" | grep -qvE '^(docs/|[^/]*\.md$)'; then
+  echo "Garde avant commit : python3 build/verifier.py (environ 30 secondes)…"
+  "$python" build/verifier.py || {
+    echo "Commit refusé : corriger ce que dit le bilan ci-dessus, puis refaire le commit."
+    exit 1
+  }
+elif [ -f build/verifier-documentation.py ]; then
+  "$python" build/verifier-documentation.py >/dev/null || {
+    "$python" build/verifier-documentation.py
+    echo "Commit refusé : la documentation n'est pas cohérente (lignes « ✗ » ci-dessus)."
+    exit 1
+  }
+fi

@@ -1,0 +1,190 @@
+/* Horloge : cadran, aiguilles, durées, boutons.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Horloge ---------- */
+.pbody.horlogeCorps {
+  container-type: size;
+  padding: 0.7rem 0.9rem;
+}
+.horlogeEnsemble {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.horlogeCorps .horlogeEnsemble {
+  padding-bottom: 4.6rem;
+}
+.hzMain {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.hzMain.lig {
+  flex-direction: row;
+}
+.hzCad {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hzMain.lig .hzCad {
+  height: 100%;
+}
+.hzSvg {
+  height: 100%;
+  width: 100%;
+  max-height: 100%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.hzTxt {
+  flex: none;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.hzMain.lig .hzTxt {
+  width: 42%;
+}
+.hzNum {
+  font-size: clamp(2rem, 9cqmin, 5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.hzNum.cache {
+  color: #b9bfc6;
+}
+.hzMots {
+  font-size: clamp(1.05rem, 3.6cqmin, 1.8rem);
+  line-height: 1.3;
+}
+.hzAutre {
+  font-size: clamp(0.95rem, 2.6cqmin, 1.3rem);
+  color: var(--muted);
+}
+.hzCons {
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+.horlogeVerdict {
+  font-size: 1.4rem;
+  font-weight: 700;
+  padding: 0.2rem 0.8rem;
+  border-radius: 0.6rem;
+}
+.horlogeVerdict.ok {
+  color: #1d7a43;
+  background: #e3f6ea;
+}
+.horlogeVerdict.faux {
+  color: #a8323a;
+  background: #fde3e3;
+  font-size: 1.1rem;
+}
+.hzDur {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  justify-content: center;
+  font-size: 1.15rem;
+  margin-top: 0.3rem;
+  background: #fff4e0;
+  border-radius: 0.7rem;
+  padding: 0.35rem 0.8rem;
+}
+.horlogeDuree {
+  color: #b25c00;
+}
+.hzBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.hzBtns .groupeOptions {
+  display: flex;
+  gap: 0.25rem;
+}
+.hzBord {
+  fill: var(--accent);
+}
+.hzFace {
+  fill: #fff;
+}
+.graduationMinute {
+  stroke: #8d96a0;
+  stroke-width: 1;
+}
+.graduationCinqMinutes {
+  stroke: #1d2733;
+  stroke-width: 2.4;
+}
+.hzMin {
+  font-size: 8.5px;
+  fill: #2f6fd6;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.chiffreHorloge {
+  font-size: 17px;
+  fill: #1d2733;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.chiffreHorloge.gros {
+  font-size: 22px;
+}
+.horlogeHeure24 {
+  font-size: 8.5px;
+  fill: #8a5a00;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.aiguilleHeures {
+  stroke: #d23b3b;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.aiguilleMinutes {
+  stroke: #2f6fd6;
+  stroke-width: 4.2;
+  stroke-linecap: round;
+}
+.aiguilleHeures.fant,
+.aiguilleMinutes.fant {
+  stroke: #9aa3ad;
+  opacity: 0.55;
+}
+.aiguilleHeures.juste,
+.aiguilleMinutes.juste {
+  stroke: #1d8a4b;
+  stroke-dasharray: 4 4;
+  opacity: 0.8;
+}
+.hzCtr {
+  fill: #1d2733;
+}
+.hzSect {
+  fill: #ffd18a;
+  opacity: 0.55;
+}
+.hzSect.plein {
+  fill: #ffe3b8;
+  opacity: 0.6;
+}

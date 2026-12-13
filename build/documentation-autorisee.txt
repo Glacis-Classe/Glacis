@@ -1,0 +1,3 @@
+# Écarts admis de la documentation (build/documentation-lisible.py) : « chemin DOCUMENT CITÉ » ou « fiche DOSSIER ».
+# Cette liste ne fait que raccourcir : python3 build/documentation-lisible.py --abaisser.
+

@@ -1,0 +1,106 @@
+# Sécurité et confidentialité
+
+**En bref.** « Glacis » manipule des **données personnelles d'élèves** (prénoms, absences et leurs motifs, cantine,
+résultats, appréciations, informations de santé de la notice). Elles restent dans le dossier de la classe, sur les
+appareils et le stockage choisis par l'enseignant ; **l'application ne les transmet nulle part**, et **aucune** n'entre
+dans les dépôts, les tests, les captures ou le journal. Les clés de signature des mises à jour ne vivent que dans les
+secrets GitHub. Le PC de classe est en libre accès : Réglages et Résultats sont protégés par un code.
+
+---
+
+## 1. Données des élèves
+
+| Règle | Comment elle est tenue |
+|---|---|
+| Aucune donnée de classe dans le dépôt | prénoms seulement dans `config/classe.local.json` (ignoré par Git) ou dans le dossier ; tests avec des prénoms fictifs ; `.gitignore` : `config/classe.local.json`, `Glacis/`, `donnees/`, `*.local.*` |
+| Aucune donnée de classe dans un fichier diffusé | éditions publiées construites avec `config/classe.exemple.json` (vide) ; `build/publier-version.py` refuse si un fichier de prénoms existe ou si une page contient des listes d'élèves non vides ; édition Remplaçant toujours vide ; installateur Windows construit en CI sans configuration |
+| Aucune donnée dans le navigateur quand le dossier est relié | copies `glacis:<clé>` effacées après écriture ; seules restent les préférences d'appareil (test `donnees_dossier`) |
+| Aucune donnée dans les messages ni dans le journal | règle du dépôt ; remplacer un prénom par « un élève » |
+| Un élève à ne pas désigner au hasard | réglage de données (`horsTirage`, `metiers.exclus`), jamais un prénom dans le code |
+| Informations de santé (PAI) | uniquement dans la notice du remplaçant (`reglages/notice-remplacant.docx`) ; sections **repliées** à l'affichage |
+| Archives du cahier journal | un Word par journée, **sans prénom** (test `archives_cahier_journal`) |
+| Fichiers Excel des résultats, données LSU | restent dans le dossier de la classe (`resultats/`) |
+
+Le choix du stockage du dossier (Google Drive synchronisé, disque, clé USB) appartient à l'enseignant ; l'application
+n'y ajoute aucun transfert. Les règles de protection des données personnelles qui s'appliquent à l'école (RGPD,
+consignes de l'académie) sortent du champ de ce document : **à vérifier auprès de la direction ou du délégué à la
+protection des données** si la diffusion aux collègues ou une version en ligne sont envisagées.
+
+## 2. Code de protection
+
+- Protège **Réglages**, **Résultats**, les notes, les rapports et la modification du calendrier (`Code.exiger`).
+- Code à **4 chiffres** (pavé numérique, trois essais, puis **attente croissante** : 30 s, 1 min, 2 min… jusqu'à 15 min,
+  gardée dans le navigateur, clé `glacis-code-attente` ; audit de sécurité, lot E) ; seule une **empreinte SHA-256** (de `"glacis:" + code`) est
+  stockée (`prefs.codeHash`) ; code oublié : retirer la ligne `codeHash` de `reglages/preferences.json` (écrit dans Réglages › Code de
+  protection, plus dans le message d'échec) ; reverrouillage après **30 minutes** d'inactivité ;
+  verrouillage manuel (accès rapides de la barre de menus) ; Résultats masqués immédiatement au verrouillage (test `verrouillage_resultats`).
+- Ce n'est **pas un chiffrement** : les fichiers JSON du dossier restent lisibles par qui a accès au dossier, et 4 chiffres
+  se devinent. La protection vise l'usage quotidien sur un PC en libre accès, pas un attaquant.
+- **Réinitialisation cachée** (7 clics sur « Version… ») : code redemandé, saisie de « RÉINITIALISER », sauvegarde
+  complète avant d'effacer le dossier ; doit rester **inaccessible à un utilisateur ordinaire**.
+
+## 3. Réseau
+
+- Fonctionnement **hors ligne** : aucune requête nécessaire. Exceptions voulues : la vérification des **mises à jour**
+  (site public de Glacis, désactivable) et les **sites** que l'enseignant a épinglés.
+- Sites intégrés : micro et caméra **désactivés par défaut** pour tous les sites (anciens compris depuis le 13 novembre
+  2026), autorisés site par site ; 2 sites gardés en arrière-plan,
+  les autres déchargés. Dans l'application Windows, les fenêtres de sites n'ont **aucun** accès aux commandes et ne
+  peuvent pas être conduites vers une adresse de l'application (lot A de l'audit du 1er décembre 2026).
+  Depuis le lot C de l'audit de sécurité (13 novembre 2026), chaque cadre est **isolé** (`sandbox` : scripts,
+  formulaires, connexion, fenêtres et téléchargements permis, mais pas de navigation de la fenêtre de Glacis) et ne
+  **lit le presse-papiers** que si l'enseignant l'a permis pour ce site (écrire reste permis ; Ctrl+V colle toujours).
+- Application Windows : la politique de contenu ne laisse la page joindre que l'application elle-même et le site des
+  mises à jour (`https://glacis-classe.fr`) ; images, polices et sons viennent de la page (`data:`, `blob:`).
+- Le **journal des erreurs** reste sur le poste (50 dernières, Réglages) : rien n'est envoyé.
+- pdf.js 4.10.38 (depuis le 14 novembre 2026 ; la faille des polices de 2024 y est corrigée), toujours avec
+  `isEvalSupported:false` ; paquet `pdfjs-dist` téléchargé avec son empreinte vérifiée.
+
+## 3 bis. Fichiers reçus d'ailleurs (lot A de l'audit de sécurité, 13 novembre 2026)
+
+Un document ou une séance envoyés par un collègue ne doivent jamais exécuter de code dans Glacis (dans l'application
+Windows, ce code aurait les mêmes droits que la page). Règles, tenues par le scénario `fichiers_pieges` :
+
+| Fichier | Point d'entrée | Ce qui est fait |
+|---|---|---|
+| Word (`.docx`) | `docxHtml` (`journee/visualisation.js`), fenêtre des documents | couleur en hexadécimal seulement, surlignage parmi les noms de Word (converti en couleur), fusion et taille en nombres ; le reste du style est ignoré ; textes échappés |
+| Séance de tableau, `.tableau.json` (Séances, Documents, Explorer) | `Tableau.restaurer` → `Tableau.refusFichier` (`tableaux/tableaux.js`) | fichier refusé avec un message si une image n'est pas intégrée, si un réglage contient `< > " \``, `url(`, `image-set(`, `expression(` ou `javascript:`, si le type est inconnu, si un nom de réglage est `__proto__`, ou si le fichier est démesuré ; les textes écrits (bulles, étiquettes, modèle d'écriture, texte et source de la Lecture, noms) sont gardés tels quels et échappés à l'affichage |
+| Vignette d'un `.tableau.json` | `documents/documents.js` | image intégrée seulement (`imageIntegree`), posée par le DOM |
+| Image posée sur un tableau | `tableaux/actions.js` | `src` passé par `imageIntegree`, largeur en nombre, posés par le DOM (défense même si les réglages ont été modifiés) |
+| Plan de classe (« Ouvrir un fichier ») | `Plan.planImporte` (`preparer/plan-de-classe.js`) | plan recopié champ par champ : nombres bornés, meubles, règles et zones pris dans les listes de l'appli, identifiants refaits |
+| Séance de rituels | `RitSeances.valider` (`rituels/seances.js`) | validation complète, déjà en place |
+| Thème importé | `Themes.nettoyerForme` (`themes/themes-importes.js`) | dessin filtré par liste blanche, déjà en place |
+| Emploi du temps et configuration Excel | `journee/edt-excel.js`, `journee/configuration-classe.js` | couleurs et icônes vérifiées, textes échappés, déjà en place |
+
+Règle pour tout nouveau format de fichier : **valider à l'entrée** (types, listes de valeurs, nombres bornés), **échapper
+à l'affichage** (`esc`), et poser les adresses (`src`, `href`) par le DOM après vérification, jamais dans un gabarit.
+
+## 4. Mises à jour et intégrité
+
+- Pages : fiche `versions.json` **signée Ed25519** (clé publique dans `MiseAJour.CLES`), fichier vérifié par **taille et
+  SHA-256** avant installation, rien sans un clic, ancienne version conservée.
+- Application : installateur **signé Minisign**, vérifié par Rust (`CLE_MAJ`) avant d'être lancé ; un installateur
+  **plus ancien** que l'application est refusé (version lue dans le commentaire signé, lot B du 13 novembre 2026).
+- « Importer une mise à jour… » depuis un fichier non vérifiable : avertissement explicite.
+- Chaîne de signature du dépôt public (lot C, 13 novembre 2026) : actions GitHub désignées par leur commit, paquets
+  Python à versions et empreintes fixées, outil de signature installé à empreintes fixées **avant** que la clé soit
+  dans l'environnement ; chaque signature d'installateur revérifiée avec la clé publique de l'application avant d'être
+  publiée ; fabrication par `npm ci` et `cargo --locked`.
+- Clés **privées** : seulement dans les secrets `MAJ_CLE_PRIVEE` et `TAURI_SIGNING_PRIVATE_KEY` du dépôt public ;
+  **jamais** dans un dépôt, un fichier du projet, un message ou le journal. Voir
+  `VERSIONS_ET_PUBLICATION.md`.
+
+## 5. Points de vigilance connus
+
+| Point | Risque | État |
+|---|---|---|
+| Commandes de fichiers Rust, politique de contenu | un code injecté dans la page de l'application aurait les droits de la page | **traité au lot B (13 novembre 2026)** : commandes limitées au dossier retenu (`tauri/src-tauri/src/chemins.rs`), politique de contenu qui bloque les attributs d'événement injectés et les requêtes vers d'autres sites, installateur plus ancien refusé ; détails dans [`APPLICATION_WINDOWS.md`](APPLICATION_WINDOWS.md) § 6 |
+| Commandes de l'application ouvertes à toute page locale ; fenêtres de sites sans garde de navigation ; dossier `donnees` des applis atteignable par `donnees.` sous Windows | une page servie par l'application hors de la fenêtre principale aurait pu appeler les commandes ; une appli aurait pu lire les données d'une autre | **traité au lot A de l'audit du 1er décembre 2026** : liste des commandes réservée à `main` (`build.rs`), navigation des fenêtres de sites limitée au web, `donnees` refusé dans l'adresse et sur le chemin réel ; bibliothèques `url` et `cookie` mises à jour |
+| Installateur non signé par un certificat d'éditeur | avertissement SmartScreen, confusion possible | assumé (coût du certificat) |
+| Copie de l'appli par un tiers (remplaçant, PC en libre accès) | diffusion hors du cercle voulu par l'auteur | **sans objet** depuis le passage en licence libre (18 novembre 2026) : la diffusion est permise ; le nom de l'auteur doit rester |
+
+## 6. Propriété
+
+« Glacis » est © 2026 Franck VARAULT, logiciel libre sous licence GNU GPL version 3 ou ultérieure (`LICENSE`, décision
+du 18 novembre 2026) : le crédit « Conçu par Franck VARAULT » et la mention de licence restent visibles (accueil, Réglages › À propos). Les composants tiers gardent leur licence
+(`vendor/LICENCES.md`) ; toute nouvelle ressource doit avoir une licence compatible et documentée.

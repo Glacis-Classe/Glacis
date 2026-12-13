@@ -1,0 +1,364 @@
+/* =====================================================================
+   FENÊTRES MINIMALES (outils, documents) : pas de bande de titre ;
+   une poignée au centre du haut, pastilles « réduire » et « fermer » en haut à droite
+   ===================================================================== */
+.panel.mini > .phead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(1.9rem, 40px);
+  padding: 0.32rem 0.45rem 0 0.6rem;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  gap: max(
+    0.3rem,
+    calc(var(--rf-cible) - 32px)
+  ); /* écart : deux cibles de 44 px côte à côte (styles/composants.css, section 11) */
+  z-index: 6;
+  justify-content: flex-end;
+  align-items: flex-start;
+  cursor: grab;
+}
+.panel.mini > .phead:active {
+  cursor: grabbing;
+}
+.panel.mini > .phead .pt {
+  position: absolute;
+  left: 50%;
+  top: 0.2rem;
+  translate: -50% 0;
+  flex: none;
+  width: 3.4rem;
+  height: 1.1rem;
+  font-size: 0;
+  display: block;
+  text-shadow: none;
+}
+.panel.mini > .phead .pt > * {
+  display: none;
+}
+.panel.mini > .phead .pt::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.38rem;
+  height: 0.3rem;
+  border-radius: 9rem;
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  transition:
+    background 0.2s,
+    scale 0.2s;
+}
+.panel.mini:hover > .phead .pt::after {
+  background: color-mix(in srgb, var(--accent) 72%, transparent);
+  scale: 1.12 1;
+}
+.panel.mini > .phead button:not(.btnIc) {
+  width: max(1.3rem, 32px);
+  height: max(1.3rem, 32px);
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: max(0.8rem, 13px);
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0.55;
+  transition:
+    opacity 0.2s,
+    transform 0.15s;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+.panel.mini:hover > .phead button:not(.btnIc),
+.panel.mini > .phead button:not(.btnIc):focus-visible {
+  opacity: 1;
+}
+.panel.mini > .phead button:not(.btnIc):hover {
+  transform: scale(1.14);
+}
+/* pastilles de Glacis (17 novembre 2026, palette propre et plus douce, distincte de celle de macOS) : réduire en miel, fermer en corail ;
+   agrandir en sauge (styles/design.css) ; les mêmes pour la fenêtre de l'application (coeur/cadre-fenetre.css) et les boutons fermer ronds */
+.panel.mini > .phead button.boutonReduirePanneau,
+#cfBoutons [data-action-cadre="reduire"] {
+  background: var(--rf-reduire);
+  color: #6b4500;
+}
+.panel.mini > .phead button.boutonReduirePanneau:hover {
+  background: #e5a232;
+}
+.panel.mini > .phead button[title="Fermer"],
+#cfBoutons [data-action-cadre="fermer"] {
+  background: var(--rf-fermer);
+  color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
+}
+.panel.mini:not(.gabarit) > .pbody {
+  padding-top: max(1.9rem, 40px);
+}
+/* fenêtre d'outil dans le gabarit commun (charte § 14, article 1) : une vraie ligne d'en-tête, la tuile et le nom à
+   gauche (fin de la poignée centrée), les modes, puis à droite la corbeille, l'écrou, le « ? » et les pastilles */
+.panel.mini.gabarit > .phead {
+  position: relative;
+  height: auto;
+  min-height: max(2.9rem, 46px);
+  padding: 0.35rem 0.5rem 0.15rem 0.75rem;
+  justify-content: flex-start;
+  align-items: center;
+}
+.panel.mini.gabarit > .phead .pt {
+  position: static;
+  translate: none;
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: max(1.02rem, 15px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.panel.mini.gabarit > .phead .pt > * {
+  display: revert;
+}
+.panel.mini.gabarit > .phead .pt::after {
+  content: none;
+}
+.panel.reduit {
+  display: none;
+}
+
+/* les fenêtres réduites : des pastilles de verre en bas de l'écran, à côté de la barre de droite */
+#fenRed {
+  position: fixed;
+  right: 7.4rem;
+  bottom: 0.5rem;
+  z-index: 75;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.45rem;
+  pointer-events: none;
+  max-width: calc(100vw - 9rem);
+  flex-wrap: wrap-reverse;
+  justify-content: flex-start;
+}
+#fenRed:empty {
+  display: none;
+}
+.pastilleFenetre {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  padding: 0 0.95rem 0 0.35rem;
+  border-radius: var(--rf-r-rond);
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 15rem;
+  background: var(--verre-fond);
+  -webkit-backdrop-filter: var(--verre-filtre);
+  backdrop-filter: var(--verre-filtre);
+  box-shadow: var(--verre-ombre);
+  transition: transform 0.22s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.pastilleFenetre:hover {
+  transform: translateY(-3px);
+}
+.fenPI {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.fenPI svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fenPN {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fenPX {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.25rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #ec6a5c;
+  color: #fff;
+  font-style: normal;
+  font-size: max(0.6rem, 13px);
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.25);
+}
+.pastilleFenetre:hover .fenPX {
+  opacity: 1;
+}
+body.modeImpression #fenRed,
+#start:not(.hidden) ~ #fenRed {
+  display: none;
+}
+
+/* document en fenêtre : la zone défile, une petite barre de verre en bas apparaît au survol */
+.panel.mini > .pbody.fenetreDocumentCorps {
+  padding: 1.9rem 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+.fdZone {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: 0 0 1.1rem 1.1rem;
+  overflow: hidden;
+}
+.fdZone .vzPdf {
+  padding: 0.8rem 0.8rem 4rem;
+}
+.fdZone .vzWordF {
+  padding: 0.9rem 0.9rem 4rem;
+}
+.fdZone .vzWord {
+  max-width: none;
+  padding: 1.6rem 2rem;
+}
+/* Word en feuilles : format A4 (une feuille s'allonge si son contenu dépasse), espacées comme dans Word */
+.fdZone .vzPage {
+  aspect-ratio: 210/297;
+  margin: 0 auto 1.2rem;
+  border-radius: 2px;
+}
+.fdZone .vzPage:last-child {
+  margin-bottom: 0;
+}
+.dxSaut {
+  display: none;
+}
+.fdImg {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 0.8rem 0.8rem 4rem;
+  text-align: center;
+}
+.fdImg img {
+  height: auto;
+  box-shadow: 0 0.3rem 1rem -0.3rem rgba(0, 0, 0, 0.3);
+  background: #fff;
+}
+.fdCons {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 0.6rem 1.3rem 4rem;
+  display: flex;
+}
+.fdCons .etapesAutonomie li {
+  font-size: calc(2.2rem * var(--vz, 1));
+}
+.fdCons .pictoEtapeAutonomie {
+  font-size: calc(2.3rem * var(--vz, 1));
+}
+.fdBar {
+  position: absolute;
+  left: 50%;
+  bottom: 0.65rem;
+  translate: -50% 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.22rem 0.35rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--verre-fond);
+  -webkit-backdrop-filter: var(--verre-filtre);
+  backdrop-filter: var(--verre-filtre);
+  box-shadow: var(--verre-ombre);
+  opacity: 0.35;
+  transition: opacity 0.25s;
+  white-space: nowrap;
+}
+.panel:hover .fdBar,
+.fdBar:focus-within {
+  opacity: 1;
+}
+.fdBar button {
+  border: 0;
+  background: transparent;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: var(--rf-r-rond);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0 0.45rem;
+}
+.fdBar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.fdBar button svg.iconeSvg {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 1.9;
+}
+.fdBar button:hover {
+  background: rgba(255, 255, 255, 0.75);
+}
+.fdBar button.on {
+  background: var(--accent);
+  color: #fff;
+}
+.fdBar .fdPct {
+  font-size: max(0.85rem, 13px);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.4rem;
+}
+.fenetreDocumentPage {
+  font-variant-numeric: tabular-nums;
+  font-size: max(0.88rem, 13px);
+  padding: 0 0.25rem;
+  color: var(--muted);
+}
+.fdSep {
+  width: 1px;
+  height: 1.2rem;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  margin: 0 0.2rem;
+}
+
+/* le focus d'entrée (panneaux.js, entrer) est posé sur la fenêtre elle-même : pas d'anneau, les commandes ont le leur */
+.panel:focus {
+  outline: none;
+}

@@ -1,0 +1,237 @@
+# francais | Lecture — Identifier les mots
+Automatiser le décodage des correspondances graphophonémiques (CGP) apprises au CP.
+Décoder toutes les CGP, y compris les plus complexes (fin d'année).
+Avoir mémorisé l'ensemble des CGP dans tous les types d'écriture, en particulier celles des sons proches.
+Identifier directement l'ensemble des mots courants et déchiffrer avec exactitude les mots nouveaux.
+# francais | Lecture — Lire à voix haute
+Lire un texte adapté à son niveau de lecture avec une vitesse de 70 mots par minute (fin d'année).
+Lire des textes narratifs, documentaires et prescriptifs en respectant la ponctuation et les groupes de souffle.
+Lire de manière expressive.
+# francais | Lecture — Comprendre un texte
+Dégager le sens global d'un texte lu de façon autonome, à la suite d'une séance dédiée à la compréhension.
+Développer des stratégies pour élucider le sens des mots et des expressions inconnus.
+Se repérer dans la chaine anaphorique et s'appuyer sur le sens du texte pour résoudre des ambigüités.
+Comprendre ce qui est implicite dans le texte (inférences) dans des cas simples.
+Justifier ses réponses par un retour au texte.
+Lire et comprendre en autonomie un texte narratif, informatif ou prescriptif d'une quinzaine de lignes.
+# francais | Lecture — Devenir lecteur
+Lire 5 à 10 œuvres complètes et variées issues du patrimoine et de la littérature de jeunesse.
+Se familiariser aux différents genres et types de textes.
+Faire preuve d'initiative dans ses lectures personnelles en empruntant des livres selon ses gouts.
+Relier ses lectures à son expérience personnelle et établir des liens entre ses lectures (mise en réseau).
+# francais | Écriture — Écriture cursive
+Mémoriser le tracé normé de toutes les lettres minuscules et les transcrire de la scripte à la cursive.
+Reconnaitre les lettres dans les quatre écritures (minuscules et majuscules, scripte et cursive).
+Apprendre le tracé normé des lettres majuscules cursives par familles de gestes.
+# francais | Écriture — Encoder, écrire sous dictée
+Orthographier correctement les mots fréquents, réguliers puis irréguliers.
+Réaliser les accords en genre et en nombre dans le groupe nominal et la marque du pluriel des verbes (-nt).
+# francais | Écriture — Copier
+Automatiser le geste d'écriture cursive par la copie de textes en temps limité.
+Acquérir des stratégies de copie et en mesurer l'efficacité.
+Copier quatre à cinq phrases courtes (fin de période 1), puis cinq ou six lignes sans erreur (période 3).
+Recopier sans effort une dizaine de lignes en respectant la ponctuation et la mise en page (fin d'année).
+# francais | Écriture — Produire des écrits
+Rédiger une phrase simple à partir d'une phrase prototypique, en changeant un puis plusieurs mots.
+Écrire un texte court de une à trois phrases (dès la période 1).
+Insérer des connecteurs pour rendre cohérent l'enchainement de plusieurs phrases.
+Retravailler un texte en fonction d'une ou deux contraintes d'écriture.
+Continuer à acquérir une méthodologie de production écrite : planification, mise en mots, révision.
+Écrire un texte de six ou sept phrases en assurant sa cohérence syntaxique et logique (fin d'année).
+# francais | Oral
+Maintenir une attention active pour repérer, mémoriser, classer ou ordonner les informations entendues.
+Utiliser à l'oral l'ensemble des temps verbaux pour raconter, décrire, expliquer, comparer ou exposer.
+Utiliser des critères définis pour évaluer sa prestation ou celle des autres.
+Respecter le propos au cours des échanges au sein d'un groupe.
+Adapter le registre de langue (familier, courant, soutenu) à la situation de communication.
+# francais | Vocabulaire
+Enrichir les répertoires constitués au CP, notamment avec des expressions ou locutions.
+S'appuyer sur la morphologie des mots pour en trouver le sens.
+Prendre l'habitude de consulter des articles de dictionnaire adapté.
+Hiérarchiser les termes génériques, de base et spécifiques.
+Percevoir les niveaux de langue et comprendre la différence entre sens propre et sens figuré.
+Trier et apparier les mots et leurs dérivés en fonction des préfixes et suffixes identifiés.
+Mobiliser les mots rencontrés pour mieux parler, mieux comprendre et mieux écrire.
+Mémoriser l'orthographe des mots réguliers et irréguliers fréquents, en tenant compte des accents.
+Classer et mémoriser les mots dont les lettres s, c, g changent de valeur sonore.
+Anticiper une lettre muette finale à l'aide d'un mot de la même famille.
+# francais | Grammaire et orthographe
+Identifier la phrase simple et nommer ses constituants : groupe sujet, verbe et compléments.
+Reconnaitre et utiliser les trois types de phrases (déclarative, interrogative, impérative).
+Reconnaitre les formes négative et exclamative et effectuer des transformations.
+Nommer les classes de mots : déterminant, nom commun, nom propre, adjectif, verbe, pronom personnel sujet.
+Reconnaitre le groupe nominal et comprendre la chaine d'accords (déterminant, nom, adjectif).
+Identifier la relation sujet-verbe par des transformations de temps et de personne.
+Identifier le radical et la terminaison d'un verbe du 1er groupe et trouver son infinitif.
+Conjuguer être, avoir et les verbes du 1er groupe au présent, à l'imparfait, au futur et au passé composé.
+# maths | Nombres entiers (jusqu'à 1 000)
+Dénombrer des collections en les organisant et construire des collections de cardinal donné.
+Connaitre et utiliser les relations entre unités, dizaines et centaines.
+Connaitre la suite écrite et la suite orale des nombres jusqu'à mille.
+Connaitre et utiliser diverses représentations d'un nombre et passer de l'une à l'autre.
+Connaitre la valeur des chiffres en fonction de leur position dans un nombre.
+Comparer, encadrer, intercaler, ordonner des nombres (=, <, >, supérieur à, inférieur à, compris entre).
+Placer des nombres sur une demi-droite graduée.
+Connaitre et utiliser les nombres ordinaux jusqu'à cent (rang, position, suites).
+# maths | Fractions
+Interpréter, représenter, écrire et lire les fractions unitaires (1/2, 1/3, 1/4, 1/5, 1/6, 1/8, 1/10).
+Interpréter, représenter, écrire et lire des fractions inférieures ou égales à 1.
+Connaitre et utiliser les mots « numérateur » et « dénominateur ».
+Comparer des fractions de même dénominateur, ou dont le numérateur est 1.
+Additionner et soustraire des fractions de même dénominateur.
+# maths | Les quatre opérations
+Poser et effectuer des additions et des soustractions en colonnes.
+Comprendre et utiliser le symbole « × » ; savoir que la multiplication est commutative.
+Connaitre la notion de parité d'un nombre.
+# maths | Calcul mental
+Connaitre dans les deux sens les tables d'addition (douze égalités en une minute en fin d'année).
+Connaitre dans les deux sens les tables de multiplication (huit égalités en une minute en fin d'année).
+Connaitre des faits multiplicatifs usuels : doubles, moitiés, multiples de 25.
+Ajouter ou soustraire un nombre entier de dizaines ou de centaines à un nombre.
+Multiplier par 10 un nombre inférieur à 100.
+Ajouter 9, 19 ou 29 ; soustraire 9 à un nombre.
+Soustraire un nombre inférieur à 9 à un nombre (passage par la dizaine inférieure).
+Déterminer la moitié d'un nombre pair.
+Calculer le produit d'un nombre de 11 à 19 par un nombre inférieur à 10 (distributivité).
+Restituer douze résultats en trois minutes (fluence de fin de CE1).
+# maths | Résolution de problèmes
+Résoudre des problèmes additifs en une étape de type parties-tout, en s'appuyant si besoin sur un schéma en barre.
+Résoudre des problèmes additifs de comparaison en une étape.
+Résoudre des problèmes additifs en deux étapes.
+Résoudre des problèmes multiplicatifs en une étape (valeur du tout, nombre de parts, valeur d'une part).
+Résoudre des problèmes mixtes en deux étapes (une étape additive et une étape multiplicative).
+# maths | Grandeurs et mesures
+Connaitre et utiliser les unités m, cm, km et leurs relations ; choisir l'unité adaptée.
+Mesurer un segment avec une règle graduée, comparer et estimer des longueurs.
+Identifier l'objet le plus léger ou le plus lourd en soupesant ou avec une balance.
+Connaitre et utiliser le gramme et le kilogramme (1 kg = 1 000 g) ; comparer et estimer des masses.
+Connaitre le lien entre euros et centimes et le sens de l'écriture à virgule d'une somme d'argent.
+Comparer, déterminer et constituer des sommes en euros et centimes ; rendre la monnaie.
+Lire l'heure et placer les aiguilles (heures entières, demi-heures, quarts d'heure).
+Distinguer les heures du matin et de l'après-midi ; connaitre les unités h et min.
+Comparer et mesurer des durées entre deux instants d'une même journée.
+# maths | Espace et géométrie
+Reconnaitre et nommer cube, boule, cône, pyramide, cylindre, pavé.
+Décrire un cube, un pavé ou une pyramide avec les mots face, sommet, arête.
+Construire un cube, un pavé droit ou une pyramide.
+Reconnaitre, nommer et décrire cercle, carré, rectangle, triangle, triangle rectangle.
+Connaitre les propriétés des angles et des longueurs du carré et du rectangle.
+Utiliser la règle, l'équerre et le compas pour vérifier et tracer ; coder un angle droit.
+Situer des personnes ou des objets dans un espace familier et le représenter (plan, maquette).
+Construire des assemblages de cubes et de pavés.
+Comprendre, utiliser et produire une suite d'instructions qui codent un déplacement.
+# maths | Organisation et gestion de données
+Produire un tableau ou un diagramme en barres pour présenter des données recueillies.
+Lire et interpréter les données d'un diagramme en barres ou d'un tableau à double entrée.
+# qlm | Sciences — Matière, mesures, électricité
+Mesurer les masses des objets avec une balance, les comparer et les classer.
+Observer le changement d'état de l'eau (solidification, fusion) et sa réversibilité.
+Constater la conservation de la masse et la non-conservation du volume lors de la solidification de l'eau.
+Réaliser des expériences mettant en évidence la matérialité de l'air.
+Réaliser un circuit électrique à une boucle (pile, interrupteur, ampoule).
+Tester des matériaux pour déterminer leur caractère isolant ou conducteur.
+# qlm | Sciences — Le vivant et l'environnement
+Déterminer par l'expérience les besoins d'une plante (eau, lumière) et nommer ses organes (racine, tige, feuille).
+Identifier le régime alimentaire d'animaux (herbivore, carnivore, omnivore).
+Associer des organes sensoriels et la perception du milieu chez les animaux.
+Observer le changement de peuplement de l'environnement proche au cours des saisons.
+Relier la présence d'espèces aux caractéristiques de l'environnement.
+Catégoriser différentes relations entre les êtres vivants.
+S'impliquer dans une action de préservation de l'environnement proche de l'école.
+# qlm | Sciences — Corps humain et santé
+Identifier les apports spécifiques des aliments et établir la notion d'équilibre alimentaire.
+Suivre la croissance du corps et comparer celle de différentes personnes en respectant les différences.
+Observer les modifications de la dentition au cours de la croissance.
+Relier quelques règles d'hygiène de vie (dont l'hygiène buccodentaire) à sa santé.
+Prendre conscience du rôle de l'attention dans les apprentissages.
+# qlm | Sciences — Objets techniques
+Identifier les parties d'un objet technique par leur forme, leur matériau et leur fonction.
+Différencier les objets selon qu'ils utilisent ou non une source d'énergie électrique.
+Réaliser une maquette simple avec un circuit électrique et identifier ses composants.
+Commander un robot en programmant un déplacement avec des consignes simples.
+# qlm | Histoire — Se repérer dans le temps
+Comprendre la différence entre le passé proche et le passé lointain (années, décennies, siècles, millénaires).
+Positionner sur une frise chronologique des évènements récents et plus anciens.
+Distinguer les grandes périodes de l'histoire et les mémoriser sur une frise.
+Connaitre et situer des figures (femmes et hommes) de chaque période historique.
+Comprendre que le passé laisse des traces et les utiliser pour le comprendre.
+Connaitre les métiers d'archéologue, d'historien et d'historienne.
+# qlm | Géographie — Où vivent les êtres humains ?
+Localiser les grands foyers de peuplement et les principales villes du monde sur un planisphère.
+Expliquer la différence entre ville et village, ville et campagne.
+Caractériser et localiser les trois grandes zones climatiques.
+Connaitre les principaux types de végétation (forêt, prairie, désert) et de relief.
+Connaitre la différence entre un fleuve et une rivière ; localiser de grands fleuves et chaines de montagnes.
+Décrire un paysage à partir d'une photographie ou d'une observation directe.
+# emc | Altérité et sociabilité
+Reconnaitre et prendre en compte les émotions et les sentiments d'autrui ; développer son empathie.
+S'entraider et partager avec les autres.
+Reconnaitre la diversité comme une richesse et ne pas faire des différences un motif de violence.
+Reconnaitre les situations de violence et de harcèlement (auteur, cible, témoin).
+Aborder la notion de stéréotype et de préjugé (première approche critique des médias).
+# emc | Règles collectives et prise d'initiative
+Connaitre et appliquer les règles de vie, de communication et d'échange en collectivité (civilité).
+Identifier les dangers dans les situations où l'on se trouve et savoir donner l'alerte.
+Prendre des initiatives : faire des choix et les justifier.
+# emc | Principes et symboles de la République
+Identifier les symboles républicains ; chanter le 1er couplet et le refrain de La Marseillaise.
+Comprendre la devise « Liberté, Égalité, Fraternité ».
+Aborder la laïcité comme liberté de conscience.
+Savoir que le français est la langue de la République.
+# eps | Se déplacer pour agir dans l'espace et sur une durée
+Se préparer au signal de départ et courir vite de façon coordonnée.
+Courir et franchir sans ralentir des obstacles verticaux.
+Courir longtemps sans s'arrêter.
+Construire une impulsion avec un pied d'appel pour sauter loin ou haut.
+Lancer loin et dans l'axe différents objets.
+Repérer des éléments visibles pour s'orienter dans un espace connu (orienter son plan).
+Identifier la mesure d'un résultat pour progresser.
+# eps | Construire des équilibres (environnements inhabituels)
+Construire un nouvel équilibre : rouler vers l'avant, sauter corps droit, se renverser.
+Se déplacer sans tomber sur une surface réduite (poutre).
+Grimper vers le haut puis en traversée sans retour au sol.
+Rouler et glisser avec un moyen de locomotion dans des situations variées.
+Accepter l'action de l'eau sur son corps et construire un nouvel équilibre horizontal (flottaison).
+Identifier les dangers propres à l'activité et adapter son comportement.
+# eps | S'exprimer avec son corps
+Reproduire des actions à visée artistique (procédés chorégraphiques simples, figures).
+Varier ses actions dans l'espace scénique.
+S'approprier et mémoriser un enchainement artistique.
+Construire une posture d'artiste devant un public.
+Apprécier une prestation selon deux ou trois critères.
+# eps | Coopérer et s'opposer
+Maitriser et contrôler des actions d'opposition simples.
+S'adapter à la zone de jeu.
+Prendre des repères au service d'un projet d'action individuel ou collectif (attaquant, défenseur).
+Comprendre et respecter les règles du jeu et le rôle de l'arbitre.
+Accepter l'opposition tout en respectant l'autre.
+# anglais | Compréhension de l'oral
+Reconnaitre consignes, jours, dates, nombres et prix prononcés clairement dans un contexte familier.
+Comprendre des mots familiers et expressions courtes dans une conversation simple et lente.
+Suivre le fil d'une histoire adaptée et étayée ; isoler des informations simples.
+Montrer sa compréhension par une action ; suivre des instructions courtes et simples.
+# anglais | Expression orale en continu
+Prononcer de manière compréhensible un répertoire de mots et d'expressions mémorisés.
+Reproduire un modèle oral court (répéter, réciter) et chanter une courte comptine.
+Raconter une histoire très brève en juxtaposant des phrases simples et en s'aidant d'images.
+Se présenter, se décrire et exprimer ses gouts de façon simple.
+# anglais | Expression orale en interaction
+Saluer, se présenter et demander à l'autre de faire de même.
+Poser des questions simples et y répondre sur des sujets familiers.
+Exprimer simplement ses sentiments et émotions et réagir à ceux des autres.
+Clarifier ou faire clarifier : dire qu'on ne comprend pas, faire répéter, épeler des mots familiers.
+Utiliser les formules de politesse pour commencer et terminer une conversation brève.
+# anglais | Médiation
+Identifier une similitude ou une différence culturelle.
+Indiquer avec des mots et des gestes simples les besoins d'une tierce personne.
+Coopérer : dire ou demander si l'on a compris, si l'on est d'accord.
+# evar | Se connaitre, vivre et grandir avec son corps
+Comprendre que la croissance entraine des changements physiques et que chaque corps est unique.
+Respecter son corps, celui des autres, leurs différences ; savoir protéger son intimité.
+# evar | Rencontrer les autres et construire des relations
+Identifier et différencier plusieurs types de sentiments et de relations (amicales, amoureuses).
+Décrire les composantes d'une relation positive (confiance, respect, entraide, empathie).
+Identifier ses droits et ses devoirs au travers d'exemples simples.
+# evar | Trouver sa place dans la société
+Définir et repérer des stéréotypes, notamment de genre, et les discriminations qu'ils entrainent.
+Développer des relations sociales constructives (coopération, entraide) et penser de façon critique.

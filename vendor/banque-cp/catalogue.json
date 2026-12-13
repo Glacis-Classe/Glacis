@@ -1,0 +1,1392 @@
+[
+  {
+    "nom": "chat",
+    "categorie": "Animaux",
+    "code": "1F408"
+  },
+  {
+    "nom": "chien",
+    "categorie": "Animaux",
+    "code": "1F415"
+  },
+  {
+    "nom": "lapin",
+    "categorie": "Animaux",
+    "code": "1F407"
+  },
+  {
+    "nom": "souris",
+    "categorie": "Animaux",
+    "code": "1F401"
+  },
+  {
+    "nom": "rat",
+    "categorie": "Animaux",
+    "code": "1F400"
+  },
+  {
+    "nom": "hamster",
+    "categorie": "Animaux",
+    "code": "1F439"
+  },
+  {
+    "nom": "hérisson",
+    "categorie": "Animaux",
+    "code": "1F994"
+  },
+  {
+    "nom": "écureuil",
+    "categorie": "Animaux",
+    "code": "1F43F"
+  },
+  {
+    "nom": "renard",
+    "categorie": "Animaux",
+    "code": "1F98A"
+  },
+  {
+    "nom": "loup",
+    "categorie": "Animaux",
+    "code": "1F43A"
+  },
+  {
+    "nom": "ours",
+    "categorie": "Animaux",
+    "code": "1F43B"
+  },
+  {
+    "nom": "panda",
+    "categorie": "Animaux",
+    "code": "1F43C"
+  },
+  {
+    "nom": "lion",
+    "categorie": "Animaux",
+    "code": "1F981"
+  },
+  {
+    "nom": "tigre",
+    "categorie": "Animaux",
+    "code": "1F405"
+  },
+  {
+    "nom": "léopard",
+    "categorie": "Animaux",
+    "code": "1F406"
+  },
+  {
+    "nom": "cheval",
+    "categorie": "Animaux",
+    "code": "1F40E"
+  },
+  {
+    "nom": "âne",
+    "categorie": "Animaux",
+    "code": "1FACF"
+  },
+  {
+    "nom": "zèbre",
+    "categorie": "Animaux",
+    "code": "1F993"
+  },
+  {
+    "nom": "vache",
+    "categorie": "Animaux",
+    "code": "1F404"
+  },
+  {
+    "nom": "cochon",
+    "categorie": "Animaux",
+    "code": "1F416"
+  },
+  {
+    "nom": "mouton",
+    "categorie": "Animaux",
+    "code": "1F411"
+  },
+  {
+    "nom": "chèvre",
+    "categorie": "Animaux",
+    "code": "1F410"
+  },
+  {
+    "nom": "chameau",
+    "categorie": "Animaux",
+    "code": "1F42A"
+  },
+  {
+    "nom": "girafe",
+    "categorie": "Animaux",
+    "code": "1F992"
+  },
+  {
+    "nom": "éléphant",
+    "categorie": "Animaux",
+    "code": "1F418"
+  },
+  {
+    "nom": "rhinocéros",
+    "categorie": "Animaux",
+    "code": "1F98F"
+  },
+  {
+    "nom": "hippopotame",
+    "categorie": "Animaux",
+    "code": "1F99B"
+  },
+  {
+    "nom": "singe",
+    "categorie": "Animaux",
+    "code": "1F412"
+  },
+  {
+    "nom": "gorille",
+    "categorie": "Animaux",
+    "code": "1F98D"
+  },
+  {
+    "nom": "kangourou",
+    "categorie": "Animaux",
+    "code": "1F998"
+  },
+  {
+    "nom": "cerf",
+    "categorie": "Animaux",
+    "code": "1F98C"
+  },
+  {
+    "nom": "poule",
+    "categorie": "Animaux",
+    "code": "1F414"
+  },
+  {
+    "nom": "coq",
+    "categorie": "Animaux",
+    "code": "1F413"
+  },
+  {
+    "nom": "poussin",
+    "categorie": "Animaux",
+    "code": "1F424"
+  },
+  {
+    "nom": "canard",
+    "categorie": "Animaux",
+    "code": "1F986"
+  },
+  {
+    "nom": "oie",
+    "categorie": "Animaux",
+    "code": "1FABF"
+  },
+  {
+    "nom": "cygne",
+    "categorie": "Animaux",
+    "code": "1F9A2"
+  },
+  {
+    "nom": "hibou",
+    "categorie": "Animaux",
+    "code": "1F989"
+  },
+  {
+    "nom": "aigle",
+    "categorie": "Animaux",
+    "code": "1F985"
+  },
+  {
+    "nom": "perroquet",
+    "categorie": "Animaux",
+    "code": "1F99C"
+  },
+  {
+    "nom": "paon",
+    "categorie": "Animaux",
+    "code": "1F99A"
+  },
+  {
+    "nom": "pingouin",
+    "categorie": "Animaux",
+    "code": "1F427"
+  },
+  {
+    "nom": "flamant",
+    "categorie": "Animaux",
+    "code": "1F9A9"
+  },
+  {
+    "nom": "oiseau",
+    "categorie": "Animaux",
+    "code": "1F426"
+  },
+  {
+    "nom": "poisson",
+    "categorie": "Animaux",
+    "code": "1F41F"
+  },
+  {
+    "nom": "dauphin",
+    "categorie": "Animaux",
+    "code": "1F42C"
+  },
+  {
+    "nom": "baleine",
+    "categorie": "Animaux",
+    "code": "1F40B"
+  },
+  {
+    "nom": "requin",
+    "categorie": "Animaux",
+    "code": "1F988"
+  },
+  {
+    "nom": "pieuvre",
+    "categorie": "Animaux",
+    "code": "1F419"
+  },
+  {
+    "nom": "crabe",
+    "categorie": "Animaux",
+    "code": "1F980"
+  },
+  {
+    "nom": "crevette",
+    "categorie": "Animaux",
+    "code": "1F990"
+  },
+  {
+    "nom": "tortue",
+    "categorie": "Animaux",
+    "code": "1F422"
+  },
+  {
+    "nom": "crocodile",
+    "categorie": "Animaux",
+    "code": "1F40A"
+  },
+  {
+    "nom": "lézard",
+    "categorie": "Animaux",
+    "code": "1F98E"
+  },
+  {
+    "nom": "serpent",
+    "categorie": "Animaux",
+    "code": "1F40D"
+  },
+  {
+    "nom": "grenouille",
+    "categorie": "Animaux",
+    "code": "1F438"
+  },
+  {
+    "nom": "papillon",
+    "categorie": "Animaux",
+    "code": "1F98B"
+  },
+  {
+    "nom": "abeille",
+    "categorie": "Animaux",
+    "code": "1F41D"
+  },
+  {
+    "nom": "coccinelle",
+    "categorie": "Animaux",
+    "code": "1F41E"
+  },
+  {
+    "nom": "fourmi",
+    "categorie": "Animaux",
+    "code": "1F41C"
+  },
+  {
+    "nom": "escargot",
+    "categorie": "Animaux",
+    "code": "1F40C"
+  },
+  {
+    "nom": "araignée",
+    "categorie": "Animaux",
+    "code": "1F577"
+  },
+  {
+    "nom": "ver",
+    "categorie": "Animaux",
+    "code": "1FAB1"
+  },
+  {
+    "nom": "pomme",
+    "categorie": "Fruits et légumes",
+    "code": "1F34E"
+  },
+  {
+    "nom": "poire",
+    "categorie": "Fruits et légumes",
+    "code": "1F350"
+  },
+  {
+    "nom": "banane",
+    "categorie": "Fruits et légumes",
+    "code": "1F34C"
+  },
+  {
+    "nom": "orange",
+    "categorie": "Fruits et légumes",
+    "code": "1F34A"
+  },
+  {
+    "nom": "citron",
+    "categorie": "Fruits et légumes",
+    "code": "1F34B"
+  },
+  {
+    "nom": "fraise",
+    "categorie": "Fruits et légumes",
+    "code": "1F353"
+  },
+  {
+    "nom": "cerise",
+    "categorie": "Fruits et légumes",
+    "code": "1F352"
+  },
+  {
+    "nom": "raisin",
+    "categorie": "Fruits et légumes",
+    "code": "1F347"
+  },
+  {
+    "nom": "pastèque",
+    "categorie": "Fruits et légumes",
+    "code": "1F349"
+  },
+  {
+    "nom": "melon",
+    "categorie": "Fruits et légumes",
+    "code": "1F348"
+  },
+  {
+    "nom": "pêche",
+    "categorie": "Fruits et légumes",
+    "code": "1F351"
+  },
+  {
+    "nom": "ananas",
+    "categorie": "Fruits et légumes",
+    "code": "1F34D"
+  },
+  {
+    "nom": "kiwi",
+    "categorie": "Fruits et légumes",
+    "code": "1F95D"
+  },
+  {
+    "nom": "mangue",
+    "categorie": "Fruits et légumes",
+    "code": "1F96D"
+  },
+  {
+    "nom": "myrtille",
+    "categorie": "Fruits et légumes",
+    "code": "1FAD0"
+  },
+  {
+    "nom": "tomate",
+    "categorie": "Fruits et légumes",
+    "code": "1F345"
+  },
+  {
+    "nom": "carotte",
+    "categorie": "Fruits et légumes",
+    "code": "1F955"
+  },
+  {
+    "nom": "salade",
+    "categorie": "Fruits et légumes",
+    "code": "1F96C"
+  },
+  {
+    "nom": "concombre",
+    "categorie": "Fruits et légumes",
+    "code": "1F952"
+  },
+  {
+    "nom": "brocoli",
+    "categorie": "Fruits et légumes",
+    "code": "1F966"
+  },
+  {
+    "nom": "maïs",
+    "categorie": "Fruits et légumes",
+    "code": "1F33D"
+  },
+  {
+    "nom": "aubergine",
+    "categorie": "Fruits et légumes",
+    "code": "1F346"
+  },
+  {
+    "nom": "champignon",
+    "categorie": "Fruits et légumes",
+    "code": "1F344"
+  },
+  {
+    "nom": "pomme de terre",
+    "categorie": "Fruits et légumes",
+    "code": "1F954"
+  },
+  {
+    "nom": "oignon",
+    "categorie": "Fruits et légumes",
+    "code": "1F9C5"
+  },
+  {
+    "nom": "ail",
+    "categorie": "Fruits et légumes",
+    "code": "1F9C4"
+  },
+  {
+    "nom": "avocat",
+    "categorie": "Fruits et légumes",
+    "code": "1F951"
+  },
+  {
+    "nom": "poivron",
+    "categorie": "Fruits et légumes",
+    "code": "1FAD1"
+  },
+  {
+    "nom": "petits pois",
+    "categorie": "Fruits et légumes",
+    "code": "1FADB"
+  },
+  {
+    "nom": "pain",
+    "categorie": "À table",
+    "code": "1F35E"
+  },
+  {
+    "nom": "baguette",
+    "categorie": "À table",
+    "code": "1F956"
+  },
+  {
+    "nom": "croissant",
+    "categorie": "À table",
+    "code": "1F950"
+  },
+  {
+    "nom": "fromage",
+    "categorie": "À table",
+    "code": "1F9C0"
+  },
+  {
+    "nom": "œuf",
+    "categorie": "À table",
+    "code": "1F95A"
+  },
+  {
+    "nom": "lait",
+    "categorie": "À table",
+    "code": "1F95B"
+  },
+  {
+    "nom": "beurre",
+    "categorie": "À table",
+    "code": "1F9C8"
+  },
+  {
+    "nom": "gâteau",
+    "categorie": "À table",
+    "code": "1F382"
+  },
+  {
+    "nom": "biscuit",
+    "categorie": "À table",
+    "code": "1F36A"
+  },
+  {
+    "nom": "chocolat",
+    "categorie": "À table",
+    "code": "1F36B"
+  },
+  {
+    "nom": "bonbon",
+    "categorie": "À table",
+    "code": "1F36C"
+  },
+  {
+    "nom": "sucette",
+    "categorie": "À table",
+    "code": "1F36D"
+  },
+  {
+    "nom": "glace",
+    "categorie": "À table",
+    "code": "1F366"
+  },
+  {
+    "nom": "miel",
+    "categorie": "À table",
+    "code": "1F36F"
+  },
+  {
+    "nom": "soupe",
+    "categorie": "À table",
+    "code": "1F372"
+  },
+  {
+    "nom": "riz",
+    "categorie": "À table",
+    "code": "1F35A"
+  },
+  {
+    "nom": "pâtes",
+    "categorie": "À table",
+    "code": "1F35D"
+  },
+  {
+    "nom": "pizza",
+    "categorie": "À table",
+    "code": "1F355"
+  },
+  {
+    "nom": "sandwich",
+    "categorie": "À table",
+    "code": "1F96A"
+  },
+  {
+    "nom": "crêpe",
+    "categorie": "À table",
+    "code": "1F95E"
+  },
+  {
+    "nom": "eau",
+    "categorie": "À table",
+    "code": "1F4A7"
+  },
+  {
+    "nom": "fourchette",
+    "categorie": "À table",
+    "code": "1F374"
+  },
+  {
+    "nom": "cuillère",
+    "categorie": "À table",
+    "code": "1F944"
+  },
+  {
+    "nom": "assiette",
+    "categorie": "À table",
+    "code": "1F37D"
+  },
+  {
+    "nom": "bol",
+    "categorie": "À table",
+    "code": "1F963"
+  },
+  {
+    "nom": "théière",
+    "categorie": "À table",
+    "code": "1FAD6"
+  },
+  {
+    "nom": "maison",
+    "categorie": "Maison",
+    "code": "1F3E0"
+  },
+  {
+    "nom": "lit",
+    "categorie": "Maison",
+    "code": "1F6CF"
+  },
+  {
+    "nom": "chaise",
+    "categorie": "Maison",
+    "code": "1FA91"
+  },
+  {
+    "nom": "porte",
+    "categorie": "Maison",
+    "code": "1F6AA"
+  },
+  {
+    "nom": "fenêtre",
+    "categorie": "Maison",
+    "code": "1FA9F"
+  },
+  {
+    "nom": "lampe",
+    "categorie": "Maison",
+    "code": "1F4A1"
+  },
+  {
+    "nom": "clé",
+    "categorie": "Maison",
+    "code": "1F511"
+  },
+  {
+    "nom": "miroir",
+    "categorie": "Maison",
+    "code": "1FA9E"
+  },
+  {
+    "nom": "baignoire",
+    "categorie": "Maison",
+    "code": "1F6C1"
+  },
+  {
+    "nom": "douche",
+    "categorie": "Maison",
+    "code": "1F6BF"
+  },
+  {
+    "nom": "savon",
+    "categorie": "Maison",
+    "code": "1F9FC"
+  },
+  {
+    "nom": "éponge",
+    "categorie": "Maison",
+    "code": "1F9FD"
+  },
+  {
+    "nom": "balai",
+    "categorie": "Maison",
+    "code": "1F9F9"
+  },
+  {
+    "nom": "panier",
+    "categorie": "Maison",
+    "code": "1F9FA"
+  },
+  {
+    "nom": "seau",
+    "categorie": "Maison",
+    "code": "1FAA3"
+  },
+  {
+    "nom": "horloge",
+    "categorie": "Maison",
+    "code": "1F570"
+  },
+  {
+    "nom": "téléphone",
+    "categorie": "Maison",
+    "code": "1F4DE"
+  },
+  {
+    "nom": "télévision",
+    "categorie": "Maison",
+    "code": "1F4FA"
+  },
+  {
+    "nom": "ordinateur",
+    "categorie": "Maison",
+    "code": "1F4BB"
+  },
+  {
+    "nom": "réveil",
+    "categorie": "Maison",
+    "code": "23F0"
+  },
+  {
+    "nom": "rouleau de papier",
+    "categorie": "Maison",
+    "code": "1F9FB"
+  },
+  {
+    "nom": "brosse à dents",
+    "categorie": "Maison",
+    "code": "1FAA5"
+  },
+  {
+    "nom": "livre",
+    "categorie": "École et jeux",
+    "code": "1F4D6"
+  },
+  {
+    "nom": "cahier",
+    "categorie": "École et jeux",
+    "code": "1F4D3"
+  },
+  {
+    "nom": "crayon",
+    "categorie": "École et jeux",
+    "code": "270F"
+  },
+  {
+    "nom": "stylo",
+    "categorie": "École et jeux",
+    "code": "1F58A"
+  },
+  {
+    "nom": "pinceau",
+    "categorie": "École et jeux",
+    "code": "1F58C"
+  },
+  {
+    "nom": "règle",
+    "categorie": "École et jeux",
+    "code": "1F4CF"
+  },
+  {
+    "nom": "équerre",
+    "categorie": "École et jeux",
+    "code": "1F4D0"
+  },
+  {
+    "nom": "ciseaux",
+    "categorie": "École et jeux",
+    "code": "2702"
+  },
+  {
+    "nom": "cartable",
+    "categorie": "École et jeux",
+    "code": "1F392"
+  },
+  {
+    "nom": "école",
+    "categorie": "École et jeux",
+    "code": "1F3EB"
+  },
+  {
+    "nom": "cloche",
+    "categorie": "École et jeux",
+    "code": "1F514"
+  },
+  {
+    "nom": "loupe",
+    "categorie": "École et jeux",
+    "code": "1F50D"
+  },
+  {
+    "nom": "carte",
+    "categorie": "École et jeux",
+    "code": "1F5FA"
+  },
+  {
+    "nom": "enveloppe",
+    "categorie": "École et jeux",
+    "code": "2709"
+  },
+  {
+    "nom": "calendrier",
+    "categorie": "École et jeux",
+    "code": "1F4C5"
+  },
+  {
+    "nom": "ballon",
+    "categorie": "École et jeux",
+    "code": "26BD"
+  },
+  {
+    "nom": "basket",
+    "categorie": "École et jeux",
+    "code": "1F3C0"
+  },
+  {
+    "nom": "dé",
+    "categorie": "École et jeux",
+    "code": "1F3B2"
+  },
+  {
+    "nom": "puzzle",
+    "categorie": "École et jeux",
+    "code": "1F9E9"
+  },
+  {
+    "nom": "toupie",
+    "categorie": "École et jeux",
+    "code": "1FA80"
+  },
+  {
+    "nom": "cerf volant",
+    "categorie": "École et jeux",
+    "code": "1FA81"
+  },
+  {
+    "nom": "nounours",
+    "categorie": "École et jeux",
+    "code": "1F9F8"
+  },
+  {
+    "nom": "poupée",
+    "categorie": "École et jeux",
+    "code": "1FA86"
+  },
+  {
+    "nom": "tambour",
+    "categorie": "École et jeux",
+    "code": "1F941"
+  },
+  {
+    "nom": "guitare",
+    "categorie": "École et jeux",
+    "code": "1F3B8"
+  },
+  {
+    "nom": "trompette",
+    "categorie": "École et jeux",
+    "code": "1F3BA"
+  },
+  {
+    "nom": "violon",
+    "categorie": "École et jeux",
+    "code": "1F3BB"
+  },
+  {
+    "nom": "patins",
+    "categorie": "École et jeux",
+    "code": "1F6FC"
+  },
+  {
+    "nom": "luge",
+    "categorie": "École et jeux",
+    "code": "1F6F7"
+  },
+  {
+    "nom": "soleil",
+    "categorie": "Nature et météo",
+    "code": "2600"
+  },
+  {
+    "nom": "lune",
+    "categorie": "Nature et météo",
+    "code": "1F319"
+  },
+  {
+    "nom": "étoile",
+    "categorie": "Nature et météo",
+    "code": "2B50"
+  },
+  {
+    "nom": "nuage",
+    "categorie": "Nature et météo",
+    "code": "2601"
+  },
+  {
+    "nom": "pluie",
+    "categorie": "Nature et météo",
+    "code": "1F327"
+  },
+  {
+    "nom": "neige",
+    "categorie": "Nature et météo",
+    "code": "1F328"
+  },
+  {
+    "nom": "éclair",
+    "categorie": "Nature et météo",
+    "code": "26A1"
+  },
+  {
+    "nom": "arc en ciel",
+    "categorie": "Nature et météo",
+    "code": "1F308"
+  },
+  {
+    "nom": "vent",
+    "categorie": "Nature et météo",
+    "code": "1F32C"
+  },
+  {
+    "nom": "bonhomme de neige",
+    "categorie": "Nature et météo",
+    "code": "26C4"
+  },
+  {
+    "nom": "arbre",
+    "categorie": "Nature et météo",
+    "code": "1F333"
+  },
+  {
+    "nom": "sapin",
+    "categorie": "Nature et météo",
+    "code": "1F332"
+  },
+  {
+    "nom": "fleur",
+    "categorie": "Nature et météo",
+    "code": "1F33C"
+  },
+  {
+    "nom": "rose",
+    "categorie": "Nature et météo",
+    "code": "1F339"
+  },
+  {
+    "nom": "tulipe",
+    "categorie": "Nature et météo",
+    "code": "1F337"
+  },
+  {
+    "nom": "tournesol",
+    "categorie": "Nature et météo",
+    "code": "1F33B"
+  },
+  {
+    "nom": "feuille",
+    "categorie": "Nature et météo",
+    "code": "1F343"
+  },
+  {
+    "nom": "feuille morte",
+    "categorie": "Nature et météo",
+    "code": "1F342"
+  },
+  {
+    "nom": "trèfle",
+    "categorie": "Nature et météo",
+    "code": "2618"
+  },
+  {
+    "nom": "montagne",
+    "categorie": "Nature et météo",
+    "code": "26F0"
+  },
+  {
+    "nom": "volcan",
+    "categorie": "Nature et météo",
+    "code": "1F30B"
+  },
+  {
+    "nom": "île",
+    "categorie": "Nature et météo",
+    "code": "1F3DD"
+  },
+  {
+    "nom": "vague",
+    "categorie": "Nature et météo",
+    "code": "1F30A"
+  },
+  {
+    "nom": "feu",
+    "categorie": "Nature et météo",
+    "code": "1F525"
+  },
+  {
+    "nom": "pierre",
+    "categorie": "Nature et météo",
+    "code": "1FAA8"
+  },
+  {
+    "nom": "coquillage",
+    "categorie": "Nature et météo",
+    "code": "1F41A"
+  },
+  {
+    "nom": "nid",
+    "categorie": "Nature et météo",
+    "code": "1FAB9"
+  },
+  {
+    "nom": "voiture",
+    "categorie": "Transports et lieux",
+    "code": "1F697"
+  },
+  {
+    "nom": "bus",
+    "categorie": "Transports et lieux",
+    "code": "1F68C"
+  },
+  {
+    "nom": "camion",
+    "categorie": "Transports et lieux",
+    "code": "1F69A"
+  },
+  {
+    "nom": "tracteur",
+    "categorie": "Transports et lieux",
+    "code": "1F69C"
+  },
+  {
+    "nom": "train",
+    "categorie": "Transports et lieux",
+    "code": "1F686"
+  },
+  {
+    "nom": "vélo",
+    "categorie": "Transports et lieux",
+    "code": "1F6B2"
+  },
+  {
+    "nom": "trottinette",
+    "categorie": "Transports et lieux",
+    "code": "1F6F4"
+  },
+  {
+    "nom": "moto",
+    "categorie": "Transports et lieux",
+    "code": "1F3CD"
+  },
+  {
+    "nom": "avion",
+    "categorie": "Transports et lieux",
+    "code": "2708"
+  },
+  {
+    "nom": "hélicoptère",
+    "categorie": "Transports et lieux",
+    "code": "1F681"
+  },
+  {
+    "nom": "fusée",
+    "categorie": "Transports et lieux",
+    "code": "1F680"
+  },
+  {
+    "nom": "bateau",
+    "categorie": "Transports et lieux",
+    "code": "26F5"
+  },
+  {
+    "nom": "canoë",
+    "categorie": "Transports et lieux",
+    "code": "1F6F6"
+  },
+  {
+    "nom": "ambulance",
+    "categorie": "Transports et lieux",
+    "code": "1F691"
+  },
+  {
+    "nom": "camion de pompier",
+    "categorie": "Transports et lieux",
+    "code": "1F692"
+  },
+  {
+    "nom": "voiture de police",
+    "categorie": "Transports et lieux",
+    "code": "1F693"
+  },
+  {
+    "nom": "feu tricolore",
+    "categorie": "Transports et lieux",
+    "code": "1F6A6"
+  },
+  {
+    "nom": "tente",
+    "categorie": "Transports et lieux",
+    "code": "26FA"
+  },
+  {
+    "nom": "château",
+    "categorie": "Transports et lieux",
+    "code": "1F3F0"
+  },
+  {
+    "nom": "hôpital",
+    "categorie": "Transports et lieux",
+    "code": "1F3E5"
+  },
+  {
+    "nom": "usine",
+    "categorie": "Transports et lieux",
+    "code": "1F3ED"
+  },
+  {
+    "nom": "pont",
+    "categorie": "Transports et lieux",
+    "code": "1F309"
+  },
+  {
+    "nom": "fontaine",
+    "categorie": "Transports et lieux",
+    "code": "26F2"
+  },
+  {
+    "nom": "œil",
+    "categorie": "Corps et vêtements",
+    "code": "1F441"
+  },
+  {
+    "nom": "oreille",
+    "categorie": "Corps et vêtements",
+    "code": "1F442"
+  },
+  {
+    "nom": "nez",
+    "categorie": "Corps et vêtements",
+    "code": "1F443"
+  },
+  {
+    "nom": "bouche",
+    "categorie": "Corps et vêtements",
+    "code": "1F444"
+  },
+  {
+    "nom": "dent",
+    "categorie": "Corps et vêtements",
+    "code": "1F9B7"
+  },
+  {
+    "nom": "langue",
+    "categorie": "Corps et vêtements",
+    "code": "1F445"
+  },
+  {
+    "nom": "main",
+    "categorie": "Corps et vêtements",
+    "code": "270B"
+  },
+  {
+    "nom": "pied",
+    "categorie": "Corps et vêtements",
+    "code": "1F9B6"
+  },
+  {
+    "nom": "jambe",
+    "categorie": "Corps et vêtements",
+    "code": "1F9B5"
+  },
+  {
+    "nom": "bras",
+    "categorie": "Corps et vêtements",
+    "code": "1F4AA"
+  },
+  {
+    "nom": "cerveau",
+    "categorie": "Corps et vêtements",
+    "code": "1F9E0"
+  },
+  {
+    "nom": "cœur",
+    "categorie": "Corps et vêtements",
+    "code": "2764"
+  },
+  {
+    "nom": "lunettes",
+    "categorie": "Corps et vêtements",
+    "code": "1F453"
+  },
+  {
+    "nom": "chapeau",
+    "categorie": "Corps et vêtements",
+    "code": "1F3A9"
+  },
+  {
+    "nom": "casquette",
+    "categorie": "Corps et vêtements",
+    "code": "1F9E2"
+  },
+  {
+    "nom": "bonnet",
+    "categorie": "Corps et vêtements",
+    "code": "1F9E2"
+  },
+  {
+    "nom": "manteau",
+    "categorie": "Corps et vêtements",
+    "code": "1F9E5"
+  },
+  {
+    "nom": "robe",
+    "categorie": "Corps et vêtements",
+    "code": "1F457"
+  },
+  {
+    "nom": "pantalon",
+    "categorie": "Corps et vêtements",
+    "code": "1F456"
+  },
+  {
+    "nom": "chaussette",
+    "categorie": "Corps et vêtements",
+    "code": "1F9E6"
+  },
+  {
+    "nom": "chaussure",
+    "categorie": "Corps et vêtements",
+    "code": "1F45F"
+  },
+  {
+    "nom": "botte",
+    "categorie": "Corps et vêtements",
+    "code": "1F462"
+  },
+  {
+    "nom": "gant",
+    "categorie": "Corps et vêtements",
+    "code": "1F9E4"
+  },
+  {
+    "nom": "écharpe",
+    "categorie": "Corps et vêtements",
+    "code": "1F9E3"
+  },
+  {
+    "nom": "parapluie",
+    "categorie": "Corps et vêtements",
+    "code": "2602"
+  },
+  {
+    "nom": "voir",
+    "categorie": "Actions et émotions",
+    "code": "1F440"
+  },
+  {
+    "nom": "écouter",
+    "categorie": "Actions et émotions",
+    "code": "1F442"
+  },
+  {
+    "nom": "parler",
+    "categorie": "Actions et émotions",
+    "code": "1F5E3"
+  },
+  {
+    "nom": "écrire",
+    "categorie": "Actions et émotions",
+    "code": "270D"
+  },
+  {
+    "nom": "lire",
+    "categorie": "Actions et émotions",
+    "code": "1F4D6"
+  },
+  {
+    "nom": "courir",
+    "categorie": "Actions et émotions",
+    "code": "1F3C3"
+  },
+  {
+    "nom": "marcher",
+    "categorie": "Actions et émotions",
+    "code": "1F6B6"
+  },
+  {
+    "nom": "nager",
+    "categorie": "Actions et émotions",
+    "code": "1F3CA"
+  },
+  {
+    "nom": "danser",
+    "categorie": "Actions et émotions",
+    "code": "1F483"
+  },
+  {
+    "nom": "dormir",
+    "categorie": "Actions et émotions",
+    "code": "1F634"
+  },
+  {
+    "nom": "manger",
+    "categorie": "Actions et émotions",
+    "code": "1F37D"
+  },
+  {
+    "nom": "boire",
+    "categorie": "Actions et émotions",
+    "code": "1F95B"
+  },
+  {
+    "nom": "chanter",
+    "categorie": "Actions et émotions",
+    "code": "1F3A4"
+  },
+  {
+    "nom": "dessiner",
+    "categorie": "Actions et émotions",
+    "code": "1F58D"
+  },
+  {
+    "nom": "peindre",
+    "categorie": "Actions et émotions",
+    "code": "1F3A8"
+  },
+  {
+    "nom": "jouer",
+    "categorie": "Actions et émotions",
+    "code": "1F3B2"
+  },
+  {
+    "nom": "chercher",
+    "categorie": "Actions et émotions",
+    "code": "1F50E"
+  },
+  {
+    "nom": "réfléchir",
+    "categorie": "Actions et émotions",
+    "code": "1F914"
+  },
+  {
+    "nom": "rire",
+    "categorie": "Actions et émotions",
+    "code": "1F606"
+  },
+  {
+    "nom": "pleurer",
+    "categorie": "Actions et émotions",
+    "code": "1F622"
+  },
+  {
+    "nom": "sourire",
+    "categorie": "Actions et émotions",
+    "code": "1F60A"
+  },
+  {
+    "nom": "aimer",
+    "categorie": "Actions et émotions",
+    "code": "2764"
+  },
+  {
+    "nom": "applaudir",
+    "categorie": "Actions et émotions",
+    "code": "1F44F"
+  },
+  {
+    "nom": "se laver",
+    "categorie": "Actions et émotions",
+    "code": "1F6C0"
+  },
+  {
+    "nom": "sauter",
+    "categorie": "Actions et émotions",
+    "code": "1F938"
+  },
+  {
+    "nom": "pédaler",
+    "categorie": "Actions et émotions",
+    "code": "1F6B4"
+  },
+  {
+    "nom": "cuisiner",
+    "categorie": "Actions et émotions",
+    "code": "1F9D1-200D-1F373"
+  },
+  {
+    "nom": "content",
+    "categorie": "Actions et émotions",
+    "code": "1F600"
+  },
+  {
+    "nom": "triste",
+    "categorie": "Actions et émotions",
+    "code": "1F61E"
+  },
+  {
+    "nom": "colère",
+    "categorie": "Actions et émotions",
+    "code": "1F620"
+  },
+  {
+    "nom": "peur",
+    "categorie": "Actions et émotions",
+    "code": "1F628"
+  },
+  {
+    "nom": "surpris",
+    "categorie": "Actions et émotions",
+    "code": "1F62E"
+  },
+  {
+    "nom": "fatigué",
+    "categorie": "Actions et émotions",
+    "code": "1F62B"
+  },
+  {
+    "nom": "malade",
+    "categorie": "Actions et émotions",
+    "code": "1F912"
+  }
+]

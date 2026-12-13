@@ -1,0 +1,125 @@
+/* =====================================================================
+   ÉDITION : CLASSE OU REMPLAÇANT, DANS UNE SEULE PAGE (lot D de l'audit, décision du 12 novembre 2026)
+   Avant, l'édition remplaçant était un fichier à part (zip pour la clé USB). Désormais la même page sert aux deux ;
+   l'édition se décide au démarrage :
+   · dans l'application Windows : toujours « classe » ;
+   · ?remplacant ou ?classe dans l'adresse : cette édition, retenue pour cette page ;
+   · sinon, le choix retenu pour cette page (clé « gl-edition:<chemin> » du navigateur), fait avec le bouton
+     « Je suis remplaçant·e » de l'accueil quand la page n'a pas encore de classe (voir EditionRemp.choisir) ;
+   · sinon, un fichier nommé « Glacis - Remplaçant.html » (anciennes copies et leurs mises à jour) : « remplacant » ;
+   · sinon « classe ».
+   Les données restent séparées : les clés du navigateur commencent par « glremp » (remplaçant), « glacis » (classe) ou
+   « gldemo » (classe de démonstration, voir DEMO ci-dessous),
+   comme avant ; le remplaçant range ses fichiers dans un dossier de son choix, nommé « Données » dans les textes.
+   =====================================================================
+   Couche : socle (coeur/). N'emploie rien ; employé par tous les modules qui nomment une clé du navigateur ou le dossier.
+   Données : lit et écrit les clés communes « gl-edition: » (édition choisie) et « gl-panneaux », et « glacis-leger » ;
+     lit la balise <meta name="glacis-publication"> (version en ligne ou non).
+   Accroches : aucune. */
+/** VERSION EN LIGNE (demande du 5 décembre 2026) : la page construite par « python3 build/construire.py
+   --en-ligne », faite pour être ouverte sur le site comme version d'essai. Elle est toujours une classe de démonstration
+   (voir DEMO) : aucun dossier, aucun prénom de la classe ; les fonctions de la version installée y sont grisées
+   (coeur/en-ligne.js). La construction écrit « en-ligne » dans la balise <meta name="glacis-publication"> ;
+   l'adresse ne peut pas l'allumer ni l'éteindre. */
+const EN_LIGNE = document.querySelector('meta[name="glacis-publication"]')?.content === "en-ligne";
+/** CLASSE DE DÉMONSTRATION (audit de l'assistant, 12 novembre 2026) : « ?classe-demo » dans l'adresse, ou la version en
+   ligne. La page est alors une classe fictive (accompagnement/demonstration.js) : édition « classe », sans rien retenir
+   pour cette page ; clés du navigateur sous le préfixe « gldemo », vidées à chaque ouverture ; jamais le dossier retenu
+   ni l'application Windows. */
+const DEMO = (() => {
+  if (EN_LIGNE) return true;
+  try {
+    return new URLSearchParams(location.search).has("classe-demo");
+  } catch {
+    return false;
+  }
+})();
+if (DEMO) {
+  try {
+    for (const cleStockage of Object.keys(localStorage))
+      if (cleStockage.startsWith("gldemo")) localStorage.removeItem(cleStockage);
+  } catch {}
+  try {
+    indexedDB.deleteDatabase("gldemo");
+  } catch {}
+  /* réglages de l'appareil repris de la vraie page : le mode léger (un PC lent le reste en démonstration), la place des
+     fenêtres, le volume du lecteur. La démonstration travaille sur ces copies, jamais sur les originaux. */
+  for (const [source, vers] of [
+    ["glacis-leger", "gldemo-leger"],
+    ["gl-panneaux", "gldemo-panneaux"],
+    ["glacis-audio-volume", "gldemo-audio-volume"],
+  ])
+    try {
+      const valeurLue = localStorage.getItem(source);
+      if (valeurLue != null) localStorage.setItem(vers, valeurLue);
+    } catch {}
+}
+/** ÉDITION REMPLAÇANT HORS 6.0 (décision du 22 novembre 2026) : la page est toujours l'édition « classe ». Le code de l'édition Remplaçant est
+   gardé tel quel pour sa refonte (remplacant/edition-remplacant.js, branches EDITION === "remplacant") ; il suffit de
+   passer REMPLACANT_DISPONIBLE à true pour le retrouver. Le mode remplaçant DE LA CLASSE (« Je suis remplaçant·e » sur
+   la page de l'enseignant : notice, message) n'est pas concerné : il fait partie de l'édition « classe ». */
+const REMPLACANT_DISPONIBLE = false;
+/** L'édition de la page, décidée au démarrage : « classe » ou « remplacant ». */
+const EDITION = (() => {
+  if (DEMO || !REMPLACANT_DISPONIBLE) return "classe";
+  if (window.__TAURI__?.core?.invoke) return "classe";
+  const chemin = (() => {
+    try {
+      return decodeURIComponent(location.pathname);
+    } catch {
+      return location.pathname;
+    }
+  })();
+  const cle = "gl-edition:" + chemin,
+    parametres = new URLSearchParams(location.search);
+  let e = parametres.has("remplacant") ? "remplacant" : parametres.has("classe") ? "classe" : "";
+  try {
+    if (e) localStorage.setItem(cle, e);
+    else e = localStorage.getItem(cle) || "";
+  } catch {}
+  if (!e && /rempla/i.test(chemin.split("/").pop() || "")) e = "remplacant";
+  return e === "remplacant" ? "remplacant" : "classe";
+})();
+/** préfixe des clés du navigateur (données séparées) et nom du dossier dans les textes */
+const MC = DEMO ? "gldemo" : EDITION === "remplacant" ? "glremp" : "glacis";
+/** Le nom du dossier de la classe dans les textes : « Glacis » (« Données » pour le remplaçant). */
+const DOSSIER_NOM = EDITION === "remplacant" ? "Données" : "Glacis";
+/** Changer d'édition (changer) et ce qui en dépend (actif, nom). */
+const Edition = {
+  /** Calcule la clé du navigateur propre à cette page. */
+  cle() {
+    let chemin = location.pathname;
+    try {
+      chemin = decodeURIComponent(chemin);
+    } catch {}
+    return "gl-edition:" + chemin;
+  },
+  /* change l'édition retenue pour cette page, puis recharge (les données de l'autre édition ne sont pas touchées) */
+  changer(e) {
+    try {
+      localStorage.setItem(this.cle(), e);
+    } catch {}
+    const adresse = new URL(location.href);
+    adresse.searchParams.delete("remplacant");
+    adresse.searchParams.delete("classe");
+    location.replace(adresse.href);
+  },
+};
+
+/** Le mode remplaçant de la classe (remplacant/mode-remplacant.js) déclare ici s'il est actif (le socle et les écrans le demandent ici, sans connaître le module du mode remplaçant). */
+const ModeRemplacant = {
+  _actif: null,
+  /** @param {Function} f vrai pendant le mode remplaçant */
+  declarer(fonction) {
+    this._actif = fonction;
+  },
+  actif() {
+    return this._actif?.();
+  },
+};
+/** Vrai dans l'édition Remplaçant et pendant le mode remplaçant : Glacis montre moins (rien de personnel). */
+function modeRestreint() {
+  return EDITION === "remplacant" || ModeRemplacant.actif();
+}
+
+export { EN_LIGNE, DEMO, REMPLACANT_DISPONIBLE, EDITION, MC, DOSSIER_NOM, Edition, ModeRemplacant, modeRestreint };

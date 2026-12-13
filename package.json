@@ -1,0 +1,31 @@
+{
+  "name": "glacis-outils",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Outils de construction et de contrôle du code de Glacis : esbuild fabrique le programme de la page (depuis le lot 13) ; Prettier, ESLint et les contrôleurs de build/ vérifient le code (voir docs/REGLES_DU_CODE.md § 7). npm ci une fois avant de construire.",
+  "type": "module",
+  "scripts": {
+    "dependances": "node build/dependances.mjs",
+    "donnees": "node build/donnees.mjs",
+    "forme-code": "node build/forme-code.mjs",
+    "forme": "prettier --write \"src/**/*.{js,css}\" \"src/applis/integrees/**/*.html\" \"tests/**/*.{js,mjs}\" \"build/**/*.{js,mjs}\"",
+    "forme:python": "black tests build themes",
+    "verifier:forme": "prettier --check \"src/**/*.{js,css}\" \"src/applis/integrees/**/*.html\" \"tests/**/*.{js,mjs}\" \"build/**/*.{js,mjs}\"",
+    "verifier:forme:python": "black --check --quiet tests build themes",
+    "verifier:code": "eslint src --max-warnings 0 && node build/imports.mjs --verifier && node build/dependances.mjs --verifier && node build/donnees.mjs --verifier && node build/forme-code.mjs --verifier && node build/noms.mjs --verifier && node build/fabriquer.mjs --verifier && python3 build/vitrine.py --verifier && python3 build/feuilles-mortes.py --verifier && python3 build/noms-python.py --verifier",
+    "imports": "node build/imports.mjs --ecrire",
+    "ordre": "node build/fabriquer.mjs --ordre",
+    "vitrine": "python3 build/vitrine.py --verifier",
+    "noms": "node build/noms.mjs",
+    "verifier": "python3 build/verifier.py"
+  },
+  "devDependencies": {
+    "acorn": "8.19.0",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "eslint-scope": "9.1.2",
+    "estraverse": "5.3.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1"
+  }
+}

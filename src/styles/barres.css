@@ -1,0 +1,145 @@
+/* =====================================================================
+   BANDEAUX D'OPTIONS HARMONISÉS (Tableaux et Rituels) — même allure que la Numération :
+   petites étiquettes discrètes, sélecteurs segmentés, pastilles, champs et listes adoucis,
+   une seule taille de texte.
+   ===================================================================== */
+:is(#vueDesTableaux, #vueRituels) .tbBar2 label.etiquetteGroupee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 .libelleReglage {
+  font-size: max(0.85rem, 13px);
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 .hCache {
+  display: none;
+}
+/* une seule taille de texte pour tout le bandeau */
+:is(#vueDesTableaux, #vueRituels)
+  .tbBar2
+  :is(
+    .boutonsSegmentes .btn,
+    .tbActs .btn.ac,
+    label,
+    select,
+    input:not([type="range"]):not([type="checkbox"]),
+    .btn.chip,
+    #toNumR
+  ) {
+  font-size: 0.92rem;
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 .boutonsSegmentes .btn {
+  padding: 0.18rem 0.7rem;
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 .tbActs .btn.ac {
+  padding: 0.22rem 0.75rem;
+}
+/* listes déroulantes : pilules tonales avec un petit chevron */
+:is(#vueDesTableaux, #vueRituels) .tbBar2 select:not(.hCache) {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  font-family: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0.26rem 1.9rem 0.26rem 0.85rem;
+  box-shadow: inset 0 0 0 1px var(--trait);
+  background: var(--teinte)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%235c6876' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 0.65rem center / 0.75rem;
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 select:not(.hCache):hover {
+  background-color: var(--teinte2);
+}
+/* champs de saisie : arrondis, fin contour */
+:is(#vueDesTableaux, #vueRituels)
+  .tbBar2
+  input:is([type="text"], [type="number"], [type="search"], :not([type])):not(.celluleNombre) {
+  border: 0;
+  border-radius: 0.7rem;
+  background: #fff;
+  font-family: inherit;
+  color: var(--ink);
+  padding: 0.26rem 0.6rem;
+  box-shadow: inset 0 0 0 1.5px var(--trait);
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 :is(select, input):focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 input[type="range"] {
+  accent-color: var(--accent);
+  height: 1.2rem;
+}
+/* textes d'explication : discrets */
+:is(#vueDesTableaux, #vueRituels) .tbBar2 :is(.small, .ritAide, .hint) {
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+}
+/* cases à cocher en pastilles : même gabarit que les pastilles « Afficher » de la Numération */
+:is(#vueDesTableaux, #vueRituels) .tbBar2 label:has(> input[type="checkbox"]) {
+  padding: 0.18rem 0.75rem 0.18rem 0.5rem;
+  gap: 0.35rem;
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 label:has(> input[type="checkbox"]) > input[type="checkbox"] {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin: 0;
+}
+
+/* Des commandes faciles à viser au pavé tactile, sans grossir les libellés. */
+:is(#vueDesTableaux, #vueRituels)
+  .tbBar2
+  :is(button, select, input:not([type="checkbox"]):not([type="range"]), label:has(> input[type="checkbox"])) {
+  min-height: var(--rf-h-s);
+  line-height: 1.2;
+}
+:is(#vueDesTableaux, #vueRituels) .tbBar2 button {
+  min-width: var(--rf-h-s);
+}
+.tbRang .ritReplier {
+  flex: 0 0 auto;
+  align-self: center;
+  margin: 0 0 0.45rem auto;
+  min-height: 36px;
+  font-size: max(0.9rem, 13px);
+  white-space: nowrap;
+}
+.ppJour .btn.nav {
+  min-width: 36px;
+  min-height: 36px;
+}
+.ppJour .rsAdd .btn,
+.ppJour .rsChip button {
+  min-height: 36px;
+  min-width: 36px;
+}
+.ppJour .rsAdd {
+  opacity: 1;
+  flex-wrap: wrap;
+}
+.panel > .phead button {
+  min-width: 32px;
+  min-height: 32px;
+}
+/* Opérations : deux lignes au plus (charte) ; une liste longue se resserre, son choix reste lisible en l'ouvrant */
+#vueDesTableaux .tbBar2 #operationPoseeType {
+  max-width: 13rem;
+  text-overflow: ellipsis;
+}
+#vueDesTableaux .tbBar2 #operationPoseeDecimaux {
+  max-width: 9rem;
+  text-overflow: ellipsis;
+}
+#vueDesTableaux .tbBar2 svg.poDe {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  color: var(--muted);
+}

@@ -1,0 +1,40 @@
+/* Les bulles du « ? » de Résultats (harmonisation, 28 novembre 2026 ; charte § 14, article 7) : une bulle
+   numérotée sur chaque réglage de la ligne d'options de la vue affichée (saisie, appréciations, bilan), une phrase chacune.
+   Couche : fonctions (resultats/).
+   Données : aucune.
+   Accroches : aucune. */
+
+const BULLES = {
+  saisie: [
+    {
+      sur: ".rsMode",
+      texte:
+        "Évaluer : une grille élèves × compétences. Organiser : la liste des compétences, discipline par discipline.",
+    },
+    { sur: "[data-per]", texte: "La période : toute l'année, ou P1 à P5." },
+    { sur: "#rsBanque", texte: "Ajoute des compétences depuis les programmes officiels, de la petite section au CM2." },
+    { sur: "#rsLibre", texte: "Ajoute une compétence avec tes propres mots." },
+  ],
+  appr: [
+    { sur: "[data-periode-appreciation]", texte: "La période du livret dont tu écris les appréciations." },
+    {
+      sur: "[data-mode-appreciation]",
+      texte: "Par élève : toutes ses appréciations. Par discipline : toute la classe, une discipline à la fois.",
+    },
+    { sur: "#resultatsInfosLivret", texte: "Les informations du livret scolaire (LSU)." },
+  ],
+  bilan: [
+    { sur: "[data-sous-vue-resultats]", texte: "La classe entière, un seul élève, ou une compétence à la fois." },
+    { sur: "#rsSous [data-per]", texte: "La période : toute l'année, ou P1 à P5." },
+    { sur: "[data-note]", texte: "Une note facultative, sur 10 ou sur 20, calculée d'après les réussites." },
+    { sur: "#resultatsImprimer", texte: "Imprime le bilan affiché." },
+  ],
+};
+
+/** Les bulles à poser sur la vue de Résultats affichée.
+ *  @param {string} vue « saisie », « appr » ou « bilan » @returns {{sur: string, texte: string}[]} */
+function bullesResultats(vue) {
+  return BULLES[vue] || [];
+}
+
+export { bullesResultats };

@@ -1,0 +1,118 @@
+/* Tableau avec lignages : calque des outils du dock (surligneur, règle, remplir, gomme), au-dessus du modèle écrit.
+   Il ne prend la souris que pendant qu'un outil est pris ; la souris a alors la forme de l'outil. */
+.lgOut {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.lgOut svg {
+  display: block;
+  overflow: visible;
+}
+.lgOut.on {
+  pointer-events: auto;
+  touch-action: none;
+}
+.lgOut.o-surl {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%2845 16 16%29%27%3E%3Crect x=%2711%27 y=%272%27 width=%2710%27 height=%2717%27 rx=%272%27 fill=%27%23ffd84d%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%2711%27 y=%2713%27 width=%2710%27 height=%273%27 fill=%27%23f2b705%27/%3E%3Cpath d=%27M12 19h8l-1.6 5h-4.8z%27 fill=%27%23fff3b0%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M13.6 24h4.8l-.9 4.4h-3z%27 fill=%27%23f2b705%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
+      7 25,
+    crosshair;
+}
+.lgOut.o-regle {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%2845 16 16%29%27%3E%3Crect x=%2712.5%27 y=%271.5%27 width=%277%27 height=%2719%27 rx=%271.6%27 fill=%27%232f6fd6%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%2712.5%27 y=%271.5%27 width=%277%27 height=%275%27 rx=%271.6%27 fill=%27%231f4e8c%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M13 20.5h6l-2 6.5h-2z%27 fill=%27%231d2733%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
+      8 24,
+    crosshair;
+}
+.lgOut.o-remplir {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%2845 16 16%29%27%3E%3Crect x=%2714%27 y=%271%27 width=%274%27 height=%2713%27 rx=%272%27 fill=%27%23b07a14%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%2713%27 y=%2714%27 width=%276%27 height=%274.5%27 fill=%27%23c9cfd6%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M13 18.5h6c0 4-1.4 8-3 10.5-1.6-2.5-3-6.5-3-10.5z%27 fill=%27%232a8f51%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
+      7 25,
+    pointer;
+}
+.lgOut.o-gomme {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27%3E%3Cg transform=%27rotate%28-35 16 16%29%27%3E%3Crect x=%276%27 y=%2710%27 width=%2720%27 height=%2712%27 rx=%272.5%27 fill=%27%23f3a1b5%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3Crect x=%276%27 y=%2710%27 width=%277%27 height=%2712%27 rx=%272.5%27 fill=%27%23fff%27 stroke=%27%231d2733%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/g%3E%3C/svg%3E")
+      11 26,
+    cell;
+}
+/* palette de l'outil pris : au-dessus de sa tuile, dans le dock */
+.lgPal {
+  position: absolute;
+  bottom: calc(100% + 0.55rem);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--rf-r-rond);
+  white-space: nowrap;
+  background: rgba(255, 253, 248, 0.97);
+  box-shadow:
+    0 0 0 1px rgba(32, 43, 55, 0.1),
+    0 8px 22px rgba(32, 43, 55, 0.18);
+  animation: lgPalIn 0.18s ease-out;
+}
+.lgPal::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-top-color: rgba(255, 253, 248, 0.97);
+}
+.tbDock .lgPal .echantillonCouleur {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 0;
+  min-height: 0;
+}
+.lgPar {
+  display: flex;
+  gap: 0.15rem;
+  margin-left: 0.3rem;
+  padding: 0.15rem;
+  border-radius: var(--rf-r-rond);
+  background: #efece5;
+}
+.lgPar button {
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  font: inherit;
+  font-size: max(0.82rem, 13px);
+  font-weight: 700;
+  color: #202b37;
+  cursor: pointer;
+}
+.lgPar button.on {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(32, 43, 55, 0.18);
+}
+.lgPal button:focus-visible {
+  outline: 2px solid #2f6fd6;
+  outline-offset: 2px;
+}
+@keyframes lgPalIn {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgPal {
+    animation: none;
+  }
+}
+.tbDock .dockBouton:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}
+.tbBandes .lgR {
+  position: absolute;
+}

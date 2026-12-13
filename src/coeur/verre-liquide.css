@@ -1,0 +1,315 @@
+/* =====================================================================
+   VERRE LIQUIDE — toutes les fenêtres volantes (.panel.verre) et la liste des sites
+   ===================================================================== */
+/* Même matière pour les fenêtres et les petites surfaces flottantes.
+   Le contenu conserve sa pleine opacité ; seule la matière est translucide. */
+/* Lot B de l'audit d'ergonomie (12 novembre 2026) : UNE seule recette de verre. Les fenêtres prennent le verre dense
+   et le flou de styles/verre.css (--vr-verre-dense : papier à 82 %, --vr-flou) : à 18 %, le texte d'aide se lisait mal
+   au-dessus de ce qui passait derrière (contraste de 3,0 : 1, jusqu'à 1,1 : 1 sur un bouton sombre).
+   Les alias sont posés sur body, pas sur :root : ils suivent ainsi le mode léger, la projection contrastée et
+   « réduire la transparence », qui changent les --vr-* (styles/verre.css). */
+:root {
+  --verre-controle: 66%;
+  --verre-champ: 86%;
+  --verre-ombre: var(--vr-arete), 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent), var(--vr-ombre);
+}
+body {
+  --verre-fond: var(--vr-verre-dense);
+  --verre-filtre: var(--vr-flou);
+}
+body.projectionContrastee {
+  --verre-controle: 90%;
+  --verre-champ: 96%;
+  --verre-filtre: none;
+} /* fenêtres opaques : inutile de flouter ce qu'on ne voit pas */
+/* Sans flou disponible : lecture prioritaire (« réduire la transparence » et le mode léger : styles/verre.css, styles/leger.css). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body {
+    --verre-controle: 94%;
+    --verre-champ: 98%;
+    --verre-fond: var(--rf-papier);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body {
+    --verre-controle: 94%;
+    --verre-champ: 98%;
+  }
+}
+.panel.verre {
+  background: var(--verre-fond);
+  -webkit-backdrop-filter: var(--verre-filtre);
+  backdrop-filter: var(--verre-filtre);
+  border-radius: 1.6rem;
+  box-shadow: var(--verre-ombre);
+  isolation: isolate;
+}
+/* liseré lumineux en dégradé (fort en haut à gauche, rappel en bas à droite) */
+.panel.verre::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.18) 22%,
+    rgba(255, 255, 255, 0) 45%,
+    rgba(255, 255, 255, 0) 62%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* reflet qui suit le pointeur : --mx et --my ne sont pas héritées (changer leur valeur ne recalcule que la fenêtre et son reflet,
+   pas tout son contenu) ; le reflet les reprend explicitement */
+@property --mx {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 30%;
+}
+@property --my {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.panel.verre::after {
+  --mx: inherit;
+  --my: inherit;
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.35s;
+  background: radial-gradient(18rem 14rem at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, 0.14), transparent 70%);
+}
+.panel.verre:hover::after {
+  opacity: 1;
+}
+.panel.verre > * {
+  position: relative;
+  z-index: 1;
+}
+.panel.verre > :is(.pgrip, .pbord) {
+  position: absolute;
+  z-index: 3;
+}
+/* les pièces du canevas qui se posent sur le contenu de la fenêtre (styles/composants.css §§ 8 à 10) : capsule, tiroir, bulles d'aide */
+.panel.verre > :is(.capsule, .tiroirReg, .aideVoile) {
+  position: absolute;
+  z-index: calc(var(--rf-z-contenu) + 1);
+}
+.panel.verre > .tiroirReg {
+  top: 3.4rem; /* sous l'en-tête : l'écrou, le « ? » et les pastilles restent visibles */
+  right: 0.6rem;
+  bottom: 0.6rem;
+  z-index: calc(var(--rf-z-contenu) + 2);
+}
+.panel.verre > .aideVoile {
+  z-index: calc(var(--rf-z-contenu) + 3);
+}
+.panel.verre .pgrip {
+  opacity: 0.35;
+  filter: grayscale(1) brightness(2);
+}
+
+/* en-tête : posé sur le verre, sans bandeau ni trait */
+.panel.verre .phead {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 12%, transparent), transparent);
+  border-bottom: 0;
+}
+.panel.verre .phead .pt {
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.panel.verre
+  .phead
+  button:not([title="Fermer"]):not([title^="Agrandir"]):not(.boutonReduirePanneau):not(.btnIc):not(
+    .boutonEnTetePanneau
+  ) {
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--ink);
+}
+/* l'ombre des boutons d'en-tête : seulement hors des fenêtres minimales, dont les pastilles ont la leur (coeur/fenetres.css) */
+.panel.verre:not(.mini)
+  .phead
+  button:not([title="Fermer"]):not([title^="Agrandir"]):not(.boutonReduirePanneau):not(.btnIc) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 0.15rem 0.5rem -0.2rem rgba(0, 0, 0, 0.25);
+}
+.panel.verre:not(.mini) .phead button:is([title="Fermer"], [title^="Agrandir"]) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.15),
+    0 0.15rem 0.4rem -0.15rem rgba(0, 0, 0, 0.3);
+}
+.panel.verre .phead button.outGear.on {
+  background: #2f6fd6;
+  color: #fff;
+}
+
+/* boutons et contrôles : des gouttes de verre */
+.panel.verre .btn {
+  background: color-mix(in srgb, var(--paper) var(--verre-controle), transparent);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0.2rem 0.7rem -0.35rem rgba(10, 20, 40, 0.35);
+}
+.panel.verre .btn:hover {
+  background: rgba(255, 255, 255, 0.66);
+}
+.panel.verre .btn.on {
+  background: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0.2rem 0.7rem -0.35rem rgba(10, 20, 40, 0.35);
+}
+.panel.verre .btn.actionPrincipale {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 0.4rem 1rem -0.4rem color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.panel.verre :is(.boutonsSegmentes, .elTabs) {
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.panel.verre :is(.boutonsSegmentes, .elTabs) > .btn {
+  background: transparent;
+  box-shadow: none;
+}
+/* le choix d'un sélecteur segmenté ou d'une rangée d'onglets : pastille blanche, comme partout (styles/composants.css) */
+.panel.verre :is(.boutonsSegmentes, .elTabs) > .btn.on {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--rf-texte);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0.15rem 0.5rem rgba(10, 20, 40, 0.18);
+}
+/* hors du tiroir ⚙ (papier opaque) : là, le champ commun de composants.css */
+/* !important laissé : il bat le style en ligne de #rgRemp (accompagnement/reglages.js) et la règle d'id de #cfClasse (journee/journee.css) */
+.panel.verre :is(input[type="number"], input[type="text"]:not(.celluleNombre), select, textarea):not(.tiroirReg *) {
+  background-color: color-mix(in srgb, var(--paper) var(--verre-champ), transparent);
+  border-color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* grille « Outils » : tuiles de verre */
+.panel.verre .carteOutil:hover {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.panel.verre .carteOutil b {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.panel.verre .dessinOutil {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* icônes « verre liquide » : couleur adoucie, reflet bombé, liseré, pictogramme en relief */
+.panel.verre .dessinOutil.outTuile {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g1) 85%, #fff), var(--g2));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+    inset 0 -0.35rem 0.8rem -0.3rem rgba(0, 0, 0, 0.18),
+    0 0.55rem 1.2rem -0.45rem var(--go, var(--g2)),
+    0 0.1rem 0.25rem rgba(0, 0, 0, 0.12);
+}
+.panel.verre .dessinOutil::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 28% -8%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.12) 48%, transparent 62%),
+    radial-gradient(90% 55% at 80% 115%, rgba(255, 255, 255, 0.28), transparent 60%);
+}
+.panel.verre .dessinOutil.outTuile svg {
+  filter: drop-shadow(0 0.06rem 0.05rem rgba(0, 0, 0, 0.22)) drop-shadow(0 0 0.35rem rgba(255, 255, 255, 0.35));
+}
+.panel.verre .dessinOutil.outIllu svg {
+  filter: none;
+}
+.panel.verre .dessinOutil:not(.outTuile):not(:empty) {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 0.5rem 1.1rem -0.45rem rgba(10, 20, 40, 0.4);
+}
+.panel.verre .carteOutil.carteNouvelle .dessinOutil {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+}
+.panel.verre .boutonModifierOutil {
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0.15rem 0.4rem rgba(0, 0, 0, 0.2);
+}
+.panel.verre .carteOutil:active .dessinOutil {
+  scale: 0.94;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel.verre::after {
+    display: none;
+  }
+}
+
+/* cases à cocher des outils : pastilles, composant commun (styles/composants.css) */
+
+/* liste des sites (barre du haut) : même verre */
+.sitesPop,
+.rsPop {
+  background: var(--verre-fond);
+  -webkit-backdrop-filter: var(--verre-filtre);
+  backdrop-filter: var(--verre-filtre);
+  box-shadow: var(--verre-ombre);
+}
+.sitesPop .boutonLateral:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+.sitesPop .boutonLateral.on {
+  background: rgba(255, 255, 255, 0.8);
+}
+/* éléments internes des fenêtres qui avaient leur propre fond plein : un voile de verre */
+.panel.verre :is(.tslot, .apAbs, .card) {
+  background: color-mix(in srgb, var(--paper) var(--verre-controle), transparent);
+}
+.panel.verre .tirageResultats.vide .tslot {
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+}
+.panel.verre .tag {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+/* barre de droite : voir coeur/navigation.css ; la pastille qui glisse (animations) reste hors du flux */
+#side > :not(.glisG) {
+  position: relative;
+  z-index: 1;
+}

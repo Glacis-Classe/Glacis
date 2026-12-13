@@ -1,0 +1,195 @@
+/* Numération : boîtes de dix, manipulation libre, casser et sélectionner.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* boîtes de dix */
+.tableauNumerationZone {
+  position: absolute;
+  left: 1.2rem;
+  top: 1.2rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.dizainesBoites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--bc, 40px) * 0.6);
+  justify-content: center;
+  align-items: center;
+  max-width: 100%;
+}
+.dizainesTotal {
+  font-size: 3rem;
+  font-weight: 700;
+  margin-top: 0.4rem;
+  text-align: center;
+}
+.dizainesTotal small {
+  font-size: 1.6rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.dizainesBoiteImage {
+  flex: none;
+}
+/* numération : manipulation libre */
+.tableauNumerationZone.manip {
+  justify-content: flex-end;
+}
+.manipulationTapis {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.manipulationTapis.lasso {
+  cursor: crosshair;
+  background: repeating-linear-gradient(45deg, transparent 0 14px, rgba(242, 183, 5, 0.06) 14px 28px);
+  border: 2px dashed #e0a21e;
+  border-radius: 1rem;
+}
+.pieceManipulable {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+  transition:
+    transform 0.15s,
+    filter 0.15s,
+    opacity 0.35s;
+}
+.pieceManipulable svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.pieceManipulable.prise {
+  cursor: grabbing;
+  transform: scale(1.08);
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));
+  z-index: 5;
+  transition: none;
+}
+.manipulationTapis.lasso .pieceManipulable {
+  pointer-events: none;
+}
+.pieceManipulable.fond {
+  transform: scale(0.4);
+  opacity: 0;
+}
+.calqueLasso {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+/* outils « Casser » et « Sélectionner » (dock de la Numération) */
+.manipulationTapis.m-casser .pieceManipulable {
+  cursor: pointer;
+}
+.manipulationTapis.m-casser .pieceManipulable.r-u {
+  cursor: not-allowed;
+}
+.manipulationTapis.m-casser .pieceManipulable:not(.r-u):hover {
+  filter: drop-shadow(0 0 0.35rem #e07a26);
+}
+.pieceManipulable.elementChoisi {
+  filter: drop-shadow(0 0 0.1rem #2f6fd6) drop-shadow(0 0 0.3rem #2f6fd6);
+  outline: 2px dashed #2f6fd6;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.mnpCadre {
+  position: fixed;
+  border: 2px dashed #2f6fd6;
+  background: rgba(47, 111, 214, 0.08);
+  border-radius: 0.4rem;
+  pointer-events: none;
+  z-index: 70;
+}
+.manipulationTotal {
+  position: relative;
+  pointer-events: none;
+  z-index: 4;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 0.8rem;
+  padding: 0 0.8rem;
+}
+.manipulationAnnonce {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  max-width: min(34rem, 90%);
+  background: #fff8e1;
+  border: 3px solid #f2b705;
+  border-radius: 1.2rem;
+  padding: 1rem 1.4rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  font-size: 1.4rem;
+  cursor: pointer;
+  animation: mnpA 0.3s ease-out;
+}
+.manipulationAnnonce b {
+  font-size: 1.7rem;
+  color: #b25e00;
+}
+.manipulationAnnonce p {
+  margin: 0.2rem 0 0;
+}
+.mnpAP svg {
+  width: 4.5rem;
+  height: 4rem;
+  display: block;
+}
+@keyframes mnpA {
+  from {
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0;
+  }
+}
+.dizainesRangee {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+.reglagesNumerationEtiquette {
+  min-width: 10rem;
+  font-weight: 700;
+}
+.rg select {
+  font: inherit;
+  background: #fff;
+}
+.dizainesBoiteImage svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.dizainesAspectRepresentations {
+  display: grid;
+  gap: 0.5rem;
+}
+.dizainesAspectRepresentations .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: max(0.9rem, 13px);
+  padding: 0.5rem;
+}
+.dizainesAspectApercu {
+  display: block;
+  height: 3.6rem;
+  max-width: 100%;
+}
+.dizainesAspectApercu svg {
+  width: 100%;
+  height: 100%;
+}

@@ -1,0 +1,110 @@
+/* Cartes flash : constellations, fleur des nombres, réponses.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.flash {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  padding: 1.5rem;
+}
+.flCarte {
+  width: min(92%, 64rem);
+  height: min(72%, 40rem);
+  border-radius: 2rem;
+  background: var(--paper);
+  border: 3px solid var(--accent);
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+}
+.flVide {
+  font-size: 2.6rem;
+  color: var(--muted);
+}
+.pointInterrogationCarte {
+  font-size: 16rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+.flImg {
+  display: flex;
+  gap: 3rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 2rem;
+  box-sizing: border-box;
+  min-height: 0;
+}
+.flImg svg {
+  max-height: 100%;
+  max-width: 100%;
+}
+.flBoite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.fleurDe {
+  height: 72%;
+  max-width: 45%;
+}
+.rMain {
+  height: 88%;
+}
+.fleurPointsColonne {
+  width: 92%;
+  height: 92%;
+}
+.flImg.r-batons {
+  gap: 2rem;
+}
+.fleurBatons {
+  height: 50%;
+}
+.rChif {
+  font-size: 20rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.flBoite {
+  width: 92%;
+  height: 88%;
+}
+.flRep {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+.flRep .flImg {
+  height: 100%;
+}
+.flRep .flBoite {
+  height: 80%;
+}
+.flNbr {
+  font-size: 13rem;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 0 3rem;
+  line-height: 1;
+}
+.flBtns {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}

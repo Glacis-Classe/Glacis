@@ -1,0 +1,151 @@
+/* Lignes d'écriture : réglures, feuille de cahier, pages enregistrées, bandes.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* lignes d'écriture : réglures et feuille de cahier */
+.f-lignes.lg-simple {
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent calc(var(--ls) - 2px),
+    rgba(60, 100, 200, 0.55) calc(var(--ls) - 2px),
+    rgba(60, 100, 200, 0.55) var(--ls)
+  );
+}
+.f-lignes.lg-carreaux {
+  background-image:
+    linear-gradient(rgba(60, 100, 200, 0.32) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(60, 100, 200, 0.32) 1px, transparent 1px);
+  background-size: calc(var(--ls) / 4) calc(var(--ls) / 4);
+}
+.f-lignes.lg-uni {
+  background-image: none;
+}
+#tbZone.avecFeuille {
+  background: linear-gradient(135deg, #dfe4ea, #cfd6de);
+}
+.tbFond.feuille {
+  border-radius: 0.25rem;
+  box-shadow:
+    0 0.8rem 2.4rem -0.4rem rgba(20, 30, 45, 0.35),
+    0 0 0 1px rgba(20, 30, 45, 0.08);
+  overflow: hidden;
+}
+.f-lignes .tbEls {
+  z-index: 2;
+}
+.f-lignes:not(.sansMarge)::before {
+  z-index: 1;
+}
+.flTete {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: #fff linear-gradient(transparent calc(100% - 2px), rgba(60, 100, 200, 0.55) calc(100% - 2px));
+}
+.f-lignes:not(.lg-simple):not(.lg-carreaux):not(.lg-uni) .flTete {
+  background:
+    linear-gradient(transparent calc(100% - 2px), rgba(60, 100, 200, 0.6) calc(100% - 2px)),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(var(--ls) - 1px),
+      rgba(60, 100, 200, 0.16) calc(var(--ls) - 1px),
+      rgba(60, 100, 200, 0.16) var(--ls)
+    ),
+    #fff;
+}
+.f-lignes.lg-uni .flTete {
+  display: none;
+}
+.flReliure {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2rem;
+  z-index: 1;
+  pointer-events: none;
+}
+.pageD .flReliure {
+  left: 0;
+  background: linear-gradient(90deg, rgba(20, 30, 45, 0.2), rgba(20, 30, 45, 0.06) 40%, transparent);
+}
+.pageG .flReliure {
+  right: 0;
+  background: linear-gradient(270deg, rgba(20, 30, 45, 0.2), rgba(20, 30, 45, 0.06) 40%, transparent);
+}
+.flReliure i {
+  position: absolute;
+  width: 0.9rem;
+  height: 0.28rem;
+  border-radius: 0.1rem;
+  background: linear-gradient(#c9cfd6, #8e98a3);
+}
+.pageD .flReliure i {
+  left: 0.15rem;
+}
+.pageG .flReliure i {
+  right: 0.15rem;
+}
+.flReliure i:first-child {
+  top: 28%;
+}
+.flReliure i:last-child {
+  top: 72%;
+}
+.tbFond.feuille.pageD {
+  border-radius: 0 0.35rem 0.35rem 0;
+}
+.tbFond.feuille.pageG {
+  border-radius: 0.35rem 0 0 0.35rem;
+}
+.tbAideL {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  color: #5b6570;
+  background: #fffbe8;
+  border: 1px solid #f0dc9a;
+  border-radius: 2rem;
+  padding: 0.15rem 0.3rem 0.15rem 0.8rem;
+}
+.tbAideL .btn.mini {
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--rf-r-rond);
+}
+
+/* tableaux : pages enregistrées (boutons en haut du tableau) */
+.pgCoul {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.7rem 0;
+}
+.pgCoul .small {
+  margin-right: 0.4rem;
+}
+.pastilleCouleurPage {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px var(--line);
+  cursor: pointer;
+}
+.pastilleCouleurPage.on {
+  box-shadow: 0 0 0 3px var(--ink, #1d2733);
+}
+.tbBandes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.tbBandes i {
+  position: absolute;
+  right: 0;
+}

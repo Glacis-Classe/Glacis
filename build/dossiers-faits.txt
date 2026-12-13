@@ -1,0 +1,22 @@
+# Dossiers de src/ remis aux règles du code (docs/REGLES_DU_CODE.md § 3 et § 4), un par ligne : « dossier lot ».
+# build/forme-code.mjs y vérifie, module par module : fonctions de 80 lignes au plus, modules de 1 000 lignes de code au
+# plus (sauf modules de données), en-tête sur le modèle, description JSDoc de chaque export. Un dossier ajouté ne
+# sort plus de cette liste (cliquet) ; chaque lot de restructuration y inscrit le sien en finissant.
+outils 5
+themes 6
+entete 6
+documents 6
+applis 6
+calendrier 6
+lecture 6
+remplacant 6
+atelier 6
+eleves 7
+resultats 7
+rituels 8
+tableaux 9
+preparer 10
+journee 11
+coeur 12
+accompagnement 12
+demarrage 12

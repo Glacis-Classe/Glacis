@@ -1,0 +1,115 @@
+/* Tirage au sort : cases, boutons, étiquettes d'élèves.
+   Contient aussi, faute d'avoir un meilleur endroit : les étiquettes d'élèves (.tag, .tags) utilisées aussi par
+   l'appel et les groupes.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Tirage */
+.colonnePleineHauteur {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  height: 100%;
+}
+.tirageResultats {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  align-items: stretch;
+  min-height: 9rem;
+}
+.tslot {
+  flex: 1;
+  max-width: 24rem;
+  border-radius: 1rem;
+  display: grid;
+  place-items: center;
+  font-size: var(--tfs, 3.4rem);
+  font-weight: 700;
+  text-align: center;
+  padding: 0.5rem;
+  line-height: 1.05;
+}
+.tslot.tirageEmplacementTourne {
+  color: var(--muted);
+}
+.tslot.tirageEmplacementApparu {
+  animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+  background: var(--paper);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.tirageResultats.vide .tslot {
+  color: var(--muted);
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.7);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.tctrl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.boutonsSegmentes {
+  display: flex;
+  align-items: center;
+  font-size: 1.1rem;
+}
+#btnTirer {
+  font-size: 1.5rem;
+  padding: 0.6rem 2rem;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+}
+.tag {
+  position: relative;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  padding: 0.35rem 0.8rem;
+  font-size: 1.15rem;
+  touch-action: manipulation;
+}
+.tag.passe {
+  background: #eef7f0;
+  border-color: #b9dcc4;
+}
+.tag.passe::before {
+  content: "✓ ";
+  color: var(--ok);
+  font-weight: 700;
+}
+.tag.absent {
+  text-decoration: line-through;
+  color: #a5abb3;
+  background: #f3f3f3;
+  border-style: dashed;
+}
+.tag.prep::after {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+}
+#p-tirage .colonnePleineHauteur {
+  --tfs: clamp(2.4rem, 5.6cqw, 8rem);
+}
+#p-tirage .tirageResultats {
+  min-height: clamp(9rem, 30cqh, 26rem);
+}

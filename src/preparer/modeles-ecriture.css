@@ -1,0 +1,133 @@
+/* Modèles d'écriture de Préparer (preparer/modeles-ecriture.js) : l'éditeur en deux parts, ses lignes, listes et menus (classes .me…). */
+.editeurDisposition {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(30rem, 0.9fr) minmax(0, 1.1fr);
+  gap: 1.2rem;
+}
+.editeurFormulaire {
+  overflow: auto;
+  padding: 0.6rem 1.2rem 1rem;
+}
+.editeurFormulaire h3 {
+  margin: 0.9rem 0 0.4rem;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+.editeurLigne {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0.35rem 0;
+}
+.editeurLigne > span:first-child {
+  width: 7.5rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.editeurLigneEtiquette {
+  color: var(--muted);
+  font-weight: 600;
+  margin-left: 0.6rem;
+}
+.modeleNombreLignes {
+  min-width: 1.8rem;
+  text-align: center;
+  font-size: 1.15rem;
+}
+.modeleLignes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.3rem 0 0.2rem;
+}
+.modeleLigne {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.modeleLigne input {
+  flex: 1;
+}
+.modeleLigne.modeleLigneTrop input {
+  border-color: #d23b3b;
+  background: #fdf3f3;
+}
+.modeleLigneNumero {
+  width: 1.4rem;
+  text-align: right;
+  color: var(--muted);
+  font-weight: 700;
+}
+.pastillesTeintes {
+  display: flex;
+  gap: 0.25rem;
+}
+.pastilleTeinte {
+  flex: none;
+  width: max(1.5rem, 26px);
+  height: max(1.5rem, 26px);
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #c3c9cf;
+  cursor: pointer;
+  padding: 0;
+}
+.pastilleTeinte.on {
+  box-shadow: 0 0 0 2.5px var(--accent);
+}
+#modeleNom {
+  flex: 1;
+  font-size: 1rem;
+  padding: 0.3rem 0.5rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.45rem;
+}
+.modelesSauvegardes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.modeleSauvegarde {
+  display: inline-flex;
+  gap: 0.1rem;
+}
+.editeurApercu {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.7rem 1rem;
+}
+.editeurApercuEntete {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.meZone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e6e9ed;
+  border-radius: 0.6rem;
+  padding: 0.8rem;
+}
+.mePage {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  box-shadow: 0 0.2rem 1rem rgba(0, 0, 0, 0.18);
+  background: #fff;
+}
+.meTrop {
+  color: #c23b3b;
+}
+.menuAct .mhAide {
+  margin: 0.3rem 0.2rem 0;
+  max-width: 16rem;
+}

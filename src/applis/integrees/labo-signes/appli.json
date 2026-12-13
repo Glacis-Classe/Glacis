@@ -1,0 +1,21 @@
+{
+  "nom": "Labo des signes",
+  "version": "1.0.1",
+  "description": "Comprendre ce que font les signes +, −, « fois » et = : prédire, voir avec des tours de cubes, expliquer",
+  "couleur": "#1e8b80",
+  "icone": "icone.svg",
+  "entree": "index.html",
+  "notes": [
+    "Rien ne change pour vous : l'en-tête commun des applis a été réécrit pour être plus facile à lire et à reprendre.",
+    "Trois activités : Prédis (que va faire le signe ?), Signe mystère (quel signe a agi ?), La balance (peut-on écrire = ?).",
+    "Tours de cubes, barres ou nombres seuls ; nombres jusqu'à 5 ou jusqu'à 10 ; pièges (+ 0, − 0, tout enlever, impossible, 1 fois).",
+    "Au CP, on dit et on écrit « fois » ; au CE1, le signe × apparaît."
+  ],
+  "auteur": "Franck VARAULT",
+  "licence": "GPL-3.0-or-later",
+  "categorie": "Mathématiques · Sens des signes",
+  "donnees": [
+    "reglages.json"
+  ],
+  "hors_ligne": true
+}

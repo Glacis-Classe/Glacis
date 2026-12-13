@@ -1,0 +1,121 @@
+/* Historique des métiers : registre des semaines.
+   Contient aussi, faute d'avoir un meilleur endroit : au début, quelques règles de l'écran Classe (.profils,
+   .classeEcran) et de l'historique (.mh).
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.profils {
+  margin-right: 0.6rem;
+  padding-right: 0.6rem;
+  border-right: 2px solid var(--line);
+}
+.classeEcran input[type="date"] {
+  font: inherit;
+  background: #fff;
+}
+.classeEcran .ligne input[type="text"] {
+  font: inherit;
+  min-width: 14rem;
+}
+.mh .elTabs {
+  display: flex;
+  align-items: center;
+}
+.tableauRegistre {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+.tableauRegistre th {
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+  font-weight: 400;
+  text-align: center;
+  padding: 0.3rem;
+  vertical-align: bottom;
+  position: sticky;
+  top: -1rem;
+  background: var(--paper);
+  z-index: 1;
+}
+.tableauRegistre th:first-child {
+  text-align: left;
+}
+.tableauRegistre td {
+  border-top: 1px solid var(--line);
+  padding: 0.3rem 0.35rem;
+  vertical-align: middle;
+}
+.metiersHistoriqueIcone {
+  display: block;
+  font-size: 1.4rem;
+  color: var(--accent);
+}
+.celluleNombreRegistre {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.celluleNombreRegistre.zero {
+  color: #c4c9cf;
+}
+.metiersHistoriqueSemainesBoutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.metiersHistoriqueSemaine {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  font: inherit;
+  font-size: max(0.85rem, 13px);
+}
+.metiersHistoriqueSemaine:hover {
+  border-color: var(--accent);
+}
+.tableauRegistre tr.ancien td {
+  color: var(--muted);
+}
+.tableauRegistreSemaines td {
+  text-align: center;
+}
+.tableauRegistreSemaines td:first-child {
+  text-align: left;
+  white-space: nowrap;
+}
+.tableauRegistreSemaines .tag.mini {
+  font-size: 0.95rem;
+  padding: 0.15rem 0.5rem;
+  margin: 0.1rem;
+}
+.tableauRegistreSemaines tr.elementChoisi td {
+  background: #fff6dc;
+}
+.mhPlus {
+  border: 2px dashed var(--line);
+  background: none;
+  border-radius: 0.5rem;
+  width: 2rem;
+  height: 1.8rem;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+.mhPlus:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.etiquetteEnCours {
+  font-size: max(0.75rem, 13px);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 0.4rem;
+  padding: 0.05rem 0.35rem;
+}
+.tag small {
+  font-size: 0.75em;
+  color: var(--muted);
+}
+.mh input[type="date"] {
+  font: inherit;
+  background: #fff;
+}

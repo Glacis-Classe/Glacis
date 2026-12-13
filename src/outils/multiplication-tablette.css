@@ -1,0 +1,145 @@
+/* Tablette de la Table de multiplication (outils/multiplication-tablette.js) : la ligne d'options, la tablette de carrés
+   avec ses quatre apparences, ses poignées et l'égalité. Aucune couleur écrite ici : le module pose celles du chocolat, des
+   jetons et des rangées dans les variables --mtPlaque, --mtCarre, --mtAllume, --mtJeton et --couleur. */
+.mtOptions .mtDroite {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mtScene {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.mtCadre {
+  position: relative;
+  padding: 0 1.4rem 1.4rem 0;
+}
+.mtTablette {
+  --carre: min(4.2rem, calc((100cqh - 9rem) / 10), calc((100cqw - 6rem) / 10));
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes), var(--carre));
+  grid-auto-rows: var(--carre);
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--rf-r-s);
+  background: var(--mtPlaque);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--mtPlaque) 60%, transparent);
+}
+.mtCarre {
+  border-radius: calc(var(--carre) / 7);
+  background: var(--mtCarre);
+  box-shadow:
+    inset 2px 2px 0 color-mix(in srgb, var(--rf-papier) 18%, transparent),
+    inset -2px -2px 0 color-mix(in srgb, black 25%, transparent);
+}
+.mtTablette .mtCarre.allume {
+  background: var(--mtAllume);
+}
+/* cubes : une couleur par rangée, pour voir les groupes égaux */
+.mtTablette[data-apparence="cubes"] {
+  gap: 4px;
+  background: transparent;
+  box-shadow: none;
+}
+.mtTablette[data-apparence="cubes"] .mtCarre {
+  background: var(--couleur);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--rf-papier) 35%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, black 16%, transparent),
+    0 2px 4px color-mix(in srgb, var(--rf-texte) 20%, transparent);
+}
+/* jetons : des ronds sur une feuille */
+.mtTablette[data-apparence="jetons"] {
+  gap: 6px;
+  padding: 8px;
+  background: var(--rf-papier);
+  box-shadow: inset 0 0 0 2px var(--rf-trait-fort);
+}
+.mtTablette[data-apparence="jetons"] .mtCarre {
+  border-radius: 50%;
+  background: var(--mtJeton);
+  box-shadow: inset -0.3rem -0.3rem 0 color-mix(in srgb, black 14%, transparent);
+}
+/* quadrillage : des carreaux de cahier */
+.mtTablette[data-apparence="quadrillage"] {
+  gap: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 2px solid var(--accent);
+}
+.mtTablette[data-apparence="quadrillage"] .mtCarre {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 18%, var(--rf-papier));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* la rangée comptée : le chocolat s'éclaircit (règle plus haut), les autres apparences s'entourent de bleu */
+.mtTablette:not([data-apparence="chocolat"]) .mtCarre.allume {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: -3px;
+}
+.mtPoignee {
+  position: absolute;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rf-papier);
+  box-shadow:
+    0 0 0 2px var(--rf-sel),
+    0 2px 6px color-mix(in srgb, var(--rf-texte) 30%, transparent);
+  touch-action: none;
+}
+.mtPoignee:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 3px;
+}
+.mtColonnes {
+  right: 0;
+  top: calc(50% - 1.35rem);
+  cursor: ew-resize;
+}
+.mtRangees {
+  bottom: 0;
+  left: calc(50% - 1.35rem);
+  cursor: ns-resize;
+}
+.mtCoin {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+.mtCadre.tourne .mtPoignee {
+  visibility: hidden;
+}
+.mtEgalite {
+  margin: 0.8rem 0 0;
+  min-height: 3rem;
+  font-size: var(--rf-t-6);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.mtPhrase {
+  display: block;
+  font-size: var(--rf-t-4);
+  font-weight: 400;
+  color: var(--rf-texte2);
+}
+.mtResultat {
+  display: inline-block;
+  min-width: 2.4ch;
+}
+.mtResultat.cache {
+  color: transparent;
+  background: color-mix(in srgb, var(--accent) 14%, var(--rf-papier));
+  border-radius: var(--rf-r-s);
+}

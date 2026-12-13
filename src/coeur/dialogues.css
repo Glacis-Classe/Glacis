@@ -1,0 +1,96 @@
+/* Fenêtres de dialogue, code de protection, pastilles de l'en-tête.
+   Contient aussi, faute d'avoir un meilleur endroit : les pastilles de l'en-tête (.chipX, #chipRemp) et deux
+   règles de la barre latérale (#side, .boutonLateral), qui iraient dans entete/ et coeur/barre-laterale-
+   socle.css.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- v2 : dialogues, code ---------- */
+.dlgFond {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-items: center;
+}
+.fenetreDialogue {
+  background: var(--paper);
+  padding: 1.3rem 1.6rem;
+  min-width: 30rem;
+  max-width: 56rem;
+  outline: none;
+}
+.fenetreDialogue h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.4rem;
+}
+.fenetreDialogue input[type="text"],
+.fenetreDialogue textarea {
+  width: 100%;
+  font-family: inherit;
+  background: #fff;
+}
+.fenetreDialogue textarea {
+  resize: vertical;
+}
+.boutonsDialogue {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.btn.danger {
+  border-color: #b02a2a;
+}
+.pinPts {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin: 0.8rem 0 1rem;
+}
+.pinPts i {
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+}
+.pinPts i.on {
+  background: var(--accent);
+}
+.pinPad {
+  display: grid;
+  grid-template-columns: repeat(3, 5rem);
+  gap: 0.6rem;
+  justify-content: center;
+}
+.pinPad .btn {
+  height: 4.2rem;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+.chipX {
+  position: relative;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  border-radius: 2rem;
+  padding: 0.35rem 0.9rem;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+#chipRemp {
+  background: #fff3cd;
+  border-color: #e9c45a;
+  font-weight: 700;
+}
+#side {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+#side::-webkit-scrollbar {
+  display: none;
+}
+.boutonLateral svg.iconeSvg {
+  font-size: 1.85rem;
+}
+.boutonLateral {
+  padding: 0.36rem 0.2rem;
+}

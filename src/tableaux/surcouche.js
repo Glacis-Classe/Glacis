@@ -1,0 +1,348 @@
+/* Surcouche d'écriture (mode TBI/ENI, 17 novembre 2026).
+   · En mode TBI seulement (coeur/mode-tbi.js) : une pastille ronde en bas à gauche, à portée de main au tableau, et le
+     stylo de la barre de menus (#chipEncre). Sur les Tableaux, la pastille s'efface (« Écrire » est au début du dock)
+     et le stylo de la barre prend « Écrire » dans le dock (l'encre y est gardée avec le tableau : tableaux/encre-tableaux.js).
+   · Ailleurs, elle pose une feuille transparente sur tout l'écran (coeur/encre.js), avec sa barre en verre : Écrire
+     (palette : stylo ou surligneur, couleurs, épaisseurs), Effacer (tailles de gomme), Toucher (l'encre reste, le doigt
+     agit sur ce qui est dessous), ↶ ↷ (aussi Ctrl+Z, Ctrl+Y), corbeille, place de la barre, Fermer (ou Échap).
+   · L'encre appartient à son écran : l'Accueil, chaque rituel, chaque appli, chaque page d'un PDF présenté a la sienne.
+     Elle est gardée le temps de la session, en mémoire (rien n'est écrit dans le dossier) : refermer puis rouvrir sur le
+     même écran la retrouve.
+   · Pendant une présentation d'un PDF (en plein écran ou non), la feuille et la pastille passent dans la présentation.
+   Couche : fonctions (tableaux/) ; présente aussi l'encre dans la présentation d'un PDF (documents/).
+   Données : rien dans le dossier ; la place de la barre dans le navigateur (clé MC + « -surcouche-place »).
+   Accroches : écoute « tbi:change », « vue:affichee » et « rituels:rendu » (l'encre suit l'écran affiché). */
+import { MC } from "../coeur/edition.js";
+import { Crochets } from "../coeur/crochets.js";
+import { $, el, esc } from "../coeur/page.js";
+import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { ModeTBI } from "../coeur/mode-tbi.js";
+import { encreDeVue, vue } from "../coeur/vues.js";
+import { Encre } from "../coeur/encre.js";
+import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
+import { libelleDocument } from "../documents/documents.js";
+import { Presentation } from "../documents/presentation.js";
+import { Tableau } from "./tableaux.js";
+import { EncreTab } from "./encre-tableaux.js";
+
+/** La surcouche d'écriture du mode TBI : une feuille transparente sur tout l'écran, une encre par écran, gardée en mémoire. */
+const Surcouche = {
+  ouverte: false,
+  outil: "ecrire",
+  cle: null,
+  pages: new Map(),
+  piles: new Map(),
+  feuille: null,
+  couche: null,
+  pastille: null,
+  CLE_PLACE: MC + "-surcouche-place",
+  PLACES: ["gauche", "centre", "droite"], // à gauche d'abord : là où était la pastille, sans cacher les boutons du milieu
+  /* là où poser la feuille et la pastille : l'élément en plein écran, la présentation d'un PDF, sinon la page */
+  hote() {
+    return (
+      document.fullscreenElement ||
+      (Presentation.actif && Presentation.ov?.isConnected ? Presentation.ov : null) ||
+      document.body
+    );
+  },
+  /* l'écran affiché : son encre est la sienne */
+  contexte() {
+    if (Presentation.actif)
+      return "prs|" + (Presentation.f ? libelleDocument(Presentation.f.d) : "") + "|" + Presentation.n;
+    return encreDeVue(vue) || vue; // un rituel, une appli : déclaré avec sa vue (coeur/vues.js)
+  },
+  traits() {
+    return this.pages.get(this.cle) || [];
+  },
+  /** Rend l'historique (annuler, rétablir) de l'écran en cours, le crée si besoin. */
+  pile() {
+    let historique = this.piles.get(this.cle);
+    if (!historique) {
+      historique = { avant: [], apres: [] };
+      this.piles.set(this.cle, historique);
+    }
+    return historique;
+  },
+  /** Enregistre les nouveaux traits de l'écran et garde l'état d'avant pour « Annuler ». */
+  ecrire(traits) {
+    const historique = this.pile();
+    historique.avant.push(this.traits());
+    if (historique.avant.length > 40) historique.avant.shift();
+    historique.apres = [];
+    this.pages.set(this.cle, traits);
+    this.majBarre();
+  },
+  /** Annule (sens -1) ou rétablit (sens 1) le dernier geste. */
+  aller(sens) {
+    const historique = this.pile(),
+      origine = sens < 0 ? historique.avant : historique.apres,
+      vers = sens < 0 ? historique.apres : historique.avant;
+    if (!origine.length) return;
+    vers.push(this.traits());
+    this.pages.set(this.cle, origine.pop());
+    this.feuille?.dessiner();
+    this.majBarre();
+  },
+  /** Efface tous les traits de l'écran (on peut l'annuler). */
+  vider() {
+    if (!this.traits().length) return;
+    this.ecrire([]);
+    this.feuille?.dessiner();
+  },
+  outilEncre() {
+    if (!this.ouverte || !this.outil) return null;
+    return this.outil === "gomme" ? "gomme" : Encre.reglage().mine;
+  },
+  /** La place de la barre (gauche, centre, droite), retenue sur cet appareil. */
+  place() {
+    try {
+      const placeLue = localStorage.getItem(this.CLE_PLACE);
+      return this.PLACES.includes(placeLue) ? placeLue : "gauche";
+    } catch {
+      return "gauche";
+    }
+  },
+  /* la pastille et le stylo de la barre de menus : sur les Tableaux, l'outil « Écrire » du dock ; ailleurs, la surcouche */
+  basculer() {
+    if (!ModeTBI.actif()) return;
+    if (vue === "tab" && !Presentation.actif) {
+      if (this.ouverte) this.fermer();
+      EncreTab.choisir("ecrire");
+      Tableau.afficherDock(true);
+      return;
+    }
+    if (this.ouverte) this.fermer();
+    else this.ouvrir();
+  },
+  /** Pose la couche d'encre par-dessus l'écran et sa barre d'outils. */
+  ouvrir() {
+    if (!ModeTBI.actif() || this.ouverte) return;
+    this.ouverte = true;
+    this.outil = "ecrire";
+    this.cle = this.contexte();
+    const couche = (this.couche = el("div", { class: "scCouche", id: "scCouche" }));
+    /* un geste sur la barre ou l'encre ne doit pas atteindre l'écran de dessous (page suivante d'une présentation…) */
+    for (const type of ["click", "contextmenu", "wheel"])
+      couche.addEventListener(type, evenement => evenement.stopPropagation());
+    this.hote().append(couche);
+    this.feuille ||= Encre.feuille({
+      lire: () => this.traits(),
+      ecrire: traits => this.ecrire(traits),
+      outil: () => this.outilEncre(),
+    });
+    this.feuille.monter(couche);
+    document.body.classList.add("scOuverte");
+    this.majBarre();
+    $("#scBarre [data-surcouche-outil]")?.focus({ preventScroll: true });
+  },
+  /** Retire la couche d'encre ; les traits restent gardés pour cet écran. */
+  fermer() {
+    if (!this.ouverte) return;
+    this.ouverte = false;
+    this.feuille?.detacher();
+    this.couche?.remove();
+    this.couche = null;
+    document.body.classList.remove("scOuverte");
+    this.pastille?.focus({ preventScroll: true });
+  },
+  /** Choisit l'outil d'encre (écrire, gomme) ou aucun pour toucher l'écran. */
+  choisir(outil) {
+    this.outil = outil;
+    this.feuille?.majOutil();
+    this.majBarre();
+  },
+  /* la barre en verre, sous la feuille : outils, palette au-dessus de l'outil pris, ↶ ↷, corbeille, place, fermer */
+  majBarre() {
+    const couche = this.couche;
+    if (!couche) return;
+    let barre = $("#scBarre", couche);
+    if (!barre) {
+      barre = el("div", {
+        class: "scBarre tbDock",
+        id: "scBarre",
+        role: "toolbar",
+        "aria-label": "Écrire par-dessus l'écran",
+      });
+    }
+    const focus = barre.contains(document.activeElement) ? document.activeElement.dataset.surcoucheOutil : null; // le focus reste sur le même bouton
+    if (couche.lastElementChild !== barre) couche.append(barre); // toujours au-dessus des toiles d'encre (déplacée, elle perdrait le focus)
+    const icones = DOCK_ICONES,
+      historique = this.pile(),
+      outil = this.outil;
+    const boutonOutil = (id, nom, dessin, actif, titre) =>
+      `<button type="button" class="dockOutil${actif ? " on" : ""}" data-surcouche-outil="${id}" title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span class="dockLibelle">${nom}</span></button>`;
+    const boutonAction = (id, icone, titre, attr = "") =>
+      `<button type="button" class="dockBouton surcoucheBouton" data-surcouche-outil="${id}" title="${titre}" aria-label="${titre}"${attr}>${svg(icone)}</button>`;
+    barre.dataset.place = this.place();
+    barre.innerHTML =
+      boutonOutil(
+        "ecrire",
+        "Écrire",
+        icones.encreEcrire,
+        outil === "ecrire",
+        "Écrire au stylet ou au doigt par-dessus l'écran : stylo ou surligneur, couleur et épaisseur dans la palette"
+      ) +
+      boutonOutil(
+        "gomme",
+        "Effacer",
+        icones.encreGomme,
+        outil === "gomme",
+        "Effacer l'encre sous le stylet ou le doigt"
+      ) +
+      boutonOutil(
+        "toucher",
+        "Toucher",
+        icones.encreMain,
+        !outil,
+        "Toucher ce qui est sous l'encre (boutons, cartes…) ; l'encre reste affichée"
+      ) +
+      `<span class="scSep"></span>` +
+      boutonAction("annuler", "annuler", "Annuler (Ctrl+Z)", historique.avant.length ? "" : " disabled") +
+      boutonAction("retablir", "retablir", "Rétablir (Ctrl+Y)", historique.apres.length ? "" : " disabled") +
+      boutonAction(
+        "vider",
+        "corbeille",
+        "Effacer toute l'encre de cet écran (↶ la remet)",
+        (this.traits().length ? "" : " disabled") + ' style="color:#c62828"'
+      ) +
+      `<span class="scSep"></span>` +
+      boutonAction("place", "deplacer", "Changer la place de la barre (à gauche, au centre, à droite)") +
+      boutonAction("fermer", "fermer", "Fermer : retrouver l'écran (Échap) ; l'encre est gardée pour cet écran");
+    barre.querySelectorAll("[data-surcouche-outil]").forEach(
+      element =>
+        (element.onclick = evenement => {
+          evenement.stopPropagation();
+          this.action(element.dataset.surcoucheOutil);
+        })
+    );
+    if (focus) $(`[data-surcouche-outil="${focus}"]`, barre)?.focus({ preventScroll: true });
+    if (outil) {
+      const tuile = $(`[data-surcouche-outil="${outil}"]`, barre),
+        palette = el(
+          "div",
+          {
+            class: "dkMenu enPal",
+            role: "group",
+            "aria-label": outil === "gomme" ? "Taille de la gomme" : "Stylo ou surligneur, couleur et épaisseur",
+          },
+          Encre.htmlPalette(outil, false)
+        );
+      barre.append(palette);
+      Encre.placerPalette(palette, tuile);
+      Encre.brancherPalette(palette, () => this.majBarre());
+    }
+  },
+  /** Fait l'action d'un bouton de la barre (outil, annuler, rétablir, vider, place, fermer). */
+  action(action) {
+    if (action === "ecrire" || action === "gomme") this.choisir(this.outil === action ? null : action);
+    else if (action === "toucher") this.choisir(null);
+    else if (action === "annuler") this.aller(-1);
+    else if (action === "retablir") this.aller(1);
+    else if (action === "vider") this.vider();
+    else if (action === "place") {
+      const places = this.PLACES,
+        suivante = places[(places.indexOf(this.place()) + 1) % places.length];
+      try {
+        localStorage.setItem(this.CLE_PLACE, suivante);
+      } catch (e) {
+        JournalErreurs.rattrapee(e, "surcouche : place de la barre non gardée");
+      }
+      this.majBarre();
+    } else if (action === "fermer") this.fermer();
+  },
+  /* l'écran a changé dessous (autre rituel, page suivante d'une présentation…) : l'encre de ce nouvel écran */
+  verifierContexte() {
+    if (!this.ouverte) return;
+    if (!this.couche?.isConnected || this.couche.parentNode !== this.hote()) this.placer();
+    const k = this.contexte();
+    if (k === this.cle) return;
+    this.cle = k;
+    this.feuille?.dessiner();
+    this.majBarre();
+  },
+  /* plein écran (présentation d'un PDF) : la feuille et la pastille le suivent */
+  placer() {
+    const h = this.hote();
+    if (this.pastille && this.pastille.parentNode !== h) h.append(this.pastille);
+    if (this.ouverte && this.couche && this.couche.parentNode !== h) {
+      h.append(this.couche);
+      this.feuille?.monter(this.couche);
+      this.majBarre();
+    }
+  },
+  majChip() {
+    $("#chipEncre")?.classList.toggle("hidden", !ModeTBI.actif());
+  },
+  /** Pose la pastille « écrire par-dessus l'écran » et branche ses réactions. */
+  init() {
+    const pastille = (this.pastille = el(
+      "button",
+      {
+        type: "button",
+        class: "scPastille",
+        id: "scPastille",
+        title: "Écrire par-dessus l'écran (mode TBI)",
+        "aria-label": "Écrire par-dessus l'écran",
+      },
+      svg("stylo")
+    ));
+    pastille.onclick = () => this.basculer();
+    document.body.append(pastille);
+    const puce = $("#chipEncre");
+    if (puce) puce.onclick = () => this.basculer();
+    this.majChip();
+    Crochets.sur("tbi:change", actif => {
+      this.majChip();
+      if (!actif) this.fermer();
+    });
+    Crochets.sur("vue:affichee", nomVue => {
+      if (nomVue === "tab") this.fermer();
+      else this.verifierContexte();
+    });
+    Crochets.sur("rituels:rendu", () => this.verifierContexte());
+    document.addEventListener("fullscreenchange", () => {
+      this.placer();
+      this.verifierContexte();
+    });
+    for (const type of ["pointerup", "keyup"])
+      document.addEventListener(
+        type,
+        () =>
+          setTimeout(() => {
+            this.placer();
+            this.verifierContexte();
+          }, 0),
+        true
+      );
+    /* Échap ferme la surcouche (avant la présentation ou la fenêtre de dessous) ; Ctrl+Z, Ctrl+Y : son encre */
+    document.addEventListener(
+      "keydown",
+      evenement => {
+        if (!this.ouverte) return;
+        if (evenement.key === "Escape") {
+          evenement.preventDefault();
+          evenement.stopPropagation();
+          this.fermer();
+          return;
+        }
+        if (
+          !(evenement.ctrlKey || evenement.metaKey) ||
+          evenement.altKey ||
+          evenement.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")
+        )
+          return;
+        const k = evenement.key?.toLowerCase(),
+          sens = k === "z" ? (evenement.shiftKey ? 1 : -1) : k === "y" ? 1 : 0;
+        if (!sens) return;
+        evenement.preventDefault();
+        evenement.stopPropagation();
+        this.aller(sens);
+      },
+      true
+    );
+  },
+};
+Surcouche.init();
+
+export { Surcouche };

@@ -1,0 +1,40 @@
+/* Journée : activités simultanées côte à côte dans la frise.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* frise de la Journée : activités simultanées côte à côte (comme dans Préparer) */
+.row.multi {
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+}
+.activitesMemeMoment {
+  display: flex;
+  gap: 0.45rem;
+  min-width: 0;
+  align-self: stretch;
+}
+.carteActiviteLigne {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.06);
+}
+.carteActiviteLigne .pictoActivite {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.row.multi .t {
+  font-size: 1.18rem;
+}
+.row .t .pastilleNiveau {
+  font-size: max(0.68rem, 13px);
+  margin: 0 0.15rem 0 0;
+  vertical-align: 0.15em;
+}
+.row .d.horairePropreActivite {
+  color: #5a3ba8;
+}

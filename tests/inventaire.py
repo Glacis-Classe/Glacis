@@ -1,0 +1,436 @@
+"""Inventaire des fonctions : aucune fonction perdue en harmonisant (charte, docs/CHARTE_GRAPHIQUE.md § 14, article 0 ;
+décision du 27 novembre 2026).
+
+tests/inventaire_donnees.py décrit, écran par écran, chaque fonction : le geste qui la déclenche (clic, touche, saisie… comme un
+utilisateur) et ce qu'on observe ensuite (l'« état » de l'écran, lu par une expression JavaScript). Ce scénario rejoue
+chaque fonction dans une page neuve (un contexte neuf : rien ne reste d'une fonction à l'autre) et compare l'état obtenu à
+celui de tests/inventaire-reference.json, relevé avant le lot d'harmonisation en cours (voir « --relever » plus bas).
+
+Ce qu'il refuse (ligne « ERR ») :
+  - une fonction de la référence absente de l'inventaire (sauf si elle est dans RETIREES avec la décision) ;
+  - une fonction dont l'effet a changé (état différent de la référence) ou dont le geste ne trouve plus sa commande ;
+  - une fonction sans effet visible (état identique avant et après son geste : l'inventaire ne la vérifierait pas) ;
+  - une commande visible à l'écran qu'aucune fonction de l'inventaire ne couvre (oubli dans l'inventaire, ou commande
+    nouvelle : l'ajouter à l'inventaire avec son effet).
+
+Pendant un lot d'harmonisation, on peut changer le GESTE d'une fonction (son nouveau chemin : c'est la table de
+correspondance) et la façon de LIRE l'état (les lecteurs), jamais la VALEUR attendue. Relever une nouvelle référence
+(« --relever ») n'est permis qu'avant un lot, sur la branche essai, ou après une décision écrite dans
+le message du commit.
+
+Correspondance de représentation : les règles des groupes sont dans le tiroir ⚙ de la fenêtre Élèves ; le lecteur
+« fenetres » compte ce tiroir ouvert (`.tiroirReg.ouvert[data-tour$=".grRegles"]`) sous l'ancien identifiant de fenêtre
+(« p-grRegles »), pour que la valeur attendue reste celle de la référence.
+
+    python3 tests/inventaire.py                  compare à la référence
+    python3 tests/inventaire.py --ajouter        relève seulement les fonctions nouvelles (jamais les existantes)
+    python3 tests/inventaire.py --seul droite    un seul écran (ou plusieurs, séparés par une virgule : --seul echecs,echecs-composer)
+    python3 tests/inventaire.py --relever        réécrit la référence (voir ci-dessus)
+    python3 tests/inventaire.py --montrer        affiche l'état obtenu pour chaque fonction
+"""
+
+import asyncio, json, pathlib, sys
+from playwright.async_api import async_playwright
+from commun import url, lancer, verifier
+import inventaire_donnees as donnees
+
+ICI = pathlib.Path(__file__).resolve().parent
+REFERENCE = ICI / "inventaire-reference.json"
+ADRESSE = url()
+RELEVER = "--relever" in sys.argv
+AJOUTER = "--ajouter" in sys.argv  # n'enregistre QUE les fonctions nouvelles (les références existantes ne bougent pas)
+MONTRER = "--montrer" in sys.argv
+SEUL = sys.argv[sys.argv.index("--seul") + 1] if "--seul" in sys.argv else None
+JOBS = 3  # fonctions rejouées en même temps
+ERREURS_JS = []  # erreurs JavaScript de toutes les pages (fin du scénario : « erreurs: … », lu par la suite)
+
+# hasard rejouable (mulberry32, graine fixe, comme tests/captures.py) ; pas de fenêtre « Enregistrer sous » (le PDF part en
+# téléchargement, que le scénario observe)
+DEPART = """(() => { let g = 20261105; Math.random = () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { delete window.showSaveFilePicker; window.showSaveFilePicker = undefined; } catch {}
+  window.print = () => { window.__impressions = (window.__impressions || 0) + 1; }; })()"""
+
+# ce que toute fonction peut ouvrir, sur tous les écrans : fenêtres, dialogues, menus, document préparé pour l'impression
+COMMUN = """(() => {
+  const vis = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const d = [...document.querySelectorAll('.dlgFond')].filter(vis).map(x => (x.querySelector('h2,h3,b,strong')?.textContent || x.textContent).trim().replace(/\\s+/g, ' ').slice(0, 40));
+  let menus = []; try { menus = [...document.querySelectorAll(':popover-open')].map(x => x.id || x.className.split(' ')[0]); } catch {}
+  return { fenetres: [...[...document.querySelectorAll('.panel[id]')].filter(vis).map(x => x.id), ...[...document.querySelectorAll('.tiroirReg.ouvert[data-tour$=".grRegles"]')].filter(vis).map(t => 'p-' + t.dataset.tour.split('.').pop())].sort(), dialogues: d, menus,
+    impression: document.getElementById('a4PrintF')?.contentDocument?.title || null, impressions: window.__impressions || 0,
+    messages: [...document.querySelectorAll('.toast')].map(t => t.textContent.trim().replace(/\\s+/g, ' ').slice(0, 60)) };
+})()"""
+
+# commandes visibles d'une zone (relevé pour la complétude)
+COMMANDES = """([zones, couvre, hors]) => {
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const lib = e => (e.getAttribute('aria-label') || e.title || e.textContent || e.id || e.className).trim().replace(/\\s+/g, ' ').slice(0, 50);
+  const out = [];
+  for (const z of zones) for (const e of document.querySelectorAll(z.split(',').map(s => s.trim() + ' :is(button, input, select, summary)').join(', ')))
+    if (vis(e) && !e.disabled && !hors.some(h => e.matches(h) || e.closest(h)) && !couvre.some(c => { try { return e.matches(c); } catch { return false; } }))
+      out.push(e.tagName.toLowerCase() + ' « ' + lib(e) + ' »' + (e.id ? ' #' + e.id : ''));
+  return [...new Set(out)];
+}"""
+
+
+def selecteurs(un_geste):
+    """sélecteurs de commande touchés par un geste (pour la complétude)"""
+    for k in ("clic", "dblclic", "cocher"):
+        if k in un_geste:
+            yield un_geste[k]
+    for k in ("saisir", "choisir", "curseur"):
+        if k in un_geste:
+            yield un_geste[k]["sel"]
+
+
+class Cadre:
+    """Écran dans un cadre isolé (applis intégrées) : les gestes et la lecture d'état se font dans le cadre ; un geste
+    marqué « page » (barre de menus de Glacis, écrou, onglets de l'appli) agit sur la page entière."""
+
+    def __init__(self, page, frame, sel):
+        self.page, self.frame, self.sel = page, frame, sel
+        self.mouse, self.keyboard = page.mouse, page.keyboard
+
+    async def clavier(self):
+        """Donne le clavier au cadre avant une frappe. Un clic dans le cadre le lui donne d'habitude ; quand plusieurs
+        pages sont rejouées en même temps, il arrive que ce ne soit pas fait (la page garde le clavier) : la touche ou
+        le texte partait alors dans la barre de Glacis, d'où des échecs d'une passe sur trois, jamais au même endroit
+        (echecs.annuler-clavier, labo-signes.clavier-voir, echecs-composer.garder). On refait donc ce que fait Glacis
+        en ouvrant une appli (applis-lancement.js : scene.cadre.focus()), sans toucher à ce que l'appli a choisi
+        dans son propre document."""
+        rendu = await self.page.evaluate(
+            "s => { const c = document.querySelector(s); if (!c || document.activeElement === c) return false; c.focus(); return true; }",
+            self.sel,
+        )
+        if rendu:  # le navigateur apprend le changement un instant plus tard : la touche attend qu'il le sache
+            await self.page.wait_for_timeout(200)
+
+    def locator(self, sel):
+        return self.frame.locator(sel)
+
+    async def evaluate(self, *arguments):
+        return await self.frame.evaluate(*arguments)
+
+    async def wait_for_timeout(self, millisecondes):
+        await self.page.wait_for_timeout(millisecondes)
+
+
+async def racine(onglet, ecran):
+    """la page, ou le cadre de l'appli quand l'écran en déclare un (« cadre » : sélecteur de l'iframe)"""
+    if not ecran.get("cadre"):
+        return onglet
+    h = await onglet.locator(ecran["cadre"]).first.element_handle()
+    return Cadre(onglet, await h.content_frame(), ecran["cadre"])
+
+
+async def immobile(onglet, sel):
+    """Place d'un élément une fois qu'il ne bouge plus (au plus 4 s). Un objet qui vient d'être posé bouge encore un
+    moment (la balance penche, le jeton tombe) : saisi trop tôt, sur une machine chargée, le pointeur le manquait et le
+    glisser ne partait pas (balance.deplacer, un échec sur quatre). Un utilisateur attend aussi que l'objet s'arrête."""
+    avant = await onglet.locator(sel).first.bounding_box(timeout=4000)
+    for _ in range(26):
+        await onglet.wait_for_timeout(150)
+        maintenant = await onglet.locator(sel).first.bounding_box(timeout=4000)
+        if maintenant == avant:
+            break
+        avant = maintenant
+    return avant
+
+
+async def geste_entourer(onglet, un_geste):
+    """Trace dans le vide un rectangle, un ovale ou une forme libre autour des éléments désignés."""
+    bbs = [await element.bounding_box() for element in await onglet.locator(un_geste["entourer"]).all()]
+    bbs = [boite for boite in bbs if boite][: un_geste.get("n", 99)]
+    bord_gauche, bord_haut = min(boite["x"] for boite in bbs) - 10, min(boite["y"] for boite in bbs) - 10
+    x1, y1 = (
+        max(boite["x"] + boite["width"] for boite in bbs) + 10,
+        max(boite["y"] + boite["height"] for boite in bbs) + 10,
+    )
+    await onglet.mouse.move(x1, y1)  # départ en bas à droite, là où il y a le moins de chances de toucher autre chose
+    await onglet.mouse.down()
+    # rectangle ou ovale (« forme »: « rect », par défaut) : jusqu'au coin opposé ; forme libre : un tour complet
+    tour = (
+        ((bord_gauche, y1), (bord_gauche, bord_haut))
+        if un_geste.get("forme", "rect") == "rect"
+        else ((bord_gauche, y1), (bord_gauche, bord_haut), (x1, bord_haut), (x1, y1 - 2))
+    )
+    for x, y in tour:
+        await onglet.mouse.move(x, y, steps=8)
+    await onglet.mouse.up()
+
+
+async def geste(onglet, un_geste):
+    """un geste d'utilisateur"""
+    if un_geste.get("page") and isinstance(onglet, Cadre):
+        onglet = onglet.page
+    if "clic" in un_geste:
+        await onglet.locator(un_geste["clic"]).first.click(
+            modifiers=["Shift"] if un_geste.get("maj") else None,
+            button="right" if un_geste.get("droit") else "left",
+            timeout=4000,
+        )
+    elif "dblclic" in un_geste:
+        await onglet.locator(un_geste["dblclic"]).first.dblclick(timeout=4000)
+    elif "cocher" in un_geste:
+        await onglet.locator(un_geste["cocher"]).first.click(timeout=4000)
+    elif "toucher" in un_geste:  # un clic au centre de la forme (trait d'un dessin SVG, que Playwright ne « voit » pas)
+        boite_cible = await onglet.locator(un_geste["toucher"]).first.bounding_box(timeout=4000)
+        await onglet.mouse.click(
+            boite_cible["x"] + boite_cible["width"] / 2, boite_cible["y"] + boite_cible["height"] / 2
+        )
+    elif "molette" in un_geste:  # un cran de molette au centre d'une forme
+        boite_cible = await onglet.locator(un_geste["molette"]["sel"]).first.bounding_box(timeout=4000)
+        await onglet.mouse.move(
+            boite_cible["x"] + boite_cible["width"] / 2, boite_cible["y"] + boite_cible["height"] / 2
+        )
+        await onglet.mouse.wheel(0, un_geste["molette"].get("dy", -100))
+    elif "survoler" in un_geste:
+        await onglet.locator(un_geste["survoler"]).first.hover(timeout=4000)
+    elif "touche" in un_geste:
+        if isinstance(onglet, Cadre):
+            await onglet.clavier()
+        await onglet.keyboard.press(un_geste["touche"])
+    elif "saisir" in un_geste:
+        saisie = un_geste["saisir"]
+        if isinstance(onglet, Cadre):
+            await onglet.clavier()
+        await onglet.locator(saisie["sel"]).first.fill(str(saisie["texte"]), timeout=4000)
+        await onglet.keyboard.press(saisie.get("puis", "Tab"))
+    elif "choisir" in un_geste:
+        await onglet.locator(un_geste["choisir"]["sel"]).first.select_option(
+            str(un_geste["choisir"]["valeur"]), timeout=4000
+        )
+    elif "curseur" in un_geste:
+        await onglet.locator(un_geste["curseur"]["sel"]).first.fill(str(un_geste["curseur"]["valeur"]), timeout=4000)
+    elif "deposer" in un_geste:  # glisser un élément jusque sur un autre
+        saisie = un_geste["deposer"]
+        depart = await immobile(onglet, saisie["de"])
+        arrivee = await onglet.locator(saisie["sur"]).first.bounding_box(timeout=4000)
+        await onglet.mouse.move(depart["x"] + depart["width"] / 2, depart["y"] + depart["height"] / 2)
+        await onglet.mouse.down()
+        await onglet.mouse.move(arrivee["x"] + arrivee["width"] / 2, arrivee["y"] + arrivee["height"] / 2, steps=14)
+        await onglet.mouse.up()
+    elif "glisser" in un_geste:
+        saisie = un_geste["glisser"]
+        boite_cible = await onglet.locator(saisie["de"]).first.bounding_box(timeout=4000)
+        x, y = boite_cible["x"] + boite_cible["width"] / 2, boite_cible["y"] + boite_cible["height"] / 2
+        await onglet.mouse.move(x, y)
+        await onglet.mouse.down()
+        await onglet.mouse.move(x + saisie["dx"], y + saisie.get("dy", 0), steps=12)
+        await onglet.mouse.up()
+    elif "entourer" in un_geste:  # tracé dans le vide autour des éléments (sélection de zone, paquet, coloriage)
+        await geste_entourer(onglet, un_geste)
+    elif "js" in un_geste:
+        await onglet.evaluate(un_geste["js"])
+    if "attendre" in un_geste or "js" not in un_geste:
+        await onglet.wait_for_timeout(un_geste.get("attendre", 350))
+
+
+async def etat(onglet, ecran):
+    return {"ecran": await onglet.evaluate(ecran["etat"]), **await getattr(onglet, "page", onglet).evaluate(COMMUN)}
+
+
+async def rejouer(navigateur, ecran, fonction):
+    """une fonction dans une page neuve : (état avant son geste, état après, téléchargements, erreur)"""
+    # une page neuve pour chaque fonction : aucune trace d'un essai à l'autre
+    contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768}, accept_downloads=True)
+    await contexte.add_init_script(DEPART)
+    onglet = await contexte.new_page()
+    erreurs, telech = [], []
+    onglet.on("pageerror", lambda e: erreurs.append(str(e)))
+    onglet.on("download", lambda telechargement: telech.append(telechargement.suggested_filename))
+    try:
+        # la page démarre à une date fixée (?t=)
+        await onglet.goto(ADRESSE + "?t=2026-11-05T10:20")
+        await onglet.click("#btnStart")
+        await onglet.wait_for_timeout(800)
+        await onglet.evaluate(
+            "document.querySelectorAll('.toast').forEach(t => t.remove()); window.__sansImpression = true"
+        )
+        # ouvrir l'écran de la fonction testée
+        for un_geste in ecran["ouvrir"]:
+            await geste(onglet, un_geste)
+        page, onglet = onglet, await racine(onglet, ecran)
+        gestes = fonction["gestes"]
+        # les gestes de préparation (« prep ») d'abord, puis l'état avant, puis le geste de la fonction
+        prep = [un_geste for un_geste in gestes if un_geste.get("prep")]
+        for un_geste in prep:
+            await geste(onglet, un_geste)
+        avant = await etat(onglet, ecran)
+        for un_geste in gestes:
+            if not un_geste.get("prep"):
+                await geste(onglet, un_geste)
+        # si la fonction télécharge un fichier, on attend jusqu'à 15 s (60 × 250 ms)
+        if fonction.get("telechargement"):
+            for _ in range(60):
+                if telech:
+                    break
+                await page.wait_for_timeout(250)
+        await onglet.wait_for_timeout(250)
+        # l'état après le geste, avec l'effet et le téléchargement s'ils sont demandés
+        apres = await etat(onglet, ecran)
+        if fonction.get("effet"):
+            apres["effet"] = await onglet.evaluate(fonction["effet"])
+        if fonction.get("telechargement"):
+            apres["telechargement"] = telech[:1]
+        return avant, apres, erreurs, None
+    # une erreur du geste est rendue (première ligne, 160 caractères) au lieu d'arrêter l'inventaire
+    except Exception as e:
+        return None, None, erreurs, str(e).splitlines()[0][:160]
+    finally:
+        await contexte.close()
+
+
+async def completude(navigateur, ecran, couvre):
+    """commandes visibles de l'écran (et de ses vues) qu'aucune fonction ne couvre"""
+    contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768})
+    await contexte.add_init_script(DEPART)
+    onglet = await contexte.new_page()
+    manque = []
+    try:
+        for vue in [{"nom": "écran", "gestes": []}] + ecran.get("vues", []):
+            await onglet.goto(ADRESSE + "?t=2026-11-05T10:20")
+            await onglet.click("#btnStart")
+            await onglet.wait_for_timeout(800)
+            await onglet.evaluate(
+                "document.querySelectorAll('.toast').forEach(t => t.remove()); window.__sansImpression = true"
+            )
+            try:
+                for un_geste in ecran["ouvrir"]:
+                    await geste(onglet, un_geste)
+                app = await racine(onglet, ecran)
+                for un_geste in vue["gestes"]:
+                    await geste(app, un_geste)
+            except Exception as e:
+                manque.append(f"{vue['nom']} : vue impossible à ouvrir ({str(e).splitlines()[0][:120]})")
+                continue
+            for x in await app.evaluate(COMMANDES, [vue.get("zones", ecran["zones"]), couvre, ecran.get("hors", [])]):
+                manque.append(f"{vue['nom']} : {x}")
+            if ecran.get("zones_page"):  # commandes de la barre de menus de Glacis (hors du cadre)
+                for x in await onglet.evaluate(COMMANDES, [ecran["zones_page"], couvre, ecran.get("hors", [])]):
+                    manque.append(f"{vue['nom']} (barre de Glacis) : {x}")
+    finally:
+        await contexte.close()
+    return manque
+
+
+async def rejouer_ecran(chromium, ecran, fonctions_ecran):
+    """Rejoue les fonctions d'un écran (plusieurs à la fois, sauf celles qui tapent au clavier dans un cadre) et rend leurs résultats."""
+    sem = asyncio.Semaphore(JOBS)
+
+    async def une_fonction(fonction):
+        async with sem:
+            return fonction, await rejouer(chromium, ecran, fonction)
+
+    # dans un cadre isolé, le navigateur n'envoie les touches qu'à une page à la fois : rejouée en même temps que
+    # d'autres, une fonction au clavier voyait parfois sa touche arriver dans la barre de Glacis (mesuré : 7 fois
+    # sur 30 à trois pages, jamais sur 30 à une seule) ; ces fonctions passent donc une par une, après les autres
+    seules = [
+        fonction
+        for fonction in fonctions_ecran
+        if ecran.get("cadre") and any("touche" in un_geste or "saisir" in un_geste for un_geste in fonction["gestes"])
+    ]
+    resultats = await asyncio.gather(
+        *(une_fonction(fonction) for fonction in fonctions_ecran if fonction not in seules)
+    )
+    for fonction in seules:
+        resultats.append(await une_fonction(fonction))
+    return resultats
+
+
+def ecart_avec_la_reference(obtenu, reference):
+    """Liste, clé par clé, ce qui diffère entre l'état obtenu et l'état de référence (écran compris)."""
+    diff = {
+        k: [reference.get(k), obtenu.get(k)]
+        for k in set(obtenu) | set(reference)
+        if k != "ecran" and obtenu.get(k) != reference.get(k)
+    }
+    ecran_obtenu, ecran_reference = obtenu.get("ecran") or {}, reference.get("ecran") or {}
+    diff.update(
+        {
+            k: [ecran_reference.get(k), ecran_obtenu.get(k)]
+            for k in set(ecran_obtenu) | set(ecran_reference)
+            if ecran_obtenu.get(k) != ecran_reference.get(k)
+        }
+    )
+    return diff
+
+
+async def main():
+    """Rejoue chaque fonction de l'inventaire et compare l'état obtenu à la référence enregistrée."""
+    ref = json.loads(REFERENCE.read_text(encoding="utf-8")) if REFERENCE.exists() else {}
+    ecrans, fonctions, retirees = donnees.ECRANS, donnees.FONCTIONS, donnees.RETIREES
+    ids = [fonction["id"] for fonction in fonctions]
+    verifier(len(ids) == len(set(ids)), "identifiants de fonctions en double dans tests/inventaire_donnees.py")
+    if not SEUL:
+        for i in ref:
+            verifier(
+                i in ids or i in retirees,
+                f"fonction perdue : « {i} » n'est plus dans l'inventaire (décision ? RETIREES)",
+            )
+    for fonction in fonctions:
+        verifier(fonction["ecran"] in ecrans, f"{fonction['id']} : écran inconnu {fonction['ecran']}")
+        verifier(
+            any(not un_geste.get("prep") and "js" not in un_geste for un_geste in fonction["gestes"]),
+            f"{fonction['id']} : aucun geste d'utilisateur",
+        )
+    # pour chaque écran : les commandes visibles sont-elles couvertes ? puis chaque fonction est rejouée et comparée à la référence
+    choisis = [e for e in ecrans if not SEUL or e in SEUL.split(",")]
+    nouvelle = dict(ref)
+    async with async_playwright() as playwright:
+        chromium = await lancer(playwright)
+        for e in choisis:
+            ecran, fonctions_ecran = ecrans[e], [fonction for fonction in fonctions if fonction["ecran"] == e]
+            couvre = sorted(
+                {
+                    selecteur
+                    for fonction in fonctions_ecran
+                    for un_geste in fonction["gestes"]
+                    if not un_geste.get("prep")
+                    for selecteur in selecteurs(un_geste)
+                }
+                | {selecteur for fonction in fonctions_ecran for selecteur in fonction.get("couvre", [])}
+            )
+            for x in await completude(chromium, ecran, couvre):
+                verifier(False, f"inventaire {e} : commande visible sans fonction dans l'inventaire : {x}")
+            resultats = await rejouer_ecran(chromium, ecran, fonctions_ecran)
+            rang = {fonction["id"]: k for k, fonction in enumerate(fonctions_ecran)}
+            for fonction, (avant, apres, erreurs, echec) in sorted(
+                resultats, key=lambda resultat: rang[resultat[0]["id"]]
+            ):
+                nom = f"{fonction['id']} ({fonction['nom']})"
+                ERREURS_JS.extend(erreurs)
+                if echec:
+                    verifier(False, f"inventaire {nom} : geste impossible ({echec})")
+                    continue
+                verifier(
+                    avant != apres or fonction.get("effet"),
+                    f"inventaire {nom} : aucun effet visible (état identique avant et après)",
+                )
+                if MONTRER:
+                    print(
+                        f"{nom}\n   avant : {json.dumps(avant, ensure_ascii=False)}\n   après : {json.dumps(apres, ensure_ascii=False)}"
+                    )
+                if RELEVER or (AJOUTER and fonction["id"] not in ref):
+                    nouvelle[fonction["id"]] = apres
+                elif fonction["id"] not in ref:
+                    verifier(False, f"inventaire {nom} : fonction sans référence (la relever avant le lot : --relever)")
+                elif ref[fonction["id"]] != apres:
+                    obtenu, reference = apres, ref[fonction["id"]]
+                    diff = ecart_avec_la_reference(obtenu, reference)
+                    verifier(
+                        False,
+                        f"inventaire {nom} : effet changé (référence → maintenant) {json.dumps(diff, ensure_ascii=False)[:400]}",
+                    )
+            print(f"inventaire {e} : {len(fonctions_ecran)} fonctions rejouées, {len(couvre)} commandes couvertes")
+        await chromium.close()
+    print("erreurs:", ERREURS_JS[:5] or "aucune")
+    if RELEVER or AJOUTER:
+        REFERENCE.write_text(
+            json.dumps(nouvelle, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(f"référence écrite : {len(nouvelle)} fonctions")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

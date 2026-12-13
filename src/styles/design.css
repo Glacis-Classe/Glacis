@@ -1,0 +1,465 @@
+/* =====================================================================
+   DESIGN 4.0 — « doux et arrondi »
+   Couche de style posée sur tout le reste (dernier module CSS).
+   Principes :
+   - la feuille Seyès de « En ce moment » est la pièce maîtresse ; tout le reste se tait ;
+   - ombres teintées de la couleur du thème (pas de gris neutre) ;
+   - arrondis selon la hiérarchie : grands panneaux 1.5rem, lignes 1rem, champs .7rem, boutons en pilule ;
+   - pas d'étiquettes en capitales : petites étiquettes en minuscules, grasses, couleur du thème ;
+   - options du bandeau : pastilles à allumer plutôt que cases à cocher.
+   ===================================================================== */
+:root {
+  --r-l: 1.5rem;
+  --r-m: 1rem;
+  --r-s: 0.7rem;
+  --teinte: color-mix(in srgb, var(--accent) 9%, #fff); /* fond tonal des boutons */
+  --teinte2: color-mix(in srgb, var(--accent) 16%, #fff); /* survol, bouton allumé */
+  --trait: color-mix(in srgb, var(--accent) 14%, rgba(29, 39, 51, 0.1));
+  --ombre:
+    0 0.08rem 0.15rem color-mix(in srgb, var(--accent) 12%, transparent),
+    0 0.7rem 1.8rem -0.6rem color-mix(in srgb, var(--accent) 28%, transparent);
+  --ombre-haute:
+    0 0.2rem 0.4rem color-mix(in srgb, var(--accent) 14%, transparent),
+    0 1.4rem 3.2rem -0.8rem color-mix(in srgb, var(--accent) 38%, rgba(10, 20, 40, 0.2));
+  --line: var(--trait);
+}
+
+/* Projection : le thème reste en place, avec des fonds et repères plus francs. */
+body.projectionContrastee {
+  --muted: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  --trait: color-mix(in srgb, var(--accent) 40%, transparent);
+  --line: var(--trait);
+}
+body.projectionContrastee .row.passe {
+  opacity: 0.8;
+}
+body.projectionContrastee :is(.jxNote, .journeeContenu, .journeeMateriel)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+/* (le fond des fenêtres de verre est --vr-verre-dense, styles/verre.css : opaque en projection contrastée et en mode léger) */
+body.projectionContrastee :is(#vueDesTableaux, #vueRituels) .tbBar.tbBar2 {
+  background: var(--paper);
+}
+body.projectionContrastee .panel.mini > .phead button {
+  opacity: 1;
+}
+.rgProjection,
+.rgLeger,
+.rgTbi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 36px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rgProjection input,
+.rgLeger input,
+.rgTbi input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+/* ---------- boutons : pilules tonales ---------- */
+.btn {
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--teinte);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.08s;
+}
+.btn:hover {
+  background: var(--teinte2);
+  border-color: transparent;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, #fff);
+  outline-offset: 2px;
+}
+.btn.on {
+  background: var(--teinte2);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
+}
+.btn.actionPrincipale {
+  background: var(--accent);
+  color: #fff;
+  box-shadow:
+    0 0.35rem 0.9rem -0.3rem color-mix(in srgb, var(--accent) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.btn.actionPrincipale:hover {
+  background: color-mix(in srgb, var(--accent) 86%, #000);
+}
+.btn.danger {
+  background: #b02a2a;
+  color: #fff;
+  box-shadow: none;
+}
+.btn.boutonLien {
+  background: transparent;
+  box-shadow: none;
+}
+.btn.mini {
+  border-radius: var(--rf-r-rond);
+}
+/* groupes de boutons (segments) : une piste unique */
+.boutonsSegmentes {
+  gap: 0;
+  border-radius: var(--rf-r-rond);
+  padding: 0.2rem;
+  width: max-content;
+}
+.boutonsSegmentes .btn {
+  background: transparent;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+select,
+input[type="number"] {
+  background: #fff;
+}
+/* champs : composant commun, styles/composants.css */
+
+/* ---------- surfaces ---------- */
+.card {
+  border: 0;
+  border-radius: var(--r-l);
+  box-shadow: var(--ombre);
+}
+.panel {
+  border: 0;
+  border-radius: var(--r-l);
+  box-shadow: var(--ombre-haute);
+}
+.fenetreDialogue {
+  border: 0;
+  border-radius: var(--r-l);
+  box-shadow: var(--ombre-haute);
+}
+.dlgFond {
+  background: color-mix(in srgb, var(--accent) 25%, rgba(10, 16, 26, 0.45));
+  backdrop-filter: blur(3px);
+}
+.menuAct {
+  border: 0;
+  border-radius: var(--r-m);
+  box-shadow: var(--ombre-haute);
+}
+.tag {
+  border-radius: var(--rf-r-rond);
+}
+
+/* ---------- en-tête ---------- */
+#chipPresents,
+#chipCantine,
+#chipDocs,
+#chipSites {
+  border: 0;
+  background: #fff;
+  box-shadow: var(--ombre);
+}
+#chipPresents.todo,
+#chipCantine.todo {
+  background: #fff6e5;
+  box-shadow:
+    inset 0 0 0 2px #f0c46a,
+    var(--ombre);
+}
+
+/* ---------- barre latérale : un dock arrondi ---------- */
+
+.boutonLateral {
+  border-radius: var(--r-m);
+  transition: background 0.15s;
+}
+.boutonLateral.on {
+  font-weight: 700;
+}
+.boutonLateral.on svg.iconeSvg {
+  stroke-width: 2.3;
+}
+
+/* ---------- étiquettes : plus de capitales ---------- */
+.etiquetteTitre,
+.libelleReglage,
+.rituelCalculEtiquette,
+.motTitre,
+.pbType,
+.avenir h3,
+.cpt h3 {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.etiquetteTitre {
+  font-size: 1.25rem;
+}
+.libelleReglage {
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+}
+
+/* ---------- Journée ---------- */
+#vJournee {
+  padding: 0.4rem 1.3rem 1rem;
+}
+.colG {
+  gap: 1.3rem;
+}
+#now.card {
+  box-shadow: var(--ombre-haute);
+  border-radius: var(--r-l);
+}
+#now .etiquetteTitre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  background: var(--accent);
+  color: #fff;
+  padding: 0.15rem 0.8rem 0.2rem;
+  border-radius: var(--rf-r-rond);
+  font-size: 1.05rem;
+}
+#now .etiquetteTitre::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #fff;
+  animation: pouls 2.4s ease-in-out infinite;
+}
+@keyframes pouls {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #now .etiquetteTitre::before {
+    animation: none;
+  }
+}
+.bigic {
+  border-radius: 28%;
+  box-shadow:
+    0 0.5rem 1.2rem -0.4rem rgba(0, 0, 0, 0.35),
+    inset 0 -0.25rem 0 rgba(0, 0, 0, 0.12);
+}
+#nowTitre {
+  letter-spacing: -0.015em;
+}
+.progressionActivite .barre {
+  height: 1.1rem;
+  border: 0;
+  background: color-mix(in srgb, var(--accent) 12%, #fff);
+  box-shadow: inset 0 0.1rem 0.2rem color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.progressionActivite .barre i {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, #fff), var(--accent));
+}
+.nowBtns .btn {
+  border-radius: var(--rf-r-rond);
+}
+#carteSuivante {
+  background: color-mix(in srgb, var(--soft) 55%, #fff);
+}
+#carteSuivante .etiquetteTitre {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+#carteSuivante .bigic {
+  border-radius: 28%;
+}
+
+.row {
+  border-left: 0;
+  border-radius: var(--r-m);
+  position: relative;
+}
+.row .pictoActivite {
+  border-radius: 30%;
+}
+.row.cours {
+  background: var(--teinte2);
+}
+.row.pause {
+  background: transparent;
+}
+.row.pause .t {
+  color: var(--muted);
+}
+
+/* ---------- onglets (intercalaires) ---------- */
+.ppBar {
+  background: transparent;
+  border-bottom: 0;
+  padding-left: 1.3rem;
+  padding-right: 1.3rem;
+}
+.ppOuts {
+  padding: 0.25rem;
+  margin-bottom: 0.45rem;
+}
+.ppOut,
+.tbRang .ppOut,
+#vuePreparer .ppOut {
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  padding: 0.4rem 0.9rem;
+}
+.ppOut:hover {
+  color: var(--ink);
+}
+
+/* ---------- bandeaux d'options ---------- */
+.tbBar {
+  background: transparent;
+  border-bottom: 0;
+}
+.tbBar.tbBar2 {
+  background: rgba(255, 255, 255, 0.72);
+  border: 0;
+  border-radius: var(--r-l);
+  margin: 0 1.3rem 0.6rem;
+  padding: 0.45rem 0.9rem;
+  box-shadow: var(--ombre);
+  backdrop-filter: blur(6px);
+}
+.tbOpts {
+  border-top: 0;
+}
+/* case à cocher → pastille à allumer (sans toucher au code : la case reste, stylée en voyant) */
+/* pastilles (cases à cocher) : composant commun, styles/composants.css */
+.tbOpts .btn.chip {
+  box-shadow: inset 0 0 0 1.5px var(--trait);
+}
+.tbOpts .btn.chip.on {
+  box-shadow: none;
+}
+
+.tbActs .btn.ac {
+  background: var(--teinte);
+}
+.tbActs .btn.ac.on {
+  background: var(--teinte2);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tbOutils {
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  box-shadow: var(--ombre-haute);
+}
+
+/* ---------- barre latérale : la vue courante en pastille blanche, les panneaux ouverts en anneau ---------- */
+.boutonLateral.on {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+.boutonLateral.on:is(
+    [data-act="journee"],
+    [data-act="tableau"],
+    [data-act="rituels"],
+    [data-act="preparer"],
+    [data-act="resultats"]
+  ) {
+  background: #fff;
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0.3rem 0.8rem -0.2rem rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- panneaux : en-tête clair ---------- */
+.phead {
+  color: var(--ink);
+  border-bottom: 1px solid var(--trait);
+}
+
+.phead button {
+  background: var(--teinte2);
+  color: var(--accent);
+  border-radius: var(--rf-r-rond);
+}
+.phead button:hover {
+  background: color-mix(in srgb, var(--accent) 24%, #fff);
+}
+/* rouage « Choisir les outils » : un vrai pictogramme, lisible ; bleu de sélection quand le choix est ouvert */
+.phead button.outGear {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  background: #fff;
+  color: #202b37;
+  box-shadow: 0 0 0 1px rgba(32, 43, 55, 0.12);
+}
+.phead button.outGear svg {
+  width: 1.45rem;
+  height: 1.45rem;
+  stroke-width: 2;
+}
+.phead button.outGear:hover {
+  background: #f4f1ea;
+}
+.phead button.outGear.on {
+  background: #2f6fd6;
+  color: #fff;
+  box-shadow: none;
+}
+
+/* ---------- cartes d'outils ---------- */
+.carteOutil {
+  border: 0;
+  border-radius: var(--r-m);
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+.dessinOutil {
+  border-radius: 30%;
+}
+
+/* ---------- frise : repère de l'activité en cours ---------- */
+.row.cours {
+  box-shadow: none;
+}
+.row.cours::before {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  top: 18%;
+  bottom: 18%;
+  width: 0.32rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--accent);
+}
+.ppOuts {
+  border-radius: 1.4rem;
+}
+/* lignes du bilan et de la préparation */
+.ligneJour {
+  border-width: 1.5px;
+  border-color: var(--trait);
+  background: #fff;
+  border-radius: var(--r-m);
+}
+.ligneJour.journeePause {
+  background: transparent;
+}
+.row {
+  padding-left: 1.1rem;
+}

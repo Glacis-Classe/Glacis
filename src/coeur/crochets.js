@@ -1,0 +1,103 @@
+/* =====================================================================
+   POINTS D'ACCROCHE
+   Un module annonce ce qui vient de se passer (« dossier branché », « vue affichée »…) et les autres
+   modules s'y abonnent, au lieu de redéfinir ses fonctions (les « couches », voir build/couches.py).
+   Les abonnés sont appelés dans l'ordre des modules (build/modules.txt, l'ordre où esbuild les exécute), sauf
+   ceux qui demandent un ordre (Crochets.sur(nom, f, {ordre})) : un abonné qui dépend d'un autre le dit, il ne
+   compte pas sur l'ordre de chargement. Une erreur chez un abonné est notée dans le journal des erreurs sans
+   empêcher les suivants.
+
+   Accroches existantes :
+     dossier:branche  (après Dossier.brancher, attendu)      dossier:recharge (après Dossier.recharger, attendu)
+     vue:quitter      (avant afficherVue : un abonné qui renvoie false retient la vue actuelle)
+     vue:affichee     (après afficherVue : v, avant)          rafraichir       (fin de toutRafraichir)
+     panneau:demande  (début de Panneaux.ouvrir / basculer : un abonné qui renvoie true a traité la demande)
+     panneau:ouvert   (fin de Panneaux.ouvrir : p, id, deja)  panneau:fermeture (début de Panneaux.fermer : id, p)
+     tableau:rendu    (fin de Tableau.rendre)            rituels:rendu    (fin de Rituels.rendre)
+     appel:ecrit      (après eleves/appel.js ecrireAppel, pour aujourd'hui : l'appel du jour vient de changer)
+     profils:quitte   (rituels/profils-niveaux.js Profils.basculer, avant de capturer les réglages du niveau quitté)
+     profils:change   (Profils.basculer, après le changement de niveau : v, le nouveau niveau)
+     journee:rendu    (fin de rendreJournee : e = etatJournee())
+     edt:change       (après EdtDonnees.ecrireEdt / ecrireCj : {edt:true} ou {jours:[…]})
+     accueil:change   (après un changement de l'Accueil à widgets : "taille", "ajout", "retrait", "deplacement", "defaut")
+     ecriture:chargee (la police cursive Marelle est chargée : coeur/ecriture-cursive.js)
+     vue:changee      (dans afficherVue, la vue posée, avant le dessin : v)   dock:rendu (fin de Lanceur.rendre)
+     classe:ouvrir / reglages:ouvrir (un écran sans élèves ou sans dossier propose d'ouvrir la fenêtre Élèves ou les Réglages ; abonnés : eleves/classe.js, accompagnement/reglages.js)
+     dock:epingle     (une tuile épinglée ou retirée depuis le menu du dock : clé)
+     metiers:change   (eleves/metiers.js : les métiers de la semaine attribués ou retirés ; les widgets se redessinent)
+     classe:niveaux   (eleves/classe.js : les niveaux de la classe ont changé ; le fichier Excel de l'emploi du temps suit)
+     zone:redessinee  (journee/rendu.js : la date ou une icône « En ce moment » / « Ensuite » vient d'être réécrite : la zone « date », « nowIc », « nextIc » ; les thèmes y reposent leurs ornements)
+     message          (coeur/messages.js toast : msg, type ; à chaque message, même ceux qui ne s'affichent plus)
+   =====================================================================
+   Couche : socle (coeur/). N'emploie rien ; employé par presque tous les modules.
+   Données : aucune.
+   Accroches : le registre lui-même (liste dans docs/ARCHITECTURE.md). */
+/** Les accroches : sur(nom, f), annoncer(nom, …), permis(nom, …), signaler(nom, erreur) ; liste dans docs/ARCHITECTURE.md. */
+const Crochets = {
+  liste: {},
+  /** S'abonne à une accroche. @param {string} nom @param {Function} f
+   *  @param {{ordre?: number}} [o] ordre : les abonnés de plus petit ordre passent d'abord (0 par défaut ; à égalité,
+   *  dans l'ordre où ils se sont abonnés, c'est-à-dire l'ordre des modules). Un abonné qui dépend d'un autre le dit ainsi
+   *  (esbuild exécute les modules dans l'ordre de leurs import, qui n'est pas forcément celui qu'on attend). */
+  sur(nom, fonction, { ordre = 0 } = {}) {
+    const abonnes = (this.liste[nom] ||= []),
+      ordres = (this._ordres[nom] ||= []);
+    let i = ordres.length;
+    while (i > 0 && ordres[i - 1] > ordre) i--;
+    abonnes.splice(i, 0, fonction);
+    ordres.splice(i, 0, ordre);
+  },
+  _ordres: {},
+  /** Note une erreur survenue dans un abonné. */
+  signaler(nom, e) {
+    try {
+      reportError(e);
+    } catch {
+      console.error(nom, e);
+    }
+  },
+  /* tous les abonnés, sans attendre */
+  annoncer(nom, ...valeurs) {
+    for (const fonction of this.liste[nom] || []) {
+      try {
+        fonction(...valeurs);
+      } catch (e) {
+        this.signaler(nom, e);
+      }
+    }
+  },
+  /* tous les abonnés, l'un après l'autre, en attendant chacun */
+  async attendre(nom, ...valeurs) {
+    for (const fonction of this.liste[nom] || []) {
+      try {
+        await fonction(...valeurs);
+      } catch (e) {
+        this.signaler(nom, e);
+      }
+    }
+  },
+  /* vrai si un abonné renvoie true (il a pris la demande en charge) */
+  traite(nom, ...valeurs) {
+    for (const fonction of this.liste[nom] || []) {
+      try {
+        if (fonction(...valeurs) === true) return true;
+      } catch (e) {
+        this.signaler(nom, e);
+      }
+    }
+    return false;
+  },
+  /* faux si un abonné renvoie false (il retient l'action) */
+  permis(nom, ...valeurs) {
+    for (const fonction of this.liste[nom] || []) {
+      try {
+        if (fonction(...valeurs) === false) return false;
+      } catch (e) {
+        this.signaler(nom, e);
+      }
+    }
+    return true;
+  },
+};
+
+export { Crochets };

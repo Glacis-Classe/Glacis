@@ -1,0 +1,205 @@
+/* Fluence (lecture chronométrée au tableau) : zone, chronomètre, mots, résultats.
+   Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt. La déplacer dans cette liste change la
+   cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Fluence ---------- */
+.fluenceZone {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  z-index: 25;
+  width: 22rem;
+  background: var(--paper);
+  border: 2px solid var(--accent);
+  border-radius: 1rem;
+  box-shadow: 0 0.6rem 1.8rem rgba(0, 0, 0, 0.25);
+  padding: 0.7rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+}
+.fluenceEntete {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.fluenceEntete b {
+  font-size: 1.2rem;
+}
+.fluenceEntete span {
+  flex: 1;
+  font-weight: 700;
+  color: var(--accent);
+}
+.fluenceEntete .btn {
+  margin-left: auto;
+}
+.fluenceEtiquetteEleve select,
+.fluenceReglages select {
+  background: #fff;
+}
+.fluenceEtiquetteEleve {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.fluenceEtiquetteEleve select {
+  flex: 1;
+}
+.fluenceReglages {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.fluenceZone p {
+  margin: 0;
+}
+.fluGo {
+  font-size: 1.3rem;
+  padding: 0.6rem;
+}
+.fluChr {
+  font-size: 4.6rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.fluChr.bientot {
+  color: var(--rf-danger);
+}
+.fluChr.fini {
+  color: #b9bfc6;
+}
+.fluNb {
+  font-size: 1.2rem;
+  text-align: center;
+}
+.fluenceMessage {
+  font-size: 1.25rem;
+  text-align: center;
+  background: #fff4e0;
+  border-radius: 0.6rem;
+  padding: 0.4rem;
+}
+.fluSt {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  text-align: center;
+}
+.fluSt div {
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.3rem;
+}
+.fluSt span {
+  display: block;
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+}
+.fluSt b {
+  font-size: 1.4rem;
+}
+.fluenceBilan {
+  text-align: center;
+  font-size: 1.05rem;
+}
+.fluenceBilan b {
+  display: block;
+  font-size: 3.4rem;
+  line-height: 1.05;
+  color: #1d7a43;
+}
+.fluRep {
+  background: #eef4fd;
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.5rem;
+}
+.fluB2 {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.fluB2 .btn {
+  flex: 1;
+}
+.tbZone.fluOn .lcPage {
+  margin: 0 24.5rem 0 1rem;
+  max-width: none;
+}
+.zoneTexteLecture .lectureMot.fluDeb {
+  box-shadow: inset 0.14em 0 0 #1d8a4b;
+}
+.zoneTexteLecture .lectureMot.fluErr {
+  background: #ffd6d6;
+  text-decoration: line-through wavy var(--rf-danger);
+  text-decoration-thickness: 0.06em;
+}
+.zoneTexteLecture .lectureMot.fluFin {
+  box-shadow: inset -0.14em 0 0 #1d2733;
+  background: #e8f5ec;
+}
+.zoneTexteLecture .lectureMot.fluHors {
+  opacity: 0.28;
+}
+.fluTab {
+  max-height: 60vh;
+  overflow: auto;
+}
+.fluenceTableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.05rem;
+}
+.fluenceTableau th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: max(0.9rem, 13px);
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  padding: 0.2rem 0.4rem;
+}
+.fluenceTableau td {
+  border-top: 1px solid var(--line);
+  padding: 0.3rem 0.4rem;
+  vertical-align: middle;
+}
+.fluenceCelluleMesures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.fluenceSupprimerMesure {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.95rem;
+}
+.fluenceSupprimerMesure:hover {
+  border-color: var(--rf-danger);
+}
+.fluSpk {
+  width: 5.6rem;
+  height: 1.6rem;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+.fluSpk polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.fluUp {
+  color: #1d7a43;
+  font-weight: 700;
+}
+.fluDn {
+  color: var(--rf-danger);
+  font-weight: 700;
+}

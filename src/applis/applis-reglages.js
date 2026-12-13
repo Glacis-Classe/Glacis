@@ -1,0 +1,214 @@
+/* Explorer, réglages : onglets, dossiers de documents et applis de l'enseignant, protégés par le code (partie de Applis).
+   Couche : fonctions (applis/). Emploie applis.js (l'objet Applis, auquel ce fichier ajoute ses membres) et le socle
+     (AppliBureau, Code, Dialogue, Store).
+   Données : lit les préférences « applis » (Applis.config) et les écrit par Applis.regler ; importe une appli posée à la main en
+     la copiant dans le dossier « Applis » du dossier de la classe (Applis.importer).
+   Accroches : le rouage d'Explorer appelle Applis.basculerReglages, qui demande le code (Code.exiger) avant d'ouvrir.
+   Pourquoi ainsi : les réglages se montrent à la place de la grille, dans le même panneau (tant que Applis.reglage n'est
+     pas nul, Applis.rendre appelle rendreReglages) ; les réglages sont protégés par le code, comme ceux de Glacis. */
+import { $, esc } from "../coeur/page.js";
+import { toast } from "../coeur/messages.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
+import { svg } from "../coeur/icones.js";
+import { Store } from "../coeur/stockage.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { Code } from "../coeur/code-protection.js";
+import { Applis } from "./applis.js";
+
+Applis.declarerPartie({
+  /* ---------- réglages du panneau : onglets, dossiers de documents, applis (protégés par le code) ---------- */
+  async basculerReglages() {
+    if (this.reglage) {
+      this.reglage = null;
+      return this.rendre().then(() => this.animerTuiles());
+    }
+    if (!(await Code.exiger("Réglages d'Explorer"))) return;
+    this.reglage = { choix: null };
+    this.rendre();
+  },
+  /** Dessine les réglages d'Explorer : onglets, dossiers de documents, applis visibles, ajout d'applis. */
+  async rendreReglages(corps) {
+    $("#appliOnglets").innerHTML = `<span class="apOngT">${svg("rouage")} Réglages d'Explorer</span>`;
+    if (this.reglage.choix) return this.rendreChoixDossier(corps);
+    const configuration = this.config(),
+      applis = await this.lireApplis();
+    const pastille = (attr, allume, nom, aide = "") =>
+      `<label class="apLig"><span class="apLigT"><b>${nom}</b>${aide ? `<span class="small">${aide}</span>` : ""}</span><input type="checkbox" class="apInt" ${attr}${allume ? " checked" : ""}></label>`;
+    corps.innerHTML = `<div class="apReg">
+      <section><h4>Onglets</h4><p class="small">Les onglets allumés apparaissent en haut du panneau. On peut éteindre « Documents » et ne garder que quelques-uns de ses dossiers.</p>
+        <div class="apLigs">${configuration.base.map(ongletBase => pastille(`data-base="${ongletBase.id}"`, ongletBase.actif, `${svg(ongletBase.icone)} ${esc(ongletBase.nom)}`)).join("")}</div></section>
+      <section><h4>Dossiers de documents en onglets</h4>
+        <div class="apLigs">${
+          configuration.dossiers
+            .map(
+              (
+                dossier,
+                i
+              ) => `<div class="apLig"><span class="apLigT"><b>${svg("dossier")} ${esc(dossier.nom)}</b><span class="small">documents › ${esc(dossier.chemin.join(" › "))}</span></span>
+          <button type="button" class="btn apMini" data-haut="${i}" title="Avancer cet onglet" aria-label="Avancer l'onglet ${esc(dossier.nom)}"${i ? "" : " disabled"}>${svg("precedent")}</button>
+          <button type="button" class="btn apMini" data-ret="${i}" title="Retirer cet onglet (le dossier n'est pas supprimé)" aria-label="Retirer l'onglet ${esc(dossier.nom)}">${svg("corbeille")}</button>
+          <input type="checkbox" class="apInt" data-dos="${i}" aria-label="Afficher l'onglet ${esc(dossier.nom)}"${dossier.actif ? " checked" : ""}></div>`
+            )
+            .join("") || '<p class="small">Aucun dossier choisi.</p>'
+        }</div>
+        <button type="button" class="btn" id="apAjDos"${Store.dir ? "" : " disabled"}>${svg("ajouter")} Ajouter un dossier…</button></section>
+      <section><h4>Applis</h4><p class="small">Les applis livrées avec Glacis${AppliBureau.actif ? ", et celles posées dans « Glacis/Applis »" : ""}. Une appli éteinte n'est que masquée ; ses données sont dans « Applis/&lt;appli&gt;/donnees » du dossier de la classe.</p>
+        <div class="apLigs">${applis.map(appli => pastille(`data-app="${esc(appli.id)}"`, !configuration.masquees.includes(appli.id), esc(appli.nom), esc(appli.integree ? "Livrée avec Glacis" : appli.dossier ? "Applis › " + appli.dossier : "Applis › " + appli.entree))).join("") || '<p class="small">Aucune appli.</p>'}</div>
+        <div class="appliAjustementsBureau"${AppliBureau.actif ? "" : " hidden"}><button type="button" class="btn" id="apAjApp"${Store.dir ? "" : " disabled"}>${svg("dossier")} Ajouter une appli (dossier)…</button>
+          <button type="button" class="btn" id="apAjHtml"${Store.dir ? "" : " disabled"}>${svg("fichier")} Ajouter une page HTML…</button></div>
+        <input type="file" id="apInDos" class="hidden" webkitdirectory multiple><input type="file" id="apInHtml" class="hidden" accept=".html,.htm,text/html"></section>
+      <div class="boutonsDialogue"><button type="button" class="btn actionPrincipale" id="apRegOk">Terminé</button></div></div>`;
+    // chaque case enregistre son réglage dès qu'on la touche (this.regler) ; « Terminé » ne fait que revenir à la grille
+    corps.querySelectorAll("[data-base]").forEach(
+      element =>
+        (element.onchange = () =>
+          this.regler(reglages => {
+            (reglages.base ||= {})[element.dataset.base] = element.checked;
+          }))
+    );
+    corps.querySelectorAll("[data-dos]").forEach(
+      element =>
+        (element.onchange = () =>
+          this.regler(reglages => {
+            reglages.dossiers[+element.dataset.dos].actif = element.checked;
+          }))
+    );
+    corps.querySelectorAll("[data-ret]").forEach(
+      element =>
+        (element.onclick = () => {
+          this.regler(reglages => reglages.dossiers.splice(+element.dataset.ret, 1));
+          this.rendre();
+        })
+    );
+    corps.querySelectorAll("[data-haut]").forEach(
+      element =>
+        (element.onclick = () => {
+          const i = +element.dataset.haut;
+          this.regler(reglages => reglages.dossiers.splice(i - 1, 0, reglages.dossiers.splice(i, 1)[0]));
+          this.rendre();
+        })
+    );
+    corps.querySelectorAll("[data-app]").forEach(
+      element =>
+        (element.onchange = () =>
+          this.regler(reglages => {
+            const ensemble = new Set(reglages.masquees || []);
+            element.checked ? ensemble.delete(element.dataset.app) : ensemble.add(element.dataset.app);
+            reglages.masquees = [...ensemble];
+          }))
+    );
+    $("#apAjDos", corps).onclick = () => {
+      this.reglage.choix = [];
+      this.rendre();
+    };
+    $("#apAjApp", corps).onclick = () => $("#apInDos", corps).click();
+    $("#apAjHtml", corps).onclick = () => $("#apInHtml", corps).click();
+    $("#apInDos", corps).onchange = evenement => this.importer([...evenement.target.files], true);
+    $("#apInHtml", corps).onchange = evenement => this.importer([...evenement.target.files], false);
+    $("#apRegOk", corps).onclick = () => this.basculerReglages();
+  },
+  /* choisir un dossier de « documents » (trois niveaux au plus) */
+  async rendreChoixDossier(corps) {
+    // lister les sous-dossiers du niveau courant ; un dossier absent ou illisible donne une liste vide
+    const chemin = this.reglage.choix,
+      dossiers = [];
+    try {
+      const dossierDocs = await Store.sousDossier(["documents", ...chemin], false);
+      for await (const [nom, h] of dossierDocs.entries())
+        if (h.kind === "directory" && !nom.startsWith(".")) dossiers.push(nom);
+    } catch {}
+    dossiers.sort((premier, second) => premier.localeCompare(second, "fr", { numeric: true }));
+    // un dossier déjà en onglet ne peut pas être choisi deux fois
+    const deja = new Set(this.config().dossiers.map(dossier => dossier.chemin.join("/")));
+    // le fil d'Ariane, les sous-dossiers, puis Annuler et Choisir (Choisir attend qu'un dossier soit ouvert et pas déjà en onglet)
+    corps.innerHTML = `<div class="apReg"><section><h4>Choisir un dossier de « documents »</h4>
+      <div class="apFil"><button type="button" data-chapitre-appli="0">${svg("dossier")} documents</button>${chemin.map((nomNiveau, i) => `<span>›</span><button type="button" data-chapitre-appli="${i + 1}">${esc(nomNiveau)}</button>`).join("")}</div>
+      <div class="apGrille apGrilleDos">${dossiers.map(dossier => `<button type="button" class="appliTuile" data-dossier-appli="${esc(dossier)}"><span class="apIcW"><span class="vignetteAppli apDossier">${svg("dossier")}</span></span><span class="apNom">${esc(dossier)}</span></button>`).join("") || '<p class="small">Pas de sous-dossier ici.</p>'}</div></section>
+      <div class="boutonsDialogue"><button type="button" class="btn" id="apChAnn">Annuler</button>
+        <button type="button" class="btn actionPrincipale" id="apChOk"${chemin.length && !deja.has(chemin.join("/")) ? "" : " disabled"}>${chemin.length ? (deja.has(chemin.join("/")) ? "Déjà en onglet" : `Choisir « ${esc(chemin.at(-1))} »`) : "Ouvrez un dossier"}</button></div></div>`;
+    corps.querySelectorAll("[data-chapitre-appli]").forEach(
+      bouton =>
+        (bouton.onclick = () => {
+          this.reglage.choix = chemin.slice(0, +bouton.dataset.chapitreAppli);
+          this.rendre();
+        })
+    );
+    corps.querySelectorAll("[data-dossier-appli]").forEach(
+      bouton =>
+        (bouton.onclick = () => {
+          if (chemin.length < 3) {
+            chemin.push(bouton.dataset.dossierAppli);
+            this.rendre();
+          } else toast("Trois niveaux de dossiers au plus.", "warn");
+        })
+    );
+    $("#apChAnn", corps).onclick = () => {
+      this.reglage.choix = null;
+      this.rendre();
+    };
+    $("#apChOk", corps).onclick = () => {
+      this.regler(reglages =>
+        (reglages.dossiers ||= []).push({ chemin: [...chemin], nom: chemin.at(-1), actif: true })
+      );
+      this.reglage.choix = null;
+      this.rendre();
+    };
+  },
+  /** Un nom de fichier ou de dossier sûr : sans caractères interdits, 80 caractères au plus, « appli » par défaut. */
+  nomSur(n) {
+    return (
+      String(n)
+        .replace(/[\\/:*?"<>|\x00-\x1f]+/g, "-")
+        .replace(/^[.\s]+|[.\s]+$/g, "")
+        .slice(0, 80) || "appli"
+    );
+  },
+  /* copie dans « Applis » : un dossier entier (sélecteur de dossier) ou une page HTML (rangée dans un dossier à son nom) */
+  async importer(fichiers, dossier) {
+    if (!fichiers.length || !Store.dir) return;
+    let nom, liste;
+    if (dossier) {
+      nom = this.nomSur(fichiers[0].webkitRelativePath.split("/")[0]);
+      liste = fichiers
+        .map(fichier => ({ fichier: fichier, parts: fichier.webkitRelativePath.split("/").slice(1) }))
+        .filter(fichier => fichier.parts.length && !fichier.parts.some(morceau => morceau.startsWith(".")));
+      if (!liste.some(fichier => /\.html?$/i.test(fichier.parts.at(-1))))
+        return toast("Ce dossier ne contient aucune page HTML : ce n'est pas une appli.", "warn", 7000);
+      if (liste.length > 2000) return toast("Ce dossier contient trop de fichiers (2000 au plus).", "warn");
+    } else {
+      nom = this.nomSur(fichiers[0].name.replace(/\.html?$/i, ""));
+      liste = [{ fichier: fichiers[0], parts: [this.nomSur(fichiers[0].name)] }];
+    }
+    const racine = await Store.sousDossier(["Applis"], true);
+    let existe = false;
+    try {
+      await racine.getDirectoryHandle(nom);
+      existe = true;
+    } catch {}
+    if (
+      existe &&
+      !(await Dialogue.confirmer(
+        `L'appli « ${esc(nom)} » existe déjà. Remplacer ses fichiers ? (Ses données, dans « donnees », sont conservées.)`,
+        { ok: "Remplacer" }
+      ))
+    )
+      return;
+    try {
+      const dossierAppli = await racine.getDirectoryHandle(nom, { create: true });
+      for (const { fichier: fichier, parts } of liste) {
+        if (parts[0] === "donnees") continue; // les données d'une copie ne remplacent jamais celles de la classe
+        let x = dossierAppli;
+        for (const morceau of parts.slice(0, -1))
+          x = await x.getDirectoryHandle(this.nomSur(morceau), { create: true });
+        const h = await x.getFileHandle(this.nomSur(parts.at(-1)), { create: true }),
+          w = await h.createWritable();
+        await w.write(fichier);
+        await w.close();
+      }
+      toast(`Appli « ${esc(nom)} » ajoutée (${liste.length} fichier${liste.length > 1 ? "s" : ""}).`);
+    } catch (e) {
+      toast("Ajout impossible : " + esc(e.message), "warn");
+    }
+    if (this.reglage) this.rendre();
+  },
+});

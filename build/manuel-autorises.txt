@@ -1,0 +1,2 @@
+# Fonctions encore admises sans page dans le mode d'emploi (build/verifier-manuel.py).
+# Cette liste ne fait que raccourcir : python3 build/verifier-manuel.py --abaisser. Y ajouter une ligne demande l'accord du responsable du projet.

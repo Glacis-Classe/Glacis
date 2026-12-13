@@ -1,0 +1,533 @@
+{
+ "version": 1,
+ "jours": {
+  "lundi": [
+   {
+    "debut": "08:30",
+    "fin": "08:45",
+    "titre": "Accueil et rituels",
+    "type": "rituel",
+    "icone": "calendrier",
+    "detail": "Date, calendrier, présents (5 min) · Mot du jour, phrase du jour (10 min)"
+   },
+   {
+    "debut": "08:45",
+    "fin": "09:00",
+    "titre": "Calcul mental",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Rituel de maths : Flash Maths (5 min) · Calcul mental explicité (10 min)"
+   },
+   {
+    "debut": "09:00",
+    "fin": "09:40",
+    "titre": "Lecture",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Français, le code · Jour 1 : phonème, affiche référente, combinatoire"
+   },
+   {
+    "debut": "09:40",
+    "fin": "10:10",
+    "titre": "Écriture",
+    "type": "francais",
+    "icone": "crayon",
+    "detail": "Français, écriture · Tracé cursif du graphème, copie de syllabes, cahier d'exercices"
+   },
+   {
+    "debut": "10:10",
+    "fin": "10:30",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux collectifs dirigés (10 min)"
+   },
+   {
+    "debut": "10:30",
+    "fin": "11:00",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 1 : découverte, manipulation, institutionnalisation"
+   },
+   {
+    "debut": "11:00",
+    "fin": "11:15",
+    "titre": "Dictée",
+    "type": "francais",
+    "icone": "ardoise",
+    "detail": "Dictée quotidienne sur ardoise, correction immédiate"
+   },
+   {
+    "debut": "11:15",
+    "fin": "11:45",
+    "titre": "Compréhension",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Séance de compréhension explicite"
+   },
+   {
+    "debut": "11:45",
+    "fin": "13:45",
+    "titre": "Pause de midi",
+    "type": "pause",
+    "icone": "repas",
+    "detail": "Pause méridienne"
+   },
+   {
+    "debut": "13:45",
+    "fin": "14:00",
+    "titre": "Anglais en mouvement",
+    "type": "anglais",
+    "icone": "bulle",
+    "detail": "APQ, anglais : action songs, TPR, jeux de consignes"
+   },
+   {
+    "debut": "14:00",
+    "fin": "14:45",
+    "titre": "EPS",
+    "type": "eps",
+    "icone": "ballon",
+    "detail": "Fil A : séance 1 de la séquence principale"
+   },
+   {
+    "debut": "14:45",
+    "fin": "15:30",
+    "titre": "Arts plastiques",
+    "type": "arts",
+    "icone": "palette",
+    "detail": "L'atelier : inducteur, production, institutionnalisation"
+   },
+   {
+    "debut": "15:30",
+    "fin": "15:40",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux libres actifs"
+   },
+   {
+    "debut": "15:40",
+    "fin": "16:05",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 2 : entraînement, plan de travail, atelier dirigé"
+   },
+   {
+    "debut": "16:05",
+    "fin": "16:20",
+    "titre": "Lecture offerte",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Littérature : lecture offerte de l'œuvre en cours"
+   },
+   {
+    "debut": "16:20",
+    "fin": "16:30",
+    "titre": "Bilan de la journée",
+    "type": "rituel",
+    "icone": "etoile",
+    "detail": "Vie de classe, cahier de liaison, rangement"
+   }
+  ],
+  "mardi": [
+   {
+    "debut": "08:30",
+    "fin": "08:45",
+    "titre": "Accueil et rituels",
+    "type": "rituel",
+    "icone": "calendrier",
+    "detail": "Date, calendrier, présents (5 min) · Mot du jour, phrase du jour (10 min)"
+   },
+   {
+    "debut": "08:45",
+    "fin": "09:00",
+    "titre": "Calcul mental",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Rituel de maths : Flash Maths (5 min) · Calcul mental explicité (10 min)"
+   },
+   {
+    "debut": "09:00",
+    "fin": "09:40",
+    "titre": "Lecture",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Français, le code · Jour 2 : lecture de mots, mots outils, texte décodable"
+   },
+   {
+    "debut": "09:40",
+    "fin": "10:10",
+    "titre": "Écriture",
+    "type": "francais",
+    "icone": "crayon",
+    "detail": "Français, écriture · Copie de mots et de phrases, encodage, cahier d'exercices"
+   },
+   {
+    "debut": "10:10",
+    "fin": "10:30",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux collectifs dirigés (10 min)"
+   },
+   {
+    "debut": "10:30",
+    "fin": "11:00",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 1 : découverte, manipulation, institutionnalisation"
+   },
+   {
+    "debut": "11:00",
+    "fin": "11:15",
+    "titre": "Dictée",
+    "type": "francais",
+    "icone": "ardoise",
+    "detail": "Dictée quotidienne sur ardoise, correction immédiate"
+   },
+   {
+    "debut": "11:15",
+    "fin": "11:45",
+    "titre": "Grammaire et orthographe",
+    "type": "francais",
+    "icone": "crayon",
+    "detail": "Séance structurée"
+   },
+   {
+    "debut": "11:45",
+    "fin": "13:45",
+    "titre": "Pause de midi",
+    "type": "pause",
+    "icone": "repas",
+    "detail": "Pause méridienne"
+   },
+   {
+    "debut": "13:45",
+    "fin": "14:00",
+    "titre": "Danses et rythmes",
+    "type": "musique",
+    "icone": "note",
+    "detail": "APQ, éducation musicale : jeux dansés, percussions corporelles"
+   },
+   {
+    "debut": "14:00",
+    "fin": "14:45",
+    "titre": "EPS",
+    "type": "eps",
+    "icone": "ballon",
+    "detail": "Fil B : séance 1 de la séquence parallèle"
+   },
+   {
+    "debut": "14:45",
+    "fin": "15:10",
+    "titre": "Espace et temps",
+    "type": "qlm",
+    "icone": "globe",
+    "detail": "Histoire / géographie en alternance"
+   },
+   {
+    "debut": "15:10",
+    "fin": "15:30",
+    "titre": "Anglais",
+    "type": "anglais",
+    "icone": "bulle",
+    "detail": "Séance A"
+   },
+   {
+    "debut": "15:30",
+    "fin": "15:40",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux libres actifs"
+   },
+   {
+    "debut": "15:40",
+    "fin": "16:05",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 2 : entraînement, plan de travail, atelier dirigé"
+   },
+   {
+    "debut": "16:05",
+    "fin": "16:20",
+    "titre": "Rappel de récit",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Littérature : rappel de récit, rappel de l'épisode"
+   },
+   {
+    "debut": "16:20",
+    "fin": "16:30",
+    "titre": "Bilan de la journée",
+    "type": "rituel",
+    "icone": "etoile",
+    "detail": "Vie de classe, cahier de liaison, rangement"
+   }
+  ],
+  "jeudi": [
+   {
+    "debut": "08:30",
+    "fin": "08:45",
+    "titre": "Accueil et rituels",
+    "type": "rituel",
+    "icone": "calendrier",
+    "detail": "Date, calendrier, présents (5 min) · Mot du jour, phrase du jour (10 min)"
+   },
+   {
+    "debut": "08:45",
+    "fin": "09:00",
+    "titre": "Calcul mental",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Rituel de maths : Flash Maths (5 min) · Calcul mental explicité (10 min)"
+   },
+   {
+    "debut": "09:00",
+    "fin": "09:40",
+    "titre": "Lecture",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Français, le code · Jour 1 : nouvelle correspondance graphème-phonème, combinatoire"
+   },
+   {
+    "debut": "09:40",
+    "fin": "10:10",
+    "titre": "Écriture",
+    "type": "francais",
+    "icone": "crayon",
+    "detail": "Français, écriture · Tracé cursif du graphème, copie, cahier d'exercices"
+   },
+   {
+    "debut": "10:10",
+    "fin": "10:30",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux collectifs dirigés (10 min)"
+   },
+   {
+    "debut": "10:30",
+    "fin": "11:00",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 1 : découverte, manipulation, institutionnalisation"
+   },
+   {
+    "debut": "11:00",
+    "fin": "11:15",
+    "titre": "Dictée",
+    "type": "francais",
+    "icone": "ardoise",
+    "detail": "Dictée quotidienne sur ardoise, correction immédiate"
+   },
+   {
+    "debut": "11:15",
+    "fin": "11:45",
+    "titre": "Production d'écrits",
+    "type": "francais",
+    "icone": "crayon",
+    "detail": "Séance structurée"
+   },
+   {
+    "debut": "11:45",
+    "fin": "13:45",
+    "titre": "Pause de midi",
+    "type": "pause",
+    "icone": "repas",
+    "detail": "Pause méridienne"
+   },
+   {
+    "debut": "13:45",
+    "fin": "14:00",
+    "titre": "Anglais en mouvement",
+    "type": "anglais",
+    "icone": "bulle",
+    "detail": "APQ, anglais : Simon says, chants à gestes"
+   },
+   {
+    "debut": "14:00",
+    "fin": "14:45",
+    "titre": "EPS",
+    "type": "eps",
+    "icone": "ballon",
+    "detail": "Fil A : séance 2 de la séquence principale"
+   },
+   {
+    "debut": "14:45",
+    "fin": "15:30",
+    "titre": "Sciences",
+    "type": "qlm",
+    "icone": "loupe",
+    "detail": "Manipulation ou expérimentation, trace écrite en dictée à l'adulte"
+   },
+   {
+    "debut": "15:30",
+    "fin": "15:40",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux libres actifs"
+   },
+   {
+    "debut": "15:40",
+    "fin": "16:05",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 2 : entraînement, plan de travail, atelier dirigé"
+   },
+   {
+    "debut": "16:05",
+    "fin": "16:20",
+    "titre": "Poésie",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Littérature : poésie, mémorisation"
+   },
+   {
+    "debut": "16:20",
+    "fin": "16:30",
+    "titre": "Bilan de la journée",
+    "type": "rituel",
+    "icone": "etoile",
+    "detail": "Vie de classe, cahier de liaison, rangement"
+   }
+  ],
+  "vendredi": [
+   {
+    "debut": "08:30",
+    "fin": "08:45",
+    "titre": "Accueil et rituels",
+    "type": "rituel",
+    "icone": "calendrier",
+    "detail": "Date, calendrier, présents (5 min) · Mot du jour, phrase du jour (10 min)"
+   },
+   {
+    "debut": "08:45",
+    "fin": "09:00",
+    "titre": "Calcul mental",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Rituel de maths : Flash Maths (5 min) · Calcul mental explicité (10 min)"
+   },
+   {
+    "debut": "09:00",
+    "fin": "09:40",
+    "titre": "Lecture",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Français, le code · Jour 2 : texte décodable, fluence, révision de la semaine"
+   },
+   {
+    "debut": "09:40",
+    "fin": "10:10",
+    "titre": "Écriture",
+    "type": "francais",
+    "icone": "crayon",
+    "detail": "Français, écriture · Production d'écrits courte, cahier d'exercices"
+   },
+   {
+    "debut": "10:10",
+    "fin": "10:30",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux collectifs dirigés (10 min)"
+   },
+   {
+    "debut": "10:30",
+    "fin": "11:00",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 1 : découverte, manipulation, institutionnalisation"
+   },
+   {
+    "debut": "11:00",
+    "fin": "11:15",
+    "titre": "Dictée",
+    "type": "francais",
+    "icone": "ardoise",
+    "detail": "Dictée quotidienne sur ardoise, correction immédiate"
+   },
+   {
+    "debut": "11:15",
+    "fin": "11:45",
+    "titre": "Vocabulaire",
+    "type": "francais",
+    "icone": "livre",
+    "detail": "Séance structurée : le corpus de la période"
+   },
+   {
+    "debut": "11:45",
+    "fin": "13:45",
+    "titre": "Pause de midi",
+    "type": "pause",
+    "icone": "repas",
+    "detail": "Pause méridienne"
+   },
+   {
+    "debut": "13:45",
+    "fin": "14:00",
+    "titre": "Rondes et danses",
+    "type": "musique",
+    "icone": "note",
+    "detail": "APQ, éducation musicale : rondes et danses collectives"
+   },
+   {
+    "debut": "14:00",
+    "fin": "14:25",
+    "titre": "Anglais",
+    "type": "anglais",
+    "icone": "bulle",
+    "detail": "Séance B"
+   },
+   {
+    "debut": "14:25",
+    "fin": "14:45",
+    "titre": "Musique",
+    "type": "musique",
+    "icone": "note",
+    "detail": "Éducation musicale"
+   },
+   {
+    "debut": "14:45",
+    "fin": "15:30",
+    "titre": "EPS",
+    "type": "eps",
+    "icone": "ballon",
+    "detail": "Fil B : séance 2 de la séquence parallèle"
+   },
+   {
+    "debut": "15:30",
+    "fin": "15:40",
+    "titre": "Récréation",
+    "type": "pause",
+    "icone": "soleil",
+    "detail": "APQ : jeux libres actifs"
+   },
+   {
+    "debut": "15:40",
+    "fin": "16:05",
+    "titre": "Maths",
+    "type": "maths",
+    "icone": "nombres",
+    "detail": "Séance 2 : entraînement, plan de travail, atelier dirigé"
+   },
+   {
+    "debut": "16:05",
+    "fin": "16:30",
+    "titre": "Conseil d'élèves",
+    "type": "emc",
+    "icone": "coeur",
+    "detail": "EMC : règles de vie, responsabilités, régulation, bilan de la semaine"
+   }
+  ]
+ }
+}

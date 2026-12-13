@@ -1,0 +1,42 @@
+# maternelle BO19 2026 — Agir, s'exprimer, comprendre à travers les activités physiques  (PS=avant 4 ans, MS=à partir de 4 ans, GS=à partir de 5 ans)
+Se déplacer|PS|Manipuler et lancer des objets avec des intentions motrices différentes.
+Se déplacer|PS|Courir de manière variée et coordonnée.
+Se déplacer|PS|Sauter sans élan un obstacle.
+Se déplacer|PS|Se situer dans un espace proche et connu en utilisant des indices présents dans l'environnement.
+Se déplacer|MS|Lancer loin de manière coordonnée.
+Se déplacer|MS|Courir vite en ligne droite sur une distance ou une durée courte.
+Se déplacer|MS|Sauter sans élan plusieurs obstacles.
+Se déplacer|MS|Se situer dans un espace élargi et connu grâce à des indices prélevés dans l'environnement.
+Se déplacer|GS|Lancer loin et avec précision différents objets.
+Se déplacer|GS|Courir de plus en plus longtemps sans s'arrêter.
+Se déplacer|GS|Courir vite et franchir un obstacle sur une distance courte.
+Se déplacer|GS|Coordonner ses actions et ses déplacements pour lancer et pour sauter haut ou loin.
+Se déplacer|GS|Se situer dans un milieu moins connu grâce à des indices prélevés dans l'environnement.
+Construire des équilibres|PS|Développer de nouveaux équilibres par des modes de déplacement variés.
+Construire des équilibres|PS|Développer de nouveaux équilibres dans des environnements de pratiques inhabituels et sécurisés.
+Construire des équilibres|MS|Développer de nouveaux équilibres par des déplacements impliquant une perte de repères habituels.
+Construire des équilibres|MS|Comprendre l'intérêt des règles de sécurité dans des activités et environnements inhabituels.
+Construire des équilibres|GS|Construire de nouveaux équilibres par des déplacements impliquant une combinaison d'actions.
+Construire des équilibres|GS|Explorer le milieu aquatique et développer une nouvelle locomotion dans l'eau.
+Construire des équilibres|GS|Respecter les règles de sécurité pour soi et pour les autres.
+S'exprimer avec son corps|PS|Découvrir et explorer le mouvement comme vecteur d'expression.
+S'exprimer avec son corps|PS|Oser s'exprimer avec son corps seul et avec les autres en répondant à une consigne simple.
+S'exprimer avec son corps|PS|Observer pour produire et reproduire un ou plusieurs mouvements avec une intention d'expression.
+S'exprimer avec son corps|PS|Coordonner ses gestes et ses déplacements avec ceux des autres, lors de rondes et jeux chantés.
+S'exprimer avec son corps|PS|Évoluer dans l'espace sur de la musique ou sans musique au sein d'un petit groupe en variant les modes de déplacement.
+S'exprimer avec son corps|MS|Découvrir et explorer le geste dansé.
+S'exprimer avec son corps|MS|Découvrir l'espace scénique.
+S'exprimer avec son corps|MS|Développer une posture de spectateur et de spectatrice actifs.
+S'exprimer avec son corps|GS|Enrichir le geste dansé par de nouvelles coordinations motrices, issues également des arts du cirque.
+S'exprimer avec son corps|GS|Explorer l'ensemble de l'espace scénique en variant les inducteurs (objets, mondes sonores, modes de déplacements, etc.) pour créer des effets.
+S'exprimer avec son corps|GS|Danser, seul ou à plusieurs, en créant et en reproduisant un ou plusieurs gestes et déplacements.
+S'exprimer avec son corps|GS|Adopter une posture de spectateur et de spectatrice actifs.
+Coopérer et s'opposer|PS|Comprendre et s'approprier un rôle dans les formes de jeu les plus simples.
+Coopérer et s'opposer|PS|Explorer différents jeux moteurs vécus en interindividuel ou en collectif.
+Coopérer et s'opposer|PS|Éprouver le plaisir de jouer dans le respect des autres et des règles communes.
+Coopérer et s'opposer|MS|Jouer en coopérant.
+Coopérer et s'opposer|MS|Jouer en exerçant des rôles différents : attaquant, attaquante et défenseur, défenseuse.
+Coopérer et s'opposer|MS|Coopérer dans le respect des autres et des règles communes.
+Coopérer et s'opposer|GS|Élaborer seul ou à plusieurs des stratégies pour gagner un jeu.
+Coopérer et s'opposer|GS|Jouer en exerçant des rôles différents : attaquant, attaquante, défenseur, défenseuse et arbitre.
+Coopérer et s'opposer|GS|Éprouver le plaisir de coopérer et de s'opposer dans le respect des autres et des règles communes.

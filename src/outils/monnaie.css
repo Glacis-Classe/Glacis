@@ -1,0 +1,170 @@
+/* Monnaie : d'abord les images et le glisser des pièces et billets, puis la fenêtre et le porte-monnaie.
+   Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt. La déplacer dans cette liste change la
+   cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Monnaie : images et glisser ---------- */
+.mnImg {
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.monnaiePiece .mnImg.billet {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+.monnaieBoutonPiece {
+  cursor: grab;
+  touch-action: none;
+}
+.monnaieBoutonPiece .mnImg {
+  max-height: 4.4rem;
+  width: auto;
+}
+.monnaieBoutonPiece .mnImg.billet {
+  max-height: 3.4rem;
+}
+.mnFant {
+  position: fixed;
+  z-index: 400;
+  pointer-events: none;
+  filter: drop-shadow(0 0.4rem 0.6rem rgba(0, 0, 0, 0.45));
+  transform: rotate(-4deg);
+}
+.mnTapis.cible {
+  box-shadow:
+    inset 0 0 0 0.3rem #ffd34d,
+    inset 0 0 1.4rem rgba(0, 0, 0, 0.35);
+}
+.mnRes.cible {
+  outline: 3px dashed #d23b3b;
+  outline-offset: 0.3rem;
+  border-radius: 0.6rem;
+}
+
+/* ---------- Monnaie ---------- */
+#p-monnaie > .pbody {
+  padding: 0.7rem 0.9rem;
+}
+.monnaieEnsemble {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 4.6rem;
+}
+.mnHaut {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  flex-wrap: wrap;
+  min-height: 2.6rem;
+}
+.mnPrix {
+  font-size: 1.6rem;
+  background: #fff4e0;
+  border-radius: 0.7rem;
+  padding: 0.2rem 0.9rem;
+}
+.mnPrix b {
+  color: #b25c00;
+}
+.mnTot {
+  font-size: 1.5rem;
+}
+.mnTot b.cache {
+  color: #b9bfc6;
+}
+.mnVer {
+  font-size: 1.3rem;
+}
+.mnVer .ok {
+  color: #1d7a43;
+  font-weight: 700;
+}
+.mnVer .verdictFaux,
+.monnaieMessage .verdictFaux {
+  color: var(--rf-danger);
+  font-weight: 700;
+}
+.monnaieMessage {
+  font-size: var(--rf-t-4);
+  flex: 1 1 20rem;
+}
+.mnTapis {
+  flex: 1;
+  min-height: 7rem;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: #2f6b4f radial-gradient(ellipse at center, #3b8060, #2a5f46);
+  box-shadow: inset 0 0 1.4rem rgba(0, 0, 0, 0.35);
+}
+.monnaiePiece {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 0.15rem 0.25rem rgba(0, 0, 0, 0.4));
+}
+.monnaiePiece:active {
+  cursor: grabbing;
+}
+.monnaiePiece.pieceEnVol {
+  pointer-events: none;
+  z-index: 2;
+}
+.monnaiePiece.piecePrete {
+  outline: 0.22rem solid var(--rf-sel);
+  outline-offset: 0.2rem;
+  border-radius: var(--rf-r-s);
+}
+.mnTapis.outil .monnaiePiece {
+  cursor: pointer;
+}
+.capsule .btnIc.piecePrete {
+  box-shadow: 0 0 0 0.2rem var(--rf-sel-doux);
+}
+.monnaiePiece svg {
+  display: block;
+}
+.mnRes {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.monnaieBoutonPiece {
+  border: 2px solid var(--line);
+  background: #fff;
+  border-radius: 0.7rem;
+  padding: 0.25rem;
+  display: grid;
+  place-items: center;
+  min-height: 3.6rem;
+}
+.monnaieBoutonPiece:hover {
+  border-color: var(--accent);
+}
+.mnPt,
+.mnPu {
+  text-anchor: middle;
+  font-weight: 700;
+  fill: rgba(0, 0, 0, 0.72);
+  dominant-baseline: central;
+}
+.mnBt {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 34px;
+  font-weight: 700;
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.25);
+  stroke-width: 1;
+}
+.mnBe {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 28px;
+  font-weight: 700;
+  fill: #fff;
+}

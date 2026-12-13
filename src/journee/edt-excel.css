@@ -1,0 +1,194 @@
+/* Emploi du temps et Excel (edt-excel.js, edt-reglages.js) : boutons Importer / Exporter, choix du fichier, aperçu des différences */
+.journeeExcel,
+.edtXlB {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.journeeExcel .btn,
+.edtXlB .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.journeeExcel .btn svg,
+.edtXlB .btn svg,
+.edtSrc .btn svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+.journeeExcel > .small {
+  color: var(--muted);
+}
+.edtSrc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.7rem 0 0.4rem;
+}
+.edtSrc .btn {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--rf-r-m);
+}
+.edtSrc .btn span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.edtSrc .btn small {
+  font-weight: 400;
+  font-size: max(0.85rem, 13px);
+  opacity: 0.8;
+}
+.fenetreDialogue.edtAp {
+  min-width: min(44rem, 94vw);
+  max-width: min(62rem, 96vw);
+}
+.edtApCorps {
+  max-height: 58vh;
+  overflow: auto;
+  margin: 0.5rem 0 0.7rem;
+  padding-right: 0.4rem;
+}
+.edtApJ {
+  margin: 0.2rem 0 0.9rem;
+}
+.edtApJ h4 {
+  margin: 0 0 0.35rem;
+  font-size: 1.08rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+.edtApJ h4 .small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.edtApJ ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+.edtApJ li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.55rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--rf-r-s);
+  border: 1px solid var(--rf-trait);
+}
+.edtApJ li > b:first-child {
+  width: 1rem;
+  text-align: center;
+  font-size: 1.05rem;
+}
+.edtApJ li.aj {
+  background: color-mix(in srgb, #2a8f51 9%, #fff);
+}
+.edtApJ li.aj > b:first-child {
+  color: #1d6b3b;
+}
+.edtApJ li.re {
+  background: color-mix(in srgb, #d23b3b 8%, #fff);
+}
+.edtApJ li.re > b:first-child {
+  color: #a42a2a;
+}
+.edtApJ li.re .edtApT {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, #a42a2a 55%, transparent);
+}
+.edtApJ li.mo {
+  background: color-mix(in srgb, #d9601f 8%, #fff);
+}
+.edtApJ li.mo > b:first-child {
+  color: #a2470f;
+}
+.edtApH {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 7.6rem;
+}
+.edtApT {
+  font-weight: 600;
+}
+.edtApJ small {
+  color: var(--muted);
+  flex-basis: 100%;
+  padding-left: 1.25rem;
+}
+.edtApC {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 0.25rem;
+  vertical-align: middle;
+}
+.edtApRien {
+  margin: 0.15rem 0;
+  color: var(--muted);
+}
+.edtApVide {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  margin: 0.6rem 0;
+}
+.edtApVide svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  color: #1d6b3b;
+}
+.edtApDev {
+  margin: 0.3rem 0;
+}
+.edtApAl {
+  margin: 0.4rem 0;
+}
+.edtApAl summary {
+  cursor: pointer;
+}
+.edtDev {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  border: 1.5px dashed #c98b1a;
+  border-radius: var(--rf-r-s);
+  padding: 0.1rem 0.3rem;
+  background: #fffaf0;
+}
+.edtDev.ok {
+  border-style: solid;
+  border-color: var(--rf-trait);
+  background: transparent;
+}
+.edtDev.ok [data-dv-ok] {
+  display: none;
+}
+.edtDev select {
+  font-size: 0.92rem;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+}
+.edtDev .btn.mini {
+  padding: 0.1rem 0.35rem;
+  min-height: 0;
+}
+.edtDev .btn.mini svg {
+  width: 1rem;
+  height: 1rem;
+}

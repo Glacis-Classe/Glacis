@@ -1,0 +1,301 @@
+/* JOURNÉE : une case à cocher par activité (« faite ») et le rapport du jour.
+   · La case écrit le même statut que le bilan de fin de journée et le menu d'une activité
+     (✓ faite ; ½ en partie = case à moitié cochée ; ✕ pas faite, ↷ passée = case barrée) :
+     un seul endroit où l'information est rangée, donc un rapport cohérent.
+   · Rapport du jour : faites, en partie, pas faites, passées, non cochées, notes et ce qui est
+     à reprendre ; mêmes règles que le rapport de la semaine. Copier, télécharger, enregistrer
+     dans le dossier « rapports ».
+   Couche : fonctions (journee/). Emploie le déroulé (deroule.js), le modèle, le rapport de la semaine (rapport.js) et le
+     calendrier.
+   Données : écrit le statut des activités par Deroule (section « deroule » des fichiers du jour) ; enregistre le rapport
+     du jour dans le dossier « rapports ».
+   Accroches : écoute « journee:rendu » (les cases de la journée) ; déclare l'action « rapport » de l'assistant. */
+import { Crochets } from "../coeur/crochets.js";
+import { $, el, esc } from "../coeur/page.js";
+import { dateTexte, heureTexte, maintenant, majuscule, plage, texteDeLaDate } from "../coeur/temps.js";
+import { toast } from "../coeur/messages.js";
+import { svg } from "../coeur/icones.js";
+import { Store } from "../coeur/stockage.js";
+import { Actions } from "../coeur/actions.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Code } from "../coeur/code-protection.js";
+import { ajouterJours, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
+import { jour } from "../eleves/eleves-et-appel.js";
+import { creneaux, planDuJour } from "./edt-modele.js";
+import { Deroule, entreeBilan, etatJournee, STATUTS } from "./deroule.js";
+import { hhmm, mdVersHtml, Rapport } from "./rapport.js";
+
+/** Les cases « faite » de la journée et le rapport du jour (texte, ouvrir, ecrire). */
+const JourneeFaites = {
+  /* la case d'une ligne de la frise */
+  caseHtml(statut) {
+    const texte =
+      statut === "fait"
+        ? "Faite : cliquer pour décocher"
+        : statut === "partiel"
+          ? "Faite en partie : cliquer pour la marquer faite"
+          : statut === "nonfait"
+            ? "Pas faite : cliquer pour la marquer faite"
+            : statut === "passe"
+              ? "Créneau passé : cliquer pour la marquer faite"
+              : "Cocher quand l'activité est faite";
+    return `<label class="rowCk${statut ? " " + statut : ""}" title="${texte}"><input type="checkbox"${statut === "fait" ? " checked" : ""} aria-label="Activité faite"><i></i></label>`;
+  },
+  /** Place la case à cocher sur chaque ligne de la journée. */
+  poser() {
+    const e = etatJournee();
+    if (!["cours", "apres"].includes(e.type) || e.apercu) return $("#rows")?.classList.remove("avecCaseFaite");
+    const rows = [...document.querySelectorAll("#rows > .row")],
+      plan = e.sl || [];
+    if (rows.length !== plan.length) return;
+    $("#rows").classList.add("avecCaseFaite");
+    rows.forEach((ligne, i) => {
+      const creneau = plan[i];
+      if (!creneau || creneau.type === "pause" || ligne.querySelector(".rowCk")) return;
+      const statutLigne = Deroule.entree(i, creneau)?.statut,
+        h = ligne.querySelector(".h");
+      if (!h) return;
+      ligne.classList.add("avecCaseFaite");
+      h.querySelector(".iconeStatutActivite")?.remove();
+      h.insertAdjacentHTML("afterbegin", this.caseHtml(statutLigne));
+      const caseCoche = h.querySelector(".rowCk"),
+        x = caseCoche.querySelector("input");
+      x.indeterminate = statutLigne === "partiel";
+      caseCoche.addEventListener("click", evenement => evenement.stopPropagation());
+      x.addEventListener("change", () => Deroule.statut(i, creneau, x.checked ? "fait" : null));
+    });
+  },
+  /* ---------- rapport du jour ---------- */
+  async donnees(date) {
+    return memeJour(date, maintenant()) ? jour() : (await Store.lireCle("jour:" + texteDeLaDate(date))) || {};
+  },
+  /** Écrit le texte du rapport du jour. */
+  async texte(date) {
+    const plan = creneaux(date) || [],
+      j = await this.donnees(date),
+      journal = j.deroule?.journal || [],
+      planDuJourLu = planDuJour(date);
+    const ent = (creneau, i) => entreeBilan(journal, creneau, i);
+    const cell = valeur =>
+      String(valeur || "")
+        .replace(/\|/g, "/")
+        .replace(/\n/g, " ");
+    const groupes = { fait: [], partiel: [], nonfait: [], passe: [], rien: [] },
+      notes = [],
+      lignes = [];
+    lignes.push(
+      `# Rapport du ${dateTexte(date)}`,
+      "",
+      `Généré par Glacis le ${dateTexte(maintenant())} à ${heureTexte(maintenant().getHours() * 60 + maintenant().getMinutes())}.`,
+      "",
+      `Plan suivi : ${planDuJourLu ? planDuJourLu.source : "emploi du temps type"}${j.remplacant ? " · journée assurée par un·e remplaçant·e" : ""}${j.absents?.length ? ` · ${j.absents.length} absent${j.absents.length > 1 ? "s" : ""}` : ""}`,
+      ""
+    );
+    const acts = plan.map((creneau, i) => ({ s: creneau, i })).filter(entree => entree.s.type !== "pause");
+    acts.forEach(({ s: creneau, i }) => {
+      const e = ent(creneau, i),
+        k = e?.statut && STATUTS[e.statut] ? e.statut : "rien";
+      groupes[k].push({ s: creneau, e });
+      const n = [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
+      if (n) notes.push(`- ${creneau.titre} : ${n}`);
+    });
+    const n = k => groupes[k].length,
+      faites = n("fait"),
+      total = acts.length;
+    lignes.push(
+      `Bilan : ${faites} activité${faites > 1 ? "s" : ""} faite${faites > 1 ? "s" : ""} sur ${total}${n("partiel") ? ` · ${n("partiel")} en partie` : ""}${n("nonfait") ? ` · ${n("nonfait")} pas faite${n("nonfait") > 1 ? "s" : ""}` : ""}${n("passe") ? ` · ${n("passe")} créneau${n("passe") > 1 ? "x" : ""} passé${n("passe") > 1 ? "s" : ""}` : ""}${n("rien") ? ` · ${n("rien")} non cochée${n("rien") > 1 ? "s" : ""}` : ""}.`,
+      ""
+    );
+    lignes.push("| Prévu | Activité | Contenu prévu | Statut | Réel | Note |", "|---|---|---|---|---|---|");
+    acts.forEach(({ s: creneau, i }) => {
+      const e = ent(creneau, i),
+        statutLigne = e?.statut ? STATUTS[e.statut] : null;
+      const reel = e?.debut && e?.fin ? `${hhmm(e.debut)} – ${hhmm(e.fin)}` : "",
+        note = [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
+      lignes.push(
+        `| ${plage(creneau)} | ${cell(creneau.titre)} | ${cell(creneau.contenu || creneau.detail)} | ${statutLigne ? statutLigne.icone + " " + statutLigne.nom : "? non cochée"} | ${reel} | ${cell(note)} |`
+      );
+    });
+    /** Écrit une liste d'activités sous un titre. */
+    const liste = (k, titre) => {
+      if (n(k))
+        lignes.push(
+          "",
+          `## ${titre}`,
+          "",
+          ...groupes[k].map(
+            ({ s: creneau, e: entree }) =>
+              `- ${creneau.titre}${creneau.contenu ? " : " + creneau.contenu : ""}${entree?.reporte ? ` (reporté au ${dateTexte(dateDuTexte(entree.reporte.date))})` : ""}`
+          )
+        );
+    };
+    liste("fait", "Faites");
+    liste("partiel", "Faites en partie : à reprendre");
+    liste("nonfait", "Pas faites : à reprendre");
+    liste("passe", "Créneaux passés");
+    liste("rien", "Non cochées");
+    if (notes.length) lignes.push("", "## Notes", "", ...notes);
+    if (j.messageRemplacant) lignes.push("", `Message du remplaçant : ${j.messageRemplacant}`);
+    return lignes.join("\n") + "\n";
+  },
+  nomFichier(date) {
+    return `rapports/rapport-du-${texteDeLaDate(date)}.md`;
+  },
+  /** Écrit le rapport du jour dans un fichier. */
+  async ecrire(date) {
+    if (!Store.dir) return false;
+    try {
+      await Store.ecrire(this.nomFichier(date), await this.texte(date));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  jourDefaut() {
+    const e = etatJournee();
+    return e.apercu ? null : ["cours", "apres"].includes(e.type) ? e.jour || maintenant() : null;
+  },
+  /** Ouvre le rapport du jour. */
+  async ouvrir(date) {
+    if (!(await Code.exiger("Rapport du jour"))) return;
+    this.d = date || this.jourDefaut() || this.dernierJour();
+    if (!this.d) return toast("Aucun jour de classe à résumer.", "warn");
+    Panneaux.fermer("rapportjour");
+    Panneaux.ouvrir("rapportjour", { titre: "Rapport du jour", icone: "fichier", largeur: 70, h: 46 }, bouton => {
+      this.corps = bouton;
+      this.rendre();
+    });
+  },
+  /** Donne le dernier jour de classe passé. */
+  dernierJour() {
+    let x = maintenant();
+    for (let k = 0; k < 30; k++) {
+      if (creneaux(x)?.length) return x;
+      x = ajouterJours(x, -1);
+    }
+    return null;
+  },
+  /** Dessine le rapport du jour. */
+  async rendre() {
+    const corps = this.corps;
+    if (!corps?.isConnected) return;
+    // rapport du jour, écrit en texte (markdown) puis affiché
+    const jourRapport = this.d,
+      texte = await this.texte(jourRapport);
+    // le panneau : date avec flèches, texte du rapport, boutons Copier, Télécharger, Enregistrer
+    corps.innerHTML = `<div class="panneauEnColonne">
+      <div class="enTeteNavigation"><button class="btn" data-saut-jours="-1" title="Jour de classe précédent">‹</button><b>${majuscule(dateTexte(jourRapport))}</b><button class="btn" data-saut-jours="1" title="Jour de classe suivant">›</button>
+        <span style="flex:1"></span><button class="btn mini" id="boutonRapportSemaine" title="Le rapport de toute la semaine">Rapport de la semaine</button></div>
+      <div class="rpTxt">${mdVersHtml(texte)}</div>
+      <div class="rangeeBoutonsBas"><span class="small">${Store.dir ? `Enregistré dans <b>${esc(this.nomFichier(jourRapport))}</b>.` : "Dossier non connecté : utilisez « Télécharger »."} Cochez ou décochez dans la journée : le rapport suit.</span><span style="flex:1"></span>
+        <button class="btn" id="boutonCopierRapportJour">Copier le texte</button><button class="btn" id="boutonTelechargerRapportJour">Télécharger</button><button class="btn actionPrincipale" id="boutonValiderRapportJour">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
+    // flèches : jour de classe précédent ou suivant (les jours sans activité sont sautés, 60 jours au plus)
+    corps.querySelectorAll("[data-saut-jours]").forEach(
+      element =>
+        (element.onclick = () => {
+          let y = new Date(jourRapport);
+          for (let k = 0; k < 60; k++) {
+            y = ajouterJours(y, +element.dataset.sautJours);
+            if (creneaux(y)?.length) break;
+          }
+          this.d = y;
+          this.rendre();
+        })
+    );
+    $("#boutonRapportSemaine", corps).onclick = () => Rapport.ouvrir(lundiDe(jourRapport));
+    // copier dans le presse-papiers ; le navigateur peut refuser
+    $("#boutonCopierRapportJour", corps).onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(texte);
+        toast("Rapport du jour copié.");
+      } catch {
+        toast("Copie impossible dans ce navigateur.", "warn");
+      }
+    };
+    // télécharger : le fichier est fabriqué sur place à partir du texte
+    $("#boutonTelechargerRapportJour", corps).onclick = () => {
+      const lien = el("a", {
+        href: URL.createObjectURL(new Blob([texte], { type: "text/markdown" })),
+        download: this.nomFichier(jourRapport).split("/")[1],
+      });
+      lien.click();
+    };
+    // Enregistrer écrit le rapport dans le dossier « rapports » (si connecté), puis ferme le panneau
+    $("#boutonValiderRapportJour", corps).onclick = async () => {
+      if (Store.dir && (await this.ecrire(jourRapport)))
+        toast("Rapport du jour enregistré dans le dossier « rapports ».");
+      Panneaux.fermer("rapportjour");
+    };
+  },
+};
+/* la frise de la Journée reçoit ses cases ; le rapport ouvert suit les changements */
+Crochets.sur("journee:rendu", () => {
+  try {
+    JourneeFaites.poser();
+  } catch (e) {
+    console.warn(e);
+  }
+  if (JourneeFaites.corps?.isConnected && JourneeFaites.d && memeJour(JourneeFaites.d, maintenant()))
+    (clearTimeout(JourneeFaites._t), (JourneeFaites._t = setTimeout(() => JourneeFaites.rendre(), 300)));
+});
+/* bouton « Rapport du jour » à côté du rapport de la semaine */
+{
+  const bouton = $("#btnRapport");
+  if (bouton) {
+    bouton.innerHTML = `${svg("semaine")}<span>Semaine</span>`;
+    bouton.setAttribute("aria-label", "Rapport de la semaine");
+    bouton.title = "Rapport de la semaine : toutes les activités, faites ou à reprendre";
+    const x = el(
+      "button",
+      {
+        class: "btn",
+        id: "btnRapportJour",
+        title: "Rapport du jour : ce qui est fait, en partie, pas fait, à reprendre",
+      },
+      `${svg("notes")}<span>Rapport du jour</span>`
+    );
+    x.onclick = () => JourneeFaites.ouvrir();
+    bouton.before(x);
+  }
+}
+
+/* ---------- action de l'assistant (registre coeur/actions.js) : le rapport du jour, une fois le bilan complet ---------- */
+Actions.declarer({
+  id: "rapport",
+  rang: 90,
+  nom: "Rapport du jour",
+  icone: "fichier",
+  priorite: 35,
+  niveaux: ["proposer", "auto"],
+  description:
+    "Quand la journée est finie et que chaque activité a son bilan : écrit le rapport du jour dans le dossier « rapports » (le fichier se réécrit sans risque).",
+  /** Dit quand proposer le rapport du jour. */
+  async quand(semaine, contexte) {
+    if (!semaine.dossier || !contexte.bilanPret || !contexte.bilanDate) return null;
+    const jourBilan = contexte.bilanDate,
+      cle = "rapport:" + texteDeLaDate(jourBilan);
+    if (Actions.entree(cle) && !Actions.entree(cle).annule) return null;
+    if ((this._ecrits ||= new Set()).has(cle)) return null;
+    if ((await Store.lire(JourneeFaites.nomFichier(jourBilan))) != null) {
+      this._ecrits.add(cle);
+      return null;
+    } // déjà écrit depuis la fenêtre « Rapport du jour »
+    return {
+      cle,
+      date: texteDeLaDate(jourBilan),
+      titre: `Écrire le rapport du ${dateTexte(jourBilan)}`,
+      bouton: "Écrire le rapport",
+      raison:
+        "Le bilan de cette journée est complet. Le rapport (activités faites, à reprendre, notes) sera rangé dans le dossier « rapports » ; il reste modifiable depuis « Rapport du jour ».",
+      gestes: [{ nom: "Voir le rapport", faire: () => JourneeFaites.ouvrir(jourBilan) }],
+    };
+  },
+  /** Fait ce que propose le rapport du jour. */
+  async faire(options) {
+    const jourDemande = dateDuTexte(options.date);
+    if (!(await JourneeFaites.ecrire(jourDemande))) return null;
+    return { texte: `Rapport du ${dateTexte(jourDemande)} écrit dans le dossier « rapports »` };
+  },
+});
+
+export { JourneeFaites };

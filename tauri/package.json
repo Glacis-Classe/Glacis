@@ -1,0 +1,13 @@
+{
+  "name": "glacis-appli",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "description": "Outils de construction de l'application de bureau Glacis (Tauri)",
+  "scripts": {
+    "icones": "tauri icon icone.png",
+    "construire": "tauri build --bundles nsis"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4"
+  }
+}

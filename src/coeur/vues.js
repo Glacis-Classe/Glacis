@@ -1,0 +1,117 @@
+/* ---------- Gestion des vues ----------
+   Une vue est un écran qui occupe la page (Accueil, Tableaux, Rituels, Préparer…). Chaque écran DÉCLARE sa vue au socle
+   (declarerVue, à son chargement) : ce qu'il faut faire pour la dessiner, pour la quitter, son titre… Le socle ne connaît
+   aucun écran par son nom (avant, afficherVue appelait Tableau, Rituels, Preparer…).
+   Couche : socle (coeur/). Emploie les accroches ; les écrans s'y déclarent (declarerVue) ; employé par presque tous les écrans.
+   Données : aucune.
+   Accroches : annonce « vue:changee » et « vue:affichee » ; demande « vue:quitter » (Crochets.permis). */
+import { Crochets } from "./crochets.js";
+import { $ } from "./page.js";
+
+/** La vue affichée (« journee », « tab », « rit », « prep »…). */
+let vue = "journee";
+const VUES = {};
+/** Un écran déclare sa vue.
+ *  @param {string} id l'identifiant de la vue (« journee », « tab », « rit », « prep »…)
+ *  @param {{rendre?: Function, quitter?: Function, titre?: Function, suitLaLargeur?: boolean, reglages?: object}} def
+ *    rendre : la dessiner (à chaque affichage) ; quitter : ce qu'il faut arrêter en la quittant ; titre : son nom dans
+ *    la barre de menus quand il change (une appli) ; suitLaLargeur : à redessiner quand la page change de largeur ;
+ *    reglages : ses réglages repliables (Rituels : replies(), basculer(), niveau()) ; protegee : protégée par le code ;
+ *    encre : la clé de l'encre de la surcouche (un rituel, une appli) ; ouvrir : l'afficher sur un sujet donné
+ *    (Préparer : un outil et une date ; voir ouvrirVue) */
+function declarerVue(id, defaut) {
+  VUES[id] = defaut;
+}
+/** Le titre que la vue donne d'elle-même (une appli : son nom), ou undefined. */
+function titreDeVue(nomVue) {
+  return VUES[nomVue]?.titre?.();
+}
+/** La clé de l'encre de la surcouche pour la vue affichée (tableaux/surcouche.js : chaque rituel, chaque appli a son
+ *  encre), ou undefined : la vue elle-même. */
+function encreDeVue(nomVue) {
+  return VUES[nomVue]?.encre?.();
+}
+/** Les réglages repliables d'une vue (coeur/onglets.js). */
+function reglagesDeVue(nomVue) {
+  return VUES[nomVue]?.reglages;
+}
+/** Vrai si la vue affichée est protégée par le code (Résultats) : elle se redessine au verrouillage. */
+function vueProtegee() {
+  return !!VUES[vue]?.protegee;
+}
+/** Affiche une vue sur un sujet donné (Préparer › La semaine d'un lundi…), par ce qu'elle a déclaré (ouvrir) : un
+ *  module peut ainsi ouvrir un écran sans l'importer (raison d'origine : le cahier journal Word ouvrait Préparer).
+ *  @param {string} v la vue @param {...*} sujet ce que la vue attend (Préparer : l'outil, la date) */
+function ouvrirVue(nomVue, ...sujet) {
+  return VUES[nomVue]?.ouvrir?.(...sujet);
+}
+/** Redessine la vue affichée. */
+function rendreVueActuelle() {
+  VUES[vue]?.rendre?.();
+}
+/** Redessine la vue affichée si elle se dessine à la largeur de la page (coeur/navigation.js). */
+function suivreLaLargeur() {
+  if (VUES[vue]?.suitLaLargeur) VUES[vue].rendre();
+}
+/** opts.force : sans redemander aux modules (ex. après « Quitter sans enregistrer ») */
+function afficherVue(nomVue, options = {}) {
+  if (!options.force && !Crochets.permis("vue:quitter", vue, nomVue)) return; // ex. semaine type non enregistrée
+  const avant = vue;
+  if (nomVue !== vue) VUES[vue]?.quitter?.(); // ex. le document affiché se ferme ; le minuteur du flash des Rituels s'arrête
+  vue = nomVue;
+  Crochets.annoncer("vue:changee", nomVue); // la navigation se replie pendant les activités (coeur/navigation.js), avant le dessin
+  /* on quitte une vue (« avant ») : comparer à l'ancienne vue, pas à la nouvelle déjà posée */
+  if ((avant === "site" || avant === "tab") && nomVue !== avant) document.body.classList.remove("focus");
+  const ids = {
+    journee: "#vJournee",
+    doc: "#vueDocument",
+    site: "#vueSite",
+    appli: "#vApplis",
+    tab: "#vueDesTableaux",
+    rit: "#vueRituels",
+    auto: "#vueAutonomie",
+    prep: "#vuePreparer",
+    res: "#vueResultats",
+    visu: "#vueVisualisation",
+    atelier: "#vAtelier",
+  };
+  for (const [k, id] of Object.entries(ids)) $(id).classList.toggle("hidden", k !== nomVue);
+  const allume = {
+    journee: nomVue === "journee",
+    visu: nomVue === "visu",
+    tableau: nomVue === "tab",
+    rituels: nomVue === "rit",
+    preparer: nomVue === "prep",
+    atelier: nomVue === "atelier",
+    resultats: nomVue === "res",
+    documents: nomVue === "doc" || !!$("#p-documents"),
+    outils: nomVue === "cal" || !!$("#p-outils"),
+    applis: nomVue === "appli" || !!$("#applis.ouvert"),
+  };
+  for (const [act, allumee] of Object.entries(allume))
+    document.querySelector(`[data-act="${act}"]`)?.classList.toggle("on", allumee);
+  document
+    .querySelectorAll("#sideLiens .boutonLateral")
+    .forEach(bouton => bouton.classList.toggle("on", nomVue === "site" && bouton.dataset.url === VUES.site?.url?.()));
+  document.getElementById("chipSites")?.classList.toggle("on", nomVue === "site");
+  VUES[nomVue]?.rendre?.();
+  Crochets.annoncer("vue:affichee", nomVue, avant); // dock des Tableaux, animation d'arrivée…
+}
+/** Revient à la vue Journée (appelée quand on referme une ressource de la visualisation). */
+function montrerJournee() {
+  afficherVue("journee");
+}
+
+export {
+  vue,
+  declarerVue,
+  titreDeVue,
+  encreDeVue,
+  reglagesDeVue,
+  vueProtegee,
+  ouvrirVue,
+  rendreVueActuelle,
+  suivreLaLargeur,
+  afficherVue,
+  montrerJournee,
+};

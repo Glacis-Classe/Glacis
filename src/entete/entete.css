@@ -1,0 +1,135 @@
+/* En-tête : date, pastille des présents, étiquettes « mange » et « retard », début de l'écran de la cantine, dessins de fond.
+   Contient aussi, faute d'avoir un meilleur endroit : les règles de la cantine (.tag.mange, .cn-head), qui
+   iraient avec eleves/cantine.css.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- En-tête ---------- */
+.calqueDecor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.calqueDecor svg {
+  position: absolute;
+  fill: var(--motif);
+  stroke: var(--motif);
+}
+#date {
+  position: relative;
+  font-size: 2.5rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#date .jourSemaineDate {
+  color: var(--accent);
+}
+.spacer {
+  flex: 1;
+}
+#chipPresents {
+  position: relative;
+  border-radius: 2rem;
+  padding: 0.35rem 1rem;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+#chipPresents b {
+  color: var(--ok);
+}
+#chipCantine {
+  position: relative;
+  border-radius: 2rem;
+  padding: 0.35rem 1rem;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+#chipCantine svg.iconeSvg {
+  font-size: 1.3rem;
+  color: var(--muted);
+}
+#chipCantine b {
+  color: #b07a14;
+}
+#chipCantine.todo {
+  border-color: #e9a23b;
+}
+#chipCantine .pt {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #e9a23b;
+}
+.tag.mange {
+  background: #fff3d6;
+  border-color: #d9a43a;
+  font-weight: 700;
+}
+.tag.mange::before {
+  content: "✓ ";
+  color: #b07a14;
+  font-weight: 700;
+}
+.cn-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 1.25rem;
+}
+.cn-statut {
+  font-size: 1rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 0.6rem;
+  background: #eef0f2;
+}
+.cn-statut.ok {
+  background: #e7f6ec;
+  color: #1d6b3c;
+  font-weight: 700;
+}
+.cn-statut.cantineStatutAttention {
+  background: #fff6e5;
+  color: #8a5a00;
+}
+.cn-res {
+  font-size: 1.15rem;
+  text-align: center;
+  line-height: 1.5;
+}
+.cn-res b.n {
+  font-size: 2rem;
+  color: #b07a14;
+}
+.cn-act {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#chipPresents .abs {
+  color: var(--muted);
+}
+#chipPresents.todo {
+  border-color: #e9a23b;
+}
+#chipPresents .pt {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #e9a23b;
+}
+.tag.retard {
+  border-color: #e9a23b;
+  background: #fff6e5;
+}
+.tag.horsNiv {
+  opacity: 0.35;
+}
+.tag.retard::after {
+  content: " ⏰";
+  font-size: 0.8em;
+}

@@ -1,0 +1,145 @@
+/* ---------- séances liées et pièces jointes (journee/seances-liees.js) ---------- */
+/* bouton au bout d'une activité du widget « Journée » */
+#rows .row.avecPj {
+  padding-right: 3.6rem;
+}
+#rows .row .rowPj {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  translate: 0 -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: var(--rf-h-s);
+  min-width: var(--rf-h-s);
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--vr-verre);
+  color: var(--rf-texte);
+  box-shadow: var(--vr-arete);
+  font: inherit;
+  font-size: var(--rf-t-2);
+  cursor: pointer;
+}
+#rows .row .rowPj svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+#rows .row .rowPj:hover {
+  background: var(--rf-papier);
+}
+#rows .row .rowPj[aria-expanded="true"] {
+  background: var(--rf-sel);
+  color: var(--rf-papier);
+}
+/* la liste, au-dessus ou au-dessous du bouton */
+.pjPop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.35rem;
+  min-width: 16rem;
+  max-width: min(26rem, calc(100vw - 16px));
+  max-height: min(60vh, 26rem);
+  overflow: auto;
+  border: 0;
+  border-radius: var(--rf-r-l);
+  background: var(--vr-verre-dense);
+  -webkit-backdrop-filter: var(--vr-flou);
+  backdrop-filter: var(--vr-flou);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+  color: var(--rf-texte);
+}
+.choixPieceJointe {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: var(--rf-h-m);
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: var(--rf-r-m);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.choixPieceJointe:hover,
+.choixPieceJointe:focus-visible {
+  background: var(--rf-sel-doux);
+}
+.choixPieceJointe > i,
+.slChoix > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--rf-r-s);
+  background: var(--rf-trait);
+  color: var(--rf-texte);
+}
+.choixPieceJointe > i[style],
+.slChoix > i[style] {
+  background: var(--c);
+  color: var(--rf-papier);
+}
+.choixPieceJointe > i svg,
+.slChoix > i svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.choixPieceJointe span {
+  display: grid;
+  min-width: 0;
+}
+.choixPieceJointe b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choixPieceJointe small {
+  font-size: var(--rf-t-1);
+  color: var(--rf-texte2);
+}
+/* choix d'une séance à lier */
+.slListe {
+  display: grid;
+  gap: 0.6rem;
+  max-height: 55vh;
+  overflow: auto;
+  margin: 0.6rem 0;
+}
+.slGroupe h4 {
+  margin: 0 0 0.25rem;
+  font-size: var(--rf-t-2);
+  color: var(--rf-texte2);
+}
+.slChoix {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: var(--rf-h-m);
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: var(--rf-r-m);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.slChoix:hover,
+.slChoix:focus-visible {
+  background: var(--rf-sel-doux);
+}
+body.leger .pjPop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--rf-papier);
+}

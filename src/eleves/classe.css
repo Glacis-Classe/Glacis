@@ -1,0 +1,99 @@
+/* Classe : tableau des élèves par niveau, pastilles de niveau.
+   Contient aussi, faute d'avoir un meilleur endroit : au début, quatre petites règles communes
+   (.btn.actionPrincipale, .btn.on, .small, .rgAlerte).
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.btn.actionPrincipale {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.btn.on {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.small {
+  color: var(--muted);
+}
+.rgAlerte {
+  background: #fdf1e4;
+  border: 1px solid #e9b77a;
+  border-radius: 0.7rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.95rem;
+  color: #7a4410;
+  margin: 0.3rem 0 0.6rem;
+}
+.rgAlerte ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+.classeTableau {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.6rem;
+}
+.classeTableau th {
+  text-align: left;
+  font-size: max(0.9rem, 13px);
+  color: var(--muted);
+  font-weight: 400;
+  padding: 0.2rem 0.4rem;
+  position: sticky;
+  top: -1rem;
+  background: var(--paper);
+}
+.classeTableau td {
+  padding: 0.15rem 0.4rem;
+  border-top: 1px solid var(--line);
+}
+.classeTableau input[type="text"] {
+  font: inherit;
+  font-size: 1.05rem;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  width: 100%;
+}
+.classeTableau input[type="text"]:hover,
+.classeTableau input[type="text"]:focus {
+  border-color: var(--line);
+  background: #fff;
+}
+.classeTableau input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.classeActionsLigne {
+  white-space: nowrap;
+  text-align: right;
+}
+.clNiv {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.classeTableau select {
+  font: inherit;
+  background: #fff;
+}
+.pastilleNiveau {
+  display: inline-block;
+  font-size: 0.72em;
+  font-weight: 700;
+  border-radius: 0.4rem;
+  padding: 0 0.35rem;
+  margin-left: 0.3rem;
+  vertical-align: middle;
+  background: var(--soft);
+  color: var(--accent);
+}
+.pastilleNiveau.n2 {
+  background: #e8e1f7;
+  color: #5a3ba8;
+}
+.pastilleNiveau.grand {
+  font-size: 2rem;
+  padding: 0.2rem 0.9rem;
+  border-radius: 0.8rem;
+  margin: 0;
+}

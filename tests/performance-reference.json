@@ -1,0 +1,62 @@
+{
+ "normal": {
+  "prete": 508.8,
+  "accueil": 849.1,
+  "tas": 8.0,
+  "repos": 45.6,
+  "tableau": 112.1
+ },
+ "normal_etendue": {
+  "prete": [
+   474.7,
+   568.2
+  ],
+  "accueil": [
+   748.2,
+   887.4
+  ],
+  "tas": [
+   8.0,
+   8.0
+  ],
+  "repos": [
+   43.4,
+   48.5
+  ],
+  "tableau": [
+   87.8,
+   114
+  ]
+ },
+ "ralenti4": {
+  "prete": 2069,
+  "accueil": 3046.2,
+  "tas": 8.0,
+  "repos": 212.2,
+  "tableau": 475.9
+ },
+ "ralenti4_etendue": {
+  "prete": [
+   1990.5,
+   2377.5
+  ],
+  "accueil": [
+   2538.9,
+   3220.2
+  ],
+  "tas": [
+   8.0,
+   8.0
+  ],
+  "repos": [
+   202.0,
+   225.6
+  ],
+  "tableau": [
+   395.1,
+   586.5
+  ]
+ },
+ "poids_ko": 9610,
+ "commit": "2fa11cc"
+}

@@ -1,0 +1,41 @@
+# Noms courts admis dans le HTML et les styles (voir build/noms-html.mjs, mesure « nom-html-court » de build/noms.mjs) :
+# « genre nom », le genre étant « classe », « id » ou « data » (la partie après « data- »).
+# Un nom n'est admis que s'il est un mot entier, ou un mot du web que tout le monde lit (« on », « ok », « nav »), et
+# non une abréviation de ce qu'il désigne (« prim » pour primaire, « sel » pour sélectionné, « dlg » pour fenêtre : ils
+# comptent). Exception : la classe « btn » (bouton) est admise par décision du 4 décembre 2026 : c'est le
+# nom que tout le web emploie (891 emplois) ; build/abreviations.txt la refuse toujours pour les noms du code.
+# Une ligne de plus est toujours la bienvenue ; en retirer demande l'accord du responsable du projet. Les mots du glossaire
+# (docs/GLOSSAIRE.md, « Classe CSS, identifiant, attribut data- ») expliquent chaque genre.
+classe btn
+classe on
+classe off
+classe ok
+classe card
+classe row
+classe tag
+classe tags
+classe mini
+classe cube
+classe vide
+classe faux
+classe page
+classe note
+classe date
+classe main
+classe app
+classe nav
+classe view
+classe next
+classe tour
+classe todo
+classe gros
+id top
+id start
+id side
+id now
+id rows
+id main
+id app
+id menu
+data ok
+data id

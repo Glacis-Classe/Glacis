@@ -1,0 +1,557 @@
+/* =====================================================================
+   BARRE DE MENUS (coeur/acces-rapides.js), façon barre de menus du Mac : fine et TRANSPARENTE, le texte posé
+   sur le fond d'écran du thème (styles/verre.css). À gauche le nom de l'écran ou ses onglets (Tableaux, Rituels),
+   avec « Séances », l'enregistrement et le choix des onglets ; à droite la pastille « en ce moment → ensuite »,
+   les accès rapides en icônes, la date courte et l'heure.
+   Variables --rf-* et hauteur --bm-h : styles/charte.css ; verres --vr-* : styles/verre.css.
+   ===================================================================== */
+#top {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  position: relative;
+  z-index: 58;
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  height: var(--bm-h);
+  margin: 0;
+  padding: 0 0.7rem 0 0.8rem;
+  background: transparent;
+  color: var(--rf-texte);
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+body.thEntete #top {
+  background: color-mix(in srgb, var(--thEntete) 14%, transparent);
+} /* thème importé : une teinte légère (voile plus fort : body.bmVoile, ci-dessous) */
+#top > .spacer,
+#top > .thOrn {
+  display: none;
+}
+/* le texte de la barre suit le fond d'écran du thème (Themes.tonBarre, themes/themes-importes.js) : clair sur un thème
+   sombre, avec un voile quand le fond ne garantit pas la lecture. Les menus ouverts depuis la barre gardent le texte foncé. */
+body.bmVoile:not(.focus) #top {
+  background: var(--bm-voile);
+}
+body.bmClair:not(.focus) #top {
+  --rf-texte: #fff;
+  --rf-texte2: rgba(255, 255, 255, 0.86);
+}
+body.bmClair:not(.focus) #top :is([popover], .rsPop, .sitesPop, .zMenu) {
+  --rf-texte: #202b37;
+  --rf-texte2: #596575;
+  color: var(--rf-texte);
+}
+body.bmClair:not(.focus)
+  #top
+  :is(.tbRang .ppOut.on, #pastilleJour, #chipDocs.on, #chipDocs.ouvert, #chipSites.on, #chipSites.ouvert) {
+  background: rgba(255, 255, 255, 0.13);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.bmClair:not(.focus) #top .rsBarre .rsMenuB {
+  color: var(--rf-texte);
+}
+body.bmClair:not(.focus) #top :is(.tbRang .ppOut, .rsMenuB, #rsSauver, #tbPgSauver, #tbImprimer, .ppGear):hover,
+body.bmClair:not(.focus) #top > :is(button, #date):hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+body.bmClair:not(.focus) #top .rsBarre {
+  border-left-color: rgba(255, 255, 255, 0.3);
+}
+body.bmClair:not(.focus) #pastilleJour .pjBarre {
+  background: rgba(255, 255, 255, 0.25);
+}
+body.bmClair:not(.focus) #pastilleJour .pastilleFleche svg.iconeSvg {
+  color: #fff;
+}
+
+/* ---------- à gauche : le nom de l'écran, ou ses onglets ---------- */
+#bmGauche {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin-right: 0.6rem;
+}
+#bmTitre {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-left: 0.3rem;
+  white-space: nowrap;
+  font-size: 0.98rem;
+  line-height: 1;
+}
+#bmTitre b {
+  font-weight: 800;
+  color: var(--rf-texte);
+}
+#bmTitre span {
+  font-weight: 600;
+  color: var(--rf-texte);
+} /* texte principal : --rf-texte2 tombait à 3,3 : 1 sur le fond d'écran (audit, lot B) */
+#bmGauche.avecOnglets #bmTitre {
+  display: none;
+}
+/* les onglets d'un écran, posés dans la barre (coeur/onglets.js) : sans piste, l'onglet affiché en capsule de verre */
+#top .tbRang {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  position: static;
+}
+#top .tbRang .ppOuts {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.05rem;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  white-space: nowrap;
+}
+#top .tbRang .ppOut {
+  flex: none;
+  margin: 0;
+  min-height: max(calc(var(--bm-h) - 6px), 26px); /* 26 px : plancher des commandes de la barre (charte) */
+  padding: 0 0.65rem;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--rf-texte);
+}
+#top .tbRang .ppOut svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+#top .tbRang .ppOut:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+#top .tbRang .ppOut.on {
+  background: var(--vr-verre);
+  color: var(--rf-texte);
+  font-weight: 700;
+  box-shadow:
+    var(--vr-arete),
+    0 2px 8px -3px rgba(30, 25, 20, 0.3);
+  -webkit-backdrop-filter: var(--vr-flou);
+  backdrop-filter: var(--vr-flou);
+}
+#top .tbRang .ppOut:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: -3px;
+}
+/* le menu « Séances », l'enregistrement et le choix des onglets, à la suite des onglets (Tableaux et Rituels) */
+#top .rsBarre {
+  flex: none;
+  margin: 0;
+  padding: 0 0 0 0.45rem;
+  gap: 0.25rem;
+  border-left: 1px solid rgba(32, 43, 55, 0.18);
+}
+#top .rsBarre .rsMenuB {
+  min-height: max(calc(var(--bm-h) - 6px), 26px); /* 26 px : plancher des commandes de la barre (charte) */
+  padding: 0 0.6rem;
+  gap: 0.4rem;
+  font-size: max(0.9rem, 13px);
+  font-weight: 600;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  box-shadow: none;
+  white-space: nowrap;
+}
+#top .rsBarre .rsMenuB:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+/* Résultats : le classeur Excel, en petit */
+#top .rsBarre .rsXlI {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 0.32rem;
+  font-size: max(0.72rem, 13px);
+}
+#top .rsBarre .rsActions {
+  margin-left: 0.05rem;
+  gap: 0.1rem;
+}
+#top .rsBarre :is(#rsSauver, #tbPgSauver, #tbImprimer, .ppGear) {
+  height: calc(var(--bm-h) - 4px);
+  padding: 0.12rem;
+  margin: 0;
+}
+#top .rsBarre :is(#rsSauver, #tbPgSauver, #tbImprimer) .outTuile {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+#top .rsBarre :is(#rsSauver, #tbPgSauver, #tbImprimer) .outTuile svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+#top .rsBarre .ppGear {
+  color: var(--rf-texte);
+}
+#top .rsBarre .ppGear svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+#top .rsBarre :is(#rsSauver, #tbPgSauver, #tbImprimer, .ppGear):hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+/* la place manque (palier 1) : noms courts ; (palier 2) : seul l'onglet affiché garde son nom */
+#top .ongCourt {
+  display: none;
+}
+#top.barreResserree .ongLong {
+  display: none;
+}
+#top.barreResserree .ongCourt {
+  display: inline;
+}
+#top.barreTresResserree .tbRang .ppOut:not(.on) {
+  padding-inline: 0.5rem;
+}
+#top.barreTresResserree .tbRang .ppOut:not(.on) > span {
+  display: none;
+}
+#top.barreTresResserree .rsBarre .rsMenuB > span:not(.rsCompte) {
+  display: none;
+}
+
+/* ---------- à droite : accès rapides en icônes, date, heure ---------- */
+#top > :is(button, #date) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: max(2.2rem, var(--bm-h) - 4px);
+  height: calc(var(--bm-h) - 4px);
+  margin: 0;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: 0;
+  position: relative;
+  transition: background var(--rf-anim);
+}
+#top > button {
+  box-shadow: none;
+}
+/* CIBLES (audit d'ergonomie, lot B) : la barre reste fine, mais chaque accès rapide se vise sur 2.2rem (44 px en 1080p) de
+   large (min-width de la règle ci-dessus), et sa zone cliquable part du bord haut de l'écran (le pointeur s'y arrête : on ne peut pas la dépasser) et descend
+   à 2.2rem, un peu sous la barre. La zone est un pseudo-élément : le dessin du bouton ne change pas. */
+#top > button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc((var(--bm-h) - 100%) / -2);
+  height: max(2.2rem, var(--bm-h));
+}
+#top .tbRang .ppOut,
+#top .rsBarre :is(.rsMenuB, #rsSauver, #tbPgSauver, #tbImprimer, .ppGear) {
+  position: relative;
+}
+#top :is(.tbRang .ppOut, .rsBarre :is(.rsMenuB, #rsSauver, #tbPgSauver, #tbImprimer, .ppGear))::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.3rem;
+  bottom: -0.3rem;
+}
+#top .rsBarre :is(#rsSauver, #tbPgSauver, #tbImprimer, .ppGear) {
+  width: 2.2rem;
+}
+#top > :is(button, #date):hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+#top > :is(button, #date):focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: -2px;
+}
+#top > button svg.iconeSvg {
+  width: 1.12rem;
+  height: 1.12rem;
+  font-size: 1.12rem;
+  color: var(--rf-texte);
+}
+#top > button b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--rf-texte);
+}
+#top > :is(#chipPresents, #chipCantine).todo {
+  background: transparent;
+  box-shadow: none;
+}
+#top > :is(#chipPresents, #chipCantine).todo:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+#top .bmTxt {
+  font-weight: 600;
+}
+#top > :is(#chipPresents, #chipCantine) .bmTxt {
+  display: none;
+} /* « 22 présents » : l'icône et le nombre suffisent (le reste est dans l'infobulle) */
+#top > :is(#chipPresents, #chipCantine) :is(.pt, .abs) {
+  display: none;
+}
+#top > :is(#chipPresents, #chipCantine).todo {
+  padding-right: 0.7rem;
+}
+#top > :is(#chipPresents, #chipCantine).todo::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  right: 0.15rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: #e0761e;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+#top > #chipCantine.off {
+  opacity: 0.5;
+}
+#top > :is(#chipDocs, #chipSites):is(.on, .ouvert) {
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete);
+}
+#top > :is(#chipDocs, #chipSites).on svg.iconeSvg {
+  color: var(--rf-sel);
+}
+/* thème à pastilles colorées : les icônes gardent la pastille du thème */
+body.thPuce
+  #top
+  > :is(#chipPresents, #chipCantine, #chipDocs, #chipSites, #chipRappel):not(.todo):not(.sonne):not(.note):not(.on) {
+  background: var(--thPuce);
+  color: var(--thTextePuce, inherit);
+  margin-inline: 0.1rem;
+}
+#top.barreResserree > :is(#chipRemp, #chipVerrou) .bmTxt {
+  display: none;
+}
+/* le « ! » des rappels : discret au repos, jaune pour une note du jour, rouge quand une alarme sonne */
+#top > #chipRappel {
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  width: calc(var(--bm-h) - 4px);
+  min-width: 0;
+  margin-inline: 0.28rem;
+} /* reste rond ; sa zone cliquable déborde de chaque côté */
+#top > #chipRappel::before {
+  left: -0.28rem;
+  right: -0.28rem;
+}
+#top > #chipRappel b {
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: var(--rf-texte);
+}
+#top > #chipRappel .nb {
+  position: absolute;
+  top: -0.1rem;
+  right: -0.2rem;
+  min-width: 0.9rem;
+  height: 0.9rem;
+  padding: 0 0.15rem;
+  border-radius: 1rem;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: max(0.6rem, 13px);
+  font-weight: 800;
+  font-style: normal;
+}
+#top > #chipRappel.note {
+  background: #ffe27a;
+}
+#top > #chipRappel.note b {
+  color: #5c4600;
+}
+#top > #chipRappel.sonne {
+  background: #d23b3b;
+  color: #fff;
+} /* clignote en rouge (animation rpClig, entete/rappels.css) */
+#top > #chipRappel.sonne b {
+  color: inherit;
+}
+/* la date courte (« Jeu. 5 nov. ») et l'heure */
+#top > #dateTags:empty {
+  display: none;
+}
+#top > #dateTags {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0.1rem 0 0.35rem;
+  font-size: max(0.78rem, 13px);
+}
+#top > #date {
+  margin-left: 0.2rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+#top > #date .jourSemaineDate {
+  color: inherit;
+  font-weight: 600;
+  margin-right: 0.3rem;
+}
+#top > #horlogeBandeau {
+  flex: none;
+  margin: 0;
+  padding: 0 0.2rem 0 0.3rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--rf-texte);
+}
+/* la pastille « en ce moment → ensuite » (journee/rendu.js, rendrePastille) : pendant la classe, hors de l'Accueil */
+#top > #pastilleJour {
+  max-width: 22rem;
+  height: calc(var(--bm-h) - 8px);
+  margin-right: 0.45rem;
+  padding: 0 0.7rem;
+  gap: 0.35rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete);
+  font-size: max(0.88rem, 13px);
+  font-weight: 600;
+  overflow: hidden;
+  -webkit-backdrop-filter: var(--vr-flou);
+  backdrop-filter: var(--vr-flou);
+}
+#top > #pastilleJour:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+#pastilleJour .pjAct {
+  color: var(--rf-texte);
+  font-weight: 800;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+}
+#pastilleJour .pjSuite {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 2 auto;
+}
+#pastilleJour .pastilleFleche svg.iconeSvg {
+  width: 0.9rem;
+  height: 0.9rem;
+  display: block;
+  color: var(--accent);
+}
+#pastilleJour .pastilleApercu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #9a3f0d;
+}
+#pastilleJour .pastilleApercu svg.iconeSvg {
+  width: 1rem;
+  height: 1rem;
+}
+#pastilleJour .pjBarre {
+  position: absolute;
+  left: 0.7rem;
+  right: 0.7rem;
+  bottom: 0.06rem;
+  height: 2px;
+  border-radius: 3px;
+  background: rgba(32, 43, 55, 0.12);
+  overflow: hidden;
+}
+#pastilleJour .pjBarre > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+#pastilleJour .pjBarre.depasse > i {
+  background: #d23b3b;
+}
+#top.barreResserree > #pastilleJour :is(.pastilleFleche, .pjSuite) {
+  display: none;
+}
+#top.barreResserree > #pastilleJour {
+  max-width: 12rem;
+}
+
+/* ---------- avant « Commencer », à l'impression : pas de barre ; plein écran de travail : il ne reste que l'heure ---------- */
+#start:not(.hidden) ~ #app #top,
+body.modeImpression #top {
+  visibility: hidden;
+}
+body.focus #top {
+  display: contents;
+}
+body.focus #top > :not(#horlogeBandeau) {
+  display: none;
+}
+body.focus #top > #horlogeBandeau {
+  position: fixed;
+  z-index: 57;
+  top: 0;
+  right: 0.9rem;
+  padding: 0.25rem 1rem 0.4rem;
+  border-radius: 0 0 var(--rf-r-m) var(--rf-r-m);
+  background: var(--rf-verre-fort);
+  font-size: 1.55rem;
+  line-height: 1.15;
+  box-shadow: var(--rf-ombre-l);
+  -webkit-backdrop-filter: var(--rf-flou);
+  backdrop-filter: var(--rf-flou);
+}
+
+/* mode léger, animations réduites */
+body.leger #top :is(.ppOut.on, #pastilleJour),
+body.leger #top > #horlogeBandeau {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #top > *,
+  #top > :is(button, #date) {
+    transition: none;
+  }
+}
+body.leger #top > *,
+body.leger #top > :is(button, #date) {
+  transition: none;
+}

@@ -1,0 +1,102 @@
+/* Chronomètre : carte, chiffres, boutons.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* chronomètre */
+#p-chrono > .pbody {
+  container-type: size;
+}
+.chronometreCarte {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.8rem;
+  box-sizing: border-box;
+}
+.chLab {
+  font-size: 1.35rem;
+  text-align: center;
+  border: 0;
+  border-bottom: 2px dashed var(--line);
+  background: transparent;
+  width: min(90%, 32rem);
+  padding: 0.2rem;
+  color: var(--ink);
+  font-family: inherit;
+}
+.chLab:focus {
+  outline: 0;
+  border-bottom-color: var(--accent);
+}
+.chNum {
+  font-size: clamp(3rem, min(21cqw, 28cqh), 24rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+.chNum small {
+  font-size: 0.48em;
+  color: var(--muted);
+}
+.chronometreCarte.chronometreEnMarche .chNum {
+  color: #1d8a4b;
+}
+.chronometreCarte.pause .chNum {
+  color: #d9601f;
+}
+.chB {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.chB .btn {
+  font-size: 1.3rem;
+  padding: 0.6rem 1.3rem;
+}
+.chB .chronometreBoutonDepart {
+  min-width: 10rem;
+}
+.chO {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 1rem;
+}
+.chTours {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  width: min(100%, 30rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chTours li {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.3rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.chTours li b {
+  min-width: 5rem;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.chTours li .small {
+  margin-left: auto;
+}
+.chTours li small {
+  font-size: 0.8em;
+}
+.chTours li.best {
+  color: #1d8a4b;
+}

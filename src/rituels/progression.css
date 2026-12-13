@@ -1,0 +1,396 @@
+/* Rituels, progression et cartes de réglage (rituels/progression.js, rituels-multi-niveaux.js, rituel-lecture.js) : fiche de progression (.rp…), corrigés (.rsCor…), zone progressive (.ritZone). */
+.rpFiche {
+  flex: none;
+  margin: 0.35rem 0.7rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 1rem;
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  font-size: max(0.9rem, 13px);
+  max-height: 35vh;
+  overflow: auto;
+}
+.rpFiche summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent);
+  min-height: 1.7rem;
+  display: list-item;
+}
+.rpFiche p {
+  margin: 0.5rem 0;
+}
+.rpEnseignes {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.rpEnseignes > b {
+  flex-basis: 100%;
+}
+.rpTables {
+  margin: 0.6rem 0;
+  border: 0;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.rpTables legend {
+  font-weight: 700;
+}
+.rpBilan {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.2rem 0.5rem 0.4rem;
+  font-size: max(0.85rem, 13px);
+}
+.rpBilan > span:first-child {
+  max-width: 35%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rpAppui {
+  font-size: 1rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 1rem;
+  background: var(--soft);
+  margin-top: 0.3rem;
+}
+.rpModele {
+  font-size: 1.1rem;
+  margin-top: 0.4rem;
+}
+.rpModele summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.rpModele small {
+  display: block;
+}
+.rpRepresentation {
+  font-size: 1.5rem;
+  line-height: 1.5;
+  padding: 1rem;
+}
+#rpObjectif {
+  max-width: min(27rem, 43vw);
+}
+#ritOpts {
+  align-content: flex-start;
+}
+.pbCarte {
+  overflow: auto;
+}
+.pbEtapes {
+  flex-wrap: wrap;
+}
+.pbBas {
+  flex-wrap: wrap;
+}
+@media (max-width: 1400px) {
+  .rpBilan {
+    font-size: max(0.8rem, 13px);
+  }
+  .rpBilan > span:first-child {
+    max-width: 24%;
+  }
+  .rpFiche {
+    font-size: max(0.85rem, 13px);
+  }
+  #rpObjectif {
+    max-width: 21rem;
+  }
+}
+.ritZone.progressif {
+  display: flex;
+  flex-direction: column;
+}
+.ritZone.progressif > .rituelCartes,
+.ritZone.progressif > .problemesEcran {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+}
+.ritZone.progressif > .flVide {
+  flex: 1;
+  padding: 1rem;
+  font-size: 1.8rem;
+}
+.rpJetons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.13rem;
+  margin-top: 0.4rem;
+  max-width: 15rem;
+}
+.rpJetons i {
+  display: block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.rpJetons .groupe {
+  margin-left: 0.35rem;
+}
+/* Calcul mental : lignes de couleurs claires (--lg, RIT_LIGNES de rituels-multi-niveaux.js), calculs numérotés comme sur le plan à plastifier */
+.rituelCartesGrille.lignes .rituelCartesCarte {
+  position: relative;
+  background: var(--lg);
+  border-color: transparent;
+}
+.rituelCartesGrille.lignes .rituelCartesCarte.vu {
+  background: var(--lg);
+  border-color: var(--accent);
+}
+.rituelCartesGrille.lignes .rituelCartesNumero {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.55rem;
+  font-size: max(0.4em, 13px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--muted);
+}
+/* socle commun des rituels en cartes (RitSerie) : choix des questions de Nombre du jour et Date du jour */
+.rituelQuestionsChoix {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.25rem 0.9rem;
+  max-height: 52vh;
+  overflow: auto;
+  margin: 0.4rem 0;
+}
+/* corrigé du plan au tableau (RitSerie.corrige) : la disposition du plan, avec seulement les réponses */
+.rsCor {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+}
+.rsCorT {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+}
+.rsCorG {
+  flex: 1;
+  display: grid;
+  gap: 0.6rem;
+  min-height: 0;
+}
+.rsCorC,
+.rsCorE,
+.rsCorCentre {
+  position: relative;
+  background: var(--lg, var(--paper));
+  border-radius: var(--rf-r-m);
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+.rsCorC {
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+}
+.rsCorN {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.6rem;
+  font-size: max(0.95rem, 13px);
+  font-weight: 700;
+  color: var(--muted);
+}
+.rsCorE {
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.7rem;
+}
+.rsCorQ {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.rsCorQ i {
+  font-style: normal;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: max(0.9rem, 13px);
+}
+.rsCorR,
+.rsCorCs > span {
+  flex: 1;
+  background: var(--paper);
+  border-radius: var(--rf-r-s);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 1.9rem;
+  font-weight: 700;
+  padding: 0.3rem;
+  min-height: 0;
+}
+.rsCorCs {
+  flex: 1;
+  display: flex;
+  gap: 0.5rem;
+  min-height: 0;
+}
+.rsCorCs > span {
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 1.55rem;
+  overflow-wrap: anywhere;
+}
+.rsCorCs small {
+  font-size: max(0.85rem, 13px);
+  font-weight: 400;
+  color: var(--muted);
+}
+.rsCorCentre {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+}
+.rsCorCentre small {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.rsCorCentre b {
+  font-size: 3.4rem;
+}
+#rdCartes.corrige {
+  display: block;
+  height: min(62vh, 40rem);
+}
+/* Flash Maths : chaque carte de la série a son numéro et la couleur de sa ligne sur le plan ; à la fin, le corrigé */
+#flCarte {
+  position: relative;
+}
+#flCarte.lignes {
+  background: var(--lg);
+}
+.flNum {
+  position: absolute;
+  top: 0.7rem;
+  left: 1rem;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  padding: 0 0.5rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+#flCarte.fin {
+  display: block;
+  padding: 1rem;
+  border-color: var(--line);
+}
+/* Lecture flash : même numéro et couleur de ligne que Flash Maths ; fin de série ; lecture chronométrée */
+#lectureFlashCarteZone {
+  position: relative;
+}
+#lectureFlashCarteZone.lignes {
+  background: var(--lg);
+}
+#lectureFlashCarteZone.fin {
+  display: block;
+  padding: 1rem;
+  border-color: var(--line);
+}
+.lectureChronoVue {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem 1.5rem;
+  overflow: auto;
+}
+.lectureChronoTitre {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  font-size: 1.15rem;
+}
+.lectureChronoLignes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.lectureChronoLigne {
+  display: grid;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--lg);
+  border-radius: var(--rf-r-m);
+  padding: 0.3rem 0.6rem;
+}
+.lectureChronoLigne > b {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: max(0.95rem, 13px);
+}
+.lectureChronoLigne > button {
+  font: inherit;
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  font-weight: 700;
+  color: var(--ink);
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--rf-r-s);
+  padding: 0.15rem 0.3rem;
+  cursor: pointer;
+}
+.lectureChronoLigne > button.lectureMotLu {
+  border-color: var(--accent);
+  background: var(--paper);
+}
+.lectureChronoLigne > i {
+  font-style: normal;
+  text-align: right;
+  color: var(--muted);
+  font-size: max(0.95rem, 13px);
+}
+/* Mot du jour : le minuteur de copie au-dessus du mot */
+#motChronometreZone:empty {
+  display: none;
+}

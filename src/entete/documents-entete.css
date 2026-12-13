@@ -1,0 +1,56 @@
+/* En-tête : bouton des documents et vignettes.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Impression du calendrier ---------- */
+
+/* ---------- v3.1 : documents dans l'en-tête ---------- */
+#chipDocs {
+  position: relative;
+  border-radius: 2rem;
+  padding: 0.3rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#chipDocs svg.iconeSvg {
+  font-size: 1.75rem;
+  color: var(--accent);
+}
+#chipDocs:hover,
+#chipDocs.on {
+  border-color: var(--accent);
+}
+.documentVignetteTexte {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  font-size: 1.25rem;
+}
+.documentVignetteTexte b {
+  font-size: 1rem;
+  color: #fff;
+  background: #2b5797;
+  border-radius: 0.3rem;
+  padding: 0 0.4rem;
+}
+.documentVignetteTexte i {
+  font-style: normal;
+  font-weight: 700;
+}
+.documentVignetteTexte i.c0 {
+  color: #d0312d;
+}
+.documentVignetteTexte i.c1 {
+  color: #1d5fd0;
+}
+.documentVignetteTexte {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 7rem;
+}
+.documentVignetteTexte b {
+  flex-basis: 100%;
+  text-align: center;
+  margin: 0 1.6rem 0.2rem;
+}

@@ -1,0 +1,60 @@
+/* Outils : réglages de l'engrenage.
+   Contient aussi, faute d'avoir un meilleur endroit : un bouton de lien (button.boutonLien), qui irait avec
+   coeur/liens-icones.css.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Outils : engrenage ---------- */
+
+.outReg h4 {
+  margin: 0.8rem 0 0.4rem;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+.outRL {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.4rem;
+}
+.ligneOutil {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border: 2px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 0.45rem 0.7rem;
+  background: var(--paper);
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+.ligneOutil input {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+}
+.ligneOutil .dessinOutil {
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.6rem;
+  grid-row: auto;
+  flex: none;
+}
+.ligneOutil:has(input:not(:checked)) {
+  opacity: 0.55;
+}
+.outRT {
+  display: flex;
+  flex-direction: column;
+}
+.outMq {
+  margin: 0.8rem 0 0;
+  text-align: right;
+}
+button.boutonLien {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}

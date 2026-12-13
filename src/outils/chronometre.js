@@ -1,0 +1,224 @@
+/* Chronomètre : le temps qui passe, pause, tours (temps notés sans arrêter), dixièmes de seconde.
+   Couche : fonctions (outils/).
+   Données : lit et écrit la section « chrono » des préférences (dixièmes affichés ou non).
+   Accroches : s'inscrit dans OUTILS (id « chrono », inséré en 2ᵉ position) ; la touche Espace est lue par
+     demarrage/demarrage.js, qui interroge espaceDessus (table-multiplication.js). */
+import { $, esc } from "../coeur/page.js";
+import { svg } from "../coeur/icones.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { declarerOutils } from "./outils.js";
+
+/** Le chronomètre : démarrer, arrêter, noter des tours, afficher les dixièmes. `Chrono.ouvrir()` ouvre sa fenêtre. */
+const Chrono = {
+  instantDepart: 0, // l'instant du dernier démarrage, à l'horloge du navigateur (millisecondes)
+  cumul: 0, // le temps déjà compté avant ce démarrage (millisecondes)
+  marche: false, // vrai tant que le chronomètre tourne
+  tours: [], // les tours notés : { tot: temps total, duree: temps depuis le tour précédent }
+  raf: 0, // le numéro du prochain rafraîchissement programmé par setTimeout (pour pouvoir l'annuler)
+  corps: null, // le contenu de la fenêtre, quand elle est ouverte
+  fenetre: null, // la fenêtre elle-même
+  lab: "", // l'étiquette écrite par l'enseignant (« ce qu'on chronomètre »)
+  aff: null, // le dernier texte affiché, pour ne réécrire que s'il change
+  /** Les réglages du chronomètre (dixièmes affichés par défaut). */
+  prefs() {
+    return { dixiemes: true, ...(Prefs.lire().chrono || {}) };
+  },
+  /** Change un réglage du chronomètre et l'enregistre : « modifier » reçoit les réglages et y change ce qu'il veut. */
+  regler(modifier) {
+    const reglages = this.prefs();
+    modifier(reglages);
+    Prefs.ecrire({ chrono: reglages });
+  },
+  /** Le temps écoulé, en millisecondes : ce qui était déjà compté, plus ce qui a passé depuis le dernier démarrage. */
+  ecoule() {
+    return this.cumul + (this.marche ? performance.now() - this.instantDepart : 0);
+  },
+  /** Une durée (en millisecondes) écrite « mm:ss », ou « h:mm:ss » au-delà d'une heure, suivie du chiffre des
+   *  dixièmes si on les affiche. */
+  fmt(duree, avecDixiemes = this.prefs().dixiemes) {
+    const totalDixiemes = Math.floor(duree / 100),
+      chiffreDixieme = totalDixiemes % 10,
+      totalSecondes = Math.floor(totalDixiemes / 10),
+      heures = Math.floor(totalSecondes / 3600),
+      minutes = Math.floor(totalSecondes / 60) % 60,
+      secondes = totalSecondes % 60,
+      deuxChiffres = n => String(n).padStart(2, "0");
+    return (
+      (heures ? heures + ":" + deuxChiffres(minutes) : deuxChiffres(minutes)) +
+      ":" +
+      deuxChiffres(secondes) +
+      (avecDixiemes ? `<small>,${chiffreDixieme}</small>` : "")
+    );
+  },
+  /** Ouvre la fenêtre du chronomètre (ou la referme si elle est ouverte) et y dessine son contenu. */
+  ouvrir() {
+    Panneaux.basculer(
+      "chrono",
+      { titre: "Chronomètre", icone: "chrono", largeur: 34, h: 38, agrandir: true },
+      (corps, fenetre) => {
+        this.corps = corps;
+        this.monterEnTete(fenetre);
+        this.construire();
+      }
+    );
+  },
+  /* l'en-tête dans le gabarit : corbeille (remettre à zéro), tiroir ⚙ (dixièmes), « ? » ; l'action principale est dans la capsule */
+  monterEnTete(fenetre) {
+    this.fenetre = fenetre;
+    Panneaux.gabarit(fenetre, {
+      corbeille: { nom: "Remettre à zéro", id: "chRaz", clic: () => this.raz() },
+      reglages: { nom: "Réglages du chronomètre", construire: tiroir => this.dessinerTiroir(tiroir) },
+      aide: () => this.bulles(),
+    });
+    fenetre.addEventListener("fermeture", () => (this.fenetre = null));
+  },
+  /** Le tiroir des réglages : la case « dixièmes de seconde », qui s'applique aussitôt à l'affichage. */
+  dessinerTiroir(tiroir) {
+    tiroir.innerHTML = `<label class="caseACocher"><input type="checkbox" id="chronometreCaseDixiemes"${this.prefs().dixiemes ? " checked" : ""}> dixièmes de seconde</label>`;
+    $("#chronometreCaseDixiemes", tiroir).onchange = evenement => {
+      this.regler(reglages => (reglages.dixiemes = evenement.target.checked));
+      this.majNum();
+      this.majTours();
+    };
+  },
+  /** Les bulles d'aide (bouton « ? ») : chaque commande et ce qu'elle fait. */
+  bulles() {
+    return [
+      { sur: "#chronometreEtiquette", texte: "Écrire ce qu'on chronomètre (facultatif)." },
+      { sur: "#chronometreDepart", texte: "Démarrer, arrêter, reprendre. La touche Espace fait la même chose." },
+      { sur: "#chTour", texte: "Noter le temps sans arrêter : tours de piste, arrivées…" },
+      { sur: "#chRaz", texte: "Remettre à zéro." },
+      { sur: ".boutonReglagesPanneau", texte: "Réglages : dixièmes de seconde." },
+    ];
+  },
+  /** Dessine le contenu de la fenêtre (étiquette, temps, tours) et les deux boutons du bas, branche leurs gestes et
+   *  ceux de l'étiquette, puis relance l'affichage si le chronomètre tournait déjà. */
+  construire() {
+    const corps = this.corps;
+    if (!corps?.isConnected) return;
+    this.aff = null;
+    corps.innerHTML = `<div class="chronometreCarte${this.marche ? " chronometreEnMarche" : ""}">
+      <input class="chLab" id="chronometreEtiquette" maxlength="60" placeholder="Ce qu'on chronomètre (facultatif)" value="${esc(this.lab)}">
+      <div class="chNum" id="chronometreChiffres">${this.fmt(this.ecoule())}</div>
+      <ol class="chTours" id="chTours"></ol></div>`;
+    Panneaux.capsule(
+      this.fenetre,
+      `<button class="btn actionPrincipale chronometreBoutonDepart" id="chronometreDepart"></button>
+       <button type="button" class="btnIc" id="chTour" title="Noter le temps sans arrêter : tours de piste, arrivées…" aria-label="Noter un tour">${svg("drapeau")}</button>`
+    );
+    $("#chronometreEtiquette", corps).oninput = evenement => {
+      this.lab = evenement.target.value;
+    };
+    $("#chronometreEtiquette", corps).onkeydown = evenement => {
+      evenement.stopPropagation();
+      if (evenement.key === "Enter") evenement.target.blur();
+    };
+    $("#chronometreDepart", this.fenetre).onclick = evenement => {
+      evenement.currentTarget.blur();
+      this.basculer();
+    };
+    $("#chTour", this.fenetre).onclick = evenement => {
+      evenement.currentTarget.blur();
+      this.tour();
+    };
+    this.majBoutons();
+    this.majTours();
+    if (this.marche) this.boucle();
+  },
+  /** Démarre le chronomètre, ou l'arrête en gardant le temps déjà écoulé (bouton principal et touche Espace). */
+  basculer() {
+    if (this.marche) {
+      this.cumul = this.ecoule();
+      this.marche = false;
+    } else {
+      this.instantDepart = performance.now();
+      this.marche = true;
+    }
+    this.majBoutons();
+    this.boucle();
+  },
+  /* l'affichage n'est réécrit que quand le texte change (dixièmes : 10 fois par seconde, sinon 1 fois) ; le temps reste
+     celui de l'horloge (performance.now), le minuteur ne fait qu'attendre la prochaine valeur à afficher */
+  boucle() {
+    clearTimeout(this.raf);
+    /** Réécrit le temps, puis se rappelle elle-même juste après le prochain changement de chiffre, tant que le
+     *  chronomètre tourne. */
+    const rafraichir = () => {
+      this.majNum();
+      if (this.marche && this.corps?.isConnected) {
+        const pas = this.prefs().dixiemes ? 100 : 1000;
+        // attendre jusqu'au prochain changement de chiffre (le prochain multiple du pas), plus 2 ms de marge
+        this.raf = setTimeout(rafraichir, pas - (this.ecoule() % pas) + 2);
+      }
+    };
+    rafraichir();
+  },
+  /** Réécrit le temps affiché, seulement si son texte a changé. */
+  majNum() {
+    const zone = this.corps?.isConnected && $("#chronometreChiffres", this.corps);
+    if (!zone) return;
+    const texte = this.fmt(this.ecoule());
+    if (texte !== this.aff) {
+      this.aff = texte;
+      zone.innerHTML = texte;
+    }
+  },
+  /** Met les boutons dans l'état du chronomètre : « Démarrer », « Arrêter » ou « Reprendre » ; tour et remise à
+   *  zéro grisés quand ils ne servent à rien. */
+  majBoutons() {
+    const corps = this.corps,
+      fenetre = this.fenetre;
+    if (!corps?.isConnected || !fenetre) return;
+    const bouton = $("#chronometreDepart", fenetre),
+      tempsEcoule = this.ecoule();
+    bouton.innerHTML =
+      svg(this.marche ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte") +
+      (this.marche ? "Arrêter" : tempsEcoule ? "Reprendre" : "Démarrer");
+    $(".chronometreCarte", corps).classList.toggle("chronometreEnMarche", this.marche);
+    $(".chronometreCarte", corps).classList.toggle("pause", !this.marche && tempsEcoule > 0);
+    $("#chTour", fenetre).disabled = !this.marche;
+    $("#chRaz", fenetre).disabled = !tempsEcoule && !this.marche;
+  },
+  /** Note un tour sans arrêter le chronomètre : le temps total, et le temps depuis le tour précédent. */
+  tour() {
+    if (!this.marche) return;
+    const total = this.ecoule();
+    this.tours.push({ tot: total, duree: total - (this.tours.at(-1)?.tot || 0) });
+    this.majTours();
+  },
+  /** Réécrit la liste des tours, le plus récent en haut ; dès qu'il y en a deux, le plus rapide est mis en valeur
+   *  (un seul temps noté s'appelle « Temps », pas « Tour 1 »). */
+  majTours() {
+    const liste = this.corps?.isConnected && $("#chTours", this.corps);
+    if (!liste) return;
+    const meilleur = this.tours.length > 1 ? Math.min(...this.tours.map(tour => tour.duree)) : -1;
+    liste.innerHTML = this.tours
+      .map(
+        (tour, rang) =>
+          `<li class="${tour.duree === meilleur ? "best" : ""}"><b>${this.tours.length > 1 ? `Tour ${rang + 1}` : "Temps"}</b><span>${this.fmt(tour.duree)}</span>${rang ? `<span class="small">total ${this.fmt(tour.tot)}</span>` : ""}</li>`
+      )
+      .reverse()
+      .join("");
+  },
+  /** Remet tout à zéro : chronomètre arrêté, temps et tours effacés. */
+  raz() {
+    this.marche = false;
+    this.cumul = 0;
+    this.tours = [];
+    clearTimeout(this.raf);
+    this.majNum();
+    this.majTours();
+    this.majBoutons();
+  },
+};
+declarerOutils({
+  id: "chrono",
+  rang: 20,
+  nom: "Chronomètre",
+  icone: "chrono",
+  desc: "Compter le temps, avec des tours",
+  ouvrir: () => Chrono.ouvrir(),
+});
+
+export { Chrono };

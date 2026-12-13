@@ -1,0 +1,301 @@
+/* =====================================================================
+   « VERRE » (11 novembre 2026, direction retenue : barre transparente et fine, navigation en verre
+   liquide comme le Dock du Mac, thèmes qui ressortent davantage).
+   Principe : le thème devient un FOND D'ÉCRAN (dégradés tirés de ses couleurs + ses formes, en grand) ; la barre
+   de menus (coeur/acces-rapides.css), le dock de navigation (coeur/navigation.css), le dock des tableaux,
+   l'assistant et les cartes sont des verres posés dessus. Ce qu'on lit de loin et les surfaces de travail
+   (feuille du tableau, lignages, textes) restent opaques.
+   Dernière feuille de style chargée : elle pose les variables --vr-* et habille les surfaces existantes.
+   ===================================================================== */
+:root {
+  --vr-verre: color-mix(in srgb, #fff 46%, transparent); /* barres, docks, capsules */
+  --vr-verre-fort: color-mix(in srgb, #fffdf8 62%, transparent); /* cartes et cadres des écrans : du texte s'y lit */
+  --vr-verre-dense: color-mix(
+    in srgb,
+    #fffdf8 86%,
+    transparent
+  ); /* fenêtres (coeur/verre-liquide.css) et assistant : on y lit du texte, même au-dessus d'un bouton sombre */
+  --vr-cadre: color-mix(
+    in srgb,
+    #fffdf8 84%,
+    transparent
+  ); /* cadres des écrans de travail : translucides mais SANS flou */
+  --vr-flou: blur(22px) saturate(1.7);
+  --vr-arete:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  --vr-ombre:
+    0 1px 2px rgba(30, 25, 20, 0.08), 0 14px 34px -14px color-mix(in srgb, var(--accent) 38%, rgba(30, 25, 20, 0.35));
+}
+
+/* ---------- le fond d'écran du thème : dégradés de ses couleurs, et ses formes (#decoFond, themes/themes-de-base.js) ---------- */
+body {
+  background:
+    radial-gradient(64rem 38rem at 6% -8%, color-mix(in srgb, var(--motif) 88%, transparent), transparent 66%),
+    radial-gradient(50rem 44rem at 106% 10%, color-mix(in srgb, var(--accent) 52%, transparent), transparent 68%),
+    radial-gradient(70rem 42rem at 22% 114%, color-mix(in srgb, var(--accent) 46%, var(--motif) 34%), transparent 66%),
+    radial-gradient(48rem 36rem at 84% 98%, color-mix(in srgb, var(--motif) 70%, transparent), transparent 68%),
+    radial-gradient(40rem 30rem at 52% 48%, color-mix(in srgb, var(--soft) 90%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+#decoFond {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+#decoFond svg {
+  fill: color-mix(in srgb, var(--accent) 55%, var(--motif));
+  stroke: color-mix(in srgb, var(--accent) 55%, var(--motif));
+}
+body.thSansFormes #decoFond,
+body.modeImpression #decoFond {
+  display: none;
+}
+/* fond « doux » (thème Glacis, celui du site vitrine) : un éclat de papier en haut à gauche, un halo bleu pâle en bas à droite,
+   un léger dégradé entre les deux ; « seyes » ajoute des lignes de cahier très discrètes, effacées vers les bords */
+body.thDoux {
+  background:
+    radial-gradient(60vmax 60vmax at 15% 10%, var(--rf-papier) 0%, transparent 60%),
+    radial-gradient(55vmax 55vmax at 90% 95%, var(--motif) 0%, transparent 60%),
+    linear-gradient(160deg, var(--bg), var(--soft));
+  background-attachment: fixed;
+}
+body.thSeyes:not(.modeImpression) #decoFond {
+  display: block;
+  opacity: 0.35;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(2rem - 1px),
+    color-mix(in srgb, var(--accent) 30%, transparent) calc(2rem - 1px) 2rem
+  );
+  -webkit-mask-image: radial-gradient(closest-side, black 40%, transparent);
+  mask-image: radial-gradient(closest-side, black 40%, transparent);
+}
+body.thSeyes #decoFond svg {
+  display: none;
+}
+
+/* ---------- les cartes de l'Accueil : du verre dépoli, le fond d'écran se devine ---------- */
+#vJournee .card:not(.seyes) {
+  background: var(--vr-verre-fort);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+  -webkit-backdrop-filter: var(--vr-flou);
+  backdrop-filter: var(--vr-flou);
+}
+/* les cadres des écrans (Tableaux, Rituels, Préparer, Résultats…) : translucides, mais sans flou. Un écran de travail se
+   redessine à chaque trait : un flou d'arrière-plan sur tout l'écran ralentirait les tracés, surtout sur un vieux PC. */
+#main > .view:not(#vJournee) {
+  inset: 0.15rem 1.1rem 0.15rem;
+  background: var(--vr-cadre);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+}
+.view .tbBar.tbBar2 {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow:
+    var(--vr-arete),
+    0 4px 14px -8px rgba(30, 25, 20, 0.3);
+}
+body.focus #main > .view:not(#vJournee) {
+  background: var(--rf-papier);
+  box-shadow: none;
+}
+
+/* ---------- le dock des tableaux et sa languette : même verre ; épinglé, il survole le tableau (tableaux/dock.css) ---------- */
+.tbOutils.tbDock,
+.tbLevre {
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+  -webkit-backdrop-filter: var(--vr-flou) brightness(1.06);
+  backdrop-filter: var(--vr-flou) brightness(1.06);
+}
+.tbLevre {
+  box-shadow:
+    var(--vr-arete),
+    0 -4px 14px -6px rgba(60, 40, 20, 0.38);
+}
+
+/* ---------- l'assistant : la tête de robot dans une goutte de verre, la bulle en verre liquide ---------- */
+#asPoignee,
+#boPoignee {
+  border: 0;
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete);
+  -webkit-backdrop-filter: var(--vr-flou) brightness(1.06);
+  backdrop-filter: var(--vr-flou) brightness(1.06);
+}
+#asPoignee:hover,
+body.asOuvert #asPoignee {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--rf-sel);
+}
+.asVolet {
+  border: 0;
+  border-radius: 1.6rem;
+  background: var(--vr-verre-dense);
+  box-shadow:
+    var(--vr-arete),
+    0 2px 4px rgba(30, 25, 20, 0.08),
+    0 26px 60px -18px color-mix(in srgb, var(--accent) 40%, rgba(30, 25, 20, 0.5));
+  -webkit-backdrop-filter: blur(28px) saturate(1.8) brightness(1.05);
+  backdrop-filter: blur(28px) saturate(1.8) brightness(1.05);
+}
+.asVolet::before {
+  display: none;
+} /* plus de pointe : la bulle flotte à côté du robot */
+.asEntete h2 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.asCommandes .btn {
+  border-radius: 50%;
+}
+.asCommandes .btn:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+/* contrôles segmentés : piste de verre sombre, choix affiché en goutte claire */
+.asOnglets {
+  border-radius: var(--rf-r-rond);
+  background: rgba(32, 43, 55, 0.07);
+  box-shadow: inset 0 1px 2px rgba(30, 25, 20, 0.08);
+}
+.asOnglets > .btn {
+  border-radius: var(--rf-r-rond);
+}
+.asOnglets > .btn.on {
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--rf-texte);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 2px 8px -3px rgba(30, 25, 20, 0.3);
+}
+.asFiltres > .btn {
+  border-radius: var(--rf-r-rond);
+}
+.asFiltres > .btn.on {
+  background: color-mix(in srgb, var(--rf-sel) 14%, rgba(255, 255, 255, 0.6));
+  color: var(--rf-sel);
+  box-shadow: var(--vr-arete);
+}
+.asRecherche input,
+.asCategorie select {
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 2px rgba(30, 25, 20, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  padding: 0.55rem 1rem;
+}
+/* les cartes : des plaques de verre clair, sans contour gris */
+.asGuide {
+  border: 0;
+  border-radius: 1.15rem;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    var(--vr-arete),
+    0 4px 12px -8px rgba(30, 25, 20, 0.3);
+}
+.asGuide:hover {
+  background: color-mix(in srgb, var(--rf-sel) 10%, rgba(255, 255, 255, 0.78));
+  border: 0;
+}
+.asGuide > .iconeSvg {
+  border-radius: 0.7rem;
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 3px 7px -3px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.asCarte,
+.asVide {
+  border-radius: 1.15rem;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    var(--vr-arete),
+    0 4px 12px -8px rgba(30, 25, 20, 0.3);
+}
+.tourBulle.tourDetail {
+  border: 0;
+  border-radius: 1.3rem;
+  background: var(--vr-verre-dense);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+}
+
+/* ---------- textes secondaires posés sur un verre : la teinte foncée de la charte (lot B) ----------
+   Le gris --muted passait sous 4,5 : 1 dès qu'une couleur sombre se trouvait derrière la fenêtre ou la capsule. */
+.panel.verre .small {
+  color: var(--rf-texte2);
+}
+#top > #pastilleJour {
+  color: var(--rf-texte);
+}
+
+/* ---------- UN SEUL ANNEAU DE FOCUS pour tout ce qui se clique (audit d'ergonomie, lot B) ----------
+   Quatre variantes cohabitaient (3 px bleu, 2 px bleu, 3 px gris-bleu, 1 px noir du navigateur). Couleur, épaisseur et
+   trait sont imposés ici ; chaque composant garde son décalage (outline-offset). Les champs de saisie gardent leur
+   propre marque de focus. Garde-fou voulu : c'est l'un des rares forçages qui se justifient (état de focus, absent des captures). */
+:is(
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  a[href],
+  summary,
+  label.pastille,
+  .boutonLateral,
+  .btn
+):focus-visible {
+  outline: 3px solid var(--rf-sel) !important;
+}
+
+/* ---------- activités passées de l'Accueil : estompées, mais lisibles (1,8 : 1 mesuré à 42 % ; la coche dit déjà « fait ») ---------- */
+.row.passe {
+  opacity: 0.8;
+}
+
+/* ---------- mode léger et projection contrastée : pas de flou, des verres opaques ; l'impression n'a pas de fond ---------- */
+body.leger {
+  --vr-verre: rgba(255, 255, 255, 0.9);
+  --vr-verre-fort: #fffdf8;
+  --vr-verre-dense: #fffdf8;
+  --vr-cadre: #fffdf8;
+  --vr-flou: none;
+}
+/* mode léger (coeur/mode-leger.js, réglage du poste, absent des captures) : pas de flou, même là où une règle plus précise en pose un */
+body.leger :is(#asPoignee, #boPoignee, .asVolet, .tourBulle.tourDetail, .tbOutils.tbDock, .tbLevre, #side) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.leger :is(.asGuide, .asCarte, .asVide) {
+  background: #fff;
+}
+body.projectionContrastee {
+  --vr-verre-fort: #fffdf8;
+  --vr-verre-dense: #fffdf8;
+  --vr-cadre: #fffdf8;
+}
+body.projectionContrastee :is(.asGuide, .asCarte, .asVide) {
+  background: #fff;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --vr-verre: rgba(255, 255, 255, 0.92);
+    --vr-verre-fort: #fffdf8;
+    --vr-verre-dense: #fffdf8;
+    --vr-cadre: #fffdf8;
+    --vr-flou: none;
+  }
+}
+@media print {
+  body {
+    background: #fff;
+  }
+  #decoFond {
+    display: none;
+  }
+}

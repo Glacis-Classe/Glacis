@@ -1,0 +1,261 @@
+/* Appel : onglet, barre, colonnes des noms, lignes des élèves, historique des présences, statistiques.
+   Contient aussi, faute d'avoir un meilleur endroit : à la fin, l'horloge du bandeau (#horlogeBandeau), qui irait
+   avec l'en-tête.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.appelOnglet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.apBar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.apCpt {
+  font-size: 1.2rem;
+  color: var(--ok);
+}
+.apProp {
+  margin: 0;
+  background: #fff6e5;
+  border: 1px solid #e9b77a;
+  border-radius: 0.7rem;
+  padding: 0.4rem 0.8rem;
+  color: #7a4410;
+}
+.appelColonnes {
+  display: grid;
+  grid-template-columns: 1fr 25rem;
+  gap: 1rem;
+  align-items: start;
+}
+.appelLigneEleve select {
+  max-width: 10.5rem;
+}
+.apNoms .tag {
+  font-size: 1.25rem;
+  padding: 0.45rem 0.9rem;
+}
+.apAbs {
+  background: var(--soft);
+  border-radius: 1rem;
+  padding: 0.6rem 0.8rem;
+  min-height: 6rem;
+}
+.apAbs h4 {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+.appelLigneEleve {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0;
+  flex-wrap: wrap;
+}
+.appelLigneEleve b {
+  min-width: 6.5rem;
+}
+.appelLigneEleve select,
+.appelEditionJour select {
+  font: inherit;
+  background: #fff;
+}
+.appelEditionJour input[type="text"] {
+  font: inherit;
+}
+.appelEditionJour {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.appelHistoriqueContenu .enTeteNavigation {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+/* Registre opaque : les cases restent lisibles au-dessus du tableau projeté. */
+#p-apHist.panel.verre {
+  background: var(--rf-papier);
+  --verre-fond: var(--rf-papier);
+}
+#p-apHist .appelHistoriqueContenu {
+  background: var(--rf-papier);
+  color: var(--rf-texte);
+}
+.appelHistoriqueCase i.prevue,
+.aphLeg i.prevue {
+  background: var(--rf-sel);
+  border-color: var(--rf-sel);
+}
+.apPrevoir {
+  min-width: 0;
+  width: min(45rem, 90vw);
+}
+.apPrevoir > label {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  margin: 0.6rem 0;
+}
+.apPrevoir input[type="text"] {
+  flex: 1;
+}
+.apPrevoir .ligne {
+  flex-wrap: wrap;
+}
+.apPrevoir #appErreur {
+  color: #b23b36;
+}
+.appelHistoriqueDefilement {
+  overflow: auto;
+}
+.appelHistoriqueTableau {
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.appelHistoriqueTableau th {
+  font-size: max(0.8rem, 13px);
+  color: var(--muted);
+  font-weight: 400;
+  padding: 0.2rem 0.15rem;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+}
+.appelHistoriqueTableau th.auj {
+  color: var(--accent);
+  font-weight: 700;
+}
+.appelHistoriqueTableau td {
+  border-top: 1px solid var(--line);
+  padding: 0.15rem 0.2rem;
+  text-align: center;
+  white-space: nowrap;
+}
+.appelHistoriqueTableau td:first-child {
+  text-align: left;
+  padding-right: 0.6rem;
+}
+.appelHistoriqueCase {
+  display: inline-flex;
+  gap: 2px;
+  border: 0;
+  background: none;
+  padding: 0.15rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+.appelHistoriqueCase:hover {
+  background: var(--soft);
+}
+.appelHistoriqueCase i,
+.aphLeg i {
+  display: inline-block;
+  width: 0.75rem;
+  height: 1.1rem;
+  border-radius: 0.2rem;
+  background: #e7f2ea;
+  border: 1px solid #cfe3d5;
+}
+.appelHistoriqueCase i.abs,
+.aphLeg i.abs {
+  background: #d23b3b;
+  border-color: #d23b3b;
+}
+.appelHistoriqueCase i.ret,
+.aphLeg i.ret {
+  background: #e9a23b;
+  border-color: #e9a23b;
+}
+.appelHistoriqueCase i.appelSansAppel,
+.aphLeg i.appelSansAppel {
+  background: repeating-linear-gradient(45deg, #eef0f2 0 3px, #fff 3px 6px);
+  border-color: #dde1e5;
+}
+.aphLeg {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+}
+.aphLeg i {
+  margin-left: 0.5rem;
+}
+.appelHistoriqueLigneValidee td {
+  color: var(--muted);
+}
+.appelHistoriqueCase i.appelNonInscrit,
+.aphLeg i.appelNonInscrit {
+  background: transparent;
+  border: 1px dashed #d5d9de;
+}
+span.appelHistoriqueCase.appelNonInscrit {
+  cursor: default;
+}
+.appelHistoriqueTableau tr.ancien td {
+  color: var(--muted);
+}
+.celluleNombreRegistre.sm {
+  color: #a8323a;
+  font-weight: 700;
+}
+.appelStatistiques {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.appelStatistiquesChiffres {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.6rem;
+}
+.appelStatistiquesChiffres span {
+  background: var(--soft);
+  border-radius: 0.9rem;
+  padding: 0.6rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+.appelStatistiquesChiffres b {
+  font-size: 1.9rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.appelStatistiquesChiffres small {
+  color: var(--muted);
+  font-size: max(0.8rem, 13px);
+  margin-top: 0.2rem;
+}
+.appelStatistiquesChiffres .rouge b {
+  color: #c0392b;
+}
+.appelStatistiquesChiffres .vert b {
+  color: #1d7a43;
+}
+.appelStatistiquesTableau td {
+  text-align: center;
+}
+.appelStatistiquesTableau td:first-child {
+  text-align: left;
+}
+.appelStatistiquesTableau tr.apsTot td {
+  border-top: 2px solid var(--ink);
+  background: var(--soft);
+}
+#horlogeBandeau {
+  position: relative;
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

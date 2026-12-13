@@ -1,0 +1,103 @@
+/* Mise en page du mode d'emploi imprimé (build/manuel.py) : A4, police de lecture de Glacis, encre bleue sur papier.
+   « POLICES » est remplacé par l'adresse du dossier vendor/polices au moment de la fabrication. */
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 400;
+  src: url("POLICES/glacis-lecture-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 700;
+  src: url("POLICES/glacis-lecture-700.woff2") format("woff2");
+}
+body {
+  font:
+    11.5pt/1.5 "Glacis Lecture",
+    sans-serif;
+  color: #202b37;
+  margin: 0;
+}
+h1 {
+  font-size: 22pt;
+  color: #1f4e8c;
+  margin: 0 0 6mm;
+  padding-bottom: 2mm;
+  border-bottom: 2px solid #e2a4a0;
+}
+h2 {
+  font-size: 15pt;
+  color: #1f4e8c;
+  margin: 7mm 0 2mm;
+}
+h3 {
+  font-size: 12.5pt;
+  margin: 5mm 0 1mm;
+}
+p,
+li {
+  margin: 0 0 2mm;
+}
+kbd {
+  font: inherit;
+  font-weight: 700;
+  background: #eef3fa;
+  border: 1px solid #c6d3e6;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+figure {
+  margin: 4mm 0 5mm;
+  break-inside: avoid;
+  text-align: center;
+}
+figure img {
+  max-width: 100%;
+  max-height: 120mm;
+  border: 1px solid #c6d3e6;
+  border-radius: 6px;
+}
+figcaption {
+  font-size: 9.5pt;
+  color: #5a6675;
+  margin-top: 1.5mm;
+}
+.absente {
+  border: 2px dashed #c8312b;
+  color: #c8312b;
+  padding: 10mm;
+}
+.astuce {
+  background: #fff6dc;
+  border-left: 4px solid #e0a800;
+  padding: 2mm 3mm;
+  border-radius: 4px;
+}
+.chapitre {
+  break-before: page;
+}
+.garde {
+  height: 250mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.garde h1 {
+  font-size: 34pt;
+  border: none;
+}
+.marque {
+  font-size: 16pt;
+  color: #5a6675;
+}
+.version,
+.auteur {
+  color: #5a6675;
+}
+.sommaire {
+  break-before: page;
+}
+h2,
+h3 {
+  break-after: avoid;
+}

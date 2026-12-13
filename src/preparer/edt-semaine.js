@@ -1,0 +1,223 @@
+/* EMPLOI DU TEMPS ET SEMAINE (Préparer) :
+   · (glisser une activité d'un jour à l'autre : dans la grille, edt-grille.js) ;
+   · copier une journée vers d'autres jours (bouton ⧉ en haut de chaque jour de la grille) ;
+   · le volume horaire (totaux ; la fenêtre « Volume horaire », la bande sous la grille et les horaires officiels :
+     edt-horaires.js) ;
+   · rattacher un rituel à une matière (« compte en Maths ») : la puce « → matière » (puce), réglée dans le panneau
+     d'édition de la grille ;
+   · emploi du temps : bouton « Volume horaire » de la semaine par matière (récréations non comptées ;
+     une activité « en parallèle » n'est pas comptée deux fois ; en cours double, une colonne par niveau).
+   Couche : fonctions (preparer/) ; emploie Annuler, le calendrier (lundiDe), les élèves et la journée (journee/deroule.js,
+     edt-modele.js, cahier-journal.js : CJ) ; Préparer (joursType, lundi, rendre). La matière d'une activité (matiereDe)
+     est dans journee/edt-modele.js.
+   Données : lit l'emploi du temps (Store « edt ») et les jours préparés (planComplet) ; copie un jour par
+     EdtDonnees.ecrireEdt ou CJ.enregistrerPlan.
+   Accroches : aucune. */
+import { $, esc } from "../coeur/page.js";
+import { dateTexte, JOURS, majuscule, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
+import { toast } from "../coeur/messages.js";
+import { svg } from "../coeur/icones.js";
+import { Store } from "../coeur/stockage.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { Code } from "../coeur/code-protection.js";
+import { ajouterJours, Calendrier, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
+import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import {
+  assurerIdsCreneaux,
+  creneaux,
+  EdtDonnees,
+  matiereDe,
+  planComplet,
+  planDuJour,
+  typesActivites,
+} from "../journee/edt-modele.js";
+import { couleur } from "../journee/deroule.js";
+import { CahierJournal } from "../journee/cahier-journal.js";
+import { Preparer } from "./preparer.js";
+import { Annuler } from "./annuler.js";
+
+/** Copier une journée, rattacher un rituel à une matière, totaux du volume horaire de la semaine. */
+const EdtSemaine = {
+  /** ---------- copier une journée ---------- */
+  async copierType(j) {
+    /* vers les jours de classe seulement (jours du calendrier ou déjà dans l'emploi du temps) : un mercredi sans classe n'y entre pas */
+    const e = Store.get("edt"),
+      src = e.jours?.[j] || [],
+      joursClasse = Calendrier.data().joursClasse || [1, 2, 4, 5];
+    const autres = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"].filter(
+      nomJour => nomJour !== j && (e.jours?.[nomJour] || joursClasse.includes(JOURS.indexOf(nomJour)))
+    );
+    const choix = await this.choisir(
+      `Copier le ${j}`,
+      `Les activités du ${j} (horaires, matières, descriptions, documents joints) remplacent celles des jours cochés.`,
+      autres.map(autre => ({
+        valeur: autre,
+        n: majuscule(autre),
+        sous: e.jours?.[autre]?.length
+          ? `${e.jours[autre].filter(creneau => creneau.type !== "pause").length} activités remplacées`
+          : "jour sans activité",
+      }))
+    );
+    if (!choix?.length || !(await Code.exiger("Emploi du temps"))) return;
+    const message = `${majuscule(j)} copié vers : ${choix.join(", ")}.`;
+    await Annuler.lot(
+      message,
+      async () => {
+        assurerIdsCreneaux();
+        const avant = EdtDonnees.avantChangement();
+        const n = structuredClone(Store.get("edt"));
+        n.jours = { ...(n.jours || {}) };
+        const jourCopie = (n.jours[j] ||= structuredClone(src));
+        choix.forEach(cleJour => (n.jours[cleJour] = structuredClone(jourCopie)));
+        EdtDonnees.ecrireEdt(n);
+        const figeage = await EdtDonnees.figer(avant, "emploi du temps suivi ce jour-là (avant sa modification)");
+        Preparer.rendre();
+        return figeage;
+      },
+      figeage => message + (figeage?.ajd ? " La journée d'aujourd'hui, déjà commencée, garde son déroulé." : "")
+    );
+  },
+  /** Copie la journée préparée d (ou l'emploi du temps de ce jour) vers d'autres jours de la semaine. @param {Date} d */
+  async copierJour(date) {
+    const src = planComplet(date) || [],
+      lundi = Preparer.lundi || lundiDe(date),
+      joursType = Object.keys(Store.get("edt").jours || {});
+    const jours = [0, 1, 2, 3, 4, 5]
+      .map(decalage => ajouterJours(lundi, decalage))
+      .filter(
+        dateSemaine =>
+          texteDeLaDate(dateSemaine) !== texteDeLaDate(date) &&
+          (creneaux(dateSemaine)?.length ||
+            (joursType.includes(JOURS[dateSemaine.getDay()]) && dateSemaine.getDay() > 0))
+      );
+    const choix = await this.choisir(
+      `Copier ${dateTexte(date)}`,
+      "La journée (activités, contenus, matériel, documents joints) remplace ce qui est prévu les jours cochés. L'emploi du temps n'est pas modifié.",
+      jours.map(donneesJour => ({
+        valeur: texteDeLaDate(donneesJour),
+        n: majuscule(dateTexte(donneesJour)),
+        sous: planDuJour(donneesJour) ? "journée déjà préparée : remplacée" : "d'après l'emploi du temps",
+      })),
+      true
+    );
+    if (!choix?.length) return;
+    const message = `Journée copiée vers : ${choix.map(cleJour => dateTexte(dateDuTexte(cleJour))).join(", ")}.`;
+    await Annuler.lot(
+      message,
+      () => {
+        for (const k of choix) CahierJournal.enregistrerPlan(dateDuTexte(k), structuredClone(src), true);
+      },
+      message
+    );
+    Preparer.rendre();
+  },
+  /* petite fenêtre : jours à cocher (et une autre date, pour la semaine) */
+  choisir(titre, aide, options, avecDate) {
+    return Dialogue.ouvrir(
+      `<h3>${esc(titre)}</h3><p class="small">${aide}</p><div class="edtSemaineChoix">${options.map(option => `<label class="caseACocher"><input type="checkbox" value="${option.valeur}"> <b>${esc(option.n)}</b> <span class="small">${esc(option.sous || "")}</span></label>`).join("") || `<p class="small">Aucun autre jour de classe cette semaine.</p>`}
+      ${avecDate ? `<label>Autre date <input type="date" id="esDate"></label>` : ""}</div>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Copier</button></div>`,
+      (dialogue, fermer) => {
+        $("[data-annuler]", dialogue).onclick = () => fermer(null);
+        $("[data-ok]", dialogue).onclick = () => {
+          const coches = [...dialogue.querySelectorAll("input[type=checkbox]:checked")].map(coche => coche.value),
+            dateChoisie = $("#esDate", dialogue)?.value;
+          if (dateChoisie && !coches.includes(dateChoisie)) coches.push(dateChoisie);
+          if (!coches.length) return toast("Cochez au moins un jour.", "warn");
+          fermer(coches);
+        };
+      }
+    );
+  },
+  /* ---------- rattacher un rituel à une matière ---------- */
+  matieres() {
+    return Object.entries(typesActivites()).filter(([cle]) => !["pause", "rituel"].includes(cle));
+  },
+  /** La puce « → matière » d'un rituel rattaché. @param {object} s @returns {string} */
+  puce(creneau) {
+    if (creneau.type !== "rituel") return "";
+    const k = creneau.compte && typesActivites()[creneau.compte] ? creneau.compte : "";
+    return `<span class="esCpt${k ? "" : " vide"}" data-element-semaine="cpt" title="Matière à laquelle ce rituel est rattaché (volume horaire) : cliquer sur le rituel pour la choisir"${k ? ` style="--c:${couleur(k)}"` : ""}>${k ? "→ " + esc(typesActivites()[k].nom) : "→ matière ?"}</span>`;
+  },
+  /** ---------- volume horaire de la semaine ---------- */
+  /* la matière d'une activité : journee/edt-modele.js (matiereDe), que la sonde de l'emploi du temps emploie aussi */
+  matiereDe(creneau) {
+    return matiereDe(creneau);
+  },
+  /** Les minutes par matière et par niveau (cours double : un niveau par colonne ; sinon « » pour la classe).
+   *  @param {object[][]} jours les activités de chaque jour @returns {{niv: string[], T: Object<string, Object<string, number>>}} */
+  totaux(jours) {
+    const niveau = coursDouble() ? niveauxClasse() : [""],
+      totaux = {};
+    for (const creneauxJour of jours) {
+      for (const n of niveau) {
+        /* activités qui concernent ce niveau ; dans une même plage, une activité « en parallèle » ne compte pas en plus */
+        for (const creneau of creneauxJour) {
+          if (creneau.type === "pause" || !creneau.debut || !creneau.fin) continue;
+          if (creneau.parallele || (n && creneau.niveau && creneau.niveau !== n)) continue; // en cours double aussi : ∥ ne compte pas en plus
+          if (
+            n &&
+            !creneau.niveau &&
+            creneauxJour.some(
+              autre =>
+                autre !== creneau &&
+                autre.niveau === n &&
+                minutesDepuisMinuit(autre.debut) < minutesDepuisMinuit(creneau.fin) &&
+                minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(autre.fin)
+            )
+          )
+            continue;
+          const minutes = Math.max(0, minutesDepuisMinuit(creneau.fin) - minutesDepuisMinuit(creneau.debut)),
+            ajout = (x, quantite) => {
+              const k = this.matiereDe(x);
+              (totaux[k] ||= {})[n] = (totaux[k][n] || 0) + quantite;
+            };
+          /* semaines A et B (option) : une activité qui change en semaine B compte pour moitié dans chacune de ses matières */
+          if (creneau.enSemaineB && Store.get("edt").alternance?.actif) {
+            ajout(creneau, minutes / 2);
+            ajout({ ...creneau, ...creneau.enSemaineB }, minutes / 2);
+          } else ajout(creneau, minutes);
+        }
+      }
+    }
+    return { niv: niveau, T: totaux };
+  },
+  /** Une durée lisible (« 1 h 05 », « 40 min »). @param {number} m minutes @returns {string} */
+  duree(minutes) {
+    const h = Math.floor(minutes / 60),
+      reste = Math.round(minutes % 60);
+    return minutes
+      ? `${h ? h + " h" : ""}${reste ? (h ? " " : "") + String(reste).padStart(h ? 2 : 1, "0") + (h ? "" : " min") : ""}`
+      : "—";
+  },
+  /** Le total de la semaine, par niveau (« CP 24 h · CE1 23 h 30 »). @param {object[][]} jours @returns {string} */
+  total(jours) {
+    const { niv: niveau, T: totaux } = this.totaux(jours);
+    return niveau
+      .map(
+        niveau =>
+          (niveau ? niveau + " " : "") +
+          this.duree(
+            Object.entries(totaux)
+              .filter(([cle]) => cle !== "pause")
+              .reduce((somme, [, valeur]) => somme + (valeur[niveau] || 0), 0)
+          )
+      )
+      .join(" · ");
+  },
+  /** Le tableau des totaux par matière (fenêtre « Volume horaire »). @param {object[][]} jours @returns {string} */
+  htmlTotaux(jours) {
+    const { niv: niveau, T: totaux } = this.totaux(jours),
+      ordre = [
+        ...Object.keys(typesActivites()).filter(cle => cle !== "pause" && totaux[cle]),
+        ...Object.keys(totaux).filter(cle => !typesActivites()[cle]),
+      ];
+    const total = n => ordre.reduce((somme, cle) => somme + (totaux[cle][n] || 0), 0),
+      max = Math.max(1, ...ordre.flatMap(cle => niveau.map(niveau => totaux[cle][niveau] || 0)));
+    return `<div class="esTot" id="edtSemaineTotaux"><table class="edtSemaineTableau"><thead><tr><th>Matière</th>${niveau.map(niveau => `<th>${niveau || "Classe"}</th>`).join("")}</tr></thead><tbody>
+      ${ordre.map(cle => `<tr data-matiere-semaine="${cle}"><td><span class="pictoActivite" style="background:${couleur(cle)}">${svg(typesActivites()[cle]?.icone || "etoile")}</span>${esc(cle === "rituel" ? "Rituels non rattachés" : typesActivites()[cle]?.nom || majuscule(cle))}</td>${niveau.map(niveau => `<td><span class="esBar" style="--w:${(((totaux[cle][niveau] || 0) / max) * 100).toFixed(1)}%;--c:${couleur(cle)}"></span><b>${this.duree(totaux[cle][niveau] || 0)}</b></td>`).join("")}</tr>`).join("") || `<tr><td colspan="${niveau.length + 1}" class="small">Aucune activité dans l'emploi du temps.</td></tr>`}
+      </tbody><tfoot><tr><td>Total</td>${niveau.map(niveau => `<td><b>${this.duree(total(niveau))}</b></td>`).join("")}</tr></tfoot></table></div>`;
+  },
+};
+
+export { EdtSemaine };

@@ -1,0 +1,200 @@
+/* ---------- Thèmes : ornements et style ---------- */
+.thOrnHote:not(.view):not(#side):not(#top):not(#start) {
+  position: relative;
+}
+.thOrnHote {
+  isolation: isolate;
+}
+.thOrn {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.thOrn.dessus {
+  z-index: 6;
+}
+.ornementTheme {
+  position: absolute;
+}
+.ornementTheme svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0.12rem 0.18rem rgba(40, 40, 30, 0.18));
+}
+#now > .thOrn,
+#carteSuivante > .thOrn,
+#friseJournee > .thOrn {
+  border-radius: inherit;
+  overflow: hidden;
+}
+body.thPapier {
+  --paper: var(--thPapier);
+}
+body.thCarteS .card:not(.seyes) {
+  background-color: var(--thCarte, var(--paper));
+  background-image: linear-gradient(rgba(251, 248, 241, 0.55), rgba(251, 248, 241, 0.55)), var(--thTex, none);
+  background-size: auto, var(--thTexT, 22rem);
+}
+body.thPuce :is(#chipPresents, #chipCantine, #chipDocs, #chipSites, #chipRappel):not(.todo):not(.sonne):not(.note) {
+  background: var(--thPuce);
+  border-color: var(--thPuceB, var(--thPuce));
+  box-shadow: 0 0.15rem 0.45rem rgba(70, 55, 30, 0.2);
+}
+body.thCadre #carteSuivante {
+  border-color: transparent;
+  isolation: isolate;
+}
+body.thCadre #carteSuivante::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+  border: 0.6rem solid var(--thCadre);
+  border-radius: 1.5rem;
+  filter: url(#thAquaF);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: -1;
+}
+body.thAqua .bigic {
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 0.2rem 0.6rem rgba(30, 40, 50, 0.15);
+}
+body.thAqua .bigic::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+  border-radius: 2.1rem;
+  background: rgba(95, 125, 140, 0.32);
+  filter: url(#thAquaF);
+  z-index: -1;
+}
+body.thSansFormes :is(#decoTop, #decoSide, #decoStart) {
+  display: none;
+}
+body.thPuce :is(#chipPresents, #chipCantine, #chipDocs, #chipSites, #chipRappel):not(.todo):not(.sonne):not(.note) {
+  color: var(--thTextePuce, inherit);
+}
+body.thPuce :is(#chipPresents, #chipCantine, #chipDocs, #chipSites):not(.todo) :is(svg.iconeSvg, b) {
+  color: var(--thTextePuce, inherit);
+}
+body.thTitre #nowTitre {
+  color: var(--thTitre);
+}
+#nowIc.thOrnHote,
+#nextIc.thOrnHote {
+  overflow: visible;
+}
+body.thEntete #top :is(#chipPresents, #chipCantine).todo {
+  color: var(--ink);
+}
+#start > .thOrn {
+  z-index: 1;
+}
+body.thAccueil #start > h1,
+body.thAccueil #start > .dateAccueil {
+  color: var(--thTexteAccueil);
+  text-shadow: 0 0.15rem 0.8rem rgba(0, 0, 0, 0.35);
+}
+.carteTheme {
+  position: relative;
+}
+.retirerTheme {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.25rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: max(0.75rem, 13px);
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.carteTheme:hover .retirerTheme,
+.carteTheme:focus-within .retirerTheme {
+  opacity: 1;
+}
+.retirerTheme:hover {
+  background: #fdecec;
+  color: #a8323a;
+}
+@media (hover: none) {
+  .retirerTheme {
+    opacity: 0.8;
+  }
+}
+body.thAccueil #btnStart {
+  box-shadow:
+    0 0 0 0.2rem rgba(255, 255, 255, 0.7),
+    0 0.4rem 1.2rem rgba(0, 0, 0, 0.3);
+}
+body.thBoutonA #btnStart {
+  background: var(--thBoutonAccueil);
+  color: var(--thTexteBouton, #1d2733);
+  border-color: var(--thBoutonAccueil);
+}
+body.thStyle #start > .credit {
+  background: rgba(255, 253, 248, 0.85);
+  color: #3a4652;
+  padding: 0.2rem 0.8rem;
+  border-radius: 1rem;
+}
+/* replis (20 novembre 2026) : à l'impression, ni fond ni décor du thème ; en projection contrastée, rien sous le texte
+   des cartes ; en mode léger et en mouvement réduit, pas de zoom lent sur la scène ni de filtre de turbulence */
+@media print {
+  :is(.thFond, .thOrn, .thScene, .thMasc, .thFente) {
+    display: none;
+  }
+}
+body.modeImpression :is(.thFond, .thOrn, .thScene, .thMasc, .thFente) {
+  display: none;
+}
+body.projectionContrastee :is(#now, #carteSuivante, #friseJournee, #nowIc, #nextIc) > .thOrn,
+body.projectionContrastee .thMasc {
+  display: none;
+}
+body.leger .thScene.droite .diapositiveTheme.on svg {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .thScene.droite .diapositiveTheme.on svg {
+    animation: none;
+  }
+}
+body.leger.thCadre #carteSuivante::before,
+body.leger.thAqua .bigic::before {
+  filter: none;
+}
+/* aquarelle cuite (Themes.cuire) : l'image recouvre le dessin à plat ; en mode léger, le dessin à plat reste seul */
+.thFond > img.thCuit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  animation: thCuitArrive 0.6s ease both;
+}
+@keyframes thCuitArrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+body.leger .thFond > img.thCuit {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thFond > img.thCuit {
+    animation: none;
+  }
+}

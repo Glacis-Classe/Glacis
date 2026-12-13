@@ -1,0 +1,557 @@
+/* Opérations posées et leur illustration, impression des tableaux (html.impTab). Contient aussi, au début : la
+   roue des réglages des onglets des Tableaux (.tbTabs .tbGear).
+   Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt : elle complète les feuilles lues avant
+   elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Choix des tableaux ---------- */
+.tbTabs .tbGear {
+  padding: 0.35rem 0.6rem;
+}
+
+/* ---------- Opérations posées ---------- */
+.tbFond.poFond {
+  background: #fff;
+}
+.operationPoseeEnsemble {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  --po: 5rem;
+}
+/* plusieurs opérations : une case chacune, celle qui est choisie est entourée */
+.poMulti {
+  height: 100%;
+  width: 100%;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: 1fr;
+}
+.poMulti.n2 {
+  grid-template-columns: 1fr 1fr;
+}
+.poMulti.n3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.poMulti.n4 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.operationPoseePlan {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  border-radius: 1rem;
+}
+.poMulti:not(.n1) > .operationPoseePlan {
+  border: 2px dashed #d5dbe2;
+  cursor: pointer;
+}
+.poMulti:not(.n1) > .operationPoseePlan.elementChoisi {
+  border: 3px solid var(--accent, #2f6fd6);
+  box-shadow: 0 0 0 4px rgba(47, 111, 214, 0.12);
+  cursor: default;
+}
+.operationPoseeNumero {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.4rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--muted);
+  background: #fff;
+  border-radius: var(--rf-r-rond);
+  padding: 0 0.55rem;
+  border: 2px solid #d5dbe2;
+  z-index: 2;
+}
+.operationPoseePlan.elementChoisi .operationPoseeNumero {
+  color: #fff;
+  background: var(--accent, #2f6fd6);
+  border-color: var(--accent, #2f6fd6);
+}
+.poMulti:not(.n1) .poExp {
+  font-size: 1.05rem;
+  margin: 0.2rem 0.6rem 0.5rem;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.7rem;
+}
+.poMulti:not(.n1) .operationPoseeEgalite {
+  font-size: 1.3rem;
+}
+.poMulti:not(.n1) .poZone {
+  padding: 0.6rem;
+  gap: 1rem;
+}
+.poNbO {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.poSelN {
+  color: var(--accent, #2f6fd6);
+}
+.operationPoseeEnsemble > .poZone {
+  align-self: stretch;
+}
+.poZone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  overflow: hidden;
+  padding: 1rem;
+}
+.operationPoseeGrille {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+.operationPoseeGrille .pc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--po) * 0.74);
+  font-weight: 700;
+  line-height: 1;
+  color: #1d2733;
+}
+.operationPoseeGrille .pc.pt {
+  font-size: calc(var(--po) * 0.38);
+}
+.pc.sig {
+  color: #1d2733;
+}
+.pc.res {
+  color: #1d5fd0;
+}
+.pc.ret {
+  color: #d23b3b;
+}
+.pc.cas {
+  color: #e0761e;
+}
+.pc.p0 {
+  color: #1d5fd0;
+}
+.pc.p1 {
+  color: #1d8a4b;
+}
+.pc.p2 {
+  color: #8a3fbf;
+}
+.pc.zero {
+  opacity: 0.55;
+}
+.pc.ret.r0 {
+  color: #1d5fd0;
+}
+.pc.ret.r1 {
+  color: #1d8a4b;
+}
+.pc.ret.r2 {
+  color: #8a3fbf;
+}
+.pc.quo {
+  color: #1d7a43;
+}
+.pc.pad {
+  color: #9aa3ad;
+}
+.virguleOperation {
+  justify-self: end;
+  align-self: end;
+  font-size: calc(var(--po) * 0.78);
+  font-weight: 700;
+  line-height: 1;
+  transform: translate(0.3em, -0.02em);
+  color: #d23b3b;
+  pointer-events: none;
+  z-index: 2;
+}
+.virguleOperation.neuf {
+  animation: poNeuf 1.2s ease-out;
+}
+.pc.prod {
+  color: #5b6570;
+}
+.pc.reste {
+  color: #e0761e;
+}
+.pc.abs {
+  color: #8a3fbf;
+}
+.pc.neuf .valeurDeCellule,
+.pc .sup.neuf,
+.pc .sub.neuf {
+  animation: poNeuf 1.2s ease-out;
+}
+.pc.neuf {
+  background: radial-gradient(circle, #fff3a0 0%, rgba(255, 243, 160, 0) 70%);
+}
+@keyframes poNeuf {
+  0% {
+    transform: scale(1.5);
+  }
+  100% {
+    transform: none;
+  }
+}
+.pc.barre .valeurDeCellule {
+  text-decoration: line-through;
+  text-decoration-color: #d23b3b;
+  text-decoration-thickness: 0.09em;
+}
+.pc .sup {
+  position: absolute;
+  left: -2%;
+  top: 4%;
+  font-size: 0.45em;
+  font-style: normal;
+  color: #d23b3b;
+}
+.pc .sub {
+  position: absolute;
+  left: -12%;
+  bottom: -2%;
+  font-size: 0.4em;
+  font-style: normal;
+  color: #d23b3b;
+  white-space: nowrap;
+}
+.pc.reglettePartagee {
+  box-shadow: inset 0 -0.12em 0 #f2b705;
+}
+.pc .abaissementFleche {
+  position: absolute;
+  bottom: -0.42em;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.4em;
+  font-style: normal;
+  color: #8a3fbf;
+}
+.operationPoseeBarre {
+  align-self: center;
+  border-top: 0.26rem solid #1d2733;
+  margin: 0 0.1rem;
+}
+.operationPoseeTraitVertical {
+  border-left: 0.26rem solid #1d2733;
+  pointer-events: none;
+}
+.operationPoseeTraitHorizontal {
+  border-bottom: 0.26rem solid #1d2733;
+  pointer-events: none;
+}
+.pc.vide {
+  display: grid;
+  place-items: center;
+}
+input.champOperationPosee {
+  width: 84%;
+  height: 84%;
+  border: 2px dashed #c3c9d0;
+  border-radius: 0.4rem;
+  text-align: center;
+  font: inherit;
+  font-size: 0.85em;
+  color: #5b6570;
+  background: transparent;
+  padding: 0;
+  outline: none;
+}
+input.champOperationPosee:focus {
+  border-color: var(--accent);
+  border-style: solid;
+  background: #fffdf4;
+}
+input.champOperationPosee.ok {
+  border-color: #1d7a43;
+  color: #1d7a43;
+  background: #e8f6ed;
+  border-style: solid;
+}
+input.champOperationPosee.faux {
+  border-color: var(--rf-danger);
+  color: var(--rf-danger);
+  background: #fde8e8;
+  border-style: solid;
+}
+.pc.pt input.champOperationPosee {
+  font-size: 0.9em;
+  border-width: 1.5px;
+}
+.poExp {
+  flex: none;
+  margin: 0.2rem 1.2rem 1rem;
+  background: #fff8e1;
+  border: 2px solid #e9c45a;
+  border-radius: 0.9rem;
+  padding: 0.6rem 1rem;
+  font-size: 1.55rem;
+  line-height: 1.35;
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  min-height: 3.4rem;
+}
+.poExp.court {
+  background: none;
+  border: 0;
+  justify-content: center;
+  min-height: 0;
+}
+.operationPoseeEtapeNumero {
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 1.1rem;
+}
+.operationPoseeEgalite {
+  flex: none;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1d7a43;
+  margin-bottom: 0.3rem;
+}
+.poMult {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 1.25rem;
+  background: #f7f8fa;
+  border: 2px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 0.6rem 0.9rem;
+}
+.poMult b {
+  color: #1d7a43;
+}
+.poVide {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  color: var(--muted);
+  padding: 2rem;
+  text-align: center;
+}
+.tbOpts .operationPoseeNombres input {
+  width: 6.2rem;
+  font-size: 1.2rem;
+  padding: 0.2rem 0.4rem;
+  border: 2px solid var(--line);
+  border-radius: 0.4rem;
+  text-align: right;
+}
+.tbOpts .operationPoseeNombres b {
+  font-size: 1.4rem;
+}
+#operationPoseeType {
+  font-size: 1.05rem;
+}
+
+/* ---------- Illustration des opérations ---------- */
+.poIll {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 60%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.poIll.vide {
+  font-size: 1.1rem;
+  color: var(--muted);
+  text-align: center;
+  max-width: 20rem;
+}
+.ilSvg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+.illustrationEntete {
+  text-anchor: middle;
+  font-size: 20px;
+  font-weight: 700;
+  fill: #5b6570;
+}
+.illustrationLibelle {
+  font-size: 17px;
+  font-weight: 700;
+  fill: #5b6570;
+}
+.illustrationLibelle.p {
+  font-size: 14px;
+  font-weight: 400;
+}
+.ilSep {
+  stroke: #d5dae0;
+  stroke-width: 1.5;
+}
+.illustrationTexteFleche {
+  text-anchor: middle;
+  font-size: 15px;
+  font-weight: 700;
+  fill: #e0761e;
+}
+.illustrationRegroupement {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #d23b3b;
+}
+.illustrationRetrait {
+  text-anchor: middle;
+  font-size: 17px;
+  font-weight: 700;
+  fill: #d23b3b;
+}
+.illustrationRetrait.ok {
+  fill: #1d7a43;
+}
+.illustrationPlusDix {
+  font-size: 18px;
+  font-weight: 700;
+  fill: #e0761e;
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 9mm;
+  }
+  html:not(.impTab) {
+    font-size: 9.6px;
+  }
+
+  /* impression : « display » forcé, il doit battre les règles d'écran plus précises (@media print, hors des captures) */
+  #side,
+  #top,
+  #pastilleJour,
+  .calSide,
+  .calTools,
+  .calBandeau,
+  .panel,
+  #toasts,
+  #start {
+    display: none !important;
+  }
+  #app {
+    display: block;
+    height: auto;
+  }
+  #main {
+    position: static;
+  }
+  .view {
+    position: static;
+  }
+  /* impression : même raison, « display » forcé */
+  #vJournee,
+  #vueDocument,
+  html:not(.impTab) #vueDesTableaux,
+  #vueRituels,
+  #vueSite,
+  #vuePreparer,
+  #vueResultats {
+    display: none !important;
+  } /* un tableau à imprimer : html.impTab, plus bas */
+  /* impression : même raison, « display » forcé */
+  html:not(.impTab) #calendrierVue {
+    display: block !important;
+    padding: 0;
+  }
+  .calMain {
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+  }
+  .cgrid {
+    height: 165mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .calendrierJour,
+  .cgrid .calendrierJourSemaine,
+  .calendrierEtiquette,
+  .calPic {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .calendrierJour.today {
+    box-shadow: none;
+  }
+}
+
+/* IMPRIMER UN TABLEAU (Tableau.imprimer, tableaux/tableaux.js) : seulement le cadre de ce qui est posé sur le tableau
+   (--impX, --impY, --impW, --impH), agrandi ou réduit (--impK) pour remplir une page A4 en paysage ou en portrait (règle
+   @page posée à part, #impPage), centré (--impMx, --impMy) ; tout ce qui ne contient pas le tableau est masqué, ce qui
+   le contient perd sa mise en page et coupe ce qui dépasse du cadre */
+@media print {
+  html.impTab {
+    font-size: var(--impRem);
+  }
+  html.impTab body *:not(:has(#tbZone)):not(#tbZone):not(#tbZone *) {
+    display: none;
+  }
+  html.impTab body,
+  html.impTab body *:has(#tbZone) {
+    display: block;
+    position: static;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    width: calc(var(--impW) * var(--impK));
+    height: calc(var(--impH) * var(--impK));
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    transform: none;
+    animation: none;
+    opacity: 1;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html.impTab body {
+    margin: var(--impMy) 0 0 var(--impMx);
+  }
+  html.impTab #tbZone {
+    position: relative;
+    flex: none;
+    width: var(--impZW);
+    height: var(--impZH);
+    transform-origin: 0 0;
+    transform: scale(var(--impK)) translate(calc(-1 * var(--impX)), calc(-1 * var(--impY)));
+    border-radius: 0;
+    box-shadow: none;
+  }
+  html.impTab #tbZone,
+  html.impTab #tbZone * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html.impTab #tbZone .lcNav,
+  html.impTab #tbZone .lcSom,
+  html.impTab #tbZone .geoRetirer,
+  html.impTab #tbZone .geoPoignee,
+  html.impTab #tbZone .geoTourne {
+    display: none;
+  }
+}
+
+/* objets de la Balance dessinés (outils/balance-objets.js) : un pictogramme plein cadre dans le jeton */
+.balJt .balDes {
+  width: 1.7rem;
+  height: 1.7rem;
+  vertical-align: middle;
+  pointer-events: none;
+}

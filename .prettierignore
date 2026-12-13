@@ -1,0 +1,6 @@
+# Mise en forme automatique (docs/REGLES_DU_CODE.md § 3) : le JavaScript et le CSS de src/ (lot 1), puis les scripts JavaScript
+# de tests/ et de build/ et les deux applis intégrées (lot 14). vendor/ et dist/ ne sont jamais touchés.
+vendor/
+dist/
+node_modules/
+tauri/

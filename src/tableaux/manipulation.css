@@ -1,0 +1,171 @@
+/* Tableau Numération : tracés de la sélection de zone (ovale inscrit dans le rectangle tracé, forme libre refermée),
+   rangées de couleurs du panneau « Aspect des éléments », bouton « Formes et couleurs » mis en valeur.
+   La palette au-dessus de « Faire un paquet » et le zoom du dock sont communs aux tableaux (tableaux/dock.css) ;
+   les autres styles de la manipulation (.manipulationTapis, .pieceManipulable, .mnpCadre…) restent dans styles/base.css. */
+.mnpCadre.ovale {
+  border-radius: 50%;
+}
+.mnpLibre {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 70;
+}
+.mnpLibre svg {
+  display: block;
+  overflow: visible;
+}
+.mnpLibre path {
+  fill: rgba(47, 111, 214, 0.08);
+  stroke: #2f6fd6;
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+/* maintenir le clic dans le vide trace une sélection de zone ; un élément se prend à la main */
+.manipulationTapis:not(.lasso):not(.m-casser):not(.m-colorier) {
+  cursor: default;
+}
+/* outil « Colorier » : un clic ou un glisser sur les éléments, une zone tracée dans le vide */
+.manipulationTapis.m-colorier {
+  cursor: crosshair;
+}
+.manipulationTapis.m-colorier .pieceManipulable {
+  cursor: pointer;
+}
+.manipulationTapis.m-colorier .pieceManipulable:hover {
+  filter: drop-shadow(0 0 0.35rem var(--rf-sel));
+}
+
+/* Réglages de la Numération : forme de la sélection de zone */
+.rnFormes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: var(--rf-r-rond);
+  background: #efece5;
+}
+.rnFormes button {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem 0.25rem 0.45rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  font: inherit;
+  font-size: max(0.85rem, 13px);
+  font-weight: 700;
+  color: #202b37;
+  cursor: pointer;
+}
+.rnFormes button svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #2f6fd6;
+}
+.rnFormes button.on {
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgba(32, 43, 55, 0.18),
+    0 0 0 2px #2f6fd6;
+}
+.rnFormes button:focus-visible {
+  outline: 2px solid #2f6fd6;
+  outline-offset: 2px;
+}
+
+/* panneau « Aspect des éléments » : une rangée de couleurs par rang, « Autre » ouvre le sélecteur du système */
+.aspCR {
+  display: grid;
+  gap: 0.35rem;
+}
+.dizainesAspectLigne {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+.dizainesAspectNom {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.dizainesAspectLigne .dizainesAspectCouleurs {
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+}
+.dizainesAspectLigne .echantillonCouleur {
+  width: 1.6rem;
+  height: 1.6rem;
+  cursor: pointer;
+  padding: 0;
+}
+.dizainesAspectPerso {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem 0.15rem 0.2rem;
+  border-radius: var(--rf-r-rond);
+  background: #efece5;
+  font-size: max(0.82rem, 13px);
+  font-weight: 700;
+  cursor: pointer;
+}
+.dizainesAspectPerso.on {
+  box-shadow: 0 0 0 2px var(--ink, #1d2733);
+}
+.dizainesAspectPerso input {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.aspRap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+/* six représentations sur deux rangées : chaque aperçu tient dans sa case, quelle que soit sa forme (boulier très large) */
+.dizainesAspectRepresentations {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dizainesAspectRepresentations .dizainesAspectApercu {
+  width: 100%;
+  height: 3.6rem;
+  aspect-ratio: auto;
+}
+
+/* « Formes et couleurs », dans la barre du tableau : un dégradé pastel qui signale l'option sans crier */
+.tbOpts .btn.nmAspect {
+  background: linear-gradient(120deg, #fff4e2 0%, #fdebf1 55%, #eaf1ff 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(214, 126, 60, 0.32);
+  color: #3a2a1c;
+}
+.tbOpts .btn.nmAspect svg {
+  color: #d2652a;
+}
+.tbOpts .btn.nmAspect:hover {
+  background: linear-gradient(120deg, #ffecd0 0%, #fbdfe9 55%, #dde9ff 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(214, 126, 60, 0.5);
+}
+
+/* animation du paquet et de la casse : copies des éléments qui filent à leur place, au-dessus de la page (fixes) */
+.manipulationFantome {
+  position: fixed;
+  pointer-events: none;
+  z-index: var(--rf-z-barre);
+  transform-origin: 50% 50%;
+}
+.manipulationFantome svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}

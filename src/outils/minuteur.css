@@ -1,0 +1,217 @@
+/* Minuteur : disque, réglages, couleurs, minuteur flottant.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Minuteur : le disque prend toute la place laissée par les commandes (zone mesurée .mnZ) ; réglages repliables,
+   repliés pendant le décompte. Disque plein (la durée choisie) ou cadran de 60 minutes, minutes dans le sens des
+   aiguilles ; la part colorée part de midi dans le sens des aiguilles et se vide vers midi. */
+.minuteurEnsemble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  height: 100%;
+}
+.minuteurEnsemble input.lab {
+  width: 100%;
+  border: 0;
+  border-bottom: 2px dashed var(--line);
+  background: transparent;
+  text-align: center;
+  font-size: 1.7rem;
+  font-weight: 700;
+  padding: 0.1rem;
+  color: var(--ink);
+  outline: none;
+  flex: none;
+}
+.minuteurEnsemble input.lab.minuteurEnsuite {
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.minuteurEnsemble input.lab:focus {
+  border-bottom-color: var(--accent);
+}
+.minuteurZone {
+  flex: 1 1 0;
+  min-height: 8rem;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.minuteurDisque {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--rf-texte);
+  background: conic-gradient(var(--tcol) calc(var(--p, 1) * 1turn), #f1f2f4 0);
+  border: 0.35rem solid #fff;
+  box-shadow:
+    0 0 0 2px var(--line),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.05);
+  flex: none;
+  --dfs: calc(min(100cqw, 100cqh) * 0.17);
+}
+.minuteurDisque.cadran {
+  background:
+    radial-gradient(circle closest-side, transparent 0 70%, var(--rf-papier) 70.6%),
+    conic-gradient(var(--tcol) calc(var(--p, 1) * 1turn), var(--rf-trait) 0);
+  --dfs: calc(min(100cqw, 100cqh) * 0.1);
+}
+.minuteurDisque .minuteurGraduations {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.minuteurGraduations .graduationPetite {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.minuteurGraduations .graduationGrande {
+  stroke: currentColor;
+  stroke-width: 2.4;
+  opacity: 0.6;
+  stroke-linecap: round;
+}
+.minuteurGraduations .minuteurGraduationNombre {
+  font:
+    700 10px Glacis Lecture,
+    sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: currentColor;
+}
+.minuteurDisque .minuteurDuree {
+  position: absolute;
+  inset: 23%;
+  border-radius: 50%;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--dfs, 3rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.12);
+}
+.minuteurDisque.cadran .minuteurDuree {
+  inset: 31%;
+}
+.minuteurDisque.minuteurLong {
+  --dfs: calc(min(100cqw, 100cqh) * 0.12);
+}
+.minuteurDisque.cadran.minuteurLong {
+  --dfs: calc(min(100cqw, 100cqh) * 0.075);
+}
+.minuteurDisque .minuteurDureeNombre {
+  cursor: text;
+  padding: 0 0.1em;
+  border-radius: var(--rf-r-s);
+}
+.minuteurDisque .minuteurDureeNombre:hover {
+  background: var(--rf-sel-doux);
+}
+.minuteurDisque .dgSur {
+  margin-top: 0.25em;
+  font-size: max(0.28em, var(--rf-t-1));
+  font-weight: 600;
+  color: var(--muted);
+}
+.minuteurDisque .minuteurChampDuree {
+  width: 3.6em;
+  font: inherit;
+  text-align: center;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px dashed var(--accent);
+  outline: none;
+  padding: 0;
+}
+.minuteurDisque.reglable {
+  cursor: grab;
+  touch-action: none;
+}
+.minuteurDisque.minuteurGlisse {
+  cursor: grabbing;
+}
+.minuteurDisque.alerte {
+  animation: pulse 1s ease-in-out infinite;
+}
+.minuteurDisque.fini {
+  animation: flash 0.5s steps(2) 6;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.035);
+    box-shadow: 0 0 0 0.5rem rgba(220, 60, 60, 0.25);
+  }
+}
+@keyframes flash {
+  50% {
+    filter: brightness(1.6) saturate(0.4);
+  }
+}
+/* les durées, l'ajustement fin et l'affichage : dans le tiroir ⚙ (même rangée de boutons mini dans la fenêtre et dans la fenêtre flottante) */
+.tiroirReg :is(.mnPre, .minuteurAjuster) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.tiroirReg :is(.mnPre, .minuteurAjuster) .btn {
+  min-height: var(--rf-h-s);
+  padding: 0.1rem 0.55rem;
+  font-size: var(--rf-t-2);
+}
+.tiroirReg .mnPre .btn:not(#minuteurFinActivite) {
+  min-width: 3rem;
+}
+.tiroirReg .minuteurOptions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.mnCoul {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+.echantillonCouleur {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--line);
+}
+.echantillonCouleur.on {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+body.minuteurFlottant {
+  position: relative; /* la capsule et le tiroir de réglages s'y posent */
+  margin: 0;
+  padding: 0.6rem;
+  background: var(--paper);
+  height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+body.minuteurFlottant .pbody {
+  padding: 0 0 4.6rem;
+  height: 100%;
+  container-type: size;
+}
+#p-minuteur .minuteurEnsemble input.lab {
+  font-size: clamp(1.5rem, 7cqw, 3rem);
+}
+#p-minuteur .minuteurEnsemble input.lab.minuteurEnsuite {
+  font-size: clamp(1rem, 4cqw, 1.8rem);
+}

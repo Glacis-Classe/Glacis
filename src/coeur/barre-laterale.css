@@ -1,0 +1,42 @@
+/* Barre latérale : boutons de gauche et séparateurs.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Barre latérale ---------- */
+.boutonLateral {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: max(0.82rem, 13px);
+  line-height: 1.1;
+  text-align: center;
+  position: relative;
+}
+
+.boutonLateral:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.boutonLateral .badge {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.6rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #ffd34d;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+#side .separateurBarre {
+  flex: 1;
+  position: relative;
+  min-height: 2rem;
+}
+#side .calqueDecor svg {
+  fill: #fff;
+  stroke: #fff;
+  opacity: 0.16;
+}

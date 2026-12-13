@@ -1,0 +1,1275 @@
+/* ---------- Onglet Résultats ---------- */
+#vueResultats {
+  display: flex;
+  flex-direction: column;
+}
+.rsZone {
+  overflow: hidden;
+}
+.rsVerrou,
+.rsVide {
+  margin: auto;
+  max-width: 36rem;
+  padding: 1.4rem 1.8rem;
+  text-align: center;
+}
+.rsVide h3 {
+  margin-top: 0;
+}
+.rsDiscs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.rsDiscs i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  display: inline-block;
+}
+.rsDiscs small {
+  color: var(--muted);
+  font-weight: 700;
+}
+.resultatsPastille {
+  display: inline-block;
+  min-width: 2.1rem;
+  text-align: center;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.4rem;
+  font-size: max(0.85rem, 13px);
+  font-weight: 800;
+}
+.v-NA {
+  background: #fde3e3;
+  color: #b42318;
+}
+.v-PA {
+  background: #fff1d6;
+  color: #9a5b00;
+}
+.v-A {
+  background: #dff3e6;
+  color: #1d7a43;
+}
+.v-D {
+  background: #dde9fb;
+  color: #1f4fa3;
+}
+.v-Abs {
+  background: #eceff3;
+  color: #5a6470;
+}
+/* grille de saisie */
+.rsGrilleC {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0.8rem;
+}
+.rsGrille {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.resultatsGrille {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 1rem;
+}
+.resultatsGrille th,
+.resultatsGrille td {
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+.resultatsGrille thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
+  vertical-align: bottom;
+}
+.resultatsGrille tfoot td,
+.resultatsGrille tfoot th {
+  position: sticky;
+  bottom: 0;
+  background: var(--soft);
+  z-index: 2;
+  font-weight: 700;
+}
+.resultatsGrille .resultatsEnteteEleve {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  z-index: 1;
+  text-align: left;
+  padding: 0.25rem 0.7rem;
+  white-space: nowrap;
+  min-width: 9rem;
+}
+.resultatsGrille thead .resultatsEnteteEleve,
+.resultatsGrille tfoot .resultatsEnteteEleve {
+  z-index: 3;
+}
+.resultatsEnteteCompetence {
+  width: 2.9rem;
+  min-width: 2.9rem;
+  padding: 0.3rem 0;
+  cursor: pointer;
+  border-top: 4px solid var(--dc);
+}
+.resultatsEnteteCompetence div {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  margin: 0 auto;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: max(0.88rem, 13px);
+  line-height: 1.15;
+  text-align: left;
+}
+.resultatsEnteteCompetence em {
+  display: block;
+  font-style: normal;
+  font-size: max(0.7rem, 13px);
+}
+.resultatsEnteteCompetence:hover {
+  background: var(--soft);
+}
+.resultatsCellule {
+  width: 2.9rem;
+  height: 2.3rem;
+  text-align: center;
+  font-weight: 800;
+  font-size: max(0.9rem, 13px);
+  cursor: pointer;
+  user-select: none;
+}
+.resultatsCellule:hover {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.resultatsCellule:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.resultatsTotalCompetence {
+  text-align: center;
+  font-size: max(0.8rem, 13px);
+}
+.resultatsColonneSynthese {
+  text-align: center;
+  min-width: 4.6rem;
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+.rsLeg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  padding: 0.5rem 0.2rem 0;
+  font-size: max(0.9rem, 13px);
+}
+.rsProg {
+  background: var(--soft);
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+}
+.rsRemp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+/* compétences */
+.resultatsCompetencesCarte {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0.8rem 0.5rem;
+}
+.resultatsCompetencesTableau {
+  width: 100%;
+  border-collapse: collapse;
+}
+.resultatsCompetencesTableau th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  text-align: left;
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+  padding: 0.3rem;
+  border-bottom: 1.5px solid var(--line);
+  z-index: 1;
+}
+.resultatsCompetencesTableau td {
+  padding: 0.3rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.resultatsDeplacer {
+  white-space: nowrap;
+}
+.rsLib {
+  width: 100%;
+  min-width: 22rem;
+  font-size: 1rem;
+  padding: 0.25rem 0.4rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.4rem;
+}
+.resultatsCompetencesTableau select {
+  margin-bottom: 0.2rem;
+  display: block;
+}
+.rsDom {
+  font-size: max(0.85rem, 13px);
+  padding: 0.15rem 0.35rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.35rem;
+  width: 12rem;
+}
+.rsPerC {
+  white-space: nowrap;
+}
+.rsPerC .btn.on {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.rsLien {
+  max-width: 22rem;
+  font-size: max(0.85rem, 13px);
+}
+.rsLien span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 0.15rem;
+}
+/* banque */
+.fenetreDialogue.rsDlg {
+  width: min(60rem, 94vw);
+}
+.resultatsBanqueRecherche {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.resultatsBanqueRecherche .ppSeg {
+  flex-wrap: wrap;
+  border-radius: 1rem;
+}
+.rsBqL {
+  max-height: 52vh;
+  overflow: auto;
+  margin: 0.5rem 0;
+  padding-right: 0.4rem;
+}
+.rsBqL h4 {
+  margin: 0.7rem 0 0.3rem;
+  color: var(--accent);
+}
+.rsBqI {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+.rsBqI:hover {
+  background: var(--soft);
+}
+.rsBqI input {
+  margin-top: 0.25rem;
+}
+.rsBqI.deja span {
+  color: var(--muted);
+}
+.rsBqI em {
+  font-size: max(0.8rem, 13px);
+  color: #1d7a43;
+}
+/* bilan */
+.resultatsBilanClasse,
+.resultatsBilanCompetences,
+.resultatsBilanEleve {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.6rem 0.9rem;
+}
+.resultatsBilanTableau {
+  border-collapse: collapse;
+  width: 100%;
+}
+.resultatsBilanTableau th,
+.resultatsBilanTableau td {
+  border: 1px solid var(--line);
+  padding: 0.3rem 0.45rem;
+  text-align: center;
+}
+.resultatsBilanTableau thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+.resultatsBilanTableau thead th i {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  margin-right: 0.3rem;
+}
+.resultatsBilanTableau thead small,
+.resultatsBilanValeur small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: max(0.78rem, 13px);
+}
+.resultatsBilanTableau tbody th {
+  text-align: left;
+}
+.resultatsBilanTableau tfoot th,
+.resultatsBilanTableau tfoot td {
+  font-weight: 700;
+  background: var(--soft);
+}
+.resultatsBilanValeur b {
+  margin-right: 0.35rem;
+}
+.resultatsLienEleve {
+  cursor: pointer;
+  color: var(--accent);
+}
+.resultatsLienEleve:hover {
+  text-decoration: underline;
+}
+.resultatsNoteAide {
+  margin: 0.4rem 0.2rem 0;
+}
+.rsBEH {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+.rsBEH select {
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+}
+.rsBEs {
+  margin-left: 1rem;
+  font-size: 1.1rem;
+}
+.rsBEG {
+  columns: 2 24rem;
+  column-gap: 1.6rem;
+}
+.rsBEG section {
+  break-inside: avoid;
+  margin-bottom: 1rem;
+}
+.rsBEG h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+  border-left: 5px solid var(--dc);
+  padding-left: 0.5rem;
+}
+.rsBEG h3 span {
+  flex: 1;
+}
+.rsBEG h3 small {
+  color: var(--muted);
+  font-weight: 600;
+}
+.rsBEG ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rsBEG li {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px dotted var(--line);
+}
+.rsBEv {
+  min-width: 2.6rem;
+}
+.rsBEv i {
+  color: var(--muted);
+}
+.rsBCh {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0.3rem;
+}
+.rsBCh i {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  display: inline-block;
+}
+.rsBCt {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.5rem;
+}
+.rsBCt th,
+.rsBCt td {
+  border: 1px solid var(--line);
+  padding: 0.3rem 0.45rem;
+  text-align: left;
+  vertical-align: top;
+}
+.rsBCt th {
+  background: var(--soft);
+  font-size: max(0.88rem, 13px);
+}
+.rsBar {
+  white-space: nowrap;
+}
+.rsBar span {
+  display: inline-block;
+  width: 6rem;
+  height: 0.7rem;
+  background: #eceff3;
+  border-radius: 0.3rem;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+  overflow: hidden;
+}
+.rsBar i {
+  display: block;
+  height: 100%;
+}
+.rsNoms {
+  font-size: max(0.9rem, 13px);
+  max-width: 18rem;
+}
+#vueResultats .rsDiscs button {
+  font-size: max(0.9rem, 13px);
+  padding: 0.3rem 0.7rem;
+}
+#vueResultats .ppSous {
+  row-gap: 0.4rem;
+}
+.resultatsEnteteCompetence {
+  height: 11rem;
+}
+.resultatsEnteteCompetence div {
+  max-height: 10.2rem;
+}
+/* banque PS → CM2 : choix des niveaux, pastille de niveau */
+.rsBqN {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.rsBqN .ppSeg button {
+  min-width: 3.1rem;
+}
+.resultatsBanqueRecherche .ppSeg button i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+  vertical-align: 0.05em;
+}
+.rsNiv {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--rf-r-rond);
+  font-size: max(0.72rem, 13px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  vertical-align: 0.08em;
+}
+/* lien avec Excel */
+.ppBar .resultatsBoutonExcel {
+  align-self: center;
+  margin-bottom: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: var(--rf-r-rond);
+  padding: 0.3rem 0.9rem 0.3rem 0.4rem;
+}
+.rsXlI {
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 0.4rem;
+  font-style: normal;
+  font-weight: 900;
+  font-size: max(0.85rem, 13px);
+  color: #fff;
+  background: linear-gradient(180deg, #2fa36b, #1d7a43);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.rsXlB {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+}
+.rsXlOk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--rf-r-rond);
+  color: #1d6b34;
+  background: color-mix(in srgb, #28c840 13%, rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #28c840 28%, transparent);
+}
+.rsXlOk::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #28c840;
+  box-shadow: 0 0 0.45rem #28c840;
+}
+/* saisie : évaluer / organiser, ajout depuis la grille, fenêtre d'une compétence */
+.rsMode button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.rsMode svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.rsVideB {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.resultatsGrille thead th.rsHPlus {
+  vertical-align: middle;
+  padding: 0 0.35rem;
+  border-top: 4px solid transparent;
+}
+.rsPlus {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.rsPlus:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  transform: scale(1.08);
+}
+.resultatsGrille .resultatsCelluleSeparation {
+  background: transparent;
+  border-right: 1px solid var(--line);
+}
+.rsAjout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin: 0.6rem 0 0.3rem;
+}
+.rsAjout .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  border-radius: 1rem;
+}
+.rsAjout small {
+  font-weight: 400;
+  opacity: 0.85;
+}
+.fenetreDialogue.resultatsFenetreCompetence {
+  width: min(44rem, 94vw);
+}
+.resultatsChamp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.55rem 0;
+}
+.resultatsChamp > span:first-child {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.resultatsChamp > span:first-child small {
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 0.35rem;
+}
+.resultatsChamp input,
+.resultatsChamp select,
+.resultatsChampsTroisColonnes input,
+.resultatsChampsTroisColonnes select {
+  background: var(--paper);
+  color: inherit;
+}
+.resultatsChampsDeuxColonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.8rem;
+}
+.resultatsChampsTroisColonnes {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 1fr;
+  gap: 0.5rem;
+}
+.resultatsChamp .rsProg {
+  margin: 0.1rem 0 0.35rem;
+}
+.rsNbE {
+  white-space: nowrap;
+}
+/* appréciations */
+.resultatsAppreciations {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: 0.8rem;
+}
+.rsApL {
+  overflow: auto;
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.rsApL button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.rsApL button span {
+  flex: 1;
+}
+.rsApL button:hover {
+  background: var(--soft);
+}
+.rsApL button.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 700;
+}
+.resultatsEtatAppreciation {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  flex: none;
+  display: inline-block;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.resultatsEtatAppreciation.mi {
+  background: #f3b33d;
+  box-shadow: none;
+}
+.resultatsEtatAppreciation.ok {
+  background: #28c840;
+  box-shadow: 0 0 0.35rem color-mix(in srgb, #28c840 60%, transparent);
+}
+.rsApE {
+  overflow: auto;
+  padding: 0.7rem 1rem;
+}
+.rsApH {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+.rsApH h2 {
+  margin: 0 0.3rem;
+  font-size: 1.45rem;
+}
+.rsAcc {
+  display: flex;
+  gap: 0.3rem;
+}
+.rsAcc b {
+  font-size: max(0.75rem, 13px);
+  padding: 0.08rem 0.45rem;
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, #7a5af8 14%, transparent);
+  color: #5b3fd6;
+}
+.rsApC {
+  margin: 0.35rem 0 0.7rem;
+}
+.rsApC textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  line-height: 1.4;
+  background: var(--paper);
+  color: inherit;
+  resize: vertical;
+}
+.rsApC textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.rsApT {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.25rem;
+}
+.rsApO {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+.resultatsAmorceChoix {
+  font-size: max(0.82rem, 13px);
+  max-width: 22rem;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--muted);
+}
+.rsCpt {
+  font-size: max(0.78rem, 13px);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rsCpt.haut {
+  color: #b42318;
+  font-weight: 700;
+}
+.rsApD {
+  border-left: 5px solid var(--dc);
+  padding: 0.15rem 0 0 0.7rem;
+  margin: 0.5rem 0;
+}
+.rsPos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.rsPos select {
+  background: var(--paper);
+  color: inherit;
+  max-width: 15rem;
+}
+.rsPosC {
+  min-width: 2.3rem;
+}
+.rsApK {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.6rem 0.9rem;
+}
+.rsApK > .ppSeg {
+  flex-wrap: wrap;
+  border-radius: 1rem;
+  margin-bottom: 0.6rem;
+}
+.rsApTab {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rsApTab th {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.6rem 0.7rem 0.3rem 0;
+  width: 15rem;
+  border-bottom: 1px solid var(--line);
+}
+.rsApTab th > span {
+  font-weight: 700;
+  margin-right: 0.4rem;
+}
+.rsApTab th .rsPos {
+  display: flex;
+  margin-top: 0.35rem;
+}
+.rsApTab td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.2rem 0;
+}
+.rsApTab[style] td {
+  border-left: 4px solid var(--dc);
+  padding-left: 0.6rem;
+}
+.rsCpl {
+  font-size: max(0.88rem, 13px);
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--soft);
+  font-weight: 700;
+}
+.rsCpl.ok {
+  color: #1d6b34;
+  background: color-mix(in srgb, #28c840 14%, transparent);
+}
+.rsLsuA {
+  box-shadow: inset 0 0 0 2px #f3b33d;
+}
+#vueResultats .ppSous .btn svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  vertical-align: -0.2em;
+}
+/* informations du livret */
+.fenetreDialogue.rsLsuD {
+  width: min(56rem, 95vw);
+  max-height: 92vh;
+  overflow: auto;
+}
+.fenetreDialogue.rsLsuD h3 svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  vertical-align: -0.2em;
+}
+.resultatsGroupeChamps {
+  border: 1.5px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 0.3rem 0.9rem 0.7rem;
+  margin: 0.6rem 0;
+}
+.resultatsGroupeChamps legend {
+  font-weight: 800;
+  padding: 0 0.4rem;
+}
+.resultatsGroupeChamps .ppSeg {
+  margin: 0.3rem 0;
+}
+.rsPerD {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0 1rem;
+}
+.rsDates {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+}
+.rsDates input {
+  flex: 1;
+  min-width: 0;
+}
+.rsLsuE {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rsLsuE th {
+  text-align: left;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  white-space: nowrap;
+}
+.rsLsuE td {
+  padding: 0.2rem 0.3rem;
+  border-top: 1px solid var(--line);
+}
+.rsLsuE th {
+  border-top: 1px solid var(--line);
+}
+.lsIne {
+  width: 8.5rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.92rem;
+  padding: 0.2rem 0.4rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: inherit;
+}
+.rsAccB {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.rsAccB .btn.on {
+  background: #7a5af8;
+  border-color: #7a5af8;
+  color: #fff;
+}
+.rsLsuM {
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.7rem;
+  background: #fff4dc;
+  color: #7a4b00;
+}
+/* bilan : appréciations */
+.rsApB {
+  margin: 0.35rem 0 0;
+  font-style: italic;
+  white-space: pre-line;
+}
+.rsApG {
+  border: 1.5px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  margin-top: 0.6rem;
+}
+.rsApG h3 {
+  margin: 0 0 0.3rem;
+}
+.rsApG h3 small {
+  color: var(--muted);
+  font-weight: 600;
+}
+.rsApG p {
+  margin: 0;
+  white-space: pre-line;
+}
+@media (max-width: 900px) {
+  .resultatsAppreciations {
+    grid-template-columns: 1fr;
+  }
+  .rsApL {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: 8rem;
+  }
+  .resultatsChampsDeuxColonnes,
+  .rsAjout {
+    grid-template-columns: 1fr;
+  }
+}
+/* propositions d'appréciations d'après les résultats */
+.rsApO .rsProp,
+.rsPropTous {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #7a4b00;
+  background: linear-gradient(180deg, #fff7e0, #ffeec2);
+  border-color: #f1d28a;
+}
+.rsApO .rsProp svg,
+.rsPropTous svg,
+.rsPropH svg {
+  width: 1rem;
+  height: 1rem;
+}
+.rsApO .rsProp:hover,
+.rsPropTous:hover {
+  background: #ffe7a8;
+}
+.rsApBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -0.2rem 0 0.4rem;
+}
+.rsPropP {
+  margin: 0.35rem 0 0.2rem;
+  padding: 0.55rem 0.8rem 0.6rem;
+  border-radius: 0.8rem;
+  background: #fffaf0;
+  border: 1.5px solid #f1d28a;
+  box-shadow: 0 0.3rem 0.9rem rgba(122, 75, 0, 0.08);
+  animation: rsPropIn 0.18s ease-out;
+}
+@keyframes rsPropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rsPropH {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #7a4b00;
+}
+.rsPropT {
+  margin: 0.35rem 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink, #1d2733);
+}
+.rsPropR {
+  margin: 0.2rem 0 0.45rem;
+  padding-left: 1.1rem;
+  font-size: max(0.82rem, 13px);
+  color: var(--muted);
+}
+.rsPropR li {
+  margin: 0.05rem 0;
+}
+.rsPropB {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.rsPropB .small {
+  margin-left: auto;
+}
+.resultatsAmorceChoix optgroup {
+  font-style: normal;
+  font-weight: 700;
+  color: #5a6470;
+}
+.resultatsAmorceChoix option {
+  font-weight: 400;
+  color: #1d2733;
+}
+/* ⚙ réglages des résultats */
+.ppBar .ppGear.rsRegB {
+  margin-left: 0;
+  margin-right: 0.3rem;
+}
+.rsRegT {
+  border-collapse: collapse;
+  width: 100%;
+}
+.rsRegT th {
+  text-align: left;
+  font-size: max(0.82rem, 13px);
+  color: var(--muted);
+  padding: 0.2rem 0.4rem;
+}
+.rsRegT td {
+  padding: 0.25rem 0.4rem;
+  border-top: 1px solid var(--line);
+}
+.rsRegT .rgLib {
+  width: 100%;
+  min-width: 12rem;
+  font-size: 0.95rem;
+  padding: 0.25rem 0.45rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--paper);
+  color: inherit;
+}
+.rsRegT .rgVal,
+.rsSeuils input,
+.rsCoef,
+.rsCoefF input {
+  width: 4.6rem;
+  font-size: 0.95rem;
+  padding: 0.2rem 0.35rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--paper);
+  color: inherit;
+  text-align: right;
+}
+.rsCoefF input {
+  width: 6rem;
+}
+.rsSeuils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin: 0.3rem 0 0.5rem;
+}
+.rsSeuils label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.resultatsExemples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  align-items: center;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--soft);
+}
+.rsExI {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: max(0.9rem, 13px);
+}
+.rsExI .resultatsPastille {
+  min-width: 1.8rem;
+  font-size: max(0.78rem, 13px);
+}
+.rsChk {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0.3rem 0;
+  cursor: pointer;
+}
+.rsRegD .off {
+  opacity: 0.4;
+}
+.rsRegD .off input {
+  pointer-events: none;
+}
+.resultatsCoefficient {
+  font-style: normal;
+  font-size: max(0.68rem, 13px);
+  font-weight: 800;
+  color: var(--accent);
+}
+.rsLegN {
+  flex-basis: 100%;
+}
+/* pastilles « à finir » */
+.rsFin.on {
+  background: #fff1d6;
+  border-color: #f3b33d;
+  color: #7a4b00;
+}
+.rsRappel {
+  border: 0;
+  background: #fff4dc;
+  color: #7a4b00;
+  border-radius: var(--rf-r-rond);
+  padding: 0.15rem 0.7rem;
+  font: inherit;
+  font-size: max(0.85rem, 13px);
+  cursor: pointer;
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rsRappel::before {
+  content: "⏳ ";
+}
+.rsEtB {
+  border: 0;
+  background: transparent;
+  padding: 0.2rem;
+  margin: 0 0.2rem;
+  cursor: pointer;
+  border-radius: 50%;
+  line-height: 0;
+  vertical-align: middle;
+}
+.rsEtB:hover {
+  background: var(--soft);
+}
+/* rouage : modèles et codes personnalisés */
+.rsRegH svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  vertical-align: -0.25em;
+  margin-right: 0.2rem;
+}
+.rsModeles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0.2rem 0 0.4rem;
+}
+.rsRegT .rgSig {
+  width: 4.2rem;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 0.2rem 0.3rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--paper);
+  color: inherit;
+}
+.rsRegT .rgCoul {
+  width: 2.6rem;
+  height: 2rem;
+  padding: 0.1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--paper);
+  cursor: pointer;
+}
+.rsRegT .rgApe .resultatsPastille {
+  min-width: 2.4rem;
+}
+
+/* supprimer une remarque (petit bouton) ou toutes celles de la page */
+.rsApO .rsSup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.15rem 0.35rem;
+  color: #9b2c2c;
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.55;
+}
+.rsApO .rsSup svg {
+  width: 1rem;
+  height: 1rem;
+}
+.rsApO .rsSup:hover {
+  opacity: 1;
+  background: #fde8e8;
+  border-color: #f3b4b4;
+}
+.rsApC.vide .rsSup {
+  visibility: hidden;
+}
+.rsSupTous {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #9b2c2c;
+  background: linear-gradient(180deg, #fff5f5, #fde8e8);
+  border-color: #f3c0c0;
+  margin-left: 0.4rem;
+}
+.rsSupTous svg {
+  width: 1rem;
+  height: 1rem;
+}
+.rsSupTous:hover {
+  background: #fbd5d5;
+}

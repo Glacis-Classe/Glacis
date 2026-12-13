@@ -1,0 +1,277 @@
+/* Texte mis en forme de l'Atelier : une partie du mot en gras, en couleur, d'une autre taille… (21 novembre
+   2026).
+   Couche : fonctions (atelier/). Emploie coeur/journal-erreurs.js. Fonctions pures, sauf lire, positions et placer, qui
+     lisent le texte de la page ou posent la sélection du navigateur.
+   Données : un texte garde son texte brut (e.texte, lu partout ailleurs) et, s'il le faut, ses MORCEAUX mis en forme
+     (e.morceaux : liste de {texte, gras, italique, souligne, couleur, surlignage, taille, police}). Une clé absente
+     reprend le réglage de même nom de tout le texte (e.gras, e.italique, e.souligne, e.couleur, e.taille en points,
+     e.police : lecture, cursive, capitales) ; le surlignage n'existe que par morceaux. Les boutons du ruban
+     (atelier-ecran.js, data-r) portent ces mêmes noms.
+   Accroches : aucune.
+   Pourquoi ainsi : e.morceaux n'est lu que s'il redonne exactement e.texte : un texte changé ailleurs (banque, ancienne
+     fiche) reste lisible. */
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+
+/* les opérations sur un texte mis en forme : morceaux, formes, sélection (fonctions pures, sauf lire, positions, placer) */
+/** Le texte mis en forme : découper un texte en morceaux, poser une forme entre deux positions, relire la page et placer la
+ *  sélection ; les formes admises sont filtrées (`forme`) avant de passer dans la page. */
+const TexteRiche = {
+  CLES: ["gras", "italique", "souligne", "couleur", "surlignage", "taille", "police"],
+  POLICES: ["lecture", "cursive", "capitales"],
+  couleur: teinte => (/^#[0-9a-f]{3,8}$/i.test(String(teinte || "")) ? teinte : ""),
+  /* les seules formes admises (une fiche peut venir d'ailleurs : rien d'autre ne passe dans la page) */
+  forme(morceau) {
+    const forme = {};
+    for (const k of ["gras", "italique", "souligne"]) if (typeof morceau[k] === "boolean") forme[k] = morceau[k];
+    for (const k of ["couleur", "surlignage"]) if (TexteRiche.couleur(morceau[k])) forme[k] = morceau[k];
+    if (
+      Number.isFinite(+morceau.taille) &&
+      +morceau.taille >= 6 &&
+      +morceau.taille <= 96 &&
+      morceau.taille !== null &&
+      morceau.taille !== ""
+    )
+      forme.taille = +morceau.taille;
+    if (TexteRiche.POLICES.includes(morceau.police)) forme.police = morceau.police;
+    return forme;
+  },
+  /** Donne la valeur de base d'un réglage du texte (gras, taille, couleur…). */
+  base: (e, k) =>
+    k === "gras"
+      ? !!e.gras
+      : k === "italique"
+        ? !!e.italique
+        : k === "souligne"
+          ? !!e.souligne
+          : k === "couleur"
+            ? TexteRiche.couleur(e.couleur) || "#111111"
+            : k === "taille"
+              ? +e.taille || 14
+              : k === "police"
+                ? TexteRiche.POLICES.includes(e.police)
+                  ? e.police
+                  : "lecture"
+                : "",
+  /** Change la valeur de base d'un réglage du texte. */
+  poserBase(e, k, valeur) {
+    if (k === "gras") e.gras = !!valeur;
+    else if (k === "italique") e.italique = !!valeur;
+    else if (k === "souligne") e.souligne = !!valeur;
+    else if (k === "couleur") e.couleur = valeur;
+    else if (k === "taille") e.taille = valeur;
+    else if (k === "police") {
+      if (valeur === "lecture") delete e.police;
+      else e.police = valeur;
+    }
+  },
+  pareil: (premier, second) => TexteRiche.CLES.every(cle => (premier[cle] ?? null) === (second[cle] ?? null)),
+  /* les morceaux d'un texte : e.morceaux s'il correspond encore au texte, sinon un seul morceau */
+  morceaux(e) {
+    const texte = String(e.texte ?? "");
+    if (Array.isArray(e.morceaux) && e.morceaux.map(morceau => String(morceau?.texte ?? "")).join("") === texte)
+      return e.morceaux.map(morceau => ({ texte: String(morceau.texte), ...TexteRiche.forme(morceau) }));
+    return [{ texte: texte }];
+  },
+  /* morceaux voisins de même forme réunis, morceaux vides retirés, clés égales au réglage de tout le texte retirées */
+  nettoyer(liste, e) {
+    const propres = [];
+    for (const brut of liste) {
+      if (!brut.texte) continue;
+      const morceau = { texte: brut.texte, ...TexteRiche.forme(brut) };
+      for (const k of TexteRiche.CLES)
+        if (k !== "surlignage" && morceau[k] !== undefined && TexteRiche.base(e, k) === morceau[k]) delete morceau[k];
+      const dernier = propres[propres.length - 1];
+      if (dernier && TexteRiche.pareil(dernier, morceau)) dernier.texte += morceau.texte;
+      else propres.push(morceau);
+    }
+    return propres;
+  },
+  /* range des morceaux dans le texte : une forme commune à tout le texte devient le réglage du texte */
+  ranger(e, liste) {
+    liste = TexteRiche.nettoyer(liste, e);
+    e.texte = liste.map(morceau => morceau.texte).join("");
+    if (liste.length)
+      for (const k of ["gras", "italique", "souligne", "couleur", "taille", "police"]) {
+        const valeurs = new Set(liste.map(morceau => morceau[k] ?? TexteRiche.base(e, k)));
+        if (valeurs.size === 1) TexteRiche.poserBase(e, k, [...valeurs][0]);
+      }
+    liste = TexteRiche.nettoyer(liste, e);
+    if (liste.some(morceau => Object.keys(morceau).length > 1)) e.morceaux = liste;
+    else delete e.morceaux;
+    return e;
+  },
+  /* coupe les morceaux aux positions a et b (dans le texte brut) */
+  couper(liste, debut, fin) {
+    const coupes = [];
+    let position = 0;
+    for (const morceau of liste) {
+      const finMorceau = position + morceau.texte.length,
+        x = [debut, fin]
+          .filter(borne => borne > position && borne < finMorceau)
+          .sort((premier, second) => premier - second);
+      let debutCoupe = position;
+      for (const borne of [...x, finMorceau]) {
+        coupes.push({ ...morceau, texte: morceau.texte.slice(debutCoupe - position, borne - position) });
+        debutCoupe = borne;
+      }
+      position = finMorceau;
+    }
+    return coupes;
+  },
+  /* une forme (clé, valeur ; null : celle de tout le texte) posée entre a et b : les morceaux qui en résultent */
+  appliquer(e, debut, fin, k, valeur) {
+    const liste = TexteRiche.couper(TexteRiche.morceaux(e), debut, fin);
+    let position = 0;
+    for (const morceau of liste) {
+      const finMorceau = position + morceau.texte.length;
+      if (finMorceau > position && position >= debut && finMorceau <= fin) {
+        if (valeur === null || valeur === undefined || valeur === "") delete morceau[k];
+        else morceau[k] = valeur;
+      }
+      position = finMorceau;
+    }
+    return liste;
+  },
+  /* la valeur d'une clé entre a et b (undefined si elle change) ; curseur seul : celle du caractère qui le précède */
+  valeur(e, debut, fin, k) {
+    if (debut === fin) {
+      debut = Math.max(0, debut - 1);
+      fin = debut + 1;
+    }
+    let position = 0,
+      valeur,
+      dejaVu = false;
+    for (const morceau of TexteRiche.morceaux(e)) {
+      const finMorceau = position + morceau.texte.length;
+      if (finMorceau > debut && position < fin) {
+        const x = morceau[k] ?? TexteRiche.base(e, k);
+        if (!dejaVu) {
+          valeur = x;
+          dejaVu = true;
+        } else if (x !== valeur) return undefined;
+      }
+      position = finMorceau;
+    }
+    return dejaVu ? valeur : TexteRiche.base(e, k);
+  },
+  /* le mot autour d'une position (pour mettre en forme sans rien sélectionner, comme un traitement de texte) */
+  mot(texte, k) {
+    const lettre = /[\p{L}\p{N}'’-]/u;
+    let debut = k,
+      fin = k;
+    while (debut > 0 && lettre.test(texte[debut - 1])) debut--;
+    while (fin < texte.length && lettre.test(texte[fin])) fin++;
+    return [debut, fin];
+  },
+  /* (guillemets simples : le style est écrit dans un attribut entre guillemets doubles) */
+  police: police =>
+    police === "cursive"
+      ? "font-family:'Marelle',cursive;text-transform:none"
+      : police === "capitales"
+        ? "font-family:'Glacis Lecture',sans-serif;text-transform:uppercase"
+        : "font-family:'Glacis Lecture',sans-serif;text-transform:none",
+  /* le texte dans la page ; le soulignement se pose morceau par morceau (celui du bloc ne se retire pas dans un morceau) */
+  html(e, esc) {
+    const liste = TexteRiche.morceaux(e);
+    if (!TexteRiche.avecMorceaux(e)) return esc(liste.map(morceau => morceau.texte).join(""));
+    return liste
+      .map(morceau => {
+        const styles = [
+          morceau.gras !== undefined ? `font-weight:${morceau.gras ? 700 : 400}` : "",
+          morceau.italique !== undefined ? `font-style:${morceau.italique ? "italic" : "normal"}` : "",
+          `text-decoration:${(morceau.souligne ?? !!e.souligne) ? "underline" : "none"}`,
+          morceau.couleur ? `color:${morceau.couleur}` : "",
+          morceau.surlignage ? `background-color:${morceau.surlignage}` : "",
+          morceau.taille ? `font-size:${morceau.taille}pt` : "",
+          morceau.police ? TexteRiche.police(morceau.police) : "",
+        ]
+          .filter(Boolean)
+          .join(";");
+        const forme = TexteRiche.forme(morceau);
+        return `<span data-m="${esc(JSON.stringify(forme))}" style="${styles}">${esc(morceau.texte)}</span>`;
+      })
+      .join("");
+  },
+  avecMorceaux: e =>
+    Array.isArray(e.morceaux) && TexteRiche.morceaux(e).some(morceau => Object.keys(morceau).length > 1),
+  /* relit le texte écrit dans la page : ses morceaux et leur forme (un saut de ligne est un caractère) */
+  lire(racine) {
+    const morceaux = [];
+    /** Lit la forme écrite dans un attribut (rien si elle est illisible). */
+    const lireM = source => {
+      try {
+        return TexteRiche.forme(JSON.parse(source));
+      } catch (erreur) {
+        JournalErreurs.rattrapee(erreur, "atelier : forme d'un morceau de texte");
+        return {};
+      }
+    };
+    /** Parcourt les nœuds et range leurs morceaux de texte avec leur forme. */
+    const marche = (n, forme) => {
+      for (const x of n.childNodes) {
+        if (x.nodeType === 3) {
+          if (x.data) morceaux.push({ texte: x.data, ...forme });
+          continue;
+        }
+        if (x.nodeType !== 1 || x.classList?.contains("atNum")) continue;
+        if (x.tagName === "BR") {
+          morceaux.push({ texte: "\n", ...forme });
+          continue;
+        }
+        let formeNoeud = x.dataset?.m ? { ...forme, ...lireM(x.dataset.m) } : forme;
+        if (/^(B|STRONG)$/.test(x.tagName)) formeNoeud = { ...formeNoeud, gras: true };
+        if (/^(I|EM)$/.test(x.tagName)) formeNoeud = { ...formeNoeud, italique: true };
+        if (x.tagName === "U") formeNoeud = { ...formeNoeud, souligne: true };
+        if (/^(DIV|P)$/.test(x.tagName) && morceaux.length && !morceaux[morceaux.length - 1].texte.endsWith("\n"))
+          morceaux.push({ texte: "\n", ...forme });
+        marche(x, formeNoeud);
+      }
+    };
+    marche(racine, {});
+    return morceaux;
+  },
+  longueur: n => TexteRiche.lire(n).reduce((somme, morceau) => somme + morceau.texte.length, 0),
+  /* la sélection dans le texte, en positions du texte brut (null si elle est ailleurs) */
+  positions(racine) {
+    const selection = getSelection();
+    if (!selection?.rangeCount) return null;
+    const zoneChoisie = selection.getRangeAt(0);
+    if (!racine.contains(zoneChoisie.startContainer) || !racine.contains(zoneChoisie.endContainer)) return null;
+    /** Compte les caractères avant un point de la sélection. */
+    const position = (n, decalage) => {
+      const x = document.createRange();
+      x.selectNodeContents(racine);
+      x.setEnd(n, decalage);
+      return TexteRiche.longueur(x.cloneContents());
+    };
+    const debut = position(zoneChoisie.startContainer, zoneChoisie.startOffset),
+      fin = position(zoneChoisie.endContainer, zoneChoisie.endOffset);
+    return { debut: Math.min(debut, fin), fin: Math.max(debut, fin) };
+  },
+  /** Trouve le nœud et le décalage d'une position dans le texte. */
+  point(racine, k) {
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+    let position = 0,
+      x,
+      der = null;
+    while ((x = w.nextNode())) {
+      if (k <= position + x.data.length) return [x, k - position];
+      position += x.data.length;
+      der = x;
+    }
+    return der ? [der, der.data.length] : [racine, racine.childNodes.length];
+  },
+  /** Place la sélection entre deux positions du texte. */
+  placer(racine, debut, fin) {
+    const selection = getSelection(),
+      zoneChoisie = document.createRange(),
+      [noeudDebut, decalageDebut] = TexteRiche.point(racine, debut),
+      [noeudFin, decalageFin] = TexteRiche.point(racine, fin);
+    zoneChoisie.setStart(noeudDebut, decalageDebut);
+    zoneChoisie.setEnd(noeudFin, decalageFin);
+    selection.removeAllRanges();
+    selection.addRange(zoneChoisie);
+  },
+};
+
+export { TexteRiche };

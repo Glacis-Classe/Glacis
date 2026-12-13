@@ -1,0 +1,354 @@
+/* ---------- Tableau de numération ---------- */
+#p-numeration > .pbody {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4.6rem; /* la place de la capsule (Panneaux.capsule) */
+}
+.nmNiv {
+  flex-wrap: wrap;
+}
+.tiroirReg .pasApas,
+.tiroirReg .nmNiv {
+  margin-bottom: 0.9rem;
+}
+.nm {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+}
+.nmZone {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+}
+.nmTab {
+  overflow-x: auto;
+  flex: none;
+}
+.numerationTableau {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+.numerationTableau th {
+  border: 2px solid #1d2733;
+  background: #f3f5f8;
+  padding: 0.2rem 0.15rem;
+  font-weight: 400;
+  line-height: 1.1;
+  cursor: pointer;
+  vertical-align: top;
+}
+.numerationTableau th b {
+  display: block;
+  font-size: clamp(1.2rem, 2.2vw, 2rem);
+  font-weight: 800;
+}
+.numerationTableau th span {
+  display: block;
+  font-size: clamp(0.72rem, 1vw, 0.95rem);
+  color: #3a4652;
+  overflow-wrap: anywhere;
+}
+.numerationTableau .numerationClasses th {
+  font-size: clamp(0.8rem, 1.1vw, 1rem);
+  font-weight: 700;
+  padding: 0.25rem;
+  cursor: default;
+  color: #3a4652;
+}
+.numerationTableau .numerationClasses th.cl1 {
+  background: #e6eaef;
+}
+.numerationTableau .numerationClasses th.numerationClasseDecimale {
+  background: #fff6d8;
+}
+.nm.numerationCouleurs th.k-u {
+  background: #dbe8fd;
+}
+.nm.numerationCouleurs th.k-d {
+  background: #fde0e0;
+}
+.nm.numerationCouleurs th.k-c {
+  background: #dff3e5;
+}
+.nm.numerationCouleurs th.k-x {
+  background: #fff1c9;
+}
+.nm.numerationCouleurs td.k-u .numerationChiffre,
+.nm.numerationCouleurs .nmCpt td.k-u b {
+  color: #2f6fd6;
+}
+.nm.numerationCouleurs td.k-d .numerationChiffre,
+.nm.numerationCouleurs .nmCpt td.k-d b {
+  color: #d23b3b;
+}
+.nm.numerationCouleurs td.k-c .numerationChiffre,
+.nm.numerationCouleurs .nmCpt td.k-c b {
+  color: #1d8a4b;
+}
+.numerationTableau td {
+  border: 2px solid #1d2733;
+  border-top-width: 1px;
+  position: relative;
+  padding: 0;
+  height: clamp(3.4rem, 11cqh, 5.2rem);
+  background: #fff;
+}
+.numerationTableau th.virg,
+.numerationTableau td.virg {
+  border-right: 4px solid #d23b3b;
+}
+.numerationTableau tr.elementCourant td {
+  background: #fbfcff;
+}
+.numerationTableau tbody tr.elementCourant td:first-child {
+  box-shadow: inset 6px 0 0 var(--accent);
+}
+.numerationTableau .numerationSurligne {
+  background: #fff3e3;
+  outline: 4px solid #e0761e;
+  outline-offset: -4px;
+}
+.numerationChiffre {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-size: clamp(2rem, 7cqh, 3.6rem);
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--ink);
+  caret-color: transparent;
+  padding: 0;
+}
+.numerationChiffre:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.nmAides {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.nmRes {
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.nmLet {
+  color: var(--accent);
+  font-weight: 600;
+}
+.numerationAides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+  font-size: 0.85em;
+}
+.numerationNombreAffiche b {
+  font-size: 1.6em;
+  margin-right: 0.5rem;
+}
+/* matériel */
+.nmMat {
+  flex: none;
+}
+.nmPile td {
+  height: max(6rem, calc(100cqh - 31rem));
+  padding: 0.4rem;
+  vertical-align: top;
+  touch-action: none;
+}
+.nmPile g[data-bloc-numero] {
+  cursor: grab;
+}
+.numerationTableau .nmPile td.vise {
+  box-shadow: inset 0 0 0 0.3rem var(--rf-sel);
+  background: var(--rf-sel-doux);
+}
+.nmPile svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.nmPile td.eclat {
+  animation: nmEcl 0.7s ease;
+}
+@keyframes nmEcl {
+  from {
+    background: #ffd9a3;
+  }
+  to {
+    background: #fff;
+  }
+}
+.nmCpt td {
+  height: auto;
+  text-align: center;
+  padding: 0.25rem;
+  white-space: nowrap;
+}
+.nmCpt td b {
+  display: inline-block;
+  min-width: 2.6rem;
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  vertical-align: middle;
+}
+.nmCpt td.trop {
+  background: #fff3e3;
+}
+.nmCpt td.trop b {
+  text-decoration: underline wavy #e0761e;
+}
+.nmEch td {
+  height: auto;
+  text-align: center;
+  padding: 0.25rem;
+  border-top-width: 0;
+}
+.nmEch .btn {
+  margin: 0.1rem;
+}
+.nmReps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 0.3rem;
+}
+.nmRep {
+  flex: 1 1 15rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--line);
+  border-radius: 0.9rem;
+  background: #fff;
+  font-size: 1rem;
+}
+.nmRep > b {
+  align-self: flex-start;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.nmRep .flrSvg {
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+  max-height: 11rem;
+}
+.nmRep .flrSvg.fleurMateriel {
+  width: auto;
+  height: 9rem;
+  max-width: 100%;
+}
+.nmRep .flrMon {
+  font-size: 1.5rem;
+  max-width: none;
+}
+.nmRep .flrRep svg {
+  height: 6rem;
+  width: auto;
+}
+.nmRep .flrDt {
+  font-size: 14px;
+}
+
+/* animation des échanges (« 10 font 1 », « 1 font 10 ») : copies des blocs qui filent, au-dessus des fenêtres */
+.nmVol {
+  position: fixed;
+  pointer-events: none;
+  z-index: var(--rf-z-menu);
+  transform-origin: 50% 50%;
+}
+.nmVol svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* réserve de blocs (outils « vivants ») : on y prend un bloc pour le glisser dans une colonne */
+.nmRsv {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  padding: 0.3rem 0.8rem;
+  border: 2px dashed var(--rf-trait-fort);
+  border-radius: var(--rf-r-m);
+  background: var(--rf-verre-fort);
+}
+.nmRsvN {
+  align-self: center;
+  max-width: 14rem;
+  font-size: var(--rf-t-3);
+  font-weight: 700;
+  color: var(--rf-texte2);
+  line-height: 1.25;
+}
+.nmRsvN small {
+  display: block;
+  font-size: var(--rf-t-1);
+  font-weight: 400;
+}
+.nmPileR {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+  min-width: 5.6rem;
+  padding: 0.25rem 0.6rem;
+  border: 0;
+  border-radius: var(--rf-r-m);
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  font: inherit;
+  color: var(--rf-texte);
+}
+.nmPileR:hover {
+  background: var(--rf-sel-doux);
+}
+.nmPileR:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+.nmPileR svg {
+  display: block;
+  overflow: visible;
+}
+.nmPileR span {
+  font-size: var(--rf-t-3);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.nmPileR small {
+  font-size: var(--rf-t-1);
+  color: var(--rf-texte2);
+  line-height: 1.1;
+}
+/* « 10 font 1 » proposé : une colonne a dix blocs ou plus */
+.panel .nmEch .btn.prop {
+  background: var(--rf-sel);
+  border-color: var(--rf-sel);
+  color: var(--rf-papier);
+  font-weight: 700;
+}
+.nmRsvN small.nmProp {
+  color: var(--rf-sel);
+  font-weight: 700;
+}

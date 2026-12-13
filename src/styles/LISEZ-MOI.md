@@ -1,0 +1,35 @@
+# styles/ : les feuilles de style générales
+
+Ce dossier ne contient **aucun JavaScript** : seulement les feuilles de style (CSS) communes à toute la page. Les feuilles
+propres à un écran ou à un outil sont, en règle générale, rangées **dans le dossier de cet écran**, à côté de son module
+(par exemple `tableaux/dock.css`, `outils/numeration.css`) ; `base.css` garde les polices et la mise en page générale. Dans la page finale, les feuilles s'appliquent dans l'ordre de
+`build/modules.txt` : à égalité de précision, la dernière l'emporte.
+
+## Par où commencer la lecture
+
+1. `charte.css` : les variables de la charte graphique (`--rf-*` : couleurs, rayons, ombres, tailles de texte, hauteurs de
+   commande), la grille de la page, la barre d'état, les cartes de la journée. Le cahier des charges visuel est
+   `docs/CHARTE_GRAPHIQUE.md`.
+2. `composants.css` : un seul bouton, un seul champ, une seule pastille, un seul sélecteur segmenté pour toute l'application.
+
+## Les feuilles
+
+| Feuille | Rôle |
+|---|---|
+| `base.css` | les polices de lecture (`@font-face`) et la mise en page générale des premiers écrans (feuille très longue) |
+| `charte.css` | les variables et la grille de la charte |
+| `composants.css` | les composants communs (bouton, champ, pastille, sélecteur) |
+| `design.css` | la couche « doux et arrondi » posée sur tout le reste : variables, boutons, surfaces, en-tête, Journée, onglets, bandeaux, panneaux |
+| `design-fenetres.css` | sa suite, « inspiration Apple » : contrôles segmentés, fenêtres façon macOS, tuiles des outils, animations et en-tête des fenêtres |
+| `design-ecrans.css` | sa fin : barre de droite, fenêtre des sites, écrans arrondis |
+| `verre.css` | le style « verre » : le thème devient un fond d'écran, les barres et le dock sont des verres posés dessus |
+| `accueil.css` | la page d'accueil (feuille de cahier Seyès vernie) |
+| `barres.css` | les bandeaux d'options des Tableaux et des Rituels |
+| `leger.css` | le mode léger : coupe flou, reflets, ombres et animations pour les PC anciens |
+
+## Ce que ce dossier ne fait pas
+
+- Il ne contient **pas les couleurs des thèmes** : le thème pose ses variables sur la page (`themes/`).
+- Une feuille nouvelle d'un écran ou d'un outil se range dans le dossier de cet écran, pas ici.
+- Il n'a pas le droit d'ajouter de valeurs en dur en plus : pas de `!important`, pas de z-index en nombre, pas de couleur ni de
+  rayon écrits en dur **de plus** (cliquets de `docs/REGLES_DU_CODE.md`). Les variables de `charte.css` s'emploient à leur place.

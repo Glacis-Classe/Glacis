@@ -1,0 +1,239 @@
+/* ---------- Rappels ---------- */
+#chipRappel {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: #c3c8ce;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+#chipRappel b {
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1;
+}
+#chipRappel.note {
+  background: #ffe066;
+  border-color: #d9a900;
+  color: #5c4600;
+}
+#chipRappel.sonne {
+  border-color: #a8323a;
+  animation: rpClig 1s steps(1) infinite;
+}
+@keyframes rpClig {
+  0% {
+    background: #d23b3b;
+    color: #fff;
+    box-shadow: 0 0 0 0.35rem rgba(210, 59, 59, 0.3);
+  }
+  50% {
+    background: #fff;
+    color: #d23b3b;
+    box-shadow: none;
+  }
+}
+#chipRappel .nb {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.45rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 1rem;
+  background: #1d2733;
+  color: #fff;
+  font-size: max(0.72rem, 13px);
+  font-style: normal;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.25rem;
+}
+#rpAlerte {
+  position: fixed;
+  top: 6.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 260;
+  background: #fff;
+  border: 3px solid #d23b3b;
+  border-radius: 1rem;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+  padding: 0.7rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(44rem, 90vw);
+}
+.bandeauAlarme {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.clocheAlarme {
+  font-size: 2rem;
+  animation: rpSonne 1s ease-in-out infinite;
+}
+@keyframes rpSonne {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-14deg);
+  }
+  40% {
+    transform: rotate(12deg);
+  }
+  60% {
+    transform: rotate(-8deg);
+  }
+}
+.texteAlarme {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.texteAlarme b {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+.texteAlarme span {
+  color: #a8323a;
+  font-weight: 600;
+}
+.panneauEnColonne {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.panneauEnColonne h4 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.rpListe {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ligneRappel {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 2px solid var(--line);
+  border-radius: 0.7rem;
+  background: #fff;
+  font-size: 1.1rem;
+}
+.ligneRappel .texteRappel {
+  flex: 1;
+  min-width: 0;
+}
+.ligneRappel.note {
+  background: #fff8d6;
+  border-color: #f0d270;
+  cursor: pointer;
+}
+.ligneRappel.note input {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.ligneRappel.note.fait {
+  background: #f3f5f8;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.ligneRappel.note.fait .texteRappel {
+  text-decoration: line-through;
+}
+.ligneRappel .heureRappel {
+  font-weight: 800;
+  min-width: 4.6rem;
+}
+.ligneRappel.alarme.sonne {
+  border-color: #d23b3b;
+  background: #fdecec;
+}
+.ligneRappel.alarme.vu {
+  color: var(--muted);
+}
+.rappelVu {
+  color: var(--ok);
+  font-weight: 700;
+}
+.rpCal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.boutonsNouveauRappel {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.rpTous {
+  background: none;
+  border: 0;
+  padding: 0.2rem 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+.ligneRappel.ligneTousRappels {
+  font-size: 1rem;
+}
+.formulaireRappel label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+.formulaireRappel label.caseACocher {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 400;
+}
+.formulaireRappel input[type="date"],
+.formulaireRappel input[type="time"],
+.formulaireRappel select {
+  width: max-content;
+  background: #fff;
+}
+.joursSemaineRappel,
+.rpHeure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.1rem;
+  align-items: flex-end;
+}
+body.modeRemp .ligneRappel.note {
+  display: none;
+}
+.rpJour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.8rem;
+}
+.rpSons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rpSons input[type="range"] {
+  width: 14rem;
+}

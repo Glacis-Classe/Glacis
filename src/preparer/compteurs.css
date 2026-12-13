@@ -1,0 +1,32 @@
+/* ---------- Préparer › Compteurs ---------- */
+.cptPs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.3rem 0;
+}
+.cptPa {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.3rem 0.5rem;
+  background: var(--paper);
+}
+.cptPa input[type="number"] {
+  width: 4rem;
+}
+.cptNom {
+  flex: 1;
+  min-width: 8rem;
+  font-size: 0.95rem;
+  padding: 0.15rem 0.4rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.4rem;
+}
+.cptFm .boutonsSegmentes {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}

@@ -1,0 +1,65 @@
+/* =====================================================================
+   VERSION EN LIGNE (coeur/en-ligne.js) : les fonctions réservées à la version installée sont grisées, mais restent
+   cliquables : un clic montre leur aperçu. Rien de tout cela ne s'applique hors de la version en ligne (classe
+   « enLigne » posée sur la page par coeur/en-ligne.js).
+   Variables --rf-* : styles/charte.css.
+   ===================================================================== */
+html.enLigne
+  :is(
+    #chipDocs,
+    #chipSites,
+    [data-act="documents"],
+    [data-act="atelier"],
+    [data-act="resultats"],
+    [data-cle="f:atelier"],
+    [data-cle="f:resultats"],
+    #rgRub-classe,
+    #rgRub-dossier,
+    #rgRub-sites,
+    #rgRub-remplacant,
+    #rgRub-code,
+    #rgRub-systeme
+  ) {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* la fenêtre d'aperçu : un peu plus large qu'une question, pour que la capture se lise */
+.enLigneApercu {
+  width: min(52rem, 86vw);
+}
+.enLigneApercu a.btn {
+  text-decoration: none;
+}
+.enLigneEtiquette {
+  margin: 0 0 0.3rem;
+  color: var(--rf-sel);
+  font-size: var(--rf-t-2);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.enLigneCaptures {
+  margin-top: 0.8rem;
+  max-height: 55vh;
+  overflow: auto;
+  border-radius: var(--rf-r-m);
+  box-shadow: var(--rf-ombre-l);
+}
+.enLigneCapture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.enLigneBoutons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.enLigneVignettes {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+}

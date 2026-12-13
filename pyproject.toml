@@ -1,0 +1,8 @@
+# Mise en forme automatique du Python (tests/, build/, themes/) : black, largeur 120 comme Prettier
+# (docs/REGLES_DU_CODE.md § 3, depuis le lot 14). La version est fixée dans tests/requirements.txt.
+[tool.black]
+line-length = 120
+target-version = ["py312"]
+include = '^/(tests|build|themes)/.*\.py$'
+# black exclut « build » par défaut : on le remet dans son périmètre (build/ contient des scripts Python de Glacis).
+exclude = '/(\.git|node_modules|__pycache__)/'

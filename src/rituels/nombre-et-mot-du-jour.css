@@ -1,0 +1,144 @@
+/* Présentation du nombre du jour, mots, analyse des mots, sons étudiés.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.presentationNombreJour {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 1.4rem 2rem;
+  gap: 1rem;
+}
+.presT {
+  font-size: 3.2rem;
+  text-align: center;
+}
+.presT b {
+  color: var(--accent);
+  font-size: 4.4rem;
+}
+.presB {
+  min-height: 0;
+}
+.presD {
+  display: flex;
+  gap: 3rem;
+  align-items: center;
+  justify-content: center;
+}
+.tableNumeration.petit {
+  position: static;
+  box-shadow: none;
+}
+.tableNumeration.petit .celluleNombre {
+  width: 9.5rem;
+  height: 6rem;
+  font-size: 4.4rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid #9aa3ad;
+  font-weight: 700;
+}
+.presE {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.presE span {
+  font-size: 2rem;
+  font-weight: 400;
+}
+.presE small {
+  font-size: 1.4rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.masque {
+  visibility: hidden;
+}
+.presT b.masque {
+  visibility: visible;
+  color: var(--muted);
+}
+.mots {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+.motBloc {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  padding: 0.8rem 1.2rem;
+}
+.motTitre {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.motTexteDroit {
+  font-size: 3.4rem;
+  line-height: 1.2;
+  margin: 0.2rem 0 0.4rem;
+}
+#motPhraseBloc .motTexteDroit {
+  font-size: 2.4rem;
+}
+.motVide {
+  font-size: 1.4rem;
+  color: var(--muted);
+  padding: 1rem;
+}
+.cadreSeyesCursive {
+  background: #fff;
+  border-radius: 0.5rem;
+}
+.cadreSeyesCursive svg {
+  display: block;
+}
+.motAnalyse {
+  margin-top: 0.5rem;
+  font-size: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.motDecodable {
+  border-bottom: 3px solid #2e9e5b;
+}
+.motNonDecodable {
+  border-bottom: 3px solid #e0761e;
+  background: #fff3e0;
+}
+.problemeMotOutil {
+  color: #56687b;
+  border-bottom: 3px dotted #9aa3ad;
+}
+.anTxt span {
+  margin-right: 0.15rem;
+}
+.anRes {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.sonsEtudiesContenu h4 {
+  margin: 0.6rem 0 0.35rem;
+}
+.sonsL {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.tag.vu {
+  background: #e7f6ec;
+  border-color: #2e9e5b;
+  font-weight: 700;
+}
+.sonsEtudiesContenu textarea {
+  width: 100%;
+  font-family: inherit;
+}

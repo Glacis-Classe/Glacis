@@ -1,0 +1,17 @@
+/* ---------- Préparer › Cartes de géographie ---------- */
+.caFonds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.carteCouche {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin: 0.25rem 0;
+}
+.carteCouche .caseACocher.small {
+  color: var(--muted);
+  font-size: max(0.9rem, 13px);
+}

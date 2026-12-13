@@ -1,0 +1,132 @@
+/* Tableau de conversion : colonnes, virgule, flèche, résultat.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Tableau de conversion ---------- */
+#p-conversion > .pbody {
+  padding: 0.8rem 1rem;
+}
+.conversionEnsemble {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding-bottom: 4.6rem;
+}
+.cvTab {
+  overflow-x: auto;
+}
+.conversionTableau {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+.conversionTableau th {
+  font-size: clamp(1rem, 1.8vw, 1.6rem);
+  padding: 0.25rem 0;
+  border: 2px solid #1d2733;
+  background: #f3f5f8;
+}
+.conversionTableau th.u {
+  background: #ffe97a;
+}
+.conversionTableau th.mul {
+  background: #e8f0fd;
+}
+.conversionTableau th.sous {
+  background: #e9f7ee;
+}
+.conversionTableau th.vide {
+  background: repeating-linear-gradient(45deg, #f3f5f8 0 6px, #e6e9ed 6px 12px);
+}
+.conversionTableau .cvPre th {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+  background: #fff;
+}
+.conversionTableau td {
+  border: 2px solid #1d2733;
+  border-top-width: 1px;
+  position: relative;
+  padding: 0;
+  height: 3.7rem;
+  background: #fff;
+}
+.conversionTableau td.u {
+  background: #fffbe0;
+}
+.conversionCase {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-size: 2.4rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--ink);
+  caret-color: transparent;
+  padding: 0;
+}
+.conversionCase:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.conversionCase.aj {
+  color: #e0761e;
+}
+.conversionCase.ns {
+  color: #b9bfc6;
+}
+.virguleDeTableau {
+  position: absolute;
+  right: -0.62rem;
+  bottom: -0.25rem;
+  width: 1.2rem;
+  height: 2.2rem;
+  font-size: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.virguleDeTableau::before {
+  content: "";
+  position: absolute;
+  left: 0.2rem;
+  top: 0.15rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: #d23b3b;
+}
+.virguleDeTableau::after {
+  content: "";
+  position: absolute;
+  left: 0.42rem;
+  top: 0.6rem;
+  width: 0.42rem;
+  height: 1.25rem;
+  background: #d23b3b;
+  border-radius: 0 0 0.5rem 0.2rem;
+  transform: skewX(-14deg);
+}
+.virguleDeTableau.imp {
+  opacity: 0.3;
+}
+.capsule #conversionNombre {
+  width: 8rem;
+}
+.conversionFleche {
+  font-size: 1.5rem;
+  color: var(--muted);
+}
+.cvRes {
+  font-size: 1.8rem;
+  min-height: 2.4rem;
+  text-align: center;
+}
+.conversionValeurTrouvee {
+  color: #1d7a43;
+}
+.cvErr {
+  color: #a8323a;
+  font-size: 1.2rem;
+}

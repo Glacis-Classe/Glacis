@@ -1,0 +1,659 @@
+/* ---------- fiches de préparation (preparer/fiches-preparation.js) ---------- */
+/* le bouton « Fiches de préparation », à part des trois niveaux (Le jour, La semaine, Emploi du temps) */
+.ppSous .ppFiches {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.9rem;
+  position: relative;
+  white-space: nowrap;
+}
+.ppSous .ppFiches::before {
+  content: "";
+  position: absolute;
+  left: -0.75rem;
+  top: 20%;
+  bottom: 20%;
+  width: 1px;
+  background: var(--rf-trait-fort);
+}
+.ppSous .ppFiches svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.ppSous .ppFiches.on {
+  background: var(--rf-sel);
+  color: var(--rf-papier);
+  border-color: transparent;
+}
+.ppSous .ppAct {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+.ppSous .ppRessort {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* la liste */
+.ficheZoneEcran {
+  gap: 0.8rem;
+}
+.ficheListeEntete {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.ficheListeEntete h2 {
+  margin: 0;
+  font-size: var(--rf-t-5);
+}
+.ficheListeEntete h2 small {
+  font-size: var(--rf-t-3);
+  font-weight: 700;
+  color: var(--rf-texte2);
+  background: var(--piste);
+  border-radius: var(--rf-r-rond);
+  padding: 0.05rem 0.6rem;
+  margin-left: 0.3rem;
+  vertical-align: 0.15em;
+}
+.ficheListeEntete input[type="search"] {
+  width: 16rem;
+  max-width: 100%;
+}
+.fpGrille {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+  gap: 0.8rem;
+  align-content: start;
+  padding: 0.2rem 0.2rem 1rem;
+}
+.fpCarte {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.8rem 0.9rem 0.8rem 1.1rem;
+  border-radius: var(--rf-r-l);
+  background: color-mix(in srgb, var(--c) 10%, var(--rf-papier));
+  box-shadow:
+    inset 0.3rem 0 0 var(--c),
+    var(--rf-ombre-l);
+  cursor: pointer;
+  transition:
+    translate var(--rf-anim),
+    box-shadow var(--rf-anim);
+}
+.fpCarte:hover {
+  translate: 0 -2px;
+  box-shadow:
+    inset 0.3rem 0 0 var(--c),
+    var(--rf-ombre);
+}
+.ficheCarteIcone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: var(--rf-r-m);
+  background: var(--c);
+  color: var(--rf-papier);
+}
+.ficheCarteIcone svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.ficheCarteTitre {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.ficheCarteTitre b {
+  font-size: var(--rf-t-4);
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ficheCarteTitre span {
+  font-size: var(--rf-t-2);
+  color: var(--rf-texte2);
+}
+.ficheCarteTitre small {
+  font-size: var(--rf-t-2);
+  color: var(--rf-texte2);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+}
+.ficheCarteTitre small.lie {
+  color: var(--rf-texte);
+  font-weight: 700;
+}
+.ficheCarteTitre small svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+.ficheCarteActions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  opacity: 0.55;
+  transition: opacity var(--rf-anim);
+}
+.fpCarte:hover .ficheCarteActions,
+.fpCarte:focus-within .ficheCarteActions {
+  opacity: 1;
+}
+.fpRien {
+  grid-column: 1/-1;
+}
+.fpVide {
+  align-self: center;
+  margin: auto;
+  max-width: 42rem;
+  padding: 2rem 2.4rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+.fpVide h2 {
+  margin: 0.2rem 0;
+}
+.fpVide p {
+  margin: 0.1rem 0;
+}
+.fpVide .btn {
+  margin-top: 0.8rem;
+}
+.fpVideI {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--rf-r-l);
+  background: var(--rf-sel-doux);
+  color: var(--rf-sel);
+}
+.fpVideI svg {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* l'éditeur */
+.ficheGrille {
+  grid-template-columns: minmax(32rem, 1fr) minmax(0, 0.95fr);
+}
+.fpForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1rem 1.2rem 1.4rem;
+}
+.fpForm h3 {
+  margin: 0.7rem 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.fpForm h3 small {
+  font-size: var(--rf-t-2);
+  font-weight: 400;
+  color: var(--rf-texte2);
+}
+.ficheChamp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+.ficheChamp > span {
+  font-size: var(--rf-t-2);
+  font-weight: 700;
+  color: var(--rf-texte2);
+}
+.ficheChamp > span small {
+  font-weight: 400;
+}
+.fpForm :is(input[type="text"], textarea, select) {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.fpForm textarea {
+  resize: none;
+  overflow: hidden;
+  line-height: 1.35;
+  min-height: var(--rf-h-m);
+}
+.ficheChampTitre input {
+  font-size: var(--rf-t-5);
+  font-weight: 700;
+}
+.fpLigne {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.fpLigne > .ficheChamp {
+  flex: 1 1 12rem;
+}
+.fpPhases {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.fichePhase {
+  border-radius: var(--rf-r-m);
+  background: var(--piste);
+  padding: 0.55rem 0.6rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.fpPhH {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.fpPhH > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--rf-sel);
+  color: var(--rf-papier);
+  font-style: normal;
+  font-weight: 700;
+}
+.fpPhH > input[type="text"] {
+  flex: 1 1 6rem;
+  min-width: 0;
+  width: auto;
+  font-weight: 700;
+}
+.fpPhH > select {
+  flex: 0 1 8.5rem;
+  min-width: 0;
+  width: auto;
+}
+.ficheDuree {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--rf-texte2);
+  font-size: var(--rf-t-2);
+}
+.ficheDuree input {
+  width: 4.2rem;
+  text-align: right;
+  font: inherit;
+}
+.fpPhB {
+  flex: none;
+  display: inline-flex;
+  gap: 0.2rem;
+  margin-left: auto;
+}
+.fpPhC {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.fpPhC label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.fpPhC label > span {
+  font-size: var(--rf-t-2);
+  font-weight: 700;
+  color: var(--rf-texte2);
+}
+.fpPhAdd {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.fpLiens {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.fpLien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--rf-h-s);
+  padding: 0 0.3rem 0 0.7rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-sel-doux);
+  font-size: var(--rf-t-2);
+  font-weight: 700;
+}
+.fpLien svg {
+  width: 1rem;
+  height: 1rem;
+}
+.fpLien button {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.fpLien button:hover {
+  background: var(--rf-trait-fort);
+}
+@media (max-width: 1250px) {
+  .ficheGrille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ficheGrille > .editeurApercu {
+    display: none;
+  }
+  .fpPhC {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* choisir une fiche à joindre */
+.fpChN {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+.fpChT {
+  margin: 0.7rem 0 0.3rem;
+  font-size: var(--rf-t-3);
+  color: var(--rf-texte2);
+}
+.fpChL {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+/* la fiche en fenêtre */
+.fpFen {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fpFenZ {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- l'Accueil : l'extrait de la fiche dans « En ce moment » ---------- */
+.nowFiche {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 52rem;
+}
+.nfObj {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.nfObj b {
+  flex: none;
+  font-size: var(--rf-t-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--rf-texte2);
+}
+.nfPhases {
+  display: flex;
+  gap: 0.35rem;
+  overflow: hidden;
+  padding: 0.15rem 0.1rem;
+}
+.ficheMaintenantPhase,
+.nfAuto {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--rf-h-s);
+  padding: 0 0.75rem 0 0.3rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete);
+  color: var(--rf-texte2);
+  font: inherit;
+  font-size: var(--rf-t-3);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* la phase en cours garde son nom entier ; les autres se resserrent */
+.ficheMaintenantPhase {
+  flex: 0 1 auto;
+  min-width: 2.6rem;
+  overflow: hidden;
+}
+.ficheMaintenantPhase span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ficheMaintenantPhase :is(i, small) {
+  flex: none;
+}
+.ficheMaintenantPhase.on {
+  flex: none;
+}
+.ficheMaintenantPhase i {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--rf-trait-fort);
+  font-style: normal;
+  font-size: var(--rf-t-2);
+}
+.ficheMaintenantPhase small {
+  font-weight: 400;
+  font-size: var(--rf-t-2);
+}
+.ficheMaintenantPhase.fait {
+  opacity: 0.6;
+}
+.ficheMaintenantPhase.on {
+  background: var(--accent);
+  color: var(--rf-papier);
+}
+.ficheMaintenantPhase.on i {
+  background: var(--rf-papier);
+  color: var(--accent);
+}
+.nfAuto {
+  padding: 0 0.8rem;
+  color: var(--accent);
+}
+.nfAuto svg {
+  width: 1rem;
+  height: 1rem;
+}
+.nfPhase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.5rem 0.8rem 0.6rem;
+  border-radius: var(--rf-r-m);
+  background: var(--vr-verre-fort);
+  box-shadow: var(--vr-arete);
+}
+.ficheMaintenantPhaseTitre {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.ficheMaintenantPhaseTitre b {
+  font-size: 1.2rem;
+}
+.ficheMaintenantPhaseTitre > span {
+  color: var(--rf-texte2);
+  font-size: var(--rf-t-3);
+}
+.ficheMaintenantPhaseTitre .nfReste {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.nfMin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--rf-h-s);
+  height: var(--rf-h-s);
+  border: 0;
+  border-radius: 50%;
+  background: var(--rf-sel-doux);
+  color: var(--accent);
+  cursor: pointer;
+}
+.nfMin svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.nfReste + .nfMin {
+  margin-left: 0;
+}
+.ficheMaintenantPhaseTitre .nfMin:not(.nfReste + .nfMin) {
+  margin-left: auto;
+}
+.nfRole {
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: var(--rf-texte);
+}
+.nfCons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--accent);
+}
+.nfCons svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.15em;
+}
+.nfMat,
+.nfDiff {
+  font-size: 1.05rem;
+  color: var(--rf-texte2);
+}
+.nfMat b,
+.nfDiff b {
+  color: var(--rf-texte);
+}
+.nfDiff summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+#now.avecFiche #nowDetail:empty {
+  display: none;
+}
+/* un bouton de plus (la fiche) : les boutons restent sur une ligne, le nom de l'activité suivante est dans « Ensuite » */
+#now.avecFiche .nowBtns {
+  flex-wrap: nowrap;
+}
+#now.avecFiche .nowBtns .btn {
+  white-space: nowrap;
+}
+#now.avecFiche .nowBtns .btn.actionPrincipale {
+  margin-left: auto;
+}
+#now.avecFiche .nowBtns .btn.actionPrincipale span:last-child:not(:first-child) {
+  display: none;
+}
+/* widget en taille moyenne : la bande des phases et la phase en cours, sans le détail */
+.wg-maintenant[data-taille="moyen"] :is(.nfObj, .nfRole, .nfCons, .nfMat, .nfDiff, .nfMin) {
+  display: none;
+}
+.wg-maintenant[data-taille="moyen"] .nfPhase {
+  padding: 0.1rem 0.2rem;
+  background: none;
+  box-shadow: none;
+}
+.wg-maintenant[data-taille="moyen"] .ficheMaintenantPhaseTitre b {
+  font-size: 1.1rem;
+}
+/* « Ensuite » : le matériel de l'activité suivante */
+.nextMat {
+  margin-top: 0.25rem;
+  font-size: var(--rf-t-3);
+  color: var(--rf-texte2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.nextMat b {
+  color: var(--rf-texte);
+}
+.wg-ensuite[data-taille="petit"] .nextMat {
+  display: none;
+}
+
+/* ---------- l'écran « Consignes » : la phase de la fiche ---------- */
+.auTiT {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.autonomiePhase {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.auPhN {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-right: 0.6rem;
+}
+.auPhN b {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,209 @@
+/* Écran de démarrage : fond, thèmes enrichis, mascotte, messages qui s'affichent.
+   Contient aussi, faute d'avoir un meilleur endroit : les messages qui s'affichent un instant (#toasts, .toast)
+   et les bandeaux de thème (#top, #side, .thBandeau).
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Écran de démarrage, messages */
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#start h1 {
+  font-size: 5.5rem;
+  margin: 0;
+  color: var(--accent);
+}
+#start .dateAccueil {
+  font-size: 2rem;
+}
+#start .btn.actionPrincipale {
+  font-size: 2rem;
+  padding: 0.8rem 3rem;
+  border-radius: 1.2rem;
+}
+#start .note {
+  max-width: 52rem;
+  font-size: 1.05rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+#start .calqueDecor svg {
+  opacity: 0.35;
+}
+#start .credit {
+  position: absolute;
+  bottom: 1.4rem;
+  left: 0;
+  right: 0;
+  font-size: 1rem;
+  color: var(--muted);
+}
+/* thèmes enrichis : fond, illustration de l'accueil, mascotte */
+.thFond {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+#start > .thFond {
+  position: absolute;
+  z-index: 0;
+}
+.thFond svg,
+.thScene svg,
+.thMasc svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.thScene {
+  position: absolute;
+  right: 2vw;
+  bottom: 0;
+  width: min(44vw, 60vh * 1.4);
+  height: min(62vh, 44vw / 1.3);
+  z-index: 0;
+  pointer-events: none;
+}
+#start > h1,
+#start > .dateAccueil,
+#start > .btn,
+#start > .note {
+  position: relative;
+  z-index: 1;
+}
+#start > .credit {
+  z-index: 1;
+}
+#start > .calqueDecor {
+  z-index: 0;
+}
+#top,
+#side {
+  isolation: isolate;
+}
+.thFente {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.thFente .diapositiveTheme {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 2.6s ease;
+}
+.thFente .diapositiveTheme.on {
+  opacity: 1;
+}
+.thFente svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* le bandeau occupe l'espace libre entre la date et les boutons, sur toute la hauteur ; la colonne, l'espace libre de la barre */
+#top > .spacer {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+}
+.thBandeau {
+  top: 0;
+  bottom: 0;
+  left: -1rem;
+  right: -1rem;
+}
+.thColonne {
+  inset: -0.2rem -0.5rem;
+}
+
+.thScene .diapositiveTheme {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 2.6s ease;
+}
+.thScene .diapositiveTheme.on {
+  opacity: 1;
+}
+.thScene.droite {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 56vw;
+  height: 100%;
+}
+.thScene.droite .diapositiveTheme.on svg {
+  animation: thKB 14s ease-out both;
+}
+@keyframes thKB {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+#start.sceneDroite {
+  padding-right: 50vw;
+  box-sizing: border-box;
+}
+#start.sceneDroite .credit {
+  right: 50vw;
+}
+
+#now {
+  isolation: isolate;
+}
+.thMasc {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.3rem;
+  width: 11rem;
+  height: 9rem;
+  z-index: -1;
+  pointer-events: none;
+}
+body.themeRiche #start .calqueDecor svg {
+  opacity: 0.85;
+}
+
+#toasts {
+  position: fixed;
+  bottom: 4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+}
+.toast {
+  background: var(--ink);
+  color: #fff;
+  padding: 0.7rem 1.2rem;
+  border-radius: 0.8rem;
+  font-size: 1.05rem;
+  max-width: 60rem;
+  box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25);
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.toast.warn {
+  background: #9a5b00;
+}
+.toast button {
+  border: 0;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.6rem;
+}

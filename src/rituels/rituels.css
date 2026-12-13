@@ -1,0 +1,236 @@
+/* Rituels : zone, niveaux, cartes de rituel, nombre en lettres, mot à deviner.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* rituels */
+#vueRituels {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.ritZone {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* rituels multi-niveaux */
+#vueRituels .tbTabs {
+  flex-wrap: wrap;
+}
+.ritNiv {
+  margin-left: auto;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+.rituelCartes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1rem 1.6rem;
+}
+.rituelCartesTete {
+  flex: none;
+  text-align: center;
+}
+.rituelDateJour {
+  font-size: 3.4rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.rituelNombreGrand {
+  font-size: 5.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.rituelCartesChrono {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: none;
+}
+.rcBar {
+  flex: 1;
+  height: 1.1rem;
+  border-radius: 1rem;
+  background: var(--soft);
+  overflow: hidden;
+}
+.rcBar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transition: width 0.2s linear;
+}
+.rituelCartesChrono b {
+  font-size: 1.8rem;
+  min-width: 5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rituelCartesChrono.fini b {
+  color: #d23b3b;
+}
+.rituelCartesChrono .btn {
+  font-size: 1.2rem;
+}
+.rituelCartesGrille {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 0.7rem;
+}
+.rituelCartesCarte {
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  font: inherit;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+  text-align: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.rituelCartesQuestion {
+  font-size: 0.62em;
+  color: var(--muted);
+  font-weight: 600;
+}
+.rituelCartesReponse {
+  display: none;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rituelCartesReponse small {
+  display: block;
+  font-size: 0.5em;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 0.2em;
+}
+.rituelCartesCarte.vu {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.rituelCartesCarte.vu .rituelCartesReponse {
+  display: block;
+}
+.rituelCartes.rempl .rituelCartesQuestion {
+  font-size: 1em;
+  color: var(--ink);
+  font-weight: 700;
+}
+.rituelCartes.rempl .rituelCartesCarte.vu .rituelCartesQuestion {
+  display: none;
+}
+.rituelCartes.rempl .rituelCartesReponse b {
+  color: #1d8a4b;
+}
+.rituelCartesQuestion .rituelEquationTrou,
+.rituelCartesReponse .rituelEquationTrou {
+  font-style: normal;
+  color: var(--accent);
+}
+.rituelCartesBarre {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+}
+.rituelCartesPied {
+  font-size: 1rem;
+  color: var(--muted);
+  max-width: 52rem;
+}
+.rituelCalculTete {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.rituelCalculObjectif,
+.rituelCalculExemple {
+  background: var(--soft);
+  border-radius: 1rem;
+  padding: 0.6rem 1.1rem;
+  font-size: 1.5rem;
+  max-width: 44rem;
+  text-align: left;
+}
+.rituelCalculExemple {
+  background: #fff;
+  border: 2px dashed var(--accent);
+}
+.rituelCalculExemple small {
+  color: var(--muted);
+  font-size: 0.8em;
+  margin-left: 0.4rem;
+}
+.rituelCalculEtiquette {
+  display: block;
+  font-size: max(0.8rem, 13px);
+  color: var(--accent);
+  font-weight: 700;
+}
+.rnDes {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.15em;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.rnDes .b {
+  display: inline-block;
+  width: 0.35em;
+  height: 2.2em;
+  background: repeating-linear-gradient(#2f6fd6 0 0.2em, #fff 0 0.22em);
+  border: 1px solid #2f6fd6;
+  border-radius: 0.05em;
+}
+.rnDes .u {
+  display: inline-block;
+  width: 0.32em;
+  height: 0.32em;
+  background: #e0761e;
+  border-radius: 0.05em;
+}
+.lectureFlashMot {
+  font-size: clamp(4rem, 9vw, 9rem);
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+  padding: 0 1rem;
+}
+.rituelNombreEnLettres {
+  font-size: clamp(2.2rem, 4.5vw, 4.6rem);
+  font-weight: 700;
+  text-align: center;
+  padding: 1rem 2rem;
+  line-height: 1.25;
+}
+.rituelDroiteGraduee {
+  width: min(90%, 60rem);
+}
+.motDefi {
+  margin-top: 0.6rem;
+  font-size: 1.25rem;
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: 0.7rem;
+  padding: 0.4rem 0.8rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}

@@ -1,0 +1,361 @@
+/* ---------- Onglet Préparer ---------- */
+#vuePreparer {
+  display: flex;
+  flex-direction: column;
+}
+/* 1re rangée : les outils, en onglets de classeur ; 2e rangée : les sous-onglets de l'outil */
+.ppBar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.55rem 1rem 0;
+}
+.ppOuts {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.ppOut {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  background: transparent;
+  border-bottom: 0;
+  cursor: pointer;
+  margin-bottom: -2px;
+}
+.ppOut svg.iconeSvg,
+.ppOut svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: 0 0 auto;
+}
+
+.ppOut.on {
+  border-color: var(--accent);
+}
+.ppSous {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 1rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.ppSeg {
+  display: inline-flex;
+  gap: 0.15rem;
+  background: var(--soft);
+  border-radius: 2rem;
+  padding: 0.2rem;
+}
+.ppSeg button {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 2rem;
+  padding: 0.3rem 0.95rem;
+  cursor: pointer;
+}
+.ppSeg button:hover {
+  color: var(--ink);
+}
+.ppSeg button.on {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0.05rem 0.3rem rgba(20, 30, 50, 0.18);
+}
+.ppAct {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.ppRessort {
+  flex: 1;
+}
+/* Annuler (preparer/annuler.js) : grisé quand il n'y a rien à annuler */
+#ppWord,
+#journeeImportBouton,
+#ppArch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+#ppWord svg,
+#journeeImportBouton svg,
+#ppArch svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+#vuePreparer .tbHisto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+}
+.ppZone {
+  flex: 1;
+  min-height: 0;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+}
+.journeeBlocs {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 1.2rem;
+}
+.journeeBlocs.journeeSeule {
+  grid-template-columns: minmax(0, 1fr);
+}
+.journeeBlocs > .card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1rem 1.3rem;
+  overflow: hidden;
+}
+.ppJour {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.6rem;
+}
+.ppBilanBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  color: var(--muted);
+}
+.ppBilanBar .btn {
+  margin-left: auto;
+}
+.ppJour .journeeBlocs.bilanOuvert {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr);
+}
+.ppJour #apPrep > .journeeEntete .etiquetteTitre,
+.ppJour #apPrep .journeeEnteteVide {
+  display: none;
+}
+.ppJour #apPrep .journeeEntete {
+  align-items: center;
+}
+.ppJour .journeeBlocs.journeeSeule .jxPrep .journeeTexte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.65fr);
+  gap: 0.1rem 0.7rem;
+  width: 100%;
+}
+.ppJour .journeeBlocs.journeeSeule .jxPrep .journeeTexte > .journeeTitre,
+.ppJour .journeeBlocs.journeeSeule .jxPrep .journeeTexte > .journeeDetail,
+.ppJour .journeeBlocs.journeeSeule .jxPrep .journeeTexte > .jxDocs,
+.ppJour .journeeBlocs.journeeSeule .jxPrep .journeeTexte > .jxRess {
+  grid-column: 1/-1;
+}
+.ppJour .journeeBlocs.journeeSeule .jxPrep .journeeContenu {
+  grid-column: 1;
+}
+.ppJour .journeeBlocs.journeeSeule .jxPrep .journeeMateriel {
+  grid-column: 2;
+}
+@media (max-width: 1100px) {
+  .ppJour .journeeBlocs.journeeSeule .jxPrep .journeeTexte {
+    display: flex;
+  }
+  .ppJour .journeeBlocs.bilanOuvert {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+}
+.ppSemH {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+.ppSemH h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ppSemH .btn.nav,
+.journeeBlocs .btn.nav {
+  font-size: 1.3rem;
+  padding: 0.05rem 0.6rem;
+}
+.ppSrc {
+  font-size: max(0.85rem, 13px);
+  font-weight: 700;
+  border-radius: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  align-self: flex-start;
+}
+.ppSrc.sourceEmploiTemps {
+  background: #eef1f5;
+  color: #56687b;
+}
+.ppSrc.sourcePreparee {
+  background: #e7f5ec;
+  color: #1d7a43;
+}
+.ppSrc.sourceWord {
+  background: #e8f0fc;
+  color: #2a5ca8;
+}
+.ppS em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ppS i {
+  color: var(--muted);
+  font-size: max(0.85rem, 13px);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ppS small {
+  color: #56687b;
+}
+.ppS.ok {
+  background: #f3fbf5;
+}
+.ppS.panneauEnColonne {
+  box-shadow: inset 0 0 0 1.5px #f0c77b;
+}
+.ppS.pz {
+  border-left-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: max(0.85rem, 13px);
+  padding: 0 0.35rem;
+  display: block;
+}
+.ppS.pz > span:first-child {
+  display: inline-block;
+  width: 3.6rem;
+}
+.ppT {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 1.2rem;
+}
+.ppTE {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1rem 1.2rem;
+}
+.ppTH {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+.ppTH .tbTabs .btn {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.ppTL {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.ppTL .ligneCreneauEditeur {
+  grid-template-columns: 1.3rem 6.2rem 6.2rem 8rem minmax(0, 1fr) minmax(0, 1.3fr) 2.3rem 2.3rem 2.3rem;
+}
+.ppTL .ligneCreneauEditeur:has(.epNiv) {
+  grid-template-columns: 1.3rem 6.2rem 6.2rem 5.2rem 8rem minmax(0, 1fr) minmax(0, 1.3fr) 2.3rem 2.3rem 2.3rem;
+}
+.ppTL .ligneCreneauEditeur > .btn {
+  padding: 0.3rem 0;
+}
+.ppTI {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  overflow: auto;
+}
+.ppInfo {
+  padding: 0.9rem 1.1rem;
+}
+.ppInfo h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+}
+.ppInfo p {
+  margin: 0.3rem 0;
+  line-height: 1.45;
+}
+#ptOk[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+body.modeRemp .boutonLateral[data-act="preparer"],
+body.modeRemp #btnPrep {
+  display: none;
+}
+/* ---------- Aperçu d'une journée dans l'onglet Journée ---------- */
+#vJournee .apercuJourBoutons {
+  display: none;
+}
+#vJournee.apercu .apercuJourBoutons {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+#vJournee.apercu .friseB > .btn {
+  display: none;
+}
+#vJournee.apercu #now,
+#vJournee.apercu #carteSuivante,
+#vJournee.apercu #friseJournee {
+  outline: 3px dashed #e0761e;
+  outline-offset: -3px;
+}
+#vJournee.apercu #nowEtiq {
+  color: #fff;
+  background: #9a3f0d;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+#vJournee.apercu #nowEtiq::before {
+  background: #ffd9b8;
+}
+.apercuJourEntete {
+  display: inline-block;
+  background: #fff1e3;
+  color: #8a4310;
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.95rem;
+}
+#vuePreparer .ppOut {
+  font-size: 1rem;
+  gap: 0.4rem;
+}
+#vuePreparer .ppOut svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* activités côte à côte (cours double, en même temps) : trop étroites pour deux colonnes, les champs s'empilent */
+.ppJour .journeeBlocs.journeeSeule .rangeeCartesCreneaux.multi .jxPrep .journeeTexte {
+  display: flex;
+}

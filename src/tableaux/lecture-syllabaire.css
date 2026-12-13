@@ -1,0 +1,255 @@
+/* Syllabaire (Tableau › Lecture) : le classeur à volets, la grille du comptage en une minute, la fenêtre des graphèmes.
+   Couleurs du code : consonnes à l'accent du thème, voyelles au rouge de la charte (--rf-danger) ; rien d'écrit en dur. */
+.tbFond.syFond {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  font-family: "Glacis Lecture", sans-serif;
+}
+.syVue {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem 1rem 6rem;
+}
+.syClasseur {
+  display: flex;
+  align-items: flex-start;
+  gap: 2.4rem;
+}
+.syGroupe {
+  position: relative;
+  display: flex;
+  gap: 0.4rem;
+}
+/* le pont : un arc sous toute la syllabe, comme dans le texte en couleur */
+.syClasseur.syPont .syGroupe::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: calc(0.3rem + var(--sy-page)); /* une ellipse dont on ne garde que la moitié basse */
+  height: 2.6rem;
+  border: 0.28rem solid var(--rf-texte);
+  border-radius: 50%;
+  clip-path: inset(50% -1px -1px -1px);
+  pointer-events: none;
+}
+.syClasseur {
+  --sy-page: 15rem;
+  --sy-volet: 12.5rem;
+  --sy-lettre: 8.5rem;
+}
+.syClasseur.syQuatre {
+  --sy-page: 12rem;
+  --sy-volet: 9.5rem;
+  --sy-lettre: 6.4rem;
+}
+.syVolet {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.35rem;
+  width: var(--sy-volet);
+}
+.syNom {
+  color: var(--rf-texte2);
+  font-weight: 700;
+}
+/* une page : le haut fait revenir, le bas fait avancer (la ligne du milieu les sépare) */
+.syPage {
+  position: relative;
+  width: 100%;
+  height: var(--sy-page);
+  margin-bottom: 2.2rem;
+  display: grid;
+  place-items: center;
+  perspective: 40rem;
+  border: 0;
+  border-radius: var(--rf-r-l);
+  background: linear-gradient(
+    180deg,
+    var(--rf-papier) 0 49.6%,
+    var(--rf-trait-fort) 49.7% 50.3%,
+    var(--rf-papier) 50.4%
+  );
+  box-shadow:
+    0 0 0 1px var(--rf-trait-fort),
+    0 0.35rem 0 -0.05rem color-mix(in srgb, var(--rf-texte) 10%, var(--rf-papier)),
+    0 0.7rem 0 -0.1rem color-mix(in srgb, var(--rf-texte) 16%, var(--rf-papier)),
+    var(--vr-ombre);
+  cursor: pointer;
+  font: inherit;
+}
+.syPage:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 3px;
+}
+.syAnneaux {
+  position: absolute;
+  top: -0.55rem;
+  left: 22%;
+  right: 22%;
+  height: 1.1rem;
+  background:
+    radial-gradient(circle at 0.55rem 0.55rem, var(--rf-texte2) 0.42rem, transparent 0.45rem) left / 1.1rem 1.1rem
+      no-repeat,
+    radial-gradient(circle at 0.55rem 0.55rem, var(--rf-texte2) 0.42rem, transparent 0.45rem) right / 1.1rem 1.1rem
+      no-repeat;
+}
+.syGraphe {
+  display: inline-block;
+  font-size: var(--sy-lettre);
+  line-height: 1;
+  font-weight: 700;
+  color: var(--rf-texte);
+  backface-visibility: hidden;
+}
+.syCouleurs .syConsonne {
+  color: var(--accent);
+}
+.syCouleurs .syVoyelle {
+  color: var(--rf-danger);
+}
+.syClasseur.pol-capitales .syGraphe,
+.syGrille.pol-capitales {
+  text-transform: uppercase;
+}
+.syClasseur.pol-cursive .syGraphe,
+.syGrille.pol-cursive {
+  font-family: "Marelle", cursive;
+  font-weight: 400;
+}
+.syRien {
+  color: var(--rf-texte2);
+}
+/* les onglets du classeur : aller directement à un graphème */
+.syOnglets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+}
+.syOnglet {
+  min-width: 1.9rem;
+  height: 1.7rem;
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: var(--rf-r-s);
+  background: color-mix(in srgb, var(--accent) 7%, var(--rf-papier));
+  font: inherit;
+  font-size: var(--rf-t-2);
+  color: var(--rf-texte2);
+  cursor: pointer;
+}
+.syOnglet.on {
+  background: var(--rf-sel);
+  color: var(--rf-papier);
+  font-weight: 700;
+}
+.syAvertissement {
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--rf-reduire) 30%, var(--rf-papier));
+  color: var(--rf-texte);
+  font-weight: 700;
+}
+.syAvertissement[hidden] {
+  display: none;
+}
+.syAide {
+  margin: 0;
+  color: var(--rf-texte2);
+}
+
+/* ---------- « Une minute » : bandeau et grille ---------- */
+.syMinute {
+  display: grid;
+  gap: 1rem;
+  width: min(72rem, 96%);
+  padding: 1rem 0 6rem;
+}
+.syBandeau {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 700;
+}
+.syChrono {
+  min-width: 4.5rem;
+  font-size: var(--rf-t-6);
+  font-variant-numeric: tabular-nums;
+}
+.syConsigne {
+  color: var(--rf-texte2);
+}
+.syGrille {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.5rem;
+}
+.syCase {
+  padding: 0.35rem 0.2rem;
+  border: 1px solid var(--rf-trait-fort);
+  border-radius: var(--rf-r-m);
+  background: var(--rf-papier);
+  font: inherit;
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--rf-texte);
+  cursor: pointer;
+}
+.syCase.erreur {
+  background: color-mix(in srgb, var(--rf-danger) 14%, var(--rf-papier));
+  text-decoration: line-through;
+  text-decoration-color: var(--rf-danger);
+}
+.syCase.derniere {
+  box-shadow: 0 0 0 3px var(--rf-sel);
+}
+.syCase.nonLue {
+  opacity: 0.35;
+}
+
+/* ---------- la fenêtre des graphèmes étudiés ---------- */
+.syDialogue h4 {
+  margin: 0.8rem 0 0.35rem;
+}
+.syJusqua {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.syPuces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.syPuce {
+  min-width: 2.4rem;
+  height: 2.2rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--rf-trait-fort);
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-papier);
+  font: inherit;
+  color: var(--rf-texte2);
+  cursor: pointer;
+}
+.syPuce[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--rf-sel);
+  color: var(--rf-papier);
+  font-weight: 700;
+}
+.fluSyl {
+  margin-top: 0.3rem;
+}
+/* la cursive monte et descend plus loin que le script : plus de hauteur dans chaque case */
+.syGrille.pol-cursive .syCase {
+  font-size: 2.1rem;
+  line-height: 2.7;
+}

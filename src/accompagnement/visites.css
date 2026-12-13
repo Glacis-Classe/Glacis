@@ -1,0 +1,146 @@
+/* Visites guidées : fond, trou, bulle, main, choix de la visite.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.tourFond {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+}
+/* fenêtre montrée par un tutoriel : à gauche, pour que la bulle ne la recouvre pas (poignée de l'assistant dégagée) */
+body:has(#tourFond) .dlgFond {
+  justify-items: start;
+  padding-left: 4rem;
+}
+.tourTrou {
+  position: fixed;
+  z-index: 701;
+  border-radius: 0.9rem;
+  box-shadow: 0 0 0 9999px rgba(12, 18, 28, 0.62);
+  border: 3px solid #ffd34d;
+  pointer-events: none;
+  transition: all 0.45s ease;
+}
+.tourBulle {
+  position: fixed;
+  z-index: 703;
+  background: var(--paper);
+  border: 3px solid var(--accent);
+  border-radius: 1.1rem;
+  padding: 1rem 1.2rem;
+  box-shadow: 0 0.8rem 2.4rem rgba(0, 0, 0, 0.4);
+  transition:
+    left 0.45s ease,
+    top 0.45s ease;
+}
+.tourBulle h3 {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 1.35rem;
+  color: var(--accent);
+}
+.tourBulle p {
+  margin: 0 0 0.8rem;
+  font-size: 1.12rem;
+  line-height: 1.45;
+}
+.tourBulle .visiteTitreVisite {
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tourBulle .visiteBoutons {
+  display: flex;
+  gap: 0.5rem;
+}
+.tourBulle .visiteBoutons .btn {
+  font-size: 1.05rem;
+}
+.tourMain {
+  position: fixed;
+  z-index: 704;
+  width: 2.6rem;
+  height: 3.2rem;
+  pointer-events: none;
+  transition:
+    left 0.85s cubic-bezier(0.5, 0, 0.3, 1),
+    top 0.85s cubic-bezier(0.5, 0, 0.3, 1);
+  filter: drop-shadow(0 0.2rem 0.3rem rgba(0, 0, 0, 0.45));
+}
+.tourMain svg {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 1;
+}
+.tourMain i {
+  position: absolute;
+  left: -0.9rem;
+  top: -0.9rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  border: 4px solid #ffd34d;
+  opacity: 0;
+}
+.tourMain.visiteClicEnCours svg {
+  animation: tmClic 0.9s ease 2;
+}
+.tourMain.visiteClicEnCours i {
+  animation: tmOnde 0.9s ease-out 2;
+}
+@keyframes tmClic {
+  40% {
+    transform: scale(0.82) translate(0.1rem, 0.1rem);
+  }
+}
+@keyframes tmOnde {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.tvTop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+.tvAll {
+  font-size: 1.35rem;
+  padding: 0.7rem 1.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tvAll span {
+  font-size: max(0.9rem, 13px);
+  font-weight: 400;
+  opacity: 0.9;
+}
+.visiteChoixGrille {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+.visiteChoixCarte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  padding: 0.8rem 0.5rem;
+  font-family: inherit;
+  font-size: 1.05rem;
+  text-align: center;
+}
+.visiteChoixCarte:hover {
+  border-color: var(--accent);
+}

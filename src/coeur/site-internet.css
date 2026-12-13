@@ -1,0 +1,44 @@
+/* Sites internet : barre d'adresse de la vue Site.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+#vueSite {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.siteBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.8rem;
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.siteBar svg.iconeSvg {
+  font-size: 1.3rem;
+  color: var(--accent);
+}
+.siteBar .nm {
+  font-weight: 700;
+}
+.siteBar .small {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.siteFrames {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.siteFrames iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}

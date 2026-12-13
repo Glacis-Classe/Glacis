@@ -1,0 +1,2 @@
+# Carte des scénarios (tests/cibles.py --tous --carte) : fichier fabriqué, sans différence ligne à ligne utile
+tests/carte-scenarios.json -diff linguist-generated=true

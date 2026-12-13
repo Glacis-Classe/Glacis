@@ -1,0 +1,17 @@
+# Cliquets des noms et des commentaires du Python (voir build/noms-python.py) : « fichier mesure nombre ».
+# Ces nombres ne peuvent que DIMINUER. nom-court : noms d'une ou deux lettres (sauf i, j, k, x, y, dx, dy, x1, y1, x2,
+# y2, w, h, e, n, id, _) ; fonction-muette : fonction de 5 lignes ou plus sans docstring ni commentaire ;
+# fonction-longue : plus de 80 lignes ; commentaire-date : commentaire qui raconte l'histoire (lot, essai) ;
+# lot-en-lettre : commentaire qui cite un lot par une lettre capitale, sans date écrite à côté.
+# Après un nettoyage : « python3 build/noms-python.py --abaisser ». Un fichier absent n'a droit à rien.
+# N'augmenter un nombre qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
+tests/audit/capture.py fonction-longue 1
+tests/audit/composants.py fonction-longue 1
+tests/audit/contraste.py fonction-longue 1
+tests/audit/outils.py fonction-longue 1
+tests/audit/outils_contenus.py fonction-longue 1
+tests/cibles.py nom-court 1
+tests/cibles.py fonction-longue 1
+tests/geometrie_instruments.py nom-court 7
+tests/numeration_couleurs.py nom-court 1
+tests/raccourcis_perso.py nom-court 1

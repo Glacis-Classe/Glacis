@@ -1,0 +1,64 @@
+/* BARRE DE SORTIE DES FICHES DE PRÉPARER (harmonisation, 28 novembre 2026 ; charte § 14, articles 2, 3 et 5) :
+   les commandes qui sortent une fiche de l'écran — voir le corrigé, nouveau tirage, imprimer, enregistrer en PDF — avec le
+   même dessin dans tous les outils de Préparer. « Imprimer » reste le seul bouton écrit (l'action principale) ; le corrigé
+   (œil, imprimer, PDF) se range dans un petit groupe ; le reste est en icônes qui disent leur nom au survol.
+   · chaque outil écrit sa barre avec ces pièces (le texte HTML qu'elles rendent) et garde les identifiants de ses commandes ;
+   · le bouton PDF suit toujours le bouton d'impression qu'il double (attribut data-pdf-pour) ; un clic délégué, posé une fois,
+     l'enregistre par ExportPdf : plus d'observateur qui ajoutait les boutons après coup.
+   Couche : fonctions (documents/) ; emploie ExportPdf (documents/export-pdf.js) ; employé par les outils de Préparer
+     (preparer/) et par l'impression des fiches de préparation.
+   Données : aucune.
+   Accroches : aucune (un clic délégué sur le document, pour les boutons .boutonSortiePdf).
+   Pourquoi ainsi : l'observateur de documents/export-pdf.js repérait les boutons « data-imprimer » après chaque
+     redessin ; les boutons sont désormais produits avec la barre, au même endroit que le bouton d'impression. */
+import { esc } from "../coeur/page.js";
+import { svg } from "../coeur/icones.js";
+import { ExportPdf } from "./export-pdf.js";
+
+/** Un bouton-icône : une action du lexique, sans mot (nom au survol, aria-label). */
+function icone(id, nom, titre, extra = "") {
+  return `<button type="button" class="btnIc" id="${id}" title="${esc(titre)}" aria-label="${esc(titre)}"${extra}>${svg(nom)}</button>`;
+}
+
+/** Les pièces de la barre de sortie d'une fiche. */
+const BarreSortie = {
+  /** « Voir le corrigé dans l'aperçu » : une vraie case à cocher, posée dans un bouton-icône (œil) allumé quand elle est cochée.
+   *  @param {string} id identifiant de la case @returns {string} */
+  voirCorrige(id) {
+    return `<label class="btnIc voirC" title="Voir le corrigé dans l'aperçu"><input type="checkbox" id="${id}" aria-label="Voir le corrigé dans l'aperçu">${svg("oeil")}</label>`;
+  },
+  /** « Au hasard » : un nouveau tirage, de nouvelles frises (le dé).
+   *  @param {string} id @param {string} titre @returns {string} */
+  de(id, titre) {
+    return icone(id, "de", titre);
+  },
+  /** Enregistrer en PDF ce que le bouton d'impression `pour` imprime : le bouton se pose juste après lui.
+   *  @param {string} pour identifiant du bouton d'impression @param {string} nom nom du fichier proposé
+   *  @param {boolean} [corrige] le corrigé de la fiche @returns {string} */
+  pdf(pour, nom, corrige = false) {
+    const titre = `Enregistrer ${corrige ? "le corrigé" : "la fiche"} en PDF, dans le dossier de votre choix`;
+    return `<button type="button" class="btnIc boutonSortiePdf${corrige ? " pdfC" : ""}" data-pdf-pour="${pour}" data-pdf-nom="${esc(nom + (corrige ? " - corrigé" : ""))}" title="${titre}" aria-label="${titre}">${svg("pdf")}</button>`;
+  },
+  /** L'action principale : « Imprimer » (icône et mot), suivie de son PDF.
+   *  @param {string} id identifiant du bouton @param {string} libelle le mot (« Imprimer », « Imprimer le plan »…)
+   *  @param {string} nom nom du fichier PDF proposé @param {{ prim?: boolean, pdf?: boolean }} [o] prim : bouton plein (par défaut) ; pdf : sans PDF si faux
+   *  @returns {string} */
+  imprimer(id, libelle, nom, { prim = true, pdf = true } = {}) {
+    return `<button type="button" class="btn${prim ? " actionPrincipale" : ""}" id="${id}" data-imprimer>${svg("imprimer", "iconeSvg iconeDansTexte")}${esc(libelle)}</button>${pdf ? this.pdf(id, nom) : ""}`;
+  },
+  /** Le groupe du corrigé : œil (le voir), imprimer le corrigé, PDF du corrigé.
+   *  @param {{ voir: string, imprimer: string }} ids @param {string} nom nom du fichier PDF @returns {string} */
+  corrige({ voir, imprimer }, nom) {
+    return `<span class="sortieCorr" role="group" aria-label="Corrigé"><span class="sortieMarque" aria-hidden="true">${svg("correction")}</span>${this.voirCorrige(voir)}${icone(imprimer, "imprimer", "Imprimer le corrigé", " data-imprimer")}${this.pdf(imprimer, nom, true)}</span>`;
+  },
+};
+
+/* un seul clic délégué pour tous les boutons PDF des fiches : le bouton d'impression qu'ils doublent donne la fiche */
+document.addEventListener("click", evenement => {
+  const boutonPdf =
+    evenement.target instanceof Element ? evenement.target.closest(".boutonSortiePdf[data-pdf-pour]") : null;
+  const fiche = boutonPdf && document.getElementById(boutonPdf.dataset.pdfPour);
+  if (fiche) ExportPdf.enregistrer(fiche, boutonPdf.dataset.pdfNom);
+});
+
+export { BarreSortie };

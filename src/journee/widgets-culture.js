@@ -1,0 +1,870 @@
+/* WIDGETS DE L'ACCUEIL : « Culture et découverte » (moteur : journee/widgets.js ; styles : journee/widgets-culture.css).
+   · Ce jour-là : un fait de la date du jour (journee/culture-ephemeride.js) et « il y a N ans » ; au CE1 et après,
+     un clic montre la soustraction (2026 − 1907 = 119) ; au CM, le siècle en chiffres romains. Journée internationale
+     du jour s'il y en a une. ✎ « Mon fait » : le fait de l'enseignant pour cette date (prefs.accueil.cejour).
+   · Où est-ce ? : une carte (fonds de vendor/geo/cartes.json, ceux de Préparer › Cartes de géographie, projections
+     d3-geo) avec un lieu mis en évidence ; un clic sur la carte ou « Montrer » révèle son nom. Lieux selon le niveau :
+     GS-CP continents, océans, la France ; CE1 la France, ses voisins, ses mers, Paris et Metz ; CE2 régions, grandes
+     villes, grands fleuves ; CM1 régions, départements du Grand Est, reliefs, rivières ; CM2 pays et capitales
+     d'Europe, continents.
+   · Œuvre du jour : une œuvre du domaine public (journee/culture-oeuvres.js) et deux questions d'observation ou
+     d'écoute du niveau ; aucune image intégrée, l'enseignant peut associer la sienne (« Mon image », copiée dans le
+     dossier de la classe : documents/accueil/oeuvres/, prefs.accueil.oeuvresImages).
+   Le choix du jour est stable toute la journée (date, niveau) ; « Autre » passe au suivant (décalage gardé pour la
+   journée dans prefs.accueil.culture ; en remplacement, en mémoire seulement). En remplacement : lecture et « Autre »,
+   rien d'autre ne se modifie.
+   Couche : fonctions (journee/), widgets. Emploie le moteur (widgets.js), les données de culture (culture-ephemeride.js,
+     culture-oeuvres.js), les rituels (ritNiveau, nbR), la fenêtre des documents, la visualisation et le socle (données
+     géographiques : coeur/geo-donnees.js).
+   Données : écrit la section « accueil » des préférences par Widgets (mon fait, images des œuvres) ; copie les images
+     choisies dans documents/accueil/oeuvres/.
+   Accroches : se déclare auprès du moteur (Widgets.declarer, declarerGroupesWidgets). */
+import { DOSSIER_NOM } from "../coeur/edition.js";
+import { $, el, esc } from "../coeur/page.js";
+import { maintenant, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { toast } from "../coeur/messages.js";
+import { svg } from "../coeur/icones.js";
+import { Store } from "../coeur/stockage.js";
+import { Prefs } from "../coeur/preferences.js";
+import { GeoDonnees } from "../coeur/geo-donnees.js";
+import { EnLigne } from "../coeur/en-ligne.js";
+import { NIVEAUX } from "../eleves/eleves-et-appel.js";
+import { FenDoc } from "../documents/fenetre-document.js";
+import { nombreALaFrancaise, ritNiveau } from "../rituels/rituels-multi-niveaux.js";
+import { declarerGroupesWidgets, Widgets } from "./widgets.js";
+import { Visu } from "./visualisation.js";
+import { wgEcrireAccueil, wgEditeur } from "./widgets-niveaux.js";
+import { CULTURE_DOMAINES, CULTURE_FAITS, CULTURE_JOURNEES } from "./culture-ephemeride.js";
+import { CULTURE_OEUVRES, CULTURE_QTYPES, CULTURE_TYPES } from "./culture-oeuvres.js";
+
+declarerGroupesWidgets({ culture: "Culture et découverte" });
+/** Calcule un nombre à partir d'un texte (pour tirer toujours le même résultat le même jour). */
+const wgCultHash = texte => {
+  let h = 5381;
+  for (const caractere of texte) h = (h * 33 + caractere.charCodeAt(0)) >>> 0;
+  return h;
+};
+const wgCultNiv = () => Math.max(0, NIVEAUX.indexOf(ritNiveau())); // 0 GS … 5 CM2
+const wgCultCycle = () => {
+  const i = wgCultNiv();
+  return i <= 1 ? 0 : i <= 3 ? 1 : 2;
+}; // GS-CP, CE1-CE2, CM1-CM2
+/* typographie française : pas de retour à la ligne après « ni avant », :, ?, ! */
+const wgCultTypo = texte =>
+  esc(texte)
+    .replace(/« /g, "«\u00a0")
+    .replace(/ (»|:|\?|!|;)/g, "\u00a0$1");
+const wgCultBadge = () => `<span class="wgNiv" title="Niveau de la classe (onglet Rituels)">${esc(ritNiveau())}</span>`;
+/** Écrit un nombre en chiffres romains. */
+const wgCultRomain = n =>
+  [
+    [1000, "M"],
+    [900, "CM"],
+    [500, "D"],
+    [400, "CD"],
+    [100, "C"],
+    [90, "XC"],
+    [50, "L"],
+    [40, "XL"],
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"],
+  ].reduce((somme, [valeur, reste]) => {
+    while (n >= valeur) {
+      somme += reste;
+      n -= valeur;
+    }
+    return somme;
+  }, "");
+/** le choix du jour : stable pour une date et un niveau ; « Autre » ajoute un décalage gardé pour la journée */
+const WgCulture = {
+  mem: { jour: "", decalages: {} },
+  /** Les décalages de la culture selon la date. */
+  decalages() {
+    const auj = texteDeLaDate(maintenant()),
+      prefs = Prefs.lire().accueil?.culture,
+      garde = prefs?.jour === auj ? prefs.decalages || {} : {};
+    if (!Widgets.restreint()) return garde;
+    if (this.mem.jour !== auj) this.mem = { jour: auj, decalages: { ...garde } };
+    return this.mem.decalages;
+  },
+  choisir(k, n, selection = "") {
+    return n ? (wgCultHash(`${texteDeLaDate(maintenant())}|${k}|${selection}`) + (this.decalages()[k] || 0)) % n : -1;
+  },
+  /** Passe à un autre élément de la culture (suivant ou au hasard). */
+  autre(k) {
+    const auj = texteDeLaDate(maintenant());
+    if (Widgets.restreint()) {
+      this.decalages();
+      this.mem.decalages[k] = (this.mem.decalages[k] || 0) + 1;
+      return;
+    }
+    wgEcrireAccueil("culture", objet => {
+      const date = objet?.jour === auj ? { ...(objet.decalages || {}) } : {};
+      date[k] = (date[k] || 0) + 1;
+      return { jour: auj, decalages: date };
+    });
+  },
+};
+
+/* ----- Ce jour-là ----- */
+/** Le widget « Ce jour-là » de l'Accueil. */
+const WidgetCeJour = {
+  cle: "",
+  calc: false,
+  edition: false,
+  jourTexte(date, annee) {
+    return `Le ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}${annee ? " " + annee : ""}`;
+  },
+  /* les faits d'une date : celui de l'enseignant d'abord (« 1907 : … » donne l'année), puis ceux de l'appli */
+  faits(date) {
+    const k = texteDeLaDate(date).slice(5),
+      perso = String((Prefs.lire().accueil?.cejour || {})[k] || "").trim(),
+      liste = (CULTURE_FAITS[k] || []).map(([annee, dom, texte]) => ({ annee: annee, dom, texte: texte }));
+    if (perso) {
+      const trouve = /^(\d{3,4})\s*[:,–-]\s*([\s\S]+)$/.exec(perso);
+      liste.unshift(
+        trouve
+          ? { annee: +trouve[1], dom: "perso", texte: trouve[2].trim(), perso: true }
+          : { annee: 0, dom: "perso", texte: perso, perso: true }
+      );
+    }
+    return liste;
+  },
+  /** Crée la carte du widget. */
+  creer() {
+    const carte = el("div", { class: "card wgCarte wgCult widgetCeJour" });
+    carte.addEventListener("click", evenement => {
+      if (evenement.target.closest(".wgCjAutre")) {
+        WgCulture.autre("cejour");
+        this.calc = false;
+        this.maj(true);
+      } else if (evenement.target.closest(".wgCjAns")) {
+        if (wgCultCycle() > 0) {
+          this.calc = !this.calc;
+          this.maj(true);
+        }
+      } else if (evenement.target.closest(".wgLEcrire") && !Widgets.restreint()) {
+        const k = texteDeLaDate(maintenant()).slice(5);
+        this.edition = true;
+        wgEditeur(
+          carte,
+          (Prefs.lire().accueil?.cejour || {})[k] || "",
+          bouton =>
+            wgEcrireAccueil("cejour", objet => {
+              const copie = { ...(objet || {}) };
+              if (bouton.trim()) copie[k] = bouton.trim().slice(0, 600);
+              else delete copie[k];
+              return copie;
+            }),
+          () => {
+            this.edition = false;
+            this.maj(true);
+          }
+        );
+        const champ = $(".wgEdTx", carte);
+        if (champ)
+          champ.placeholder =
+            "Votre fait pour aujourd'hui, par exemple : 1907 : Paul Cornu fait voler le premier hélicoptère.";
+      }
+    });
+    return carte;
+  },
+  /** Met à jour la carte du widget. */
+  maj(force) {
+    const carte = Widgets.types.cejour._el;
+    if (!carte?.isConnected || this.edition) return;
+    const date = maintenant(),
+      liste = this.faits(date),
+      i = WgCulture.choisir("cejour", liste.length),
+      fait = liste[i],
+      cycle = wgCultCycle(),
+      restreint = Widgets.restreint();
+    const journee = CULTURE_JOURNEES[texteDeLaDate(date).slice(5)],
+      cle = JSON.stringify([texteDeLaDate(date), ritNiveau(), i, fait?.texte, this.calc, restreint, liste.length]);
+    if (!force && cle === this.cle) return;
+    this.cle = cle;
+    const annee = date.getFullYear(),
+      n = fait?.annee ? annee - fait.annee : 0,
+      siecle = fait?.annee ? Math.floor((fait.annee - 1) / 100) + 1 : 0;
+    const ilya = !fait?.annee
+      ? ""
+      : n === 0
+        ? "C'était cette année !"
+        : `Il y a <b>${nombreALaFrancaise(n)}</b> an${n > 1 ? "s" : ""}`;
+    const calc =
+      this.calc && fait?.annee
+        ? `<span class="wgCjCalc">${annee} − ${fait.annee} = ${n}${cycle === 2 ? ` · ${wgCultRomain(siecle)}<sup>e</sup> siècle` : ""}</span>`
+        : "";
+    carte.innerHTML = `<div class="wgLTete">${svg("calendrier")}<b>Ce jour-là</b>${wgCultBadge()}
+        ${liste.length > 1 ? `<button type="button" class="wgPetitB wgCjAutre" title="Un autre fait de cette date">${svg("de")}<span>Autre</span></button>` : ""}
+        ${restreint ? "" : `<button type="button" class="wgPetitB wgLEcrire" title="Écrire votre propre fait pour cette date (commencez par l'année : « 1907 : … »)">${svg("crayon")}<span>Mon fait</span></button>`}</div>
+      <div class="wgLCorps">${
+        fait
+          ? `<div class="wgCjFait">
+          <p class="wgCjTx"><span class="wgCjDate">${this.jourTexte(date, fait.annee)},</span> ${wgCultTypo(fait.texte)}</p>
+          <div class="wgCjPied">${fait.annee ? `<button type="button" class="wgCjAns${this.calc ? " vu" : ""}"${cycle > 0 ? ` title="Un clic : le calcul"` : " disabled"}>${svg("horloge")}<span>${ilya}</span>${calc}</button>` : ""}
+            <span class="wgCjDom${fait.perso ? " perso" : ""}">${fait.perso ? "Votre fait" : esc(CULTURE_DOMAINES[fait.dom] || "")}</span>${liste.length > 1 ? `<span class="wgCjN">${i + 1} / ${liste.length}</span>` : ""}</div></div>`
+          : `<div class="wgVide"><span>Rien de noté pour cette date : ✎ pour écrire votre fait.</span></div>`
+      }
+        ${journee ? `<div class="wgCjJour">${svg("globe")}<span>Aujourd'hui : ${esc(journee)}</span></div>` : ""}</div>`;
+  },
+};
+Widgets.declarer("cejour", {
+  nom: "Ce jour-là",
+  icone: "calendrier",
+  groupe: "culture",
+  defaut: "moyen",
+  description:
+    "Un fait marquant de la date du jour (sciences, espace, arts, livres, sport…) et il y a combien d'années.",
+  tailles: { moyen: [2, 1], grand: [2, 2] },
+  creer: () => WidgetCeJour.creer(),
+  maj: force => WidgetCeJour.maj(force),
+});
+
+/* ----- Où est-ce ? (carte) ----- */
+const WG_CA_EUROPE = [
+  "FRA",
+  "DEU",
+  "BEL",
+  "LUX",
+  "NLD",
+  "CHE",
+  "AUT",
+  "ITA",
+  "ESP",
+  "PRT",
+  "GBR",
+  "IRL",
+  "DNK",
+  "NOR",
+  "SWE",
+  "FIN",
+  "ISL",
+  "POL",
+  "CZE",
+  "SVK",
+  "HUN",
+  "ROU",
+  "BGR",
+  "GRC",
+  "HRV",
+  "SVN",
+  "SRB",
+  "BIH",
+  "MNE",
+  "ALB",
+  "MKD",
+  "EST",
+  "LVA",
+  "LTU",
+  "UKR",
+  "BLR",
+  "MDA",
+  "RUS",
+];
+const WG_CA_CAPITALES = { UKR: "Kyiv (Kiev)", MDA: "Chișinău" };
+const WG_CA_VOISINS = ["BEL", "LUX", "DEU", "CHE", "ITA", "ESP", "GBR"];
+/** La carte du monde des widgets : pays, capitales, voisins de la France. */
+const WgCarte = {
+  _g: {},
+  _b: {},
+  D() {
+    return GeoDonnees.lire();
+  },
+  /** Le nom d'un pays d'après son code. */
+  nomPays(i) {
+    const geometrie =
+      this.D().europe.objects.countries.geometries.find(geometrie => geometrie.properties.i === i) ||
+      this.D().monde.objects.countries.geometries.find(geometrie => geometrie.properties.i === i);
+    return geometrie?.properties.n || i;
+  },
+  /** Les fleuves de France à trouver (nom et tracé). */
+  fleuves(liste) {
+    return liste.map(n => ({
+      fond: "regions",
+      type: "fleuve",
+      n,
+      q: n === "Moselle" || n === "Meuse" || n === "Saône" || n === "Dordogne" ? "Cette rivière" : "Ce fleuve",
+    }));
+  },
+  /** Les continents à trouver (sauf l'Antarctique). */
+  continents(donnees) {
+    return Object.keys(donnees.continents)
+      .filter(cle => cle !== "antarctique")
+      .map(cle => ({
+        fond: "monde",
+        type: "continent",
+        k: cle,
+        n: donnees.continents[cle],
+        q: "Ce continent",
+      }));
+  },
+  /** Les océans du monde (un par nom de mer de la carte du monde). */
+  oceans(donnees) {
+    return [...new Set(donnees.mers.monde.map(mer => mer[0]))].map(n => ({
+      fond: "monde",
+      type: "ocean",
+      n,
+      q: "Cet océan",
+    }));
+  },
+  /** Les régions de France (nom et code). */
+  regions(donnees) {
+    return Object.entries(donnees.regions)
+      .filter(
+        ([region]) =>
+          region.length === 3 &&
+          donnees.france.objects.dep.geometries.some(
+            geometrie => geometrie.properties.r === region && geometrie.properties.c.length === 2
+          )
+      )
+      .map(([region, n]) => ({ fond: "regions", type: "region", region: region, n, q: "Cette région" }));
+  },
+  /** Les villes de France jusqu'à un niveau. */
+  villes(donnees, niveau) {
+    return donnees.villesFr
+      .filter(ville => ville[3] <= niveau)
+      .map(([n]) => ({ fond: "regions", type: "ville", n, q: "Cette ville" }));
+  },
+  /* les lieux à trouver selon le niveau */
+  cibles(niveau) {
+    const donnees = this.D(),
+      liste = [];
+    /** Un pays voisin de la France, à trouver sur la carte. */
+    const voisin = i => ({
+      fond: "france",
+      type: "pays",
+      i,
+      n: this.nomPays(i),
+      q: "Ce pays voisin de la France",
+    });
+    // les lieux changent à chaque niveau : monde, voisins, régions, Grand Est, Europe
+    if (niveau <= 1)
+      liste.push(...this.continents(donnees), ...this.oceans(donnees), {
+        fond: "monde",
+        type: "pays",
+        i: "FRA",
+        n: "La France",
+        q: "Ce pays",
+      });
+    else if (niveau === 2)
+      liste.push(
+        ...WG_CA_VOISINS.map(voisin),
+        ...donnees.mers.france.map(([n]) => ({
+          fond: "france",
+          type: "mer",
+          n,
+          q: n.startsWith("Océan") ? "Cet océan" : "Cette mer",
+        })),
+        { fond: "france", type: "ville", n: "Paris", q: "Cette ville" },
+        { fond: "france", type: "ville", n: "Metz", q: "Cette ville" }
+      );
+    else if (niveau === 3)
+      liste.push(
+        ...this.regions(donnees),
+        ...this.villes(donnees, 1),
+        ...this.fleuves(["Seine", "Loire", "Garonne", "Rhône", "Rhin"])
+      );
+    else if (niveau === 4)
+      liste.push(
+        ...this.regions(donnees),
+        ...donnees.france.objects.dep.geometries
+          .filter(geometrie => geometrie.properties.r === "GES")
+          .map(geometrie => ({
+            fond: "grandest",
+            type: "dep",
+            code: geometrie.properties.c,
+            n: geometrie.properties.n,
+            q: "Ce département du Grand Est",
+          })),
+        ...Object.keys(donnees.reliefFr).map(n => ({ fond: "regions", type: "relief", n, q: "Ce massif" })),
+        ...this.fleuves(["Meuse", "Moselle", "Saône", "Dordogne"])
+      );
+    else
+      liste.push(
+        ...WG_CA_EUROPE.map(i => ({
+          fond: "europe",
+          type: "pays",
+          i,
+          n: this.nomPays(i),
+          q: "Ce pays d'Europe",
+        })),
+        ...WG_CA_EUROPE.filter(i => donnees.capitales[i]).map(i => ({
+          fond: "europe",
+          type: "capitale",
+          i,
+          n: WG_CA_CAPITALES[i] || donnees.capitales[i][0],
+          pays: this.nomPays(i),
+          q: "Cette capitale",
+        })),
+        ...this.continents(donnees)
+      );
+    return liste;
+  },
+  /* géographie d'un fond (non projetée), une fois */
+  geo(fond) {
+    if (this._g[fond]) return this._g[fond];
+    const donnees = this.D(),
+      geoLib = Geo,
+      rem = x => GeoDonnees.remettre(x),
+      resultat = {};
+    if (fond === "monde") {
+      const topologie = donnees.monde;
+      resultat.pays = geoLib.feature(topologie, topologie.objects.countries).features.map(rem);
+      resultat.continents = {};
+      const par = {};
+      topologie.objects.countries.geometries.forEach(geometrie => {
+        if (geometrie.properties.k) (par[geometrie.properties.k] ||= []).push(geometrie);
+      });
+      for (const [k, geometries] of Object.entries(par))
+        resultat.continents[k] = rem({ type: "Feature", geometry: geoLib.merge(topologie, geometries) });
+      resultat.bords = geoLib.mesh(topologie, topologie.objects.countries, (premier, second) => premier !== second);
+      resultat.cadre = { type: "Sphere" };
+    } else if (fond === "europe") {
+      /* le fond du monde, qui n'est pas découpé (celui de l'Europe l'est, ce qui laisse une arête droite à l'est) */
+      const topologie = donnees.monde;
+      resultat.pays = geoLib.feature(topologie, topologie.objects.countries).features.map(rem);
+      resultat.bords = geoLib.mesh(topologie, topologie.objects.countries, (premier, second) => premier !== second);
+      const boite = [-24, 35, 42, 71];
+      resultat.boite = boite;
+      resultat.cadre = {
+        type: "MultiPoint",
+        coordinates: [
+          [boite[0], boite[1]],
+          [boite[2], boite[1]],
+          [boite[0], boite[3]],
+          [boite[2], boite[3]],
+          [(boite[0] + boite[2]) / 2, boite[1]],
+          [(boite[0] + boite[2]) / 2, boite[3]],
+        ],
+      };
+    } else {
+      const topologie = donnees.france,
+        metro = topologie.objects.dep.geometries.filter(geometrie => geometrie.properties.c.length === 2);
+      resultat.deps = geoLib.feature(topologie, { type: "GeometryCollection", geometries: metro }).features.map(rem);
+      const par = {};
+      metro.forEach(geometrie => (par[geometrie.properties.r] ||= []).push(geometrie));
+      resultat.regions = Object.fromEntries(
+        Object.entries(par).map(([region, geometries]) => [
+          region,
+          rem({ type: "Feature", geometry: geoLib.merge(topologie, geometries) }),
+        ])
+      );
+      resultat.france = rem({ type: "Feature", geometry: geoLib.merge(topologie, metro) });
+      resultat.bordsRegions = geoLib.mesh(
+        topologie,
+        { type: "GeometryCollection", geometries: metro },
+        (premier, second) => premier !== second && premier.properties.r !== second.properties.r
+      );
+      resultat.bordsDeps = geoLib.mesh(
+        topologie,
+        { type: "GeometryCollection", geometries: metro.filter(geometrie => geometrie.properties.r === "GES") },
+        (premier, second) => premier !== second
+      );
+      resultat.autres = geoLib
+        .feature(donnees.europe, donnees.europe.objects.countries)
+        .features.filter(feature => feature.properties.i !== "FRA")
+        .map(rem);
+      resultat.cadre =
+        fond === "france"
+          ? {
+              type: "MultiPoint",
+              coordinates: [
+                [-6.5, 41.2],
+                [11.5, 41.2],
+                [-6.5, 52.4],
+                [11.5, 52.4],
+              ],
+            }
+          : fond === "grandest"
+            ? { type: "FeatureCollection", features: resultat.deps.filter(x => x.properties.r === "GES") }
+            : { type: "FeatureCollection", features: resultat.deps };
+    }
+    return (this._g[fond] = resultat);
+  },
+  /** Choisit la projection de la carte selon le fond. */
+  projection(fond, largeurCarte, hauteurCarte) {
+    const geoLib = Geo,
+      couchesGeo = this.geo(fond),
+      marge = Math.round(Math.min(largeurCarte, hauteurCarte) * (fond === "grandest" ? 0.08 : 0.04));
+    let projection;
+    if (fond === "monde") projection = geoLib.geoNaturalEarth1();
+    else if (fond === "europe")
+      projection = geoLib
+        .geoAzimuthalEqualArea()
+        .rotate([-(couchesGeo.boite[0] + couchesGeo.boite[2]) / 2, -(couchesGeo.boite[1] + couchesGeo.boite[3]) / 2]);
+    else projection = geoLib.geoConicConformal().parallels([44, 49]).rotate([-3, 0]);
+    return projection.fitExtent(
+      [
+        [marge, marge],
+        [largeurCarte - marge, hauteurCarte - marge],
+      ],
+      couchesGeo.cadre
+    );
+  },
+  /* le fond de carte en SVG (gardé pour une taille donnée) */
+  fond(fond, largeurCarte, hauteurCarte) {
+    const k = `${fond}|${largeurCarte}|${hauteurCarte}`;
+    if (this._b[k]) return this._b[k];
+    const geoLib = Geo,
+      couchesGeo = this.geo(fond),
+      proj = this.projection(fond, largeurCarte, hauteurCarte),
+      path = geoLib.geoPath(proj),
+      texte = [`<rect class="wgCaMer" width="${largeurCarte}" height="${hauteurCarte}"/>`];
+    if (fond === "monde") {
+      texte.push(`<path class="wgCaMer wgCaGlobe" d="${path({ type: "Sphere" })}"/>`);
+      texte.push(
+        `<path class="wgCaTerre" d="${couchesGeo.pays.map(pays => path(pays) || "").join("")}"/>`,
+        `<path class="wgCaBord" d="${path(couchesGeo.bords) || ""}"/>`
+      );
+    } else if (fond === "europe") {
+      texte.push(
+        `<path class="wgCaTerre" d="${couchesGeo.pays.map(pays => path(pays) || "").join("")}"/>`,
+        `<path class="wgCaBord" d="${path(couchesGeo.bords) || ""}"/>`
+      );
+    } else {
+      texte.push(
+        `<path class="wgCaAutre" d="${couchesGeo.autres.map(autre => path(autre) || "").join("")}"/>`,
+        `<path class="wgCaTerre" d="${path(couchesGeo.france) || ""}"/>`
+      );
+      if (fond !== "france") texte.push(`<path class="wgCaBord" d="${path(couchesGeo.bordsRegions) || ""}"/>`);
+      if (fond === "grandest") texte.push(`<path class="wgCaBord fin" d="${path(couchesGeo.bordsDeps) || ""}"/>`);
+    }
+    return (this._b[k] = { svg: texte.join(""), proj, path });
+  },
+  /* le lieu mis en évidence et la place de son nom */
+  marque(cible, largeurCarte, hauteurCarte, fond) {
+    const donnees = this.D(),
+      couchesGeo = this.geo(cible.fond),
+      { proj, path } = fond,
+      rayon = Math.max(4, largeurCarte / 95),
+      projeter = (longitude, latitude) => proj([longitude, latitude]);
+    /** Convertit une géométrie en zone dessinable. */
+    const zone = geometrie => ({
+      svg: `<path class="wgCaCible" d="${path(geometrie) || ""}"/>`,
+      x: path.centroid(geometrie)[0],
+      y: path.centroid(geometrie)[1],
+    });
+    /** Convertit un lieu en point dessinable. */
+    const point = lieu =>
+      lieu && {
+        svg: `<circle class="wgCaHalo" cx="${lieu[0]}" cy="${lieu[1]}" r="${rayon * 2.4}"/><circle class="wgCaPoint" cx="${lieu[0]}" cy="${lieu[1]}" r="${rayon}"/>`,
+        x: lieu[0],
+        y: lieu[1] - rayon * 2.8,
+      };
+    if (cible.type === "continent") return zone(couchesGeo.continents[cible.k]);
+    if (cible.type === "region") return zone(couchesGeo.regions[cible.region]);
+    if (cible.type === "dep") return zone(couchesGeo.deps.find(departement => departement.properties.c === cible.code));
+    if (cible.type === "pays") {
+      const geometrie =
+        (couchesGeo.pays || couchesGeo.autres || []).find(forme => forme.properties.i === cible.i) ||
+        (cible.i === "FRA" && couchesGeo.france);
+      if (!geometrie) return null;
+      const zoneCarte = zone(geometrie);
+      if (cible.fond === "monde") {
+        const centre = path.centroid(geometrie);
+        zoneCarte.svg += `<circle class="wgCaHalo" cx="${centre[0]}" cy="${centre[1]}" r="${largeurCarte / 22}"/>`;
+        zoneCarte.y = centre[1] - largeurCarte / 18;
+      }
+      return zoneCarte;
+    }
+    if (cible.type === "ocean") {
+      const points = donnees.mers.monde
+        .filter(mer => mer[0] === cible.n)
+        .map(mer => projeter(mer[1], mer[2]))
+        .filter(Boolean);
+      if (!points.length) return null;
+      return { svg: points.map(lieu => point(lieu).svg).join(""), x: points[0][0], y: points[0][1] - rayon * 2.8 };
+    }
+    if (cible.type === "mer") {
+      const mer = donnees.mers.france.find(ligne => ligne[0] === cible.n);
+      return mer && point(projeter(mer[1], mer[2]));
+    }
+    if (cible.type === "ville") {
+      const ville = donnees.villesFr.find(ligne => ligne[0] === cible.n);
+      return ville && point(projeter(ville[1], ville[2]));
+    }
+    if (cible.type === "capitale") {
+      const capitale = donnees.capitales[cible.i],
+        pays = (couchesGeo.pays || []).find(forme => forme.properties.i === cible.i),
+        repere = capitale && point(projeter(capitale[1], capitale[2]));
+      if (repere && pays) repere.svg = `<path class="wgCaCible leger" d="${path(pays) || ""}"/>` + repere.svg;
+      return repere;
+    }
+    if (cible.type === "fleuve") {
+      const points = donnees.fleuvesFr[cible.n];
+      if (!points) return null;
+      const geometrie = { type: "LineString", coordinates: points },
+        mid = proj(points[Math.floor(points.length / 2)]);
+      return {
+        svg: `<path class="wgCaFleuve" d="${path(geometrie)}" stroke-width="${Math.max(3, largeurCarte / 110)}"/>`,
+        x: mid[0],
+        y: mid[1] - rayon * 2,
+      };
+    }
+    if (cible.type === "relief") {
+      const points = donnees.reliefFr[cible.n];
+      if (!points) return null;
+      return zone(GeoDonnees.remettre({ type: "Polygon", coordinates: [[...points, points[0]]] }));
+    }
+    return null;
+  },
+};
+/** Le widget Carte de l'Accueil. */
+const WidgetCarte = {
+  cle: "",
+  id: "",
+  estReponseMontree: false,
+  dim: [0, 0],
+  liste() {
+    return WgCarte.cibles(wgCultNiv());
+  },
+  /** Crée la carte du widget. */
+  creer() {
+    const carte = el("div", { class: "card wgCarte wgCult widgetCarteCulture" });
+    carte.addEventListener("click", evenement => {
+      if (evenement.target.closest(".wgCaAutre")) {
+        WgCulture.autre("carte");
+        this.estReponseMontree = false;
+      } else if (evenement.target.closest(".wgCaMontrer, .wgCaBoite")) this.estReponseMontree = !this.estReponseMontree;
+      else return;
+      this.maj(true);
+    });
+    carte.addEventListener("keydown", evenement => {
+      if ((evenement.key === "Enter" || evenement.key === " ") && evenement.target.classList.contains("wgCaBoite")) {
+        evenement.preventDefault();
+        this.estReponseMontree = !this.estReponseMontree;
+        this.maj(true);
+        $(".wgCaBoite", carte)?.focus();
+      }
+    });
+    return carte;
+  },
+  /** Met à jour la carte du widget. */
+  maj(force) {
+    const carte = Widgets.types.carte._el;
+    if (!carte?.isConnected) return;
+    let liste;
+    try {
+      liste = this.liste();
+    } catch (e) {
+      carte.innerHTML = `<div class="wgVide"><span>Carte indisponible.</span></div>`;
+      return;
+    }
+    const i = WgCulture.choisir("carte", liste.length, ritNiveau()),
+      cib = liste[i],
+      id = JSON.stringify([texteDeLaDate(maintenant()), ritNiveau(), i]);
+    if (id !== this.id) {
+      this.id = id;
+      this.estReponseMontree = false;
+    }
+    const boite = $(".wgCaBoite", carte),
+      reste = boite?.getBoundingClientRect(),
+      change = !!reste && (Math.abs(reste.width - this.dim[0]) > 6 || Math.abs(reste.height - this.dim[1]) > 6);
+    const cle = JSON.stringify([id, this.estReponseMontree]);
+    if (!force && cle === this.cle && !change) return;
+    this.cle = cle;
+    /* d'abord la mise en page, puis la carte à la taille de sa boîte */
+    if (!boite)
+      carte.innerHTML = `<div class="wgLTete">${svg("carteGeo")}<b>Où est-ce ?</b>${wgCultBadge()}
+        <button type="button" class="wgPetitB wgCaAutre" title="Un autre lieu">${svg("de")}<span>Autre</span></button></div>
+      <div class="wgCaCorps"><div class="wgCaBoite" role="button" tabindex="0" title="Un clic : le nom du lieu"></div><div class="wgCaTexte"></div></div>`;
+    else $(".wgNiv", carte).textContent = ritNiveau();
+    const detail =
+      cib.type === "capitale"
+        ? `capitale : ${esc(cib.pays)}`
+        : cib.type === "dep"
+          ? `département ${esc(cib.code)}`
+          : "";
+    $(".wgCaTexte", carte).innerHTML = `<span class="wgCaQ">${esc(cib.q)}…</span>
+      <span class="wgCaRep${this.estReponseMontree ? " vu" : ""}" aria-live="polite">${this.estReponseMontree ? `${esc(cib.n)}${detail ? `<small>${detail}</small>` : ""}` : "?"}</span>
+      <button type="button" class="wgPetitB wgCaMontrer">${svg(this.estReponseMontree ? "masque" : "oeil")}<span>${this.estReponseMontree ? "Cacher" : "Montrer"}</span></button>`;
+    const zoneBoite = $(".wgCaBoite", carte),
+      rectBoite = zoneBoite.getBoundingClientRect(),
+      largeurCarte = Math.max(160, Math.round(rectBoite.width)),
+      hauteurCarte = Math.max(100, Math.round(rectBoite.height));
+    this.dim = [largeurCarte, hauteurCarte];
+    const fond = WgCarte.fond(cib.fond, largeurCarte, hauteurCarte),
+      marque = WgCarte.marque(cib, largeurCarte, hauteurCarte, fond),
+      taillePolice = Math.max(13, Math.min(largeurCarte, hauteurCarte * 1.6) / 22);
+    const positionX = marque
+        ? Math.min(Math.max(marque.x, largeurCarte * 0.12), largeurCarte * 0.88)
+        : largeurCarte / 2,
+      positionY = marque
+        ? Math.min(Math.max(marque.y, taillePolice * 1.2), hauteurCarte - taillePolice * 0.4)
+        : hauteurCarte / 2;
+    zoneBoite.innerHTML = `<svg viewBox="0 0 ${largeurCarte} ${hauteurCarte}" width="${largeurCarte}" height="${hauteurCarte}" role="img" aria-label="Carte : ${esc(cib.q.toLowerCase())}">
+      <g>${fond.svg}${marque?.svg || ""}
+      ${this.estReponseMontree ? `<text class="wgCaNom" x="${positionX}" y="${positionY}" font-size="${taillePolice}" text-anchor="middle">${esc(cib.n)}</text>` : ""}</g></svg>`;
+    zoneBoite.setAttribute("aria-pressed", String(this.estReponseMontree));
+  },
+};
+Widgets.declarer("carte", {
+  nom: "Où est-ce ?",
+  icone: "carteGeo",
+  groupe: "culture",
+  defaut: "moyen",
+  description:
+    "Une carte avec un lieu à trouver (continents, pays, régions, villes, fleuves… selon le niveau) ; un clic révèle son nom.",
+  tailles: { moyen: [2, 1], grand: [2, 2] },
+  creer: () => WidgetCarte.creer(),
+  maj: force => WidgetCarte.maj(force),
+});
+
+/* ----- Œuvre du jour ----- */
+const WG_OE_IC = {
+  peinture: "palette",
+  estampe: "pinceau",
+  dessin: "crayon",
+  sculpture: "main",
+  architecture: "ecole",
+  musique: "note",
+  photographie: "photo",
+  tapisserie: "etoile",
+};
+/** Le widget Œuvre de l'Accueil. */
+const WidgetOeuvre = {
+  cle: "",
+  urls: {},
+  liste() {
+    const n = wgCultNiv();
+    return CULTURE_OEUVRES.filter(objet => (objet.n || 0) <= n);
+  },
+  images() {
+    return Prefs.lire().accueil?.oeuvresImages || {};
+  },
+  visuelle(objet) {
+    return objet.k !== "musique";
+  },
+  /** Crée la carte du widget. */
+  creer() {
+    const carte = el("div", { class: "card wgCarte wgCult widgetOeuvre" });
+    carte.addEventListener("click", evenement => {
+      const objet = this.oeuvre();
+      if (!objet) return;
+      if (evenement.target.closest(".wgOeAutre")) {
+        WgCulture.autre("oeuvre");
+        this.maj(true);
+      } else if (evenement.target.closest(".wgOeJoindre")) this.joindre(objet);
+      else if (evenement.target.closest(".wgOeRetirer")) this.retirer(objet);
+      else if (evenement.target.closest(".wgOeVoir")) {
+        const chemin = this.images()[objet.id];
+        if (chemin)
+          FenDoc.ouvrir({ type: "doc", nom: `${objet.titre}${chemin.slice(chemin.lastIndexOf("."))}`, chemin });
+      }
+    });
+    return carte;
+  },
+  oeuvre() {
+    const liste = this.liste();
+    return liste[WgCulture.choisir("oeuvre", liste.length, ritNiveau())];
+  },
+  /* l'image de l'enseignant : copiée dans le dossier de la classe (documents/accueil/oeuvres/) */
+  async joindre(objet) {
+    if (Widgets.restreint()) return;
+    if (!Store.dir)
+      return toast(
+        "Connectez le dossier « " +
+          DOSSIER_NOM +
+          " » (Réglages) pour associer une image : elle y sera rangée (documents/accueil/oeuvres).",
+        "warn"
+      );
+    if (EnLigne.reservee("fichier")) return; // ce champ, hors de la page, échappe au garde-fou commun
+    const reponse = await new Promise(accepter => {
+      const champFichier = el("input", { type: "file", accept: "image/*" });
+      champFichier.onchange = () => accepter(champFichier.files[0] || null);
+      champFichier.click();
+    });
+    if (!reponse) return;
+    const ext = (/\.(png|jpe?g|gif|webp|svg)$/i.exec(reponse.name) || [])[1];
+    if (!ext) return toast("Choisissez une image (PNG, JPEG, GIF, WebP ou SVG).", "warn");
+    const nom = `${objet.id}.${ext.toLowerCase()}`;
+    try {
+      const h = await (
+          await Store.sousDossier(["documents", "accueil", "oeuvres"], true)
+        ).getFileHandle(nom, { create: true }),
+        w = await h.createWritable();
+      await w.write(reponse);
+      await w.close();
+    } catch (e) {
+      return toast("Impossible de ranger l'image : " + esc(e.message), "warn");
+    }
+    delete this.urls[objet.id];
+    wgEcrireAccueil("oeuvresImages", images => ({ ...(images || {}), [objet.id]: "documents/accueil/oeuvres/" + nom }));
+    this.maj(true);
+  },
+  /** Retire l'image de l'œuvre. */
+  retirer(objet) {
+    if (Widgets.restreint()) return;
+    delete this.urls[objet.id];
+    wgEcrireAccueil("oeuvresImages", images => {
+      const copie = { ...(images || {}) };
+      delete copie[objet.id];
+      return copie;
+    });
+    this.maj(true);
+  },
+  /** Dessine la vignette de l'œuvre. */
+  async vignette(objet, carte) {
+    const chemin = this.images()[objet.id],
+      visuel = $(".wgOeVis", carte);
+    if (!chemin || !visuel) return;
+    try {
+      this.urls[objet.id] ||= URL.createObjectURL(await Visu.fichier(chemin));
+      if (visuel.isConnected) visuel.innerHTML = `<img src="${this.urls[objet.id]}" alt="${esc(objet.titre)}">`;
+    } catch {
+      if (visuel.isConnected) visuel.title = "Image introuvable dans le dossier de la classe";
+    }
+  },
+  /** Met à jour la carte du widget. */
+  maj(force) {
+    const carte = Widgets.types.oeuvre._el;
+    if (!carte?.isConnected) return;
+    const objet = this.oeuvre(),
+      cycle = wgCultCycle(),
+      restreint = Widgets.restreint(),
+      image = objet ? this.images()[objet.id] : "";
+    const cle = JSON.stringify([texteDeLaDate(maintenant()), ritNiveau(), objet?.id, image, restreint, !!Store.dir]);
+    if (!force && cle === this.cle) return;
+    this.cle = cle;
+    if (!objet) {
+      carte.innerHTML = `<div class="wgVide"><span>Aucune œuvre pour ce niveau.</span></div>`;
+      return;
+    }
+    const questions = [objet.questions[cycle], CULTURE_QTYPES[objet.k]?.[cycle]].filter(Boolean),
+      vis = this.visuelle(objet);
+    const bImg = !vis
+      ? ""
+      : image
+        ? `<button type="button" class="wgPetitB wgOeVoir" title="Afficher votre image en grand">${svg("loupe")}<span>Voir l'image</span></button>
+        ${restreint ? "" : `<button type="button" class="wgPetitB wgOeRetirer" title="Ne plus associer cette image à l'œuvre" aria-label="Retirer l'image">${svg("fermer")}</button>`}`
+        : restreint
+          ? ""
+          : `<button type="button" class="wgPetitB wgOeJoindre" title="Associer à cette œuvre une image de votre choix (rangée dans le dossier de la classe)">${svg("image")}<span>Mon image</span></button>`;
+    carte.innerHTML = `<div class="wgLTete">${svg("palette")}<b>Œuvre du jour</b>${wgCultBadge()}
+        <button type="button" class="wgPetitB wgOeAutre" title="Une autre œuvre">${svg("de")}<span>Autre</span></button>${bImg}</div>
+      <div class="wgOeCorps">
+        <div class="wgOeVis${image ? " img" : ""}" data-genre-oeuvre="${objet.k}">${svg(WG_OE_IC[objet.k] || "palette")}<span>${esc(CULTURE_TYPES[objet.k] || "")}</span></div>
+        <div class="wgOeTx"><div class="wgOeTitre">${wgCultTypo(objet.titre)}</div>
+          <div class="wgOeAut">${esc(objet.artiste)}<span class="wgOeDate">${esc(objet.date)}</span>${objet.lieu ? `<span class="wgOeLieuC">${esc(objet.lieu)}</span>` : ""}</div>
+          ${objet.lieu ? `<div class="wgOeLieu" title="${esc(objet.lieu)}">${svg("globe")}<span>${esc(objet.lieu)}</span></div>` : `<div class="wgOeLieu">${svg("son")}<span>À écouter avec votre lecteur de musique</span></div>`}
+          <ol class="wgOeQ">${questions.map(question => `<li>${wgCultTypo(question)}</li>`).join("")}</ol></div></div>`;
+    if (image) this.vignette(objet, carte);
+  },
+};
+Widgets.declarer("oeuvre", {
+  nom: "Œuvre du jour",
+  icone: "palette",
+  groupe: "culture",
+  defaut: "moyen",
+  description:
+    "Une œuvre (peinture, sculpture, architecture, musique…) et deux questions d'observation ou d'écoute de votre niveau.",
+  tailles: { moyen: [2, 1], grand: [2, 2] },
+  creer: () => WidgetOeuvre.creer(),
+  maj: force => WidgetOeuvre.maj(force),
+});
+
+export { WgCulture, WidgetCeJour, WgCarte, WidgetCarte, WidgetOeuvre };

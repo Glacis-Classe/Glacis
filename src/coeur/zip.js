@@ -1,0 +1,79 @@
+/* Zip : fabriquer un fichier zip non compressé (les .docx du cahier journal, les .xlsx de l'emploi du temps, des résultats
+   et des niveaux de la classe). La lecture d'un zip est dans xlsx-lecture.js (lireZip).
+   Couche : socle (coeur/). N'emploie rien.
+   Données : aucune ; rend un Blob.
+   Accroches : aucune.
+   Pourquoi ainsi : sans compression, l'écriture tient en une centaine de lignes et n'a besoin d'aucune bibliothèque ;
+     Word et Excel ouvrent ces fichiers ; employé par le cahier journal (journee/cahier-journal-word.js), l'Atelier
+     (atelier/atelier-word.js), l'emploi du temps (journee/edt-excel-export.js) et les fichiers Excel des résultats
+     (resultats/resultats-excel.js). */
+/** Écriture d'un zip non compressé (un .docx, un .xlsx) : `Zip.creer({ "chemin": texte ou octets })` rend le fichier
+ *  (Blob). */
+const Zip = {
+  crcT: null,
+  /** Calcule la somme de contrôle (CRC-32) d'un contenu. */
+  crc(octets) {
+    if (!this.crcT) {
+      this.crcT = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let valeur = n;
+        for (let k = 0; k < 8; k++) valeur = valeur & 1 ? 0xedb88320 ^ (valeur >>> 1) : valeur >>> 1;
+        this.crcT[n] = valeur >>> 0;
+      }
+    }
+    let somme = 0xffffffff;
+    for (let i = 0; i < octets.length; i++) somme = this.crcT[(somme ^ octets[i]) & 0xff] ^ (somme >>> 8);
+    return (somme ^ 0xffffffff) >>> 0;
+  },
+  /** Fabrique une archive zip à partir de fichiers. */
+  creer(fichiers) {
+    // un zip = les fichiers à la suite, puis un répertoire central qui les liste (leur nom, leur taille, où ils commencent)
+    const enc = new TextEncoder(),
+      parts = [],
+      centre = [];
+    let position = 0;
+    for (const [nom, contenu] of Object.entries(fichiers)) {
+      // en-tête propre au fichier : méthode 0 (stocké sans compression), drapeau 0x0800 (noms en UTF-8), somme de contrôle et tailles
+      const n = enc.encode(nom),
+        donnees = typeof contenu === "string" ? enc.encode(contenu) : contenu,
+        crc = this.crc(donnees);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true);
+      h.setUint16(4, 20, true);
+      h.setUint16(6, 0x0800, true);
+      h.setUint16(8, 0, true);
+      h.setUint32(14, crc, true);
+      h.setUint32(18, donnees.length, true);
+      h.setUint32(22, donnees.length, true);
+      h.setUint16(26, n.length, true);
+      // la ligne du répertoire central : mêmes infos, plus la position du fichier dans l'archive
+      const enteteCentrale = new DataView(new ArrayBuffer(46));
+      enteteCentrale.setUint32(0, 0x02014b50, true);
+      enteteCentrale.setUint16(4, 20, true);
+      enteteCentrale.setUint16(6, 20, true);
+      enteteCentrale.setUint16(8, 0x0800, true);
+      enteteCentrale.setUint32(16, crc, true);
+      enteteCentrale.setUint32(20, donnees.length, true);
+      enteteCentrale.setUint32(24, donnees.length, true);
+      enteteCentrale.setUint16(28, n.length, true);
+      enteteCentrale.setUint32(42, position, true);
+      parts.push(h.buffer, n, donnees);
+      centre.push(enteteCentrale.buffer, n);
+      position += 30 + n.length + donnees.length;
+    }
+    // fin d'archive : nombre de fichiers, taille et position du répertoire central
+    const tailleCentre = centre.reduce((cumul, morceau) => cumul + morceau.byteLength, 0),
+      e = new DataView(new ArrayBuffer(22));
+    const nombre = Object.keys(fichiers).length;
+    e.setUint32(0, 0x06054b50, true);
+    e.setUint16(8, nombre, true);
+    e.setUint16(10, nombre, true);
+    e.setUint32(12, tailleCentre, true);
+    e.setUint32(16, position, true);
+    return new Blob([...parts, ...centre, e.buffer], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
+  },
+};
+
+export { Zip };

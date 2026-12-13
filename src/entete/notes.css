@@ -1,0 +1,318 @@
+/* Rappels : onglets Alarmes / Notes ; notes façon bloc-notes */
+.rpOng {
+  align-self: flex-start;
+}
+.pastilleNombreNotes {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 1rem;
+  background: #1d2733;
+  color: #fff;
+  font-size: max(0.72rem, 13px);
+  font-style: normal;
+  font-weight: 700;
+  margin-left: 0.15rem;
+  vertical-align: middle;
+}
+.pastilleNombreNotes.jaune {
+  background: #ffd43b;
+  color: #5c4600;
+}
+.ntBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.ntBar input[type="search"] {
+  flex: 1;
+  min-width: 10rem;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.35rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 2rem;
+  background: #fff;
+}
+.ntAuj {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.8rem;
+  background: #fffbe6;
+  border: 2px dashed #f0d270;
+}
+.ntSec {
+  font-size: max(0.8rem, 13px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+.ntGrille {
+  columns: 2 12rem;
+  column-gap: 0.6rem;
+}
+.carteNote {
+  --ntc: #fff;
+  break-inside: avoid;
+  margin: 0 0 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.65rem 0.75rem 0.45rem;
+  border-radius: 0.8rem;
+  background: var(--ntc);
+  border: 1.5px solid color-mix(in srgb, var(--ntc) 70%, #9aa6b2);
+  cursor: pointer;
+  position: relative;
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.carteNote:hover,
+.carteNote:focus-visible {
+  box-shadow: 0 4px 14px rgba(29, 39, 51, 0.14);
+  transform: translateY(-1px);
+  outline: none;
+}
+.carteNote.rpOn {
+  box-shadow: 0 0 0 3px #ffd43b;
+}
+.ntT {
+  font-size: 1.08rem;
+  line-height: 1.25;
+}
+.texteCarteNote {
+  white-space: pre-wrap;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 10;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ntItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.98rem;
+}
+.ntItems label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.ntItems input {
+  margin-top: 0.2rem;
+}
+.ntItems li.ok span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.pastilleRappelNote {
+  align-self: flex-start;
+  font-size: max(0.78rem, 13px);
+  padding: 0.08rem 0.45rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  color: #5c4600;
+}
+.pastilleRappelNote.on {
+  background: #ffd43b;
+  border-color: #d9a900;
+}
+.pastilleRappelNote.fait {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.ntAct {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.1rem;
+  opacity: 0.25;
+  transition: opacity 0.15s;
+}
+.carteNote:hover .ntAct,
+.carteNote:focus-within .ntAct {
+  opacity: 1;
+}
+.boutonActionNote {
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  filter: grayscale(1);
+}
+.boutonActionNote:hover {
+  background: rgba(0, 0, 0, 0.07);
+  filter: none;
+}
+.boutonActionNote.on {
+  filter: none;
+  opacity: 1;
+}
+.carteNote:has(.boutonActionNote.on) .ntAct {
+  opacity: 1;
+}
+.ntVide {
+  padding: 0.6rem 0;
+}
+.editionNote {
+  --ntc: #fff;
+  background: var(--ntc);
+  border-radius: 0.9rem;
+  padding: 0.6rem 0.7rem;
+  border: 1.5px solid color-mix(in srgb, var(--ntc) 70%, #9aa6b2);
+}
+.editionNote .ntTiI {
+  font-size: 1.25rem;
+  font-weight: 700;
+  border-color: transparent;
+  background: transparent;
+  padding-left: 0.2rem;
+}
+.editionNote textarea {
+  font: inherit;
+  line-height: 1.4;
+  background: rgba(255, 255, 255, 0.7);
+  resize: vertical;
+  min-height: 7rem;
+}
+.listeElementsNote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.ntLiR {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ntLiR input[type="text"] {
+  flex: 1;
+  font-size: 1.05rem;
+  padding: 0.25rem 0.45rem;
+  background: rgba(255, 255, 255, 0.7);
+}
+.ntLiR input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.ntOpts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+.ntCoul {
+  display: flex;
+  gap: 0.3rem;
+}
+.pastilleCouleurNote {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.18);
+  background: var(--c);
+  cursor: pointer;
+  padding: 0;
+}
+.pastilleCouleurNote.on {
+  border-color: #1d2733;
+  box-shadow: 0 0 0 2px #fff inset;
+}
+/* !important laissé : il bat la pastille commune des cases à cocher (styles/composants.css, plus précise) */
+.ntRpCk {
+  font-weight: 600 !important;
+}
+.ntRpO {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px dashed #d9a900;
+}
+/* les panneaux de verre transforment les cases en pastilles : pas dans les notes (listes, « à ne pas oublier ») */
+.panel.verre .ntItems label.elementCochableNote:has(> input[type="checkbox"]),
+.panel.verre .ntItems label.elementCochableNote:has(> input[type="checkbox"]:checked) {
+  display: flex;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  gap: 0.4rem;
+}
+.panel.verre .panneauEnColonne label.ligneRappel.note:has(> input[type="checkbox"]) {
+  display: flex;
+  border-radius: 0.7rem;
+  padding: 0.45rem 0.6rem;
+  background: #fff8d6;
+  box-shadow: none;
+  color: inherit;
+  border: 2px solid #f0d270;
+}
+.panel.verre .panneauEnColonne label.ligneRappel.note.fait:has(> input[type="checkbox"]:checked) {
+  background: #f3f5f8;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.panel.verre .panneauEnColonne label:is(.ligneRappel.note, .elementCochableNote) > input[type="checkbox"] {
+  appearance: auto;
+  -webkit-appearance: auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.2rem;
+  border: 0;
+  opacity: 1;
+  background: none;
+  box-shadow: none;
+  accent-color: #2e9e5b;
+}
+/* archives : une zone de couleur à part, pour voir tout de suite qu'on y est */
+.ntArchZ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.7rem 0.2rem;
+  border-radius: 0.9rem;
+  background: #e6ebf2;
+  border: 2px solid #9fb0c6;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+.ntArchH {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  color: #34475e;
+}
+.ntArchH b {
+  font-size: 1.05rem;
+}
+.ntArchH .btn {
+  margin-left: auto;
+}
+.ntArchZ .carteNote {
+  filter: saturate(0.75);
+}
+#ntArch.on {
+  background: #34475e;
+  color: #fff;
+}

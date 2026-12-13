@@ -1,0 +1,170 @@
+/* Couche « doux et arrondi » : barre de droite, fenêtre des sites, écrans arrondis (Tableaux, Rituels, Préparer,
+   Résultats, sites, documents).
+   Suite de styles/design.css, lue juste après elle, tard dans build/modules.txt : elle l'emporte sur les feuilles des
+   écrans à force égale. La déplacer change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- barre de droite : groupes séparés par un trait ---------- */
+.sideTrait {
+  border: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  margin: 0.3rem 0.8rem;
+  flex: none;
+}
+body.editionRemp .sideTrait.t3 {
+  display: none;
+}
+/* la zone libre garde toujours la même taille pour les illustrations du thème ;
+   le bouton « Sites » vient se poser par-dessus, sans la réduire */
+.sideMilieu {
+  flex: 1;
+  position: relative;
+  min-height: 2rem;
+  display: flex;
+  flex-direction: column;
+}
+#side .sideMilieu > .separateurBarre {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  flex: none;
+}
+#chipSites {
+  position: relative;
+  border-radius: 2rem;
+  padding: 0.3rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#chipSites.hidden {
+  display: none;
+}
+#chipSites svg.iconeSvg {
+  font-size: 1.75rem;
+  color: var(--accent);
+}
+#chipDocs:hover,
+#chipSites:hover,
+#chipSites.ouvert {
+  background: var(--teinte2);
+}
+#chipDocs.on,
+#chipSites.on {
+  background: var(--accent);
+  box-shadow: 0 0.3rem 0.8rem -0.3rem color-mix(in srgb, var(--accent) 70%, transparent);
+}
+#chipDocs.on svg.iconeSvg,
+#chipSites.on svg.iconeSvg {
+  color: #fff;
+}
+/* fenêtre des sites */
+.sitesPop {
+  position: fixed;
+  z-index: 520;
+  width: 23rem;
+  max-height: 80vh;
+  overflow: auto;
+  padding: 0.9rem 0.9rem 1rem;
+  border-radius: var(--r-l);
+  display: block;
+}
+.sitesPop.hidden {
+  display: none;
+}
+.titreSites {
+  font-weight: 700;
+  font-size: 1rem;
+  margin: 0 0.3rem 0.7rem;
+  color: var(--ink);
+}
+.grilleSites {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.sitesPop .boutonLateral {
+  color: var(--ink);
+  font-size: 0.92rem;
+  padding: 0.7rem 0.3rem 0.55rem;
+  gap: 0.4rem;
+  border-radius: var(--r-m);
+  box-shadow: none;
+}
+.sitesPop .boutonLateral svg.iconeSvg {
+  font-size: 2.6rem;
+}
+.sitesPop .boutonLateral svg.iconeLienSite {
+  border-radius: 22%;
+}
+
+.sitesPop .boutonLateral.on {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.sitesPop .boutonLateral span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* « Nouveau site » (coeur/liens-barre.js, 14 novembre 2026) */
+.sitesPop .boutonLateral.spNouveau {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.sitesPop .boutonLateral.spNouveau svg.iconeSvg {
+  font-size: 2rem;
+  margin: 0.3rem 0;
+}
+.fenetreDialogue .nsOuv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.fenetreDialogue .nsOuv .boutonsSegmentes .btn {
+  min-height: var(--rf-h-s);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sitesPop:not(.hidden) {
+    animation: mvPop2 0.32s cubic-bezier(0.22, 1.18, 0.36, 1);
+    transform-origin: var(--fx, 50%) top;
+  }
+}
+@keyframes mvPop2 {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+/* ---------- écrans arrondis (Tableaux, Rituels, Préparer, Résultats, sites, documents…) ---------- */
+#main > .view:not(#vJournee) {
+  border-radius: var(--r-l);
+  overflow: hidden;
+}
+#vuePreparer,
+#vueResultats {
+  background: color-mix(in srgb, var(--soft) 38%, #fff);
+}
+body.focus #main > .view:not(#vJournee) {
+  inset: 0;
+  border-radius: 0;
+}
+/* .6rem : les neuf outils tiennent sur une ligne à côté du robot (audit du 11 novembre 2026, lot A) */
+#vuePreparer .ppOuts {
+  gap: 0;
+}
+/* dans un écran arrondi, les bandeaux se rapprochent du bord */
+.view .tbBar.tbBar2 {
+  margin: 0 0.6rem 0.5rem;
+}
+.view .ppBar {
+  padding-left: 0.7rem;
+  padding-right: 0.7rem;
+}
+.rgNum input[type="number"] {
+  font: inherit;
+}

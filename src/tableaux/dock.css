@@ -1,0 +1,560 @@
+/* =====================================================================
+   DOCK DES TABLEAUX — palette de verre ivoire en bas du tableau, propre à chaque tableau :
+   Pointeur · Cache · Dessiner (+ palette de dessin au-dessus quand on dessine) | les outils propres au tableau
+   (Tableau avec lignages : Surligneur · Règle · Remplir · Gomme) ; la Numération n'a que ses outils : Faire un paquet · Casser.
+   Les réglages et les actions restent en haut ; l'enregistrement aussi (menu « Séances »).
+   Caché sous une languette en bas de l'écran ; il en sort au passage de la souris :
+   tuiles mates de couleur (rouge, violet, orange, bleu) avec leur nom, contour sombre et point
+   sous l'outil allumé, sans grossissement au survol (refonte visuelle de novembre 2026).
+   ===================================================================== */
+/* caché tout en bas de l'écran : seule une lèvre de verre dépasse ; au passage de la souris,
+   le dock en jaillit (il passe par-dessus la barre d'état et le bas du tableau, le temps de choisir). */
+.tbOutils.tbDock {
+  position: fixed;
+  left: var(--cx, 50%);
+  bottom: 1.15rem;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  z-index: 60;
+  margin: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: calc(100vw - 10rem);
+  padding: 0.55rem 0.85rem 0.4rem;
+  border: 0;
+  border-radius: 1.7rem;
+  isolation: isolate;
+  transition:
+    opacity 0.2s ease,
+    translate 0.24s cubic-bezier(0.2, 0.7, 0.3, 1),
+    scale 0.24s cubic-bezier(0.2, 0.7, 0.3, 1),
+    filter 0.2s;
+}
+/* rentré dans la lèvre */
+.tbOutils.tbDock:not(.ouvert) {
+  opacity: 0;
+  translate: 0 40%;
+  scale: 0.9;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease 0.04s,
+    translate 0.2s cubic-bezier(0.5, 0, 0.75, 0),
+    scale 0.2s cubic-bezier(0.5, 0, 0.75, 0);
+}
+/* la languette du bas : un petit onglet ivoire qui dépasse du bas de l'écran */
+.tbLevre {
+  position: fixed;
+  left: var(--cx, 50%);
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 61;
+  width: 8rem;
+  height: 0.75rem;
+  border-radius: 12px 12px 0 0;
+  cursor: pointer;
+  isolation: isolate;
+  transition:
+    height 0.2s cubic-bezier(0.2, 0.7, 0.3, 1),
+    width 0.2s cubic-bezier(0.2, 0.7, 0.3, 1),
+    box-shadow 0.2s;
+}
+/* zone de survol plus large que la lèvre, pour l'attraper facilement */
+.tbLevre::before {
+  content: "";
+  position: absolute;
+  left: -1.5rem;
+  right: -1.5rem;
+  bottom: 0;
+  height: 1.5rem;
+}
+/* petite poignée */
+.tbLevre::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0.25rem;
+  width: 2.2rem;
+  height: 0.22rem;
+  border-radius: 9rem;
+  background: #596575;
+  opacity: 0.55;
+  transform: translateX(-50%);
+}
+.tbLevre {
+  border: 0;
+  padding: 0;
+  min-height: 28px;
+}
+.tbLevre:focus-visible,
+.tbDock button:focus-visible {
+  outline: 3px solid #2f6fd6;
+  outline-offset: 3px;
+}
+.tbLevre:hover,
+.tbLevre.ouvert {
+  height: 0.95rem;
+  width: 9.5rem;
+}
+/* un outil est allumé (pointeur, cache, dessin) : la poignée de la languette passe en bleu */
+.tbLevre.actif::after {
+  background: #2f6fd6;
+  opacity: 1;
+}
+body.modeImpression .tbLevre,
+body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
+  display: none;
+}
+.tbOutils.tbDock.dkAnim {
+  overflow: hidden;
+}
+.tbOutils.tbDock .separateurBarre {
+  display: none;
+}
+
+/* ---- les grandes icônes ---- */
+.dockGroupeOutils {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.dockOutil {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 4.6rem;
+  padding: 0.15rem 0.2rem 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+}
+.dockOutil:hover {
+  background: rgba(32, 43, 55, 0.05);
+}
+/* les tuiles d'outil du dock : forme, fond et ombre propres (plus précis que la tuile commune de styles/design.css) */
+.dockOutil .dessinOutil {
+  position: relative;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 14px;
+}
+.dockOutil .dessinOutil.outTuile {
+  background: var(--g2);
+  box-shadow: none;
+}
+.dockOutil .dessinOutil.outTuile svg {
+  width: 58%;
+  height: 58%;
+}
+.dockLibelle {
+  font-size: max(0.82rem, 13px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #202b37;
+  white-space: nowrap;
+  max-height: 1.35em;
+  max-width: 8rem;
+  overflow: hidden;
+}
+/* outil allumé : contour sombre autour de la tuile et point dessous */
+.dockOutil::after {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: transparent;
+  margin-top: 0.05rem;
+}
+.dockOutil.on::after {
+  background: #202b37;
+}
+.dockOutil.on .dessinOutil {
+  outline: 3px solid #202b37;
+  outline-offset: 2px;
+}
+.dockOutil:active .dessinOutil {
+  scale: 0.96;
+}
+.dkSep {
+  align-self: stretch;
+  width: 1px;
+  margin: 0.35rem 0.3rem 0.9rem;
+  background: rgba(32, 43, 55, 0.12);
+}
+/* l'épingle : un pictogramme seul (nom dans l'infobulle), bleu quand le dock reste affiché */
+.dkEpingle {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 0.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #596575;
+  cursor: pointer;
+}
+.dkEpingle:hover {
+  background: rgba(32, 43, 55, 0.06);
+  color: #202b37;
+}
+.dkEpingle[aria-pressed="true"] {
+  background: #2f6fd6;
+  color: #fff;
+}
+.dkEpingle svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+/* épinglé, le dock reste affiché mais SURVOLE le tableau : il ne réduit plus sa zone utile (demande du 11 novembre 2026) */
+body.dockEpingle .tbLevre {
+  visibility: hidden;
+}
+/* La palette garde sa propre rangée, au-dessus des outils et des actions : le dock prend la largeur de la plus longue des deux. */
+.dkRang {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.tbDock.dessin {
+  flex-direction: column;
+  align-items: center;
+  flex-wrap: nowrap;
+  width: max-content;
+}
+.tbDock.dessin .dkPal {
+  justify-content: center;
+  max-width: 100%;
+  margin: 0 0 0.5rem;
+}
+.tbDock .dockBouton,
+.tbDock .echantillonCouleur {
+  min-width: 34px;
+  min-height: 34px;
+  flex-shrink: 0;
+}
+
+/* ---- palette de dessin, dans le dock ---- */
+.dkPal {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: center;
+  margin: 0 0.1rem 1.05rem 0.2rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: var(--rf-r-rond);
+  overflow: hidden;
+  max-width: 48rem;
+  max-height: 4rem;
+  transition:
+    max-width 0.35s cubic-bezier(0.22, 1.18, 0.36, 1),
+    max-height 0.3s,
+    opacity 0.25s,
+    margin 0.3s,
+    padding 0.3s;
+  background: rgba(32, 43, 55, 0.045);
+}
+.dockPointe {
+  width: 1px;
+  height: 1.6rem;
+  margin: 0 0.15rem;
+  background: rgba(10, 20, 40, 0.16);
+}
+.dockBouton {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #202b37;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(32, 43, 55, 0.1);
+  transition: background 0.15s;
+}
+.dockBouton svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+.dockBouton:hover {
+  background: #f4f1ea;
+}
+.dockBouton:active {
+  scale: 0.96;
+}
+.dockBouton.on {
+  color: #fff;
+  background: #2f6fd6;
+  box-shadow: none;
+}
+.dockBouton.ep i {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tbDock .echantillonCouleur {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: var(--sw);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3px rgba(32, 43, 55, 0.12);
+}
+.tbDock .echantillonCouleur.on {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4.5px #202b37;
+}
+
+/* ---- petite palette au-dessus de l'outil pris (formes du paquet, flèches, crayon et instruments de la Géométrie),
+   comme celles des outils des Lignages ; placée par le module qui l'ouvre (left = milieu de la tuile) ---- */
+.dkMenu {
+  position: absolute;
+  bottom: calc(100% + 0.55rem);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--rf-r-rond);
+  white-space: nowrap;
+  z-index: 2;
+  background: rgba(255, 253, 248, 0.97);
+  box-shadow:
+    0 0 0 1px rgba(32, 43, 55, 0.1),
+    0 8px 22px rgba(32, 43, 55, 0.18);
+  animation: dkMenuIn 0.18s ease-out;
+}
+.dkMenu::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-top-color: rgba(255, 253, 248, 0.97);
+}
+.dkMenu button:not(.echantillonCouleur) {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.5rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  font: inherit;
+  font-size: max(0.85rem, 13px);
+  font-weight: 700;
+  color: #202b37;
+  cursor: pointer;
+}
+.dkMenu button svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  color: #2f6fd6;
+}
+.dkMenu button:not(.echantillonCouleur).on {
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgba(32, 43, 55, 0.18),
+    0 0 0 2px #2f6fd6;
+}
+.dkMenu button:not(.echantillonCouleur):hover:not(.on) {
+  background: #efece5;
+}
+.dkMenu button:focus-visible,
+.dkMenu input:focus-visible,
+.dkMenu select:focus-visible {
+  outline: 2px solid #2f6fd6;
+  outline-offset: 2px;
+}
+.tbDock .dkMenu .echantillonCouleur {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 0;
+  min-height: 0;
+}
+.dkMenuSep {
+  width: 1px;
+  height: 1.6rem;
+  margin: 0 0.2rem;
+  background: rgba(10, 20, 40, 0.14);
+}
+.dkMenu label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: max(0.85rem, 13px);
+  font-weight: 700;
+  color: #202b37;
+}
+.dkMenu input[type="color"] {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.dkMenu select {
+  font: inherit;
+  font-size: max(0.85rem, 13px);
+  padding: 0.2rem 0.3rem;
+  border: 1px solid rgba(32, 43, 55, 0.18);
+  border-radius: 8px;
+  background: #fff;
+}
+@keyframes dkMenuIn {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* ---- zoom du tableau (Numération, Géométrie) : − 100 % +, avec son nom sous les boutons comme les outils ---- */
+.dkZoom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  align-self: flex-end;
+}
+.dockZoomBoutons {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.tbDock .dkZoom .dockBouton {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+.tbDock .dkZoom .dockBouton:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}
+.dockZoomRevenir {
+  min-width: 3.6rem;
+  height: 2.3rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 12px;
+  background: #efece5;
+  font: inherit;
+  font-size: max(0.9rem, 13px);
+  font-weight: 800;
+  color: #202b37;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.dockZoomRevenir:hover {
+  background: #e4e0d6;
+}
+
+/* ---- options du haut : les actions du tableau (Montrer, Mystère…) suivent directement les réglages ---- */
+.tbActs {
+  margin-left: 0.2rem;
+  padding-left: 0.8rem;
+  border-left: 1px solid var(--trait);
+  align-items: center;
+}
+@media (max-height: 820px) {
+  .tbDock .dockOutil {
+    min-width: 3.9rem;
+  }
+  .tbDock .dockOutil .dessinOutil {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .dockLibelle {
+    font-size: max(0.72rem, 13px);
+  }
+  .tbOutils.tbDock {
+    padding: 0.4rem 0.7rem 0.3rem;
+  }
+  .dockBouton {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+  .tbDock .echantillonCouleur {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  .dkPal {
+    margin-bottom: 0.9rem;
+  }
+}
+/* mouvement réduit : coupe les transitions du dock, plus précises ailleurs (styles/verre.css) ; seul !important les bat */
+@media (prefers-reduced-motion: reduce) {
+  .tbLevre,
+  .tbDock,
+  .dockOutil,
+  .dockOutil .dessinOutil,
+  .dockLibelle,
+  .dkPal,
+  .dockBouton,
+  .tbDock .echantillonCouleur {
+    transition: none !important;
+  }
+  .dkMenu {
+    animation: none;
+  }
+}
+body.leger :is(.tbLevre, .tbOutils.tbDock) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---- la bande numérique descend (elle laissait la place de l'ancienne palette),
+   et les cases du tableau de numération se resserrent si la place manque ---- */
+#vueDesTableaux .tbZone {
+  container-type: size;
+}
+#vueDesTableaux .bande {
+  bottom: 1rem;
+}
+#vueDesTableaux .tbFond:has(.bande) .ligneNumeration .celluleNombre {
+  height: clamp(3rem, calc((100cqh - 11.6rem) / 3), 6rem);
+  font-size: clamp(2.2rem, calc((100cqh - 11.6rem) / 3 * 0.72), 4.4rem);
+}
+
+/* dock épinglé : il reste affiché au bas du tableau, la bande numérique se pose au-dessus de lui (rien ne les superpose)
+   et les cases du tableau de numération se resserrent d'autant */
+body.dockEpingle #vueDesTableaux .bande {
+  bottom: 7.2rem;
+}
+body.dockEpingle #vueDesTableaux .tbFond:has(.bande) .ligneNumeration .celluleNombre {
+  height: clamp(2.6rem, calc((100cqh - 17.8rem) / 3), 6rem);
+  font-size: clamp(1.9rem, calc((100cqh - 17.8rem) / 3 * 0.72), 4.4rem);
+}
+
+/* Empreinte réelle de la gomme, au-dessus du tableau et sans intercepter la souris. */
+.tbGommeZone {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  border: 1px dashed var(--rf-texte2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rf-papier) 5%, transparent);
+  opacity: 0.5;
+  box-sizing: border-box;
+}
+body:not(.vueTab) .tbGommeZone {
+  display: none;
+}

@@ -1,0 +1,254 @@
+# Architecture
+
+> Principes d'assemblage, de données et de coopération entre modules. Détail module par module :
+> [`reference/MODULES.md`](reference/MODULES.md) ; objets du cœur : [`reference/API.md`](reference/API.md) ; formats :
+> [`reference/DONNEES.md`](reference/DONNEES.md) ; sommaire de la documentation : `LISEZ-MOI.md`.
+
+## Un seul fichier à l'arrivée
+
+`build/construire.py` assemble les modules : tous les `.css` dans une balise `<style>`, dans l'ordre de
+`build/modules.txt` ; le programme (les `.js`), fabriqué par esbuild, dans une balise `<script>` ;
+puis intègre la bibliothèque PDF (rangée comme texte, exécutée seulement à la première ouverture d'un PDF par `Pdf.charger`), les polices (Glacis Lecture, version réduite et renommée d'Andika, en WOFF2 ; Marelle en WOFF), les textes des licences des composants (lus dans Réglages › À propos, `coeur/licences.js`) et les fonds de carte (`vendor/geo/`, préparés par `build/geo/donnees.mjs`). Le résultat tient en un fichier HTML
+qui marche hors ligne.
+
+Chaque module s'écrit comme un module JavaScript standard (depuis le lot 2 de la restructuration, 25 novembre 2026) :
+ses `import { … } from "…";` en tête disent ce qu'il emprunte à quel module, son `export { … };` final ce qu'il offre.
+`npm run imports` réécrit les blocs d'après l'emploi réel des noms ; `npm run verifier:code` les vérifie (avec ESLint).
+
+**Depuis le lot 13 (26 novembre 2026), esbuild fabrique le programme** en suivant ces `import` (`build/fabriquer.mjs`,
+détail dans [`CONSTRUCTION_ET_EDITIONS.md`](CONSTRUCTION_ET_EDITIONS.md) § 3 bis) : chaque module garde **sa propre
+portée**, et rien n'est visible de la page sauf `window.Glacis`, la **vitrine** (`demarrage/vitrine.js`) par où les
+scénarios et la console atteignent l'application. Jusqu'au lot 12, les modules étaient mis bout à bout dans une seule
+portée, où tout voyait tout. **L'ordre compte encore** : un module s'exécute après ceux qu'il importe, et beaucoup
+s'inscrivent en se chargeant (vues, outils, tutoriels) ; la fabrication exige que l'ordre réel soit celui de
+`build/modules.txt`, et une liste qui se voit à l'écran donne un **rang** à chacun (outils, sous-onglets de Préparer,
+actions de l'assistant) plutôt que de dépendre de l'ordre de chargement.
+
+## Les données
+
+| Où | Quoi |
+|---|---|
+| Dossier « Glacis » de l'enseignant | `reglages/` (dont `eleves.json`), `suivi/AAAA-MM-JJ.json`, `cahier-journal/`, `preparer/`, `resultats/`, `documents/`, `themes/`, `sauvegardes/` |
+| Navigateur | seulement les réglages de l'appareil (`prefs`, `sons`, `themes`), le mode léger du poste (`glacis-leger`, `coeur/mode-leger.js` et `styles/leger.css`) et le journal des erreurs (`glacis-erreurs`, 50 dernières, `coeur/journal-erreurs.js`, visible dans Réglages). Les données de la classe y sont gardées **sans dossier relié ou si leur écriture échoue** ; elles sont versées dans le dossier à son retour (`HorsLigne`, `coeur/stockage.js`), puis effacées du navigateur **clé par clé, après réussite de l'écriture**. Clés `glacis:` (édition remplaçant : `glremp:`) |
+| `config/classe.local.json` | facultatif, ignoré par Git : prénoms à intégrer pour une installation sans dossier. Par défaut, aucun |
+
+## Écritures et fermeture de la page
+
+`Store.set` regroupe les écritures (700 ms) avant de les verser dans le dossier. À la fermeture
+(`pagehide` : onglet fermé, F5, PC éteint), une écriture asynchrone n'a pas le temps de finir :
+`Store.sauverAvantFermeture` recopie aussitôt dans le navigateur chaque donnée de la classe en
+attente ou en cours d'écriture (`Store.enCours`) et la marque dans `HorsLigne`. Au démarrage suivant,
+`Store.charger` la verse dans le dossier avant toute lecture (test `fermeture_rapide`).
+
+## Sauvegardes de données
+
+Les racines des données sont déduites de `CHEMINS`, avec les historiques de suivi,
+les rapports et `documents/tableaux`. Les résultats et les préparations sont donc
+inclus. Les PDF, Word, images et classeurs Excel d'origine ne sont pas dupliqués
+par cette sauvegarde automatique : une copie complète nécessite aussi de copier
+le dossier de classe avec ses documents.
+
+Chaque nouvelle copie commence par `_en-cours.json`. Le manifeste versionné
+`_sauvegarde.json` est écrit en dernier : il liste les fichiers avec leur taille
+et leur empreinte SHA-256. Une copie interrompue n'est pas proposée dans la liste.
+La restauration vérifie tous les fichiers avant d'écrire, puis exige une copie
+de sécurité de l'état courant. Les anciennes sauvegardes sans manifeste restent
+lisibles, avec contrôle des chemins et du JSON. Un état courant corrompu est
+archivé tel quel avant de restaurer une bonne copie ; cette archive n'est pas
+proposée comme sauvegarde restaurable.
+
+La restauration de plusieurs fichiers n'est pas atomique. Si une écriture échoue,
+le dossier est déconnecté et le message indique la copie de l'état précédent à
+utiliser après résolution de la panne. Les sauvegardes automatiques gardent les
+huit dernières copies terminées ; les copies avant restauration sont conservées.
+
+## Modules qui en complètent d'autres
+
+Le logiciel a grandi par ajouts successifs : certains modules plus récents remplacent ou
+enrichissent des fonctions définies avant eux. Ils sont signalés ici et seront peu à peu
+**fondus dans le module d'origine**.
+
+**Garde-fou (depuis le 4 novembre 2026) :** `build/construire.py` refuse toute **nouvelle** couche
+(méthode `Objet.f = function…`, `Object.assign(Objet, {…})` ou fonction globale redéfinie par un autre
+module que celui qui la définit). Les couches existantes sont listées dans `build/couches-autorisees.txt`
+(172 au départ) : cette liste ne doit que diminuer. Après avoir fondu une couche dans son module,
+`python build/construire.py --retirer-couches-disparues` la retire de la liste ; ajouter une ligne demande
+l'accord du responsable du projet. Détection : `build/couches.py` ; test : `tests/garde_fou_couches.py`.
+
+| Module | Complète |
+|---|---|
+| `rituels/commandes.js` | Après les séances/PDF : vocabulaire d’icônes commun, noms accessibles et synchronisation des yeux/cadenas lors des rendus partiels ; la languette manuelle est montée par `coeur/onglets.js`. |
+| `rituels/seances.js`, `rituels/pdf.js` | Après les barres/fenêtres : séances complètes du niveau courant dans `documents/rituels`, reprises des tirages sans montage des onglets cachés, PDF avec les mêmes dialogues que les impressions via `ExportPdf` ; menu natif `popover` des séances, suppression confirmée et icône seule à droite avec le rouage. |
+| `rituels/organisation.js` | Registre en six entrées communes, identifiants de séries, migration des anciens onglets et masques, vue Cartes/Fleur (`RitOrganisation`) ; activités de date depuis le bandeau |
+| `rituels/progression-banque.js` | Catalogues et propositions en cinq périodes GS–CM2 ; données séparées des rendus |
+| `rituels/progression.js` | Contexte période/objectif, limite des nombres, fiches et bilans (`RitProgression`), appelés par `rituels-multi-niveaux.js`, `garder-imprimer.js`, `fleur-des-nombres.js` et `problemes.js`, où sont définis les rituels eux-mêmes (lot 3.4) |
+| `rituels/progression-problemes.js` | `RitProblemes` : situations et aides par objectif ; `Probleme` (`problemes.js`) les tire, `Probleme.fabriquer` garde le générateur historique |
+| `preparer/apres-classe.js` | `Apres` (journee/journee.js jusqu'au lot 11) : écran du soir et préparation d'un jour. L'état et le déroulé qui suivent l'horaire, l'aperçu (`Apercu`) et le menu d'une activité sont dans `deroule.js`, l'affichage dans `rendu.js` (lot 3.5) |
+| `journee/cahier-journal-word.js` | `lireCahierJournal` (lecture tolérante, appelée par `CahierJournal.importerFichier`), création du .docx |
+| `preparer/preparer.js` | L'onglet Préparer ; boutons de l'aperçu par l'accroche `journee:rendu` |
+| `preparer/edt-periodes.js` | `EdtPeriodes` : périodes particulières (lot 5, D3) : barre, fenêtre, grille d'une période sur `EdtGrille` (l'année en fond), étiquettes du calendrier et de La semaine |
+| `preparer/edt-horaires.js` | `EdtHoraires` : volume horaire sous la grille, horaires officiels par niveau et par année (lot 6, D4 : écart à la demande), cibles (`edt.cibles`) |
+| `preparer/edt-impression.js` | `EdtImpression` : emploi du temps en A4 paysage (affichage de classe, version détaillée), impression ou PDF, sur l'axe de `EdtGrille` |
+| `preparer/edt-semaine.js` | `EdtSemaine` : copier une journée, rituel rattaché à une matière (`compte`, puce), volume horaire ; appelé par `Preparer` et `EdtGrille` |
+| `journee/journee-faites.js` | Case « faite » par activité dans la frise (accroche `journee:rendu`), rapport du jour ; les comptes du rapport de la semaine sont dans `Rapport.texte` |
+| `journee/archives-cahier-journal.js` | `journee/cahier-journal-word.js` (`CahierJournalWord.paquet`), accroche `dossier:branche`, bouton de la semaine (`ArchivesCJ.boutonSemaine`, appelé par `Preparer.rendreSemaine`) : un .docx par journée passée dans `cahier-journal/archives/<année>/` |
+| `entete/notes.js` | `Notes` : bloc-notes (titre, texte ou liste, couleur, épingle, archives) ; les onglets Alarmes / Notes du panneau sont dans `Rappels` |
+| `coeur/onglets.js` | Onglets en deux rangées (accroches `tableau:rendu`, `rituels:rendu`) |
+| `coeur/acces-rapides.js`, `coeur/navigation.js` | `AccesRapides` (barre de menus du haut : `poser` / `rang` pour les onglets d'un écran, `ajuster` pour la resserrer, accès rapides, date, heure) et `Navigation` (barre de droite repliée pendant les activités, languette « Menu », épingle de ce poste) ; `Navigation.appliquer(v)` est appelé par `afficherVue` (`coeur/vues.js`) avant le dessin du nouvel écran. Styles : `coeur/acces-rapides.css`, `coeur/navigation.css` (variables `--rf-*` dans `styles/charte.css`) |
+| `coeur/appli-bureau.js` | `AppliBureau` (application de bureau Tauri : `AppliBureau.actif`), `DossierBureau` / `FichierBureau` (mêmes méthodes que les dossiers du navigateur, sur les commandes Rust de `tauri/src-tauri/src/lib.rs`). `Dossier.choisir`, l'initialisation (`demarrage/demarrage.js`), `pleinEcran`, `Presentation`, `ouvrirFenetre` et `MiseAJour` (`appli/latest.json` et installateur lus par la page sur le site public, signature vérifiée et installation par la commande `installer_paquet`), le dossier retenu (`dossier_retenu`, fichier du profil de l'application ; chemin d'un ancien poste transmis par `reprendre_dossier`) ont une branche « application » ; ailleurs rien ne change. Voir `tauri/LISEZ-MOI.md` |
+| `accompagnement/reglages.js` | Réglages ; `RubriquesReglages` les range en rubriques (sommaire à gauche, une rubrique à la fois) d'après le titre `h3` de chaque section : une section nouvelle va dans « Autres réglages » tant qu'on ne l'ajoute pas à `RubriquesReglages.LISTE`. `RubriquesReglages.montrer(null, id)` ouvre une rubrique |
+| `coeur/fenetres.js` (Word) | `docxHtml` (`journee/visualisation.js`) garde les sauts de page en repères `.dxSaut` ; `FenDoc.paginerWord` en fait des feuilles A4 (`.vzPage[data-p]`), sinon remplit des feuilles à la largeur ; `majPage`, `allerPage` et la télécommande servent pour les PDF et les Word ; `FenDoc.versLecture` envoie un PDF ou un Word dans Tableau › Lecture, même hors du dossier |
+| `coeur/icones.js` | **Seule source des pictogrammes** : `ICONES` (catalogue du 4 novembre 2026 + noms historiques), `icone(nom)` (avertit une fois pour un nom inconnu, ne met pas d'étoile à la place), `svg(nom)` (décoratif, `aria-hidden`). Aucun autre module n'ajoute ni ne redessine d'icône ; `DOCK_ICONES` et `ONG_IC` ne font que choisir des noms |
+| `themes/themes-dossier.js` | `ThemesDossier` : un fichier par collection dans `Glacis/themes` (accroches `dossier:branche`, `dossier:recharge`) ; ornements, style, masques et import sont dans `Themes` (`themes-importes.js`) |
+| `coeur/monnaie-images.js` | Pièces et billets dessinés (`MONNAIE_IMG`, SVG écrits par `build/dessiner-monnaie.py`, données seules) ; le glisser-déposer est dans `Monnaie` (`outils/monnaie.js`). Les fractions décimales sont dans `outils/fractions.js` |
+| `coeur/nombres-en-lettres.js` | Nombres écrits en toutes lettres, en orthographe rectifiée (« six-cent-trente-cinq » ; « million » et « milliard » restent séparés) ; au socle depuis le lot 5 parce que les outils (horloge, thermomètre, fractions, numération) et les rituels (nombre du jour, fleur des nombres) l'emploient tous |
+| `outils/numeration-noms.js`, `numeration-aides.js`, `numeration.js`, `numeration-materiel.js` | Le tableau de numération en quatre modules (lot 5) : les noms des rangs, les aides (HTML calculé, testé sans écran), la fenêtre et le mode Chiffres, le mode Matériel (ajouté à `Numeration` par `declarerPartie`) |
+| `outils/manipuler.js` et ses trois outils | `Manipuler.declarerOutil(id, objet, normaliser)` : la Balance des nombres, le Triangle des opérations et les Réglettes s'inscrivent à Manipuler ; Manipuler n'importe plus aucun d'eux (la boucle de quatre modules est défaite, lot 5) |
+| `outils/outils-permanents.js`, `remplacant/notice.js` | Données et fonctions d'aide (outils permanents ; mise en forme de la notice) ; la grille des outils et la notice sont dans `Outils` et `Remplacant` |
+| `tableaux/actions.js`, `resultats/appreciations.js`, `resultats/propositions.js`, `eleves/metiers-historique.js` | **Extensions** : `Object.assign` qui n'ajoute que des méthodes nouvelles à `Tableau`, `Resultats`, `Metiers` (aucune n'en redéfinit) ; restent dans la liste du garde-fou |
+| `remplacant/edition-remplacant.js` | plusieurs modules, seulement dans l'édition remplaçant |
+
+## Points d'accroche
+
+Au lieu de redéfinir une fonction d'un autre module, un module s'abonne à une **accroche** que le module
+d'origine annonce (`coeur/crochets.js`, chargé avant le stockage). Les abonnés sont appelés dans l'ordre des
+modules ; l'erreur d'un abonné est notée dans le journal des erreurs sans bloquer les suivants.
+
+| Accroche | Annoncée par | Abonnés |
+|---|---|---|
+| `dossier:branche`, `dossier:recharge` | `Dossier.brancher`, `Dossier.recharger` (attendues) | thèmes du dossier, archives du cahier journal |
+| `vue:quitter` | début de `afficherVue` (`false` retient la vue ; `afficherVue(v, {force:true})` passe outre) | semaine type non enregistrée (Préparer) |
+| `vue:affichee` | fin de `afficherVue` (v, avant) | dock des Tableaux, animation d'arrivée |
+| `rafraichir` | fin de `toutRafraichir` | identifiants des créneaux complétés une fois |
+| `edt:change` | `EdtDonnees.ecrireEdt` / `ecrireCj`, après chaque écriture de l'emploi du temps ou du plan d'un jour ({edt} ou {jours}) | Journée et bilan de Préparer, Préparer (rendu différé), calendrier ouvert, minuteur, couleurs des types, section Excel des Réglages |
+| `tableau:rendu` | fin de `Tableau.rendre` | barre des pages enregistrées, onglets sur deux rangées |
+| `rituels:rendu` | fin de `Rituels.rendre` | onglets sur deux rangées, séances, commandes |
+| `journee:rendu` | fin de `rendreJournee` (e = `etatJournee()`) | cases faites, boutons de l'aperçu, ressources de l'activité, édition remplaçant, widgets de l'Accueil (horloge, date) |
+| `accueil:change` | `Widgets`, après un changement enregistré de l'Accueil (taille, ajout, retrait, deplacement, defaut) | aucun pour l'instant |
+| `metiers:change` | `Metiers` (`eleves/metiers.js`), après l'attribution ou l'annulation des métiers de la semaine | widgets de l'Accueil redessinés |
+| `classe:niveaux` | Réglages › Classe (`eleves/classe.js`), après un changement des niveaux de la classe | le fichier Excel de l'emploi du temps suit (`EdtNiveaux.majFichier`) |
+| `zone:redessinee` | `journee/rendu.js`, après la réécriture de la date (« date ») ou d'une icône « En ce moment » / « Ensuite » (« nowIc », « nextIc ») ; lot H8 : remplace un observateur de mutations | les thèmes reposent leurs ornements (`themes/themes-importes.js`) |
+| `ecriture:chargee` | `Ecriture` (`coeur/ecriture-cursive.js`), quand la police cursive est arrivée | tableau blanc ou à lignages affiché, redessiné |
+| `panneau:demande` | début de `Panneaux.ouvrir` et `basculer` (`true` = traité) | fenêtre réduite restaurée |
+| `panneau:ouvert`, `panneau:fermeture` | fin de `Panneaux.ouvrir` (p, id, déjà ouvert), début de `Panneaux.fermer` | icône et verre, animations, fenêtres minimales et pastilles |
+
+**Inscriptions au socle (lot 3 de la restructuration, 25 novembre 2026).** Le socle (`coeur/`) ne connaît aucun écran :
+chaque écran s'y inscrit à son chargement. `declarerVue(id, {rendre, quitter, titre, suitLaLargeur, reglages, protegee})`
+(`coeur/vues.js`) ; `declarerVisite`, `placerVisite`, `retirerVisite` et `Visites.declarerMoteur` (`coeur/visites.js`) ;
+`Application.declarer({rafraichir, demarrer, reglages, entete, activite})` (`coeur/application.js` : `toutRafraichir`, `demarrer`,
+`montrerReglages`, et depuis le lot 11 `rafraichirEntete`, `activiteEnCours`) ; `ouvrirVue(v, …)` (`coeur/vues.js`, lot 11 : une
+vue déclare `ouvrir`, ex. Préparer sur un outil et une date) ; `ModeRemplacant.declarer` et `modeRestreint()` (`coeur/edition.js`) ; `Dossier.declarerRelecture`
+(cahiers journaux, documents) ; `Panneaux.garderEchap(f)` ; `Lanceur.declarerSource`, `Lanceur.declarerFonction` (dock).
+Le registre doit être placé **avant** les modules qui s'y inscrivent dans `build/modules.txt`.
+
+**Inscriptions entre dossiers (lot 11 de la restructuration, 26 novembre 2026).** La journée n'est plus un carrefour à
+double sens : les dossiers qu'elle emploie ne l'importent pas, ils reçoivent ce qu'il leur faut par inscription. Le
+déroulé (`journee/deroule.js`) reçoit l'écran de la journée et le bilan (`EcranJournee.declarer`, `declarerFin`) ; le
+modèle (`journee/edt-modele.js`) reçoit « Annuler » de Préparer et le suivi de l'activité en cours
+(`EdtDonnees.declarerHistorique`, `declarerSuivi`) ; le calendrier reçoit le prochain jour de classe et les périodes
+particulières (`Calendrier.declarerEmploiDuTemps`) ; la visualisation et les consignes en autonomie reçoivent les fiches de
+préparation (`Visu.declarerFiches`, `Autonomie.declarerFiches`) ; « joindre » (`preparer/ressources.js`) reçoit l'écran
+« Le jour » (`Ressources.declarerJour`). Les modules qui ne s'affichent que dans Préparer y ont été rangés (« Après la
+classe » : `preparer/apres-classe.js`, l'édition d'un clic, joindre), les outils communs plus bas (`coeur/zip.js`,
+`coeur/geo-donnees.js`, `texteDeRecherche` et `heureVers` dans `coeur/temps.js`, `lundiDe` dans le calendrier, `documents/` pour la
+lecture Word, les consignes, la fiche A4 et l'export PDF). Le cliquet `build/dependances.mjs --verifier` garde douze
+dossiers hors de toute boucle de dossiers, dont `journee/`.
+
+**Plus aucune boucle entre dossiers (lot 12, 26 novembre 2026).** Les quatre dossiers qui restaient en rond sont rangés en
+couches : `documents/` sous `tableaux/`, sous `outils/`, sous `rituels/`. Les tableaux s'inscrivent auprès des documents
+(`Docs.declarerTableaux` : Lecture, reprise d'un tableau enregistré) ; `montrerJournee` et le plein écran descendent au
+socle (`coeur/vues.js`, `coeur/son-et-ecran.js`), les images de la monnaie aussi (`coeur/monnaie-images.js`) ; les dessins
+de la fleur des nombres et du Flash Maths vont dans `outils/fleur-dessins.js`, le dessin des blocs de numération dans
+`outils/numeration-dessin.js`. Dans le haut, `accompagnement/` est sous `demarrage/` : la classe de démonstration et les
+raccourcis clavier (`accompagnement/raccourcis.js`) y sont rangés ; dans `accompagnement/`, l'assistant s'inscrit auprès
+du moteur des tutoriels (`AideAssistant.declarerAssistant`) et déclare lui-même la source « actions » de la recherche, le
+moteur s'inscrit auprès de la démonstration (`Demonstration.declarerTutoriels`), la classe restreinte se lit au mode
+remplaçant (`Remplacant.restreint`). Le cliquet garde les **dix-huit dossiers** de `src/` hors de toute boucle de dossiers.
+Restent, à l'intérieur d'un dossier : la boucle propre des rituels (15 modules, lot 8), les élèves (4), les documents (3 :
+le panneau, la fenêtre d'un document, la présentation), les thèmes (2), les outils (2 : la boîte à outils et les outils de
+l'enseignant) et Lecture ↔ Fluence (2).
+
+**Chacun chez soi (lot 4).** Aucun module n'écrit dans l'objet d'un autre : un fichier du dossier se déclare par
+`declarerDonnee(cle, chemin, defaut, {gros})` (`coeur/stockage.js`) ; des icônes par `declarerIcones` et
+`declarerIconesIllustrees` ; un onglet de tableau par `Tableau.declarerOnglet` ; un outil de préparation par
+`Preparer.declarerOutil` ; une fenêtre minimale par `Fenetres.declarerMini` ; des groupes de widgets par
+`declarerGroupesWidgets` ; une représentation de nombre par `declarerRepresentations` ; un programme par
+`declarerProgrammes`. Un module qui remet un autre objet dans un état connu (visites, tutoriels, séances reprises)
+appelle sa méthode `retablir(etat)` ou une méthode nommée (`Rappels.editer`, `Resultats.choisirVue`,
+`Lecture.ouvrirFichierLibre`, `Tableau.choisirOutilBlanc`…). Une partie d'un objet écrite dans un autre fichier
+(`tableaux/actions.js` pour `Tableau`, `resultats/propositions.js` et `appreciations.js` pour `Resultats`,
+`eleves/metiers-historique.js` pour `Metiers`) se déclare par `declarerPartie`, qui refuse de remplacer un membre.
+
+**Un propriétaire par donnée (lot 4 b).** Chaque fichier du dossier n'est écrit (`Store.set`) que par son module
+propriétaire (`reference/DONNEES.md` § 2.1) ; les autres appellent une de ses fonctions (`Metiers.enregistrer`,
+`Classe.enregistrer`, `EdtDonnees.enregistrerCj`, `Resultats.enregistrer`, `Themes.enregistrer`…) et ne modifient jamais
+ce qu'ils lisent : ils travaillent sur une copie. Deux fichiers sont partagés par **sections**, chacune écrite par un seul
+module qui la nomme en clair : les préférences, par `Prefs.ecrire({ section: … })` (`coeur/preferences.js` ; lecture :
+`Prefs.lire()`), et les fichiers du jour, par `ecrireJour({ section: … }, jour)` (`eleves/eleves-et-appel.js`). Une
+section partagée entre écrans passe par une fonction de son module : `ritRegler`, `ritMasquer` (rituels),
+`ecrireNumeration` (tableaux), `Profils.remplacer`, `Widgets.ecrireAccueil`, `Deroule.enregistrer`, `ecrireMotDuJour`,
+`retenirTheme`… Un élève renommé ou retiré : chaque propriétaire met ses propres fichiers à jour (`renommerEleve`,
+`retirerEleve` de `Metiers`, `Cantine`, `Tirage`, `Groupes`, `Appel`). Contrôle : `build/donnees.mjs --verifier`.
+
+**Actions de l'assistant :** `Actions.declarer({id, nom, quand, faire, annuler…})` (`coeur/actions.js`, 12 novembre 2026) : le module qui sait faire une tâche la déclare en fin de fichier ; l'assistant lit le registre (cartes, gestes, journal, modes) sans connaître les modules. Voir [`reference/API.md`](reference/API.md).
+
+**Classe de démonstration :** `Demonstration` (`accompagnement/demonstration.js`, 12 novembre 2026) n'échange pas les données de la page : elle ouvre une **seconde copie de la page** dans un cadre (`?classe-demo` → `DEMO`, préfixe `gldemo`, dossier en mémoire). Un module qui lit ou écrit hors de `Store` et de `MC + "…"` (clé du navigateur sans préfixe, réseau, application Windows) doit tenir compte de `DEMO`.
+
+**Recherche commune :** `Recherche.declarer({id, nom, elements()})` (`accompagnement/recherche.js`, 12 novembre 2026) : une source rend ce qui peut s'ouvrir ; Explorer et l'assistant partagent la même règle de recherche (`Recherche.rang`).
+
+**Types de tableau :** `Tableau.declarerType(type, {prefs, fond, options, actions, touche})` (lecture, opérations) remplace les redéfinitions de `Tableau.fond`, `options`, `actions` et `toucheDizaines` par chaque type.
+
+**Mode présentation des PDF** (`documents/presentation.js`, `Presentation`) : ouvert par le bouton « Présenter » d'une fenêtre PDF (`FenDoc`) ou F5 quand elle est devant ; calque plein écran `#prsMode` qui reçoit lui-même ses touches (la télécommande s'efface tant que `Presentation.actif`) ; page suivante préparée à l'avance, trois pages gardées au plus.
+
+**Mises à jour** (`coeur/mises-a-jour.js`, Réglages › Mises à jour) : la fiche `versions.json` du site public `https://glacis-classe.fr/` (dépôt public `ma-classe-versions`) est un texte JSON (`contenu`) signé en Ed25519 (`signature`) ; `MiseAJour.CLES` contient la clé publique, la clé privée n'est que dans le secret `MAJ_CLE_PRIVEE` du dépôt public. Le fichier téléchargé doit avoir l'empreinte SHA-256 annoncée. Il remplace « Glacis.html » du dossier relié (ancien gardé dans `versions/`) ou s'enregistre ailleurs ; rien sans un clic. Versions stables seulement, sauf case « Proposer aussi les versions d'essai » cochée (`prefs.maj.essais`) ; la version stable plus récente passe toujours en premier ; proposition d'un clic sur l'écran d'accueil (`MiseAJour.ouverture`). Numéro de version : `src/coeur/version.js` seulement (`VERSION_APPLI`, aussi écrit dans `<meta name="glacis-version">`). Publication : construire les deux éditions sans `config/classe.local.json` (`publier-version.py` refuse sinon, et refuse une page aux listes d'élèves non vides), `python build/publier-version.py <clone de ma-classe-versions> --canal stable|essai`, puis pousser ce dépôt : il vérifie, signe et publie (GitHub Actions).
+
+**Horloge unique** (`Cadence`, `coeur/cadence.js` ; à ne pas confondre avec l’outil `Horloge`) : `Cadence.chaque(s, f, {visible})` remplace les minuteries de fond de chaque module ; une seule minuterie, lancée au démarrage ; `{visible:true}` attend que la page soit affichée. La boucle de la journée ne redessine pas une page cachée (alarmes et minuteur continuent). Les minuteries d'un outil ouvert (minuteur, horloge qui avance, sonnerie) restent les siennes.
+
+`Store` a aussi deux réglages explicites : `Store.gerer(clé, f)` pour une clé enregistrée autrement
+(les collections de thèmes) et `Store.gele` pendant une réinitialisation (plus aucune écriture).
+
+## Vérifier une modification
+
+```
+python build/construire.py && python tests/tout.py   # édition Remplaçant hors 6.0 (22 novembre 2026)
+```
+
+## Essai 5.0.3
+
+Géométrie (`tableaux/geometrie.js`) passe par `Tableau.declarerType` ; ses figures sont dans les préférences du type et dans les séances existantes. La banque hors ligne (`tableaux/banque-images.js`, `vendor/banque-cp/`) est intégrée par `construire.py`. Les bulles et étiquettes restent dans `tableaux/actions.js`. Voir `ESSAI_GEOMETRIE_AUDIO.md`.
+Les outils à manipuler (`outils/manipuler.js`, 17 novembre 2026 ; un essai les avait d'abord réunis en tableau) sont quatre entrées du menu Outils, chacune dans sa fenêtre (`Panneaux`) : `Boites10` (même module), `BalanceNb` (`outils/balance-nombres.js`), `TriangleOps` (`outils/triangle-operations.js`) et `Reglettes` (`outils/reglettes.js`, ses propres objets en vol, simulations de `Physique.animer`, plutôt que `Manipuler.glisser`) partagent la fenêtre commune `Manipuler.ouvrir` (réglages, actions, ↶ et « Tout enlever »), le glisser-déposer `Manipuler.glisser` et l'état `prefs.manipuler`. Leurs mouvements physiques viennent d'un module commun, `coeur/physique.js` (`Physique`, lot 0 des outils « vivants », 17 novembre 2026) : ressorts amortis menés par **une seule boucle d'images** pour toutes les fenêtres ouvertes (une simulation est un objet `{avant, pas, dessiner, repos, figer, vivant}` ; `BalanceNb` en est une), et gestes tout faits (`tomber`, `accueillir`, `secouer`, `aimanter`). `Balance` (`outils/balance.js`) est lui aussi une simulation de `Physique.animer` (balance à plateaux : fléau, plateaux pendules, chute des objets), et `Monnaie` (`outils/monnaie.js`) s'en sert pour la chute des pièces (`Physique.tomber`) et les refus (`Physique.secouer`) ; ces deux outils ont leur propre fenêtre `Panneaux` et gardent leur état en mémoire (`prefs.balance`, `prefs.monnaie` pour les réglages). Tout nouvel outil à glisser-déposer (Cuisenaire, Monnaie, Balance à plateaux…) s'en sert plutôt que d'écrire sa propre boucle ou ses propres images. Le mode Matériel du Tableau de numération (`outils/numeration.js`, lot 2, 17 novembre 2026) emprunte le même glisser (`Manipuler.glisser`) depuis une réserve de blocs sans être une fenêtre de `Manipuler` : ses blocs sont des dessins SVG, joués par des copies fixes (`.nmChute`, `.nmVol`) qui reçoivent `Physique.tomber` ou `Physique.aimanter` ; il n'a pas de boucle d'images.
+
+## Tutoriels ciblés de l’assistant
+
+`accompagnement/assistant-tutoriels.js` est le moteur ; les textes et les cibles du catalogue sont dans les cinq modules
+`tutoriels-*.js` (lot 12), chargés juste après lui, dans l'ordre de la liste ; `assistant.js` possède le volet et le
+journal, `assistant-conseils.js` le contexte, la sonde, les conseils et le point du jour. Les parcours utilisent le moteur propriétaire `Tour` de
+`visites-guidees.js`, sans le redéfinir. Les accroches déjà déclarées de vue, panneaux, tableaux et
+rituels actualisent le contexte ; aucune nouvelle accroche ni minuterie. Les étapes n’ouvrent que
+les écrans nécessaires, n’effectuent pas les actions montrées et restaurent l’état de navigation.
+
+
+Réunion stable 5.1.0 : les instruments et le générateur de figures mesurées restent dans
+`tableaux/geometrie.js` ; le catalogue local de tutoriels (71 depuis le lot 3 de l'audit de l'assistant, 12 novembre 2026) utilise leurs commandes finales.
+L’intégration conserve les accroches, les formats existants et les cinq couches autorisées.
+
+### Repères des visites et des tutoriels (9 novembre 2026)
+
+Les cibles s’écrivent avec l’objet `Reperes` de `visites-guidees.js` : « `#identifiant` », « `@nom` »
+(élément portant `data-tour="nom"`, déclaré par le module qui dessine l’élément) ou
+« `#identifiant [data-attribut="valeur"]` » ; jamais de classe CSS. « `a|b` » décrit deux états de
+l’écran. Les corps de fenêtre sont `@corps.<panneau>` (posés par `Panneaux.ouvrir`). La construction
+refuse une cible mal formée ou un `@nom` déclaré zéro ou plusieurs fois (`build/reperes.py`).
+`Tour` attend que la cible soit trouvée et immobile (au plus 1,5 s) au lieu d’un délai fixe, échappe
+le texte des étapes, signale en mode détaillé qu’une zone de repli remplace l’élément précis, et
+laisse une trace (`Tour.trace`, `#tourBulle[data-vu]`) que lit le test strict `assistant_tutoriels`.
+
+Revue du 9 novembre (après-midi) : une étape **montre** ce qu’elle décrit. Une étape de tutoriel peut porter
+une préparation (5ᵉ élément `[cible, titre, texte, geste, prep]`), une étape de visite une propriété `prep` :
+ouvrir une fenêtre, un sous-onglet, une boîte de dialogue ou poser un exemple dans `prefs.tableau` /
+`prefs.rituels`, sans jamais écrire les données de la classe. `Tour.ranger()` referme sans rien enregistrer
+(comme « Annuler ») la boîte de dialogue et les menus ouverts, à chaque étape et à la fin ; `@dialogue` désigne
+la boîte ouverte. `Tour.memoriser` rétablit aussi le bilan affiché, l’onglet et le formulaire des Rappels, l’écran
+de Résultats, la rubrique des Réglages, l’aperçu d’un autre jour et la sélection du tableau blanc ; une visite ne
+referme que les fenêtres qu’elle a ouvertes. Chaque libellé de l’écran cité « entre guillemets » dans un texte
+doit être visible pendant l’étape (contrôlé par le test).

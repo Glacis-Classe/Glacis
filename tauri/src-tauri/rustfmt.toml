@@ -1,0 +1,2 @@
+# Mise en forme du Rust (cargo fmt), largeur 120 comme Prettier et black (docs/REGLES_DU_CODE.md § 3, lot 14).
+max_width = 120

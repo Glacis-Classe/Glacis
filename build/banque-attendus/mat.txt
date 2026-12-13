@@ -1,0 +1,284 @@
+francais|Langage oral — Enrichir son vocabulaire|PS|Comprendre, mémoriser et réemployer les mots des corpus enseignés (2 par période).
+francais|Langage oral — Enrichir son vocabulaire|PS|Comprendre et utiliser les mots de la vie familiale, de la classe, des relations avec les autres et des albums lus.
+francais|Langage oral — Enrichir son vocabulaire|PS|Reconnaitre et nommer un objet présenté sous différentes formes.
+francais|Langage oral — Enrichir son vocabulaire|PS|Organiser les mots en catégorie et en réseau.
+francais|Langage oral — Enrichir son vocabulaire|MS|Comprendre, mémoriser et réemployer les mots des corpus enseignés (2 par période).
+francais|Langage oral — Enrichir son vocabulaire|MS|Comprendre et utiliser les mots pour décrire son environnement immédiat.
+francais|Langage oral — Enrichir son vocabulaire|MS|Comprendre et utiliser les mots des projets, des domaines travaillés et des histoires entendues.
+francais|Langage oral — Enrichir son vocabulaire|MS|Organiser les mots en catégorie et en réseau.
+francais|Langage oral — Enrichir son vocabulaire|GS|Comprendre, mémoriser et réemployer les mots des corpus enseignés (3 par période).
+francais|Langage oral — Enrichir son vocabulaire|GS|Comprendre et utiliser les mots des émotions, des sentiments et des états mentaux des personnages.
+francais|Langage oral — Enrichir son vocabulaire|GS|Comprendre et utiliser les mots proches phonétiquement et ceux utiles aux apprentissages du CP.
+francais|Langage oral — Enrichir son vocabulaire|GS|Organiser les mots en catégorie et en réseau.
+francais|Langage oral — Développer sa syntaxe|PS|Diversifier les pronoms employés.
+francais|Langage oral — Développer sa syntaxe|PS|Construire à l'oral un système de temps de plus en plus efficace.
+francais|Langage oral — Développer sa syntaxe|PS|Formuler des énoncés de plus en plus complexes.
+francais|Langage oral — Développer sa syntaxe|MS|Diversifier les pronoms employés.
+francais|Langage oral — Développer sa syntaxe|MS|Construire à l'oral un système de temps de plus en plus efficace.
+francais|Langage oral — Développer sa syntaxe|MS|Formuler des énoncés de plus en plus complexes.
+francais|Langage oral — Développer sa syntaxe|GS|Diversifier les pronoms employés.
+francais|Langage oral — Développer sa syntaxe|GS|Construire à l'oral un système de temps de plus en plus efficace.
+francais|Langage oral — Développer sa syntaxe|GS|Formuler des énoncés de plus en plus complexes.
+francais|Langage oral — Articuler distinctement|PS|Articuler distinctement les consonnes proches t/k, f/s, m/n.
+francais|Langage oral — Articuler distinctement|PS|Commencer à percevoir les distinctions entre des mots proches phonologiquement.
+francais|Langage oral — Articuler distinctement|MS|Distinguer et produire correctement les nasales é/in, a/an, o/on.
+francais|Langage oral — Articuler distinctement|MS|Articuler distinctement les consonnes proches f/v, s/z, p/b, t/d, k/g.
+francais|Langage oral — Articuler distinctement|GS|Prononcer correctement les consonnes proches ch/s, ch/j, ch/z.
+francais|Langage oral — Articuler distinctement|GS|Prononcer correctement les groupes de consonnes br, cr, bl, pl, sl.
+francais|Langage oral — Produire des discours variés|PS|Entrer en communication verbale avec un adulte ou un autre élève.
+francais|Langage oral — Produire des discours variés|PS|Dire ce qu'on fait, ce qu'on a fait et, peu à peu, ce qu'on va faire.
+francais|Langage oral — Produire des discours variés|PS|Prendre part à l'oralisation d'un court texte mémorisé.
+francais|Langage oral — Produire des discours variés|MS|Dire ce qu'on va faire, comment on a fait ou comment on va faire.
+francais|Langage oral — Produire des discours variés|MS|Oraliser un court texte mémorisé.
+francais|Langage oral — Produire des discours variés|MS|Participer à des échanges en restant dans le propos.
+francais|Langage oral — Produire des discours variés|GS|Décrire une action ou une activité menée par un autre élève.
+francais|Langage oral — Produire des discours variés|GS|Se faire comprendre d'un adulte qui ne connait rien à la situation évoquée.
+francais|Langage oral — Produire des discours variés|GS|Participer à une conversation et reformuler son propos s'il n'a pas été compris.
+francais|Langage oral — Produire des discours variés|GS|Émettre une hypothèse.
+francais|Conscience phonologique — Sons de la langue|PS|Identifier les sons de la langue lors de situations d'écoute proposées par le professeur.
+francais|Conscience phonologique — Sons de la langue|PS|Identifier un mot donné à l'oral dans une phrase, dans un texte.
+francais|Conscience phonologique — Sons de la langue|PS|Discriminer et identifier des sons familiers, localiser leur source.
+francais|Conscience phonologique — Sons de la langue|PS|Comparer, apparier et reproduire les sons.
+francais|Conscience phonologique — Sons de la langue|MS|Entendre et discriminer des phonèmes.
+francais|Conscience phonologique — Sons de la langue|MS|Discriminer et identifier les sons de la langue et les localiser dans une suite.
+francais|Conscience phonologique — Sons de la langue|MS|Reproduire des sons (onomatopées) et des intonations.
+francais|Conscience phonologique — Sons de la langue|GS|Augmenter sa mémoire auditive et sa capacité de concentration.
+francais|Conscience phonologique — Sons de la langue|GS|Discriminer, identifier, localiser dans une suite et mémoriser les sons de la langue.
+francais|Conscience phonologique — Sons de la langue|GS|Différencier les sons proches on/en/un.
+francais|Conscience phonologique — Syllabes et phonèmes|PS|Scander et frapper les syllabes d'un mot.
+francais|Conscience phonologique — Syllabes et phonèmes|PS|Dire des comptines courtes comprenant des phonèmes proches.
+francais|Conscience phonologique — Syllabes et phonèmes|MS|Scander les syllabes d'un mot.
+francais|Conscience phonologique — Syllabes et phonèmes|MS|Manipuler les syllabes d'un mot (ajout, suppression, permutation, fusion, substitution).
+francais|Conscience phonologique — Syllabes et phonèmes|MS|Dénombrer les syllabes de mots familiers et classer les mots selon leur nombre de syllabes.
+francais|Conscience phonologique — Syllabes et phonèmes|GS|Supprimer, ajouter, remplacer, inverser, fusionner les syllabes d'un mot.
+francais|Conscience phonologique — Syllabes et phonèmes|GS|Repérer et produire des rimes et des assonances.
+francais|Conscience phonologique — Syllabes et phonèmes|GS|Entendre, discriminer et manipuler des phonèmes.
+francais|Principe alphabétique — Nom et son des lettres|PS|Reconnaitre et nommer certaines lettres de son prénom écrit en capitales.
+francais|Principe alphabétique — Nom et son des lettres|PS|Retrouver l'étiquette de son prénom parmi d'autres en prenant des indices sur les lettres.
+francais|Principe alphabétique — Nom et son des lettres|MS|Nommer les lettres de son prénom et quelques lettres de mots connus.
+francais|Principe alphabétique — Nom et son des lettres|MS|Connaitre la correspondance entre capitales, scriptes minuscules et cursives minuscules.
+francais|Principe alphabétique — Nom et son des lettres|MS|Épeler son prénom ou un mot connu ; composer un mot connu en respectant l'ordre des lettres.
+francais|Principe alphabétique — Nom et son des lettres|MS|Donner la valeur sonore de quelques lettres (les voyelles) de mots simples connus.
+francais|Principe alphabétique — Nom et son des lettres|GS|Connaitre le nom des lettres de l'alphabet et leurs différentes graphies.
+francais|Principe alphabétique — Nom et son des lettres|GS|Distinguer des lettres visuellement proches (b/d, c/e/o, p/q).
+francais|Principe alphabétique — Nom et son des lettres|GS|Reconnaitre et nommer toutes les lettres d'un mot écrit dans les trois graphies ; épeler un mot connu.
+francais|Principe alphabétique — Nom et son des lettres|GS|Connaitre la valeur sonore des lettres de l'alphabet, hormis les occlusives.
+francais|Principe alphabétique — Nom et son des lettres|GS|Discriminer des mots auditivement proches.
+francais|Langage — Éveil à la diversité linguistique|PS|Écouter des chants, des comptines et des histoires en français et en langue étrangère.
+francais|Langage — Éveil à la diversité linguistique|PS|Manifester son intérêt pour d'autres langues et prendre plaisir à répéter des sons, des mots.
+francais|Langage — Éveil à la diversité linguistique|MS|Participer à des jeux et mémoriser des chants et comptines dans une autre langue.
+francais|Langage — Éveil à la diversité linguistique|MS|Distinguer des sons nouveaux en les comparant avec des sons du français.
+francais|Langage — Éveil à la diversité linguistique|MS|Mémoriser quelques mots, consignes et tournures pour saluer et se présenter.
+francais|Langage écrit — Découvrir les supports de l'écrit|PS|Repérer les outils fonctionnels et reconnaitre quelques écrits utilisés en classe.
+francais|Langage écrit — Découvrir les supports de l'écrit|PS|Associer un écrit connu à son utilisation.
+francais|Langage écrit — Découvrir les supports de l'écrit|MS|Reconnaitre, nommer et identifier la fonction de différents écrits de la vie courante.
+francais|Langage écrit — Découvrir les supports de l'écrit|MS|Prendre conscience de la notion de destinataire d'un écrit.
+francais|Langage écrit — Découvrir les supports de l'écrit|MS|Utiliser quotidiennement des outils fonctionnels pour se repérer, s'organiser, ranger.
+francais|Langage écrit — Découvrir les supports de l'écrit|GS|Différencier les types d'écrits et associer un écrit à un projet d'écriture ou de communication.
+francais|Langage écrit — Découvrir les supports de l'écrit|GS|Repérer la structure et l'organisation des écrits fréquemment utilisés en classe.
+francais|Langage écrit — Découvrir les supports de l'écrit|GS|Utiliser le vocabulaire approprié pour parler des écrits.
+francais|Langage écrit — Comprendre des textes lus|PS|Reconnaitre un personnage, le nommer et le situer dans les illustrations.
+francais|Langage écrit — Comprendre des textes lus|PS|Comprendre des histoires dont les actions se rattachent à la vie quotidienne.
+francais|Langage écrit — Comprendre des textes lus|MS|Identifier et décrire le personnage principal et les personnages secondaires.
+francais|Langage écrit — Comprendre des textes lus|MS|Comprendre des histoires à structure répétitive et commencer à comprendre l'implicite.
+francais|Langage écrit — Comprendre des textes lus|MS|Raconter, à l'aide d'un support, une histoire entendue plusieurs fois.
+francais|Langage écrit — Comprendre des textes lus|GS|Construire les caractéristiques des personnages archétypaux.
+francais|Langage écrit — Comprendre des textes lus|GS|Comprendre les émotions, intentions et motivations des personnages.
+francais|Langage écrit — Comprendre des textes lus|GS|Établir un lien entre la lecture effectuée et sa propre expérience.
+francais|Langage écrit — Comprendre des textes lus|GS|Raconter une histoire connue, dans son intégralité et sans support.
+francais|Langage écrit — Geste d'écriture|PS|Guider son geste par le regard et prendre des repères sur le support pour tracer.
+francais|Langage écrit — Geste d'écriture|PS|Tracer quelques formes de base : traits verticaux et horizontaux, points, boucles, cercles.
+francais|Langage écrit — Geste d'écriture|MS|Adopter une posture et une préhension correctes du crayon.
+francais|Langage écrit — Geste d'écriture|MS|Tracer des lettres capitales et copier son prénom en capitales.
+francais|Langage écrit — Geste d'écriture|MS|S'initier aux tracés de l'écriture cursive ; aller de gauche à droite sur le support.
+francais|Langage écrit — Geste d'écriture|GS|Tenir correctement son stylo et coordonner les articulations qui le guident.
+francais|Langage écrit — Geste d'écriture|GS|Tracer des lettres en écriture cursive et travailler leur ligature.
+francais|Langage écrit — Geste d'écriture|GS|Écrire son prénom en cursive sans modèle.
+francais|Langage écrit — Geste d'écriture|GS|Écrire en cursive un mot orthographiquement transparent, avec ou sans modèle.
+francais|Langage écrit — Premiers écrits|PS|Percevoir que l'écrit encode l'oral et que le dessin se distingue de l'écriture.
+francais|Langage écrit — Premiers écrits|PS|Tracer volontairement des signes en indiquant qu'on a écrit.
+francais|Langage écrit — Premiers écrits|MS|Comprendre que l'écrit code des sons et qu'il se lit de gauche à droite et de haut en bas.
+francais|Langage écrit — Premiers écrits|MS|Proposer le contenu d'un court message lors d'une dictée à l'adulte.
+francais|Langage écrit — Premiers écrits|MS|S'engager dans des essais d'écriture en cherchant des modèles parmi les outils de la classe.
+francais|Langage écrit — Premiers écrits|MS|Écrire un mot transparent avec l'appui d'un modèle.
+francais|Langage écrit — Premiers écrits|GS|Segmenter l'oral en mots, les mots en syllabes, quelques syllabes en phonèmes.
+francais|Langage écrit — Premiers écrits|GS|Reformuler son propos pour dicter à l'adulte un message syntaxiquement correct.
+francais|Langage écrit — Premiers écrits|GS|Réinvestir ses connaissances du principe alphabétique pour produire un écrit.
+francais|Langage écrit — Premiers écrits|GS|Mémoriser l'écriture de mots transparents ou de syllabes pour les réutiliser.
+francais|Langage écrit — Premiers écrits|GS|Comprendre qu'il existe une norme pour écrire (ponctuation, majuscules, mise en page).
+francais|Langage écrit — Premiers écrits|GS|Proposer l'écriture d'un mot transparent et expliciter la stratégie utilisée.
+maths|Découvrir les nombres — Quantités|PS|Comprendre qu'une quantité ne dépend ni de la nature ni de l'organisation des objets.
+maths|Découvrir les nombres — Quantités|PS|Comprendre que l'ajout d'un objet donne le nombre suivant dans la suite orale.
+maths|Découvrir les nombres — Quantités|PS|Dénombrer une collection et constituer une collection d'un cardinal donné (jusqu'à 3, voire 4).
+maths|Découvrir les nombres — Quantités|PS|Comparer des quantités.
+maths|Découvrir les nombres — Quantités|PS|Composer et décomposer les nombres 2, 3, voire 4, et verbaliser ces décompositions.
+maths|Découvrir les nombres — Quantités|PS|Associer une quantité, le nom d'un nombre et une écriture chiffrée.
+maths|Découvrir les nombres — Quantités|PS|Connaitre la comptine numérique de un à six.
+maths|Découvrir les nombres — Quantités|MS|Parcourir une collection en passant une et une seule fois par chaque élément.
+maths|Découvrir les nombres — Quantités|MS|Dénombrer une collection et constituer une collection d'un cardinal donné (jusqu'à 6).
+maths|Découvrir les nombres — Quantités|MS|Comparer des quantités.
+maths|Découvrir les nombres — Quantités|MS|Composer et décomposer les nombres jusqu'à six et verbaliser ces décompositions.
+maths|Découvrir les nombres — Quantités|MS|Associer une quantité, le nom d'un nombre et son écriture ; écrire en chiffres de un à six.
+maths|Découvrir les nombres — Quantités|MS|Connaitre la comptine numérique de un à douze.
+maths|Découvrir les nombres — Quantités|GS|Dénombrer une collection et constituer une collection d'un cardinal donné (jusqu'à 10, voire au-delà).
+maths|Découvrir les nombres — Quantités|GS|Comparer des quantités.
+maths|Découvrir les nombres — Quantités|GS|Composer et décomposer les nombres jusqu'à dix et verbaliser ces décompositions.
+maths|Découvrir les nombres — Quantités|GS|Surcompter : compter de un en un à partir d'un nombre donné.
+maths|Découvrir les nombres — Quantités|GS|Associer une quantité, le nom d'un nombre et son écriture ; écrire en chiffres de un à dix.
+maths|Découvrir les nombres — Quantités|GS|Connaitre et utiliser la comptine numérique jusqu'à trente.
+maths|Découvrir les nombres — Rang et position|MS|Comprendre la notion de rang et déterminer l'effet d'un déplacement sur une position.
+maths|Découvrir les nombres — Rang et position|MS|Se familiariser avec le début de la bande numérique.
+maths|Découvrir les nombres — Rang et position|GS|Comprendre la notion de rang d'un objet et l'effet d'un déplacement sur une position.
+maths|Découvrir les nombres — Rang et position|GS|Relier un ajout à un avancement et un retrait à un recul.
+maths|Découvrir les nombres — Rang et position|GS|Construire la bande numérique jusqu'à dix.
+maths|Résoudre des problèmes|PS|Rechercher le tout ou une partie dans un problème de parties-tout, avec du matériel.
+maths|Résoudre des problèmes|PS|Utiliser ses doigts pour compter, surcompter ou décompter.
+maths|Résoudre des problèmes|MS|Rechercher le tout ou une partie dans un problème de parties-tout.
+maths|Résoudre des problèmes|MS|Aborder des problèmes de groupement, de partage équitable et de déplacement.
+maths|Résoudre des problèmes|GS|Déterminer le tout ou une partie dans un problème de parties-tout (deux puis trois parties).
+maths|Résoudre des problèmes|GS|Déterminer la quantité ajoutée ou retirée à partir des quantités initiale et finale.
+maths|Résoudre des problèmes|GS|Déterminer une position finale ou initiale sur une piste ou la bande numérique.
+maths|Résoudre des problèmes|GS|Déterminer un cardinal à partir d'une autre collection et de l'écart entre les deux.
+maths|Résoudre des problèmes|GS|Résoudre des problèmes de groupement et de partage équitable (éventuellement avec reste).
+maths|Résoudre des problèmes|GS|Utiliser une représentation sur papier du problème à résoudre.
+maths|Solides et formes planes|PS|Reconnaitre, trier et classer des objets selon leur forme.
+maths|Solides et formes planes|PS|Reproduire des assemblages de solides ou de formes planes.
+maths|Solides et formes planes|MS|Reconnaitre et classer des solides (cube, boule, pyramide, cylindre) et des formes (triangle, carré, disque).
+maths|Solides et formes planes|MS|Reproduire des assemblages de solides ou de formes planes (cinq éléments au plus).
+maths|Solides et formes planes|GS|Décrire quelques solides simples (cube, pavé, boule, pyramide, cylindre, cône).
+maths|Solides et formes planes|GS|Reconnaitre, trier, classer, décrire et nommer des formes planes (carré, rectangle, triangle, disque).
+maths|Solides et formes planes|GS|Reproduire des assemblages de solides et de formes planes.
+maths|Solides et formes planes|GS|S'approprier la règle comme outil de tracé.
+maths|Grandeurs — longueur, masse|PS|Reconnaitre un objet de même longueur qu'un objet donné ; comparer des objets selon leur longueur.
+maths|Grandeurs — longueur, masse|MS|Comparer directement, classer et ordonner des objets rectilignes selon leur longueur.
+maths|Grandeurs — longueur, masse|MS|Comparer les masses de deux objets.
+maths|Grandeurs — longueur, masse|GS|Comparer indirectement des longueurs et ordonner jusqu'à cinq objets rectilignes.
+maths|Grandeurs — longueur, masse|GS|Produire un objet rectiligne de même longueur qu'un objet donné.
+maths|Grandeurs — longueur, masse|GS|Ordonner les masses de trois objets ; reconnaitre l'égalité de deux masses.
+maths|Motifs organisés|PS|Mémoriser et reproduire à l'identique un motif répétitif très simple.
+maths|Motifs organisés|MS|Reconnaitre un motif répétitif à ses régularités et le décrire oralement.
+maths|Motifs organisés|MS|Prolonger l'amorce d'un motif répétitif et verbaliser la règle utilisée.
+maths|Motifs organisés|GS|Repérer et décrire la structure d'un motif répétitif ou évolutif.
+maths|Motifs organisés|GS|Créer des motifs de différentes natures.
+qlm|Se repérer dans le temps — Chronologie|PS|Situer des moments de la journée les uns par rapport aux autres.
+qlm|Se repérer dans le temps — Chronologie|PS|Ordonner entre eux des moments rituels vécus.
+qlm|Se repérer dans le temps — Chronologie|PS|Comprendre et restituer le déroulement d'évènements quotidiens dans une histoire simple.
+qlm|Se repérer dans le temps — Chronologie|PS|Commencer à planifier deux activités.
+qlm|Se repérer dans le temps — Durée|PS|Attendre avant d'obtenir ce que l'on souhaite ; repérer le début et la fin d'une activité.
+qlm|Se repérer dans le temps — Durée|PS|Connaitre quelques mots qui font référence à la durée.
+qlm|Se repérer dans le temps — Chronologie|MS|Restituer la chronologie des actions majeures d'une histoire simple.
+qlm|Se repérer dans le temps — Chronologie|MS|Relater une action ou une procédure avec de premiers connecteurs temporels.
+qlm|Se repérer dans le temps — Durée|MS|Percevoir que certaines durées sont stables.
+qlm|Se repérer dans le temps — Durée|MS|Enrichir le répertoire de mots qui font référence à la durée.
+qlm|Se repérer dans le temps — Chronologie|GS|Repérer et ordonner les étapes d'un processus ou d'un évènement vécu.
+qlm|Se repérer dans le temps — Chronologie|GS|Ordonner des évènements passés de l'année scolaire les uns par rapport aux autres.
+qlm|Se repérer dans le temps — Chronologie|GS|Relater des évènements en indiquant succession, antériorité, postériorité et simultanéité.
+qlm|Se repérer dans le temps — Durée|GS|Utiliser les repères donnés pour organiser son activité dans un temps imparti.
+qlm|Se repérer dans le temps — Durée|GS|Comparer des durées.
+qlm|Se repérer dans le temps — Durée|GS|Comprendre qu'il existe un temps long, un passé antérieur à notre propre vie.
+qlm|Se repérer dans l'espace — Expérience de l'espace|PS|Réaliser des constructions simples et orienter un objet ou une forme.
+qlm|Se repérer dans l'espace — Expérience de l'espace|PS|Orienter un livre ou un support d'écrit et feuilleter un album en l'orientant face à soi.
+qlm|Se repérer dans l'espace — Expérience de l'espace|PS|Réaliser un trajet, un parcours simple dans l'école.
+qlm|Se repérer dans l'espace — Expérience de l'espace|PS|Acquérir les premiers marqueurs spatiaux pour se repérer dans l'espace.
+qlm|Se repérer dans l'espace — Expérience de l'espace|MS|Réaliser des constructions à partir d'une contrainte.
+qlm|Se repérer dans l'espace — Expérience de l'espace|MS|Situer des objets entre eux, par rapport à soi ; se situer par rapport aux autres.
+qlm|Se repérer dans l'espace — Expérience de l'espace|MS|Orienter et utiliser correctement une feuille de papier.
+qlm|Se repérer dans l'espace — Expérience de l'espace|MS|Employer les marqueurs spatiaux acquis et en acquérir de nouveaux.
+qlm|Se repérer dans l'espace — Expérience de l'espace|GS|Réaliser des assemblages complexes ; reproduire puzzles, pavages, tangrams.
+qlm|Se repérer dans l'espace — Expérience de l'espace|GS|Situer des objets dans un ensemble ordonné et par rapport à soi ; distinguer gauche et droite.
+qlm|Se repérer dans l'espace — Expérience de l'espace|GS|Réaliser un trajet dans un environnement connu, à partir de sa représentation.
+qlm|Se repérer dans l'espace — Expérience de l'espace|GS|Utiliser une page en respectant les normes d'écriture.
+qlm|Se repérer dans l'espace — Expérience de l'espace|GS|Reconnaitre quelques espaces géographiques sur un planisphère ; distinguer la mer et la terre.
+qlm|Se repérer dans l'espace — Représenter l'espace|PS|Reproduire un parcours simple et restituer un déplacement par des représentations diverses.
+qlm|Se repérer dans l'espace — Représenter l'espace|MS|Représenter un espace connu et un déplacement.
+qlm|Se repérer dans l'espace — Représenter l'espace|MS|Restituer oralement un déplacement à partir d'une représentation.
+qlm|Se repérer dans l'espace — Représenter l'espace|GS|Reproduire un parcours sur une représentation plane ; représenter un déplacement.
+qlm|Se repérer dans l'espace — Représenter l'espace|GS|Représenter l'environnement proche et divers éléments sur un plan.
+qlm|Se repérer dans l'espace — Représenter l'espace|GS|Coder un déplacement à l'aide de flèches sur un tableau à cases.
+qlm|Se repérer dans l'espace — Environnement proche|PS|Explorer les lieux de l'école et leur associer des éléments caractéristiques.
+qlm|Se repérer dans l'espace — Environnement proche|MS|Caractériser l'environnement extérieur proche de l'école ; découvrir des espaces moins familiers.
+qlm|Se repérer dans l'espace — Environnement proche|GS|Reconnaitre les espaces proches de l'école et leurs usages ; observer l'habitat.
+qlm|Se repérer dans l'espace — Environnement proche|GS|Reconnaitre des espaces moins familiers (ville, campagne, mer, montagne).
+qlm|Le vivant — Animaux et végétaux|PS|Décrire les caractéristiques générales des plantes et des animaux observés en classe.
+qlm|Le vivant — Animaux et végétaux|PS|Reconnaitre et nommer le mâle, la femelle, le jeune et l'adulte chez plusieurs espèces.
+qlm|Le vivant — Animaux et végétaux|PS|Prendre soin des élevages et des cultures.
+qlm|Le vivant — Animaux et végétaux|MS|Repérer une ou plusieurs étapes du cycle de vie d'animaux et de plantes.
+qlm|Le vivant — Animaux et végétaux|MS|Identifier les besoins essentiels de quelques animaux et végétaux.
+qlm|Le vivant — Animaux et végétaux|MS|Observer et nommer le mode de déplacement d'animaux selon leur milieu de vie.
+qlm|Le vivant — Animaux et végétaux|MS|Respecter le vivant sous toutes ses formes.
+qlm|Le vivant — Animaux et végétaux|GS|Identifier des caractéristiques morphologiques propres à un groupe végétal ou animal.
+qlm|Le vivant — Animaux et végétaux|GS|Reconnaitre les étapes de la vie d'un animal ou d'une plante et décrire leurs besoins.
+qlm|Le vivant — Animaux et végétaux|GS|Participer à une action collective de préservation de la biodiversité près de l'école.
+qlm|Le vivant — Corps humain et santé|PS|Nommer et représenter certaines parties du corps humain.
+qlm|Le vivant — Corps humain et santé|PS|Découvrir les sens lors d'expériences sensorielles variées.
+qlm|Le vivant — Corps humain et santé|PS|Appliquer quelques règles d'hygiène de vie avec l'aide de l'adulte.
+qlm|Le vivant — Corps humain et santé|MS|Identifier et nommer les parties du corps et les organes des sens.
+qlm|Le vivant — Corps humain et santé|MS|Observer les changements liés à la croissance.
+qlm|Le vivant — Corps humain et santé|MS|Connaitre quelques règles d'hygiène corporelle et de propreté.
+qlm|Le vivant — Corps humain et santé|GS|Identifier quelques articulations et la segmentation des membres ; représenter un corps en mouvement.
+qlm|Le vivant — Corps humain et santé|GS|Connaitre quelques étapes de la vie d'un enfant jusqu'à six ans.
+qlm|Matière et objets — Objets et matériaux|PS|Reconnaitre et comparer des matériaux courants par les sens.
+qlm|Matière et objets — Objets et matériaux|PS|Repérer les transformations de matériaux par des actions à la main ou avec des outils.
+qlm|Matière et objets — Objets et matériaux|PS|Utiliser des objets en connaissant leur nom et leur fonction.
+qlm|Matière et objets — Objets et matériaux|PS|Réaliser une construction ou fabriquer un objet, librement ou pas à pas.
+qlm|Matière et objets — Objets et matériaux|MS|Différencier les matériaux selon leurs propriétés, et un objet du matériau qui le constitue.
+qlm|Matière et objets — Objets et matériaux|MS|Choisir et utiliser des outils adaptés à une action technique.
+qlm|Matière et objets — Objets et matériaux|MS|Réaliser une construction ou fabriquer un objet à partir d'un modèle.
+qlm|Matière et objets — Objets et matériaux|MS|Reproduire des gestes respectueux de l'environnement.
+qlm|Matière et objets — Objets et matériaux|GS|Associer une solution technique à une fonction et fabriquer un objet répondant à un besoin.
+qlm|Matière et objets — Objets et matériaux|GS|Explorer la flottabilité d'objets pleins faits d'une même matière.
+qlm|Matière et objets — Objets et matériaux|GS|Construire en suivant une fiche technique ; élaborer une suite d'instructions simple.
+qlm|Matière et objets — Objets et matériaux|GS|Identifier et prévenir les risques liés à certains objets.
+qlm|Matière et objets — États de la matière|PS|Explorer certaines caractéristiques des solides et des liquides.
+qlm|Matière et objets — États de la matière|PS|Constater les effets d'un déplacement d'air.
+qlm|Matière et objets — États de la matière|PS|Réaliser et observer des mélanges ; observer la fusion et la solidification de l'eau.
+qlm|Matière et objets — États de la matière|MS|Identifier une condition favorable à la fusion de la glace.
+qlm|Matière et objets — États de la matière|MS|Mettre en évidence la présence d'air en le mettant en mouvement.
+qlm|Matière et objets — États de la matière|MS|Distinguer les solides qui se dissolvent dans l'eau de ceux qui ne s'y dissolvent pas.
+qlm|Matière et objets — États de la matière|GS|Identifier et nommer l'état de l'eau dans différentes situations.
+qlm|Matière et objets — États de la matière|GS|Identifier la présence de l'air lorsqu'elle est perceptible par les sens.
+qlm|Matière et objets — États de la matière|GS|Commencer à agir de manière autonome pour respecter l'environnement.
+arts|Arts visuels — Dessiner|PS|S'exercer au dessin, progressivement avec une intention de représentation.
+arts|Arts visuels — Dessiner|MS|Expérimenter la diversité des outils, supports et matériaux et faire des choix.
+arts|Arts visuels — Dessiner|MS|S'exercer au dessin avec une intention de représentation.
+arts|Arts visuels — Dessiner|GS|Dessiner pour représenter sur la base d'un modèle, un personnage ou un évènement fictif.
+arts|Arts visuels — Dessiner|GS|Participer à une œuvre collective et utiliser le vocabulaire du dessin.
+arts|Arts visuels — Graphisme artistique|PS|Explorer des gestes et les associer à des tracés ; repérer des motifs graphiques autour de soi.
+arts|Arts visuels — Graphisme artistique|MS|Exercer sa motricité fine ; reproduire et créer des motifs de plus en plus élaborés.
+arts|Arts visuels — Graphisme artistique|GS|Transformer des motifs, créer de nouveaux motifs et composer avec plusieurs contraintes.
+arts|Arts visuels — Compositions planes ou en volume|PS|Explorer l'usage des outils et de différents médiums et observer leurs effets.
+arts|Arts visuels — Compositions planes ou en volume|PS|Réaliser individuellement ou collectivement une production plastique en volume.
+arts|Arts visuels — Compositions planes ou en volume|MS|S'approprier les constituants plastiques (couleurs, formes, matières, rythmes).
+arts|Arts visuels — Compositions planes ou en volume|MS|Réaliser une composition en deux ou trois dimensions selon un projet.
+arts|Arts visuels — Compositions planes ou en volume|GS|Réaliser des compositions en choisissant et combinant matériaux, techniques et procédés.
+arts|Arts visuels — Observer et transformer des images|PS|Regarder avec attention et identifier des éléments visuels d'une illustration.
+arts|Arts visuels — Observer et transformer des images|MS|Différencier image fixe et image animée ; fabriquer des images à partir d'images existantes.
+arts|Arts visuels — Observer et transformer des images|GS|Différencier des types d'images (portrait, paysage, nature morte).
+arts|Arts visuels — Observer et transformer des images|GS|Décrire la composition d'une œuvre et nommer les éléments esthétiques d'une illustration.
+arts|Univers sonores — Voix et répertoire|PS|Dépasser les usages courants de la voix et chanter en se faisant comprendre.
+arts|Univers sonores — Voix et répertoire|PS|Dire ou chanter au moins cinq comptines.
+arts|Univers sonores — Voix et répertoire|MS|Explorer la richesse de sa voix et chanter en exprimant une émotion.
+arts|Univers sonores — Voix et répertoire|MS|Dire ou chanter au moins huit comptines ou chants.
+arts|Univers sonores — Voix et répertoire|GS|Développer son inventivité vocale et trouver sa place dans un collectif chantant.
+arts|Univers sonores — Voix et répertoire|GS|Dire ou chanter au moins dix comptines ou chants, dont certains de mémoire devant les autres.
+arts|Univers sonores — Instruments et corps|PS|Explorer les possibilités sonores et expressives de son corps, d'objets et d'instruments.
+arts|Univers sonores — Instruments et corps|MS|Produire des sons en adaptant son geste à une consigne ; reproduire un rythme simple.
+arts|Univers sonores — Instruments et corps|GS|Explorer le lien entre le son et le geste ; créer un paysage sonore ou une production collective.
+arts|Univers sonores — Affiner son écoute|PS|Développer une posture d'écoute et traduire la musique entendue en mouvements.
+arts|Univers sonores — Affiner son écoute|MS|Exprimer ses émotions après une écoute ; découvrir au moins deux œuvres patrimoniales.
+arts|Univers sonores — Affiner son écoute|GS|Repérer des éléments musicaux significatifs ; connaitre au moins trois œuvres patrimoniales.
+arts|Spectacle vivant|PS|Découvrir l'expression des émotions par le corps, des rôles simples et le jeu collectif.
+arts|Spectacle vivant|PS|Découvrir des œuvres adaptées et l'espace scénique.
+arts|Spectacle vivant|MS|Se familiariser avec l'expression des émotions par le corps et la voix et avec des rôles simples.
+arts|Spectacle vivant|MS|Se familiariser avec l'espace scénique et rencontrer des artistes.
+arts|Spectacle vivant|GS|Explorer des enchainements d'émotions par le corps et la voix et le jeu dans une mise en scène.
+arts|Spectacle vivant|GS|Explorer l'espace scénique et des œuvres adaptées ; rencontrer des artistes.
+evar|Se connaitre, vivre et grandir avec son corps|PS|Connaitre son corps.
+evar|Rencontrer les autres et construire des relations|PS|Comprendre ce qu'est l'intimité ; exprimer son accord ou son refus et respecter un refus.
+evar|Trouver sa place dans la société|PS|Comprendre l'égalité entre les filles et les garçons et la liberté d'être soi-même.
+evar|Se connaitre, vivre et grandir avec son corps|MS|Connaitre son corps et identifier des émotions.
+evar|Rencontrer les autres et construire des relations|MS|Identifier une personne de confiance (adulte, enfant) et apprendre à faire appel à elle.
+evar|Trouver sa place dans la société|MS|Vivre l'égalité filles-garçons ; découvrir et respecter les différentes structures familiales.
+evar|Se connaitre, vivre et grandir avec son corps|GS|Connaitre son corps, ses sensations et ses émotions.
+evar|Rencontrer les autres et construire des relations|GS|Identifier différents types de sentiments dans sa relation à l'autre.
+evar|Trouver sa place dans la société|GS|Découvrir ressemblances et différences, respecter les autres dans leur différence et être respecté.

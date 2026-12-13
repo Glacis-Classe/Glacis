@@ -1,0 +1,134 @@
+/* Outils personnels : grille de cartes, éditeur, dessins.
+   Contient aussi, faute d'avoir un meilleur endroit : à la fin, deux petites règles du remplaçant
+   (.motEnseignantRemplacant, .rmp h3) et une règle d'applis (.appli .btn.mini).
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.grilleOutils {
+  display: grid;
+}
+.carteOutil {
+  grid-template-columns: 3.4rem 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.8rem;
+  font-family: inherit;
+  font-size: 1.15rem;
+}
+.carteOutilEnveloppe {
+  position: relative;
+  display: grid;
+}
+.boutonModifierOutil {
+  position: absolute;
+  border: 0;
+  color: var(--ink);
+}
+.boutonModifierOutil:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.carteOutil.carteNouvelle {
+  color: var(--muted);
+}
+
+.editeurOutil {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.editeurOutil h4 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+.editeurOutil input[type="text"] {
+  font: inherit;
+  background: #fff;
+  width: 100%;
+}
+.editeurOutilIcones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr));
+  gap: 0.35rem;
+}
+.editeurOutilIcones button {
+  height: 3.1rem;
+  border: 2px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--paper);
+  font-size: 1.6rem;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.editeurOutilIcones button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.editeurOutilOnglet {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  border: 2px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 0.45rem 0.6rem;
+}
+.editeurOutilOnglet .vignetteImage {
+  width: 7rem;
+  height: 4.4rem;
+  border-radius: 0.5rem;
+  background: var(--soft) center/contain no-repeat;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+}
+.editeurOutilOnglet input[type="text"] {
+  flex: 1;
+}
+.editeurOutilVerrou {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+.editeurOutilBoutons {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dessinOutil {
+  grid-row: 1/3;
+  width: 3.4rem;
+  height: 3.4rem;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 2.1rem;
+}
+.appli .btn.mini {
+  font-size: max(0.85rem, 13px);
+  padding: 0.15rem 0.45rem;
+}
+.motEnseignantRemplacant {
+  background: #fff8e1;
+  border: 1px solid #e9c45a;
+  border-radius: 0.8rem;
+  padding: 0.7rem 1rem;
+  line-height: 1.45;
+}
+.rmp h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: 1.15rem;
+}
+.rmp ul {
+  margin: 0;
+  padding-left: 1.3rem;
+  line-height: 1.5;
+}
+.rmp textarea {
+  width: 100%;
+  font-family: inherit;
+}

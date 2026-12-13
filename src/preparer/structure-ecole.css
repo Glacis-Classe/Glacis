@@ -1,0 +1,348 @@
+/* ---------- Préparer › Structure d'école ---------- */
+.structureGrille {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(26rem, 0.6fr) minmax(0, 1.4fr);
+  gap: 1.1rem;
+}
+.structureFormulaire {
+  overflow: auto;
+  padding: 0.7rem 1rem 1rem;
+}
+.structureFormulaire h3 {
+  margin: 0.8rem 0 0.35rem;
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+.structureFormulaire .editeurLigne > span:first-child {
+  width: auto;
+}
+.structureNiveaux {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+.structureNiveaux th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: max(0.9rem, 13px);
+  padding: 0.2rem 0.3rem;
+  border-bottom: 1.5px solid var(--line);
+}
+.structureNiveaux td {
+  padding: 0.2rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+.structureNiveaux input {
+  width: 4.5rem;
+}
+.structureNiveaux tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+}
+.structureNiveauActions {
+  white-space: nowrap;
+  text-align: right;
+}
+.structureReste {
+  font-weight: 700;
+  padding: 0.05rem 0.45rem;
+  border-radius: 0.4rem;
+}
+.structureReste.ok {
+  color: #1d7a43;
+  background: #e7f5ec;
+}
+.structureReste.reste {
+  color: #8a4d00;
+  background: #fff3dc;
+}
+.structureReste.structureTrop {
+  color: #c23b3b;
+  background: #fdecec;
+}
+.seResume {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--soft);
+  border-radius: 0.6rem;
+}
+.structureRepartition {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.7rem 1rem;
+}
+.structureClasses {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 0.7rem;
+  align-content: start;
+  padding: 0.1rem;
+}
+.structureClasse {
+  border: 2px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.structureClasse.lourd {
+  border-color: #e9a7a7;
+  background: #fff7f7;
+}
+.structureClasseEntete {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.seNom {
+  flex: 1;
+  font-size: 1.15rem;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.3rem;
+  background: transparent;
+  min-width: 0;
+}
+.seNom:hover,
+.seNom:focus,
+.seEns:hover,
+.seEns:focus {
+  border-color: var(--line);
+  background: #fff;
+}
+.seTot {
+  font-size: 1.5rem;
+  font-weight: 800;
+  min-width: 2.6rem;
+  text-align: center;
+  border-radius: 0.6rem;
+  background: var(--soft);
+}
+.structureClasse.lourd .seTot {
+  background: #fdecec;
+  color: #c23b3b;
+}
+.seEns {
+  font-size: 0.92rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.4rem;
+  padding: 0.1rem 0.3rem;
+  background: transparent;
+  color: var(--muted);
+}
+.seRep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.seRep label {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.05rem 0.1rem 0.05rem 0.35rem;
+}
+.seRep label.on {
+  color: var(--ink);
+  font-weight: 700;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, #fff);
+}
+.seRep input {
+  width: 2.9rem;
+  font-size: 0.95rem;
+  padding: 0.05rem 0.2rem;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+.structureClasseActions {
+  display: flex;
+  gap: 0.2rem;
+  justify-content: flex-end;
+}
+/* propositions automatiques */
+.seVue {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
+}
+.seVue .btn {
+  font-weight: 700;
+}
+.seVue .btn.on {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.seGen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.4rem 0.6rem 0.5rem;
+  background: var(--soft);
+  border-radius: 0.7rem;
+  margin-bottom: 0.6rem;
+}
+.structureGenerationLigne {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  padding: 0.15rem 0;
+}
+.structureGenerationTitre {
+  font-weight: 700;
+  color: var(--accent);
+  margin-left: 0.6rem;
+}
+.structureGenerationLigne > .structureGenerationTitre:first-child {
+  margin-left: 0;
+}
+.seGen input[type="number"] {
+  margin: 0 0.25rem;
+}
+.structureNombreClasses {
+  font-size: 1.4rem;
+  min-width: 2.2rem;
+  text-align: center;
+}
+.seAlerte {
+  color: #c23b3b;
+  font-weight: 700;
+}
+.seSeuls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.seSeuls .btn.on {
+  background: #fdecec;
+  border-color: #e9a7a7;
+  color: #c23b3b;
+  font-weight: 700;
+}
+.seProps {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.7rem;
+  align-content: start;
+  padding: 0.1rem;
+}
+.seProp {
+  border: 2px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.seProp:first-child {
+  border-color: var(--accent);
+}
+.structurePropositionEntete {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.1rem;
+}
+.seTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.seTag {
+  font-size: max(0.82rem, 13px);
+  padding: 0.05rem 0.45rem;
+  border-radius: 0.4rem;
+  background: #fff3dc;
+  color: #8a4d00;
+  font-weight: 600;
+}
+.seTag.ok {
+  background: #e7f5ec;
+  color: #1d7a43;
+}
+.seTag.structureTrop {
+  background: #fdecec;
+  color: #c23b3b;
+}
+.seProp table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.98rem;
+}
+.seProp td {
+  padding: 0.06rem 0.25rem;
+  border-top: 1px solid var(--line);
+}
+.seProp td:first-child {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.seProp td:nth-child(2) {
+  color: var(--muted);
+  font-size: max(0.88rem, 13px);
+}
+.seProp td.n {
+  text-align: right;
+  font-weight: 800;
+}
+.seProp tr.dbl td:first-child {
+  color: var(--accent);
+}
+.seProp tr.lourd td.n {
+  color: #c23b3b;
+}
+.seVide {
+  grid-column: 1/-1;
+  padding: 1rem;
+  color: var(--muted);
+}
+.seplus {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+.seVoulus .btn.on {
+  background: #e7f5ec;
+  border-color: #8cc9a3;
+  color: #1d7a43;
+}
+.seAvert {
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.6rem;
+  background: #fff3dc;
+  color: #8a4d00;
+  font-weight: 600;
+}
+.structureVoulu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.05rem 0.2rem;
+  border-radius: 0.5rem;
+  background: #e7f5ec;
+}
+.structureVoulu b {
+  color: #1d7a43;
+  min-width: 1.6rem;
+  text-align: center;
+}

@@ -1,0 +1,310 @@
+/* Tableaux : barre d'outils, éléments du tableau blanc, saisie de texte, pointeur.
+   Contient aussi, faute d'avoir un meilleur endroit : une règle des lignes d'écriture (.f-lignes), qui irait avec
+   tableaux/lignes-ecriture.css.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Tableaux ---------- */
+#vueDesTableaux {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.tbBar {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.4rem 0.8rem;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 3;
+}
+.tbTabs {
+  display: flex;
+  gap: 0.35rem;
+}
+.tbTabs .btn {
+  font-size: 1rem;
+  padding: 0.3rem 0.8rem;
+}
+.tbOpts {
+  display: flex;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  flex: 1 1 100%;
+  order: 3;
+  flex-wrap: wrap;
+  font-size: 1rem;
+  padding-top: 0.3rem;
+}
+.tbOpts:empty {
+  display: none;
+}
+.tbBar .tbTabs {
+  flex: 1;
+}
+.tbOpts label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.tbOpts input[type="number"],
+.tbOpts select {
+  font-size: 1rem;
+  padding: 0.15rem 0.3rem;
+  border: 2px solid var(--line);
+  border-radius: 0.4rem;
+  font-family: inherit;
+}
+.tbOpts .btn {
+  font-size: 0.95rem;
+  padding: 0.25rem 0.7rem;
+}
+.tbZone {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.tbFond {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+}
+.tbCalque {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  z-index: 2;
+}
+.tbOutils {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 0.35rem 0.5rem;
+}
+.tbOutils .btn {
+  font-size: 1.15rem;
+  padding: 0.2rem 0.6rem;
+  min-width: 2.6rem;
+  height: 2.5rem;
+}
+.tbOutils .separateurBarre {
+  width: 1px;
+  height: 1.8rem;
+  background: var(--line);
+  margin: 0 0.15rem;
+}
+.tbOutils .ep i {
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.tbOutils {
+  width: max-content;
+  max-width: calc(100vw - 12rem);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.tbActs {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.tbActs .btn.ac {
+  white-space: nowrap;
+}
+/* une action sans objet (rien d'écrit sur les lignes) reste à sa place, grisée : la barre ne change pas de hauteur */
+.tbActs .btn.ac:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tbActG {
+  display: flex;
+  gap: 0.35rem;
+}
+.tbActG .btn {
+  white-space: nowrap;
+}
+.tbEls {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.tableauBlancElement {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  line-height: 1.25;
+  white-space: pre-wrap;
+  padding: 0.1rem 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 0.4rem;
+}
+.tableauBlancElement.etiquette {
+  background: #fff;
+  border: 2px solid #1d2733;
+  border-radius: 0.6rem;
+  padding: 0.25rem 0.8rem;
+  box-shadow: 0 0.15rem 0.4rem rgba(0, 0, 0, 0.15);
+  font-weight: 700;
+}
+.tableauBlancElement.texte {
+  font-weight: 600;
+  color: #1d2733;
+}
+.tableauBlancElement.elementAvecCurseur {
+  line-height: 2.2;
+}
+.tableauBlancElement img {
+  display: block;
+  border-radius: 0.3rem;
+}
+.tableauBlancElement.elementChoisi {
+  border-color: #f2b705;
+  border-style: dashed;
+}
+.tbElB {
+  position: absolute;
+  top: -2.3rem;
+  right: 0;
+  display: none;
+  gap: 0.2rem;
+  font-size: 1rem;
+  font-family:
+    Glacis Lecture,
+    sans-serif;
+}
+.tableauBlancElement.elementChoisi .tbElB {
+  display: flex;
+}
+.tbElB button {
+  border: 0;
+  background: #1d2733;
+  color: #fff;
+  border-radius: 0.4rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.1rem;
+}
+.tbModele {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.tbModele svg {
+  position: absolute;
+  inset: 0;
+}
+.f-lignes {
+  cursor: text;
+}
+.tbEdit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  background: rgba(255, 236, 140, 0.22);
+  box-shadow: inset 0 0 0 2px rgba(242, 183, 5, 0.55);
+}
+.tbEditIn,
+.tbEditIn:focus,
+.tbEditIn:hover {
+  position: absolute;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.tbCaret {
+  animation: tbCaret 1s steps(1) infinite;
+}
+@keyframes tbCaret {
+  50% {
+    opacity: 0;
+  }
+}
+.tbEditIn::selection {
+  background: rgba(47, 111, 214, 0.25);
+  color: transparent;
+}
+.tbAstuce {
+  position: absolute;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  font-size: 1.1rem;
+  color: #5b6570;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d8dde3;
+  padding: 0.4rem 1rem;
+  border-radius: 2rem;
+  pointer-events: none;
+  z-index: 1;
+}
+.tbAstuce {
+  animation: astuceFin 1s ease 6s forwards;
+}
+@keyframes astuceFin {
+  to {
+    opacity: 0;
+  }
+}
+/* le pointeur disparaît sur tout le tableau, quel que soit le curseur de chaque élément : seul !important le bat */
+#tbZone.ptrOn,
+#tbZone.ptrOn * {
+  cursor: none !important;
+}
+.tbPtr {
+  position: absolute;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: -2.25rem 0 0 -2.25rem;
+  border-radius: 50%;
+  background: rgba(229, 57, 53, 0.35);
+  border: 0.35rem solid #e53935;
+  box-shadow: 0 0 1.5rem rgba(229, 57, 53, 0.7);
+  pointer-events: none;
+  z-index: 20;
+}
+.tbRideau {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  background: repeating-linear-gradient(135deg, #3d4652 0 22px, #353d48 22px 44px);
+}
+.tbRidP {
+  position: absolute;
+  top: -1.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #f2b705;
+  color: #1d2733;
+  font-weight: 700;
+  border-radius: 1rem;
+  padding: 0.2rem 1.2rem;
+  cursor: ns-resize;
+  touch-action: none;
+  font-size: 1.05rem;
+}

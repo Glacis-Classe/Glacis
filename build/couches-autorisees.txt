@@ -1,0 +1,5 @@
+# Couches autorisées : redéfinitions d'une fonction par un AUTRE module (voir build/couches.py).
+# Cette liste ne doit que DIMINUER. Pour en retirer une : fondre la couche dans son module d'origine,
+# puis lancer « python build/construire.py --retirer-couches-disparues ».
+# N'ajouter une ligne qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
+Element.prototype.animate <- coeur/mode-leger.js

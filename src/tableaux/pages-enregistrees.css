@@ -1,0 +1,67 @@
+/* Tableaux : menu « Séances » à la suite des onglets, dans la barre de menus (coeur/acces-rapides.css) ; icône d'enregistrement
+   au bout de la ligne d'options (tableaux/historique.css). Même présentation que celui des rituels (classes communes rsBarre,
+   rsActions, rsPop… de rituels/seances.css) */
+#tbPgMenu {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+#tbPgMenu svg.iconeSvg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+#tbPgMenu[aria-expanded="true"] .rsChevron {
+  transform: rotate(180deg);
+}
+:is(#tbPgSauver, #tbImprimer) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.8rem;
+  height: 2.8rem;
+  padding: 0.2rem;
+  border: 0;
+  background: transparent;
+  border-radius: 0.7rem;
+  cursor: pointer;
+}
+:is(#tbPgSauver, #tbImprimer) .outTuile {
+  width: 2.35rem;
+  height: 2.35rem;
+}
+:is(#tbPgSauver, #tbImprimer) .outTuile svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+:is(#tbPgSauver, #tbImprimer):hover {
+  background: var(--soft);
+}
+#tbPgActions .ppGear {
+  margin: 0;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  padding: 0.4rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+#tbPgActions .ppGear svg {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+#tbPgActions .ppGear:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+:is(#tbPgSauver, #tbImprimer, #tbPgActions .ppGear):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

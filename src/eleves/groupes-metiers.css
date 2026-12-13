@@ -1,0 +1,124 @@
+/* Élèves : onglets, groupes, métiers en grille et en image.
+   Contient aussi, faute d'avoir un meilleur endroit : à la fin, deux petites règles du remplaçant (.tag.rempl,
+   .rmp).
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* élèves : onglets, groupes, métiers */
+.elTabs {
+  margin-bottom: 0.7rem;
+}
+.elevesContenu {
+  height: calc(100% - 3.2rem);
+}
+#p-tirage .elevesContenu {
+  height: 100%; /* les modes sont dans l'en-tête de la fenêtre ; en bas, la place de la capsule d'action */
+  padding-bottom: 4.6rem;
+  box-sizing: border-box;
+}
+.groupesEcran,
+.metiersEcran {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  height: 100%;
+}
+.grBar {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 1.1rem;
+}
+.grRes {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.7rem;
+  align-content: start;
+}
+.groupeCadre {
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  padding: 0.5rem 0.6rem;
+}
+.groupeCadre.groupeAPlacer {
+  border-style: dashed;
+}
+.groupeTitre {
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--accent);
+  padding: 0 0 0.3rem;
+  font-family: inherit;
+}
+.groupeEleves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.tag.elementChoisi {
+  background: #ffd34d;
+  border-color: #e09b00;
+}
+.metiersGrille {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.7rem;
+  align-content: start;
+}
+.metierCarte {
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  padding: 0.6rem 0.8rem;
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 0.2rem 0.6rem;
+  align-items: center;
+}
+.metierIcone {
+  grid-row: 1/3;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.8rem;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 1.9rem;
+}
+/* un métier en image (eleves/metiers-images.js) : la tuile remplit la case, sans le rond de couleur du pictogramme */
+.metierIcone.mtImg {
+  background: none;
+  padding: 0;
+}
+.mtImg .dessinOutil {
+  width: 100%;
+  height: 100%;
+}
+.metierNom {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.metierEleves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.metierEleves .tag {
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.tag.rempl {
+  background: #e8f0ff;
+  border-color: #2f6fd6;
+}
+.rmp {
+  font-size: 1.05rem;
+}

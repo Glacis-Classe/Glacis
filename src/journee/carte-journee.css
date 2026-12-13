@@ -1,0 +1,120 @@
+/* Journée : en-tête de la liste, carte « maintenant », matériel et documents du créneau.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* journée : en-tête de la liste, carte */
+.friseH {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.6rem 0.3rem;
+}
+.friseH #friseTitre {
+  flex: 1;
+  margin: 0;
+}
+.friseB {
+  display: flex;
+}
+
+#nowDetail .detailCreneauEnCours {
+  display: block;
+}
+.lgSonde {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+}
+#now.seyes .nowHead {
+  align-items: flex-start;
+} /* le titre posé sur une ligne ne bouge plus avec le centrage (Lignage, journee/rendu.js) */
+#nowDetail .contenuCreneau {
+  display: block;
+  color: var(--ink);
+  font-size: 1.45rem;
+  line-height: 1.3;
+  margin-bottom: 0.2rem;
+}
+#now {
+  overflow: hidden;
+}
+.nowCorps {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  scrollbar-width: thin;
+}
+.nowCorps > * {
+  flex-shrink: 0;
+}
+#now.momentDouble #nowTitre {
+  font-size: 3.6rem;
+}
+#now.momentDouble .bigic {
+  width: 5.2rem;
+  height: 5.2rem;
+  font-size: 3rem;
+}
+#now.momentDouble #nowHeure {
+  font-size: 1.4rem;
+}
+#now.momentDouble .couloirNiveau {
+  padding: 0.3rem 0.6rem;
+}
+#now.momentDouble .couloirTitre b {
+  font-size: 1.15rem;
+}
+#now.momentDouble .couloirTitre span {
+  font-size: max(0.9rem, 13px);
+}
+#now.momentDouble .couloirs {
+  gap: 0.3rem;
+}
+#now.momentDouble .nowCorps {
+  gap: 0.3rem;
+}
+#now.momentDouble .etiquetteTitre {
+  margin-bottom: 0.3rem;
+}
+#now.momentDouble .nowHead {
+  margin: 0 0 0.2rem;
+}
+#now.momentDouble .nowCorps {
+  padding-bottom: 0.2rem;
+}
+#now.momentDouble #nowTitre {
+  line-height: 1.05;
+}
+#now .progressionActivite {
+  margin-top: 0;
+}
+#nowMat {
+  font-size: 1.05rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+#nowMat b {
+  color: var(--ink);
+}
+.nowDocs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.nowDocs .boutonDocumentCreneau {
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-color: var(--accent);
+}
+#nowMat details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}

@@ -1,0 +1,99 @@
+/* Journée : éditeur des créneaux et rapport.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* éditeur de journée, rapport */
+.ep,
+.panneauEnColonne {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  height: 100%;
+}
+.enTeteNavigation {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.2rem;
+}
+.enTeteNavigation .small {
+  margin-left: auto;
+}
+.listeCreneauxEditeur {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-height: 0;
+}
+.ligneCreneauEditeur {
+  display: grid;
+  grid-template-columns: 1.3rem 6.4rem 6.4rem 9.5rem 1fr 1.25fr 1fr 2.4rem 2.4rem 2.4rem;
+  gap: 0.35rem;
+  align-items: center;
+}
+.ligneCreneauEditeur.pz {
+  opacity: 0.7;
+}
+.ligneCreneauEditeur input,
+.ligneCreneauEditeur select {
+  font-family: inherit;
+  min-width: 0;
+  background: #fff;
+}
+.ligneCreneauEditeur .btn {
+  padding: 0.2rem 0;
+  font-size: 1rem;
+}
+.rangeeBoutonsBas {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rangeeBoutonsBas .btn {
+  font-size: 1rem;
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.rpTxt {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.95rem;
+}
+.rpTxt h2 {
+  font-size: 1.25rem;
+  margin: 0.3rem 0;
+}
+.rpTxt h3 {
+  font-size: 1.1rem;
+  margin: 0.9rem 0 0.3rem;
+  color: var(--accent);
+}
+.rpTxt p {
+  margin: 0.2rem 0;
+}
+.rpTxt table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: max(0.85rem, 13px);
+}
+.rpTxt th,
+.rpTxt td {
+  border: 1px solid #cfd4da;
+  padding: 0.2rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+}
+.rpTxt th {
+  background: var(--soft);
+}
+.panneauEnColonne textarea {
+  font-family: inherit;
+}

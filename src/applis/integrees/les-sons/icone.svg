@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="lsFond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef4fd"/>
+      <stop offset="1" stop-color="#c3d7f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="23" fill="url(#lsFond)"/>
+  <!-- une bouche qui chante : le son sort en ondes -->
+  <circle cx="27" cy="38" r="13" fill="#2f4fa8"/>
+  <ellipse cx="27" cy="40" rx="5.5" ry="4.2" fill="#f7f4ec"/>
+  <path d="M46 26c6 7 6 17 0 24M55 20c9 10 9 26 0 36M64 14c12 13 12 35 0 48" fill="none" stroke="#e58a2b" stroke-width="5" stroke-linecap="round"/>
+  <!-- trois syllabes : on frappe, on repère la case du son -->
+  <rect x="13" y="66" width="22" height="20" rx="6" fill="#fffdf7" stroke="#8ea6dd" stroke-width="2.5"/>
+  <rect x="39" y="66" width="22" height="20" rx="6" fill="#2f6db5"/>
+  <rect x="65" y="66" width="22" height="20" rx="6" fill="#fffdf7" stroke="#8ea6dd" stroke-width="2.5"/>
+</svg>

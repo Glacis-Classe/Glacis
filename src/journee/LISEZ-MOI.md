@@ -1,0 +1,37 @@
+# journee/ : l'Accueil, la journée et l'emploi du temps (le modèle)
+
+C'est l'écran qu'on a sous les yeux toute la journée : l'**Accueil** (une grille de widgets : « En ce moment », « Ensuite »,
+Journée, Horloge, Date…), le **déroulé de la journée** (où en est-on, quelle activité valider), et le **modèle** de l'emploi du
+temps (types d'activités, plan d'un jour, semaines A et B, périodes particulières). On y trouve aussi les cahiers journaux
+Word et le rapport de la semaine.
+
+## Par où commencer la lecture
+
+1. `deroule.js` : le **déroulé** (`etatJournee`, `Deroule`) : le modèle de la journée, sans écran.
+2. `rendu.js` : l'écran de la journée (la barre de menus, « En ce moment », « Ensuite », le widget Journée).
+3. `widgets.js` : le moteur de l'Accueil, une grille de 4 × 4 cases ; chaque widget se **déclare** (`Widgets.declarer`) dans
+   `widgets-types.js` et les modules `widgets-*.js` ; `widgets-installer.js` installe la grille une fois tous déclarés.
+
+## Les modules principaux
+
+| Module | Rôle |
+|---|---|
+| `edt-modele.js` | le modèle de l'emploi du temps, **sans écran** (`EdtDonnees`) ; propriétaire de `reglages/emploi-du-temps.json` et de `cahier-journal/journees.json` |
+| `edt-excel.js`, `edt-excel-export.js`, `edt-reglages.js` | l'emploi du temps et Excel (import et export à la demande) ; la section « Fichier Excel » des Réglages |
+| `cahier-journal.js`, `cahier-journal-word.js`, `archives-cahier-journal.js` | lire les cahiers journaux Word, créer le fichier de la semaine, archiver les journées passées |
+| `cours-double.js`, `configuration-classe.js` | les colonnes par niveau d'un cours double ; le choix du niveau de la classe |
+| `pieces-jointes.js`, `visualisation.js`, `seances-liees.js` | documents, consignes, sites, séances et fiches joints à une activité ; leur ouverture |
+| `journee-faites.js`, `rapport.js` | la case « faite » et le rapport de la journée et de la semaine |
+| `glisser-creneaux.js` | glisser les créneaux dans les listes |
+| `widgets-classe.js`, `widgets-culture.js`, `widgets-francais.js`, `widgets-niveaux.js` | les widgets : outils de la classe, culture et découverte, mot et phrase du jour, rituels de tous niveaux |
+| `culture-ephemeride.js`, `culture-oeuvres.js` | les données de deux widgets (faits du jour, œuvres du domaine public) |
+
+## Ce que ce dossier ne fait pas
+
+- Il n'a **pas d'écran pour modifier** l'emploi du temps ni les journées préparées : cela se fait dans **Préparer**
+  (`preparer/`), pour que la projection reste propre. `journee/` n'en tient que le modèle. Seul l'Accueil se modifie
+  (« Modifier l'accueil » : déplacer, redimensionner, retirer, ajouter un widget).
+- Il ne connaît pas le bilan de fin de journée de Préparer (`preparer/apres-classe.js`) : celui-ci s'inscrit auprès de
+  `deroule.js` (`EcranJournee`), qui ne l'importe pas.
+- Il ne dessine pas les fiches ni les tableaux : il les ouvre.
+- `edt-modele.js` est « le bas du dossier » : les autres modules s'appuient sur lui.

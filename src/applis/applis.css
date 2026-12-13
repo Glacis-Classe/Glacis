@@ -1,0 +1,907 @@
+/* ===== Applis (application Windows) : panneau façon « Apps » de macOS, vue « appli » ===== */
+.apFond {
+  position: fixed;
+  inset: 0;
+  z-index: 280;
+  display: grid;
+  place-items: center;
+  padding: 2.4rem 1rem;
+  background: color-mix(in srgb, var(--accent) 14%, rgba(16, 22, 32, 0.34));
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+.apPanneau {
+  width: min(70rem, 94vw);
+  height: min(46rem, calc(100vh - 4.8rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.15rem 1.35rem 1rem;
+  background: color-mix(in srgb, var(--rf-papier, #fffdf8) 86%, transparent);
+  backdrop-filter: var(--rf-flou, blur(16px) saturate(1.15));
+  border-radius: var(--rf-r-xl, 28px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 0 0 1px rgba(255, 255, 255, 0.45),
+    var(--rf-ombre, 0 1.4rem 3rem -1rem rgba(40, 30, 20, 0.35));
+  color: var(--rf-texte, var(--ink));
+  will-change: transform, opacity;
+}
+.apTete {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.apTitre {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: clamp(1.45rem, 1.6vw, 2.05rem);
+  font-weight: 800;
+  color: var(--accent);
+}
+.apTitre svg.iconeSvg {
+  font-size: 1.15em;
+}
+.apCherche {
+  flex: 1;
+  max-width: 30rem;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  height: 2.7rem;
+  border-radius: var(--rf-r-rond);
+  background: rgba(118, 118, 128, 0.13);
+  color: var(--rf-texte2, var(--muted));
+}
+.apCherche:focus-within {
+  background: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rf-sel, #2f6fd6) 35%, transparent);
+}
+.apCherche svg.iconeSvg {
+  font-size: 1.25rem;
+  flex: none;
+}
+.apCherche input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  /* !important laissés (bordure et contour) : ils battent l'anneau de focus commun des champs (styles/composants.css) */
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--rf-texte, var(--ink));
+  outline: none !important;
+  box-shadow: none;
+  padding: 0;
+}
+.apCherche input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.apBoutons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.apFermer {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: var(--rf-fermer);
+  color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
+  cursor: pointer;
+  font-size: 1rem;
+}
+.apFermer svg.iconeSvg {
+  stroke-width: 2.6;
+}
+.apFermer:hover {
+  filter: brightness(0.93);
+}
+.apOnglets {
+  flex: none;
+  max-width: 28rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* des onglets en icônes (charte § 14, article 1) : seul l'onglet affiché garde son nom, comme dans la barre de menus */
+.apOnglets .apOngB {
+  width: auto;
+  min-width: calc(var(--rf-h-m) - 0.4rem);
+  gap: 0.4rem;
+  padding: 0 0.55rem;
+  grid-auto-flow: column;
+  white-space: nowrap;
+}
+.apOnglets .apOngB > span {
+  display: none;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+.apOnglets .apOngB.on > span {
+  display: inline;
+}
+.apOngT {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 1rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.apCorps {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.3rem 0.2rem 0.6rem;
+  scrollbar-width: thin;
+}
+.apGrille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr));
+  gap: 1.3rem 0.6rem;
+  align-content: start;
+}
+.appliTuile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.2rem 0.3rem;
+  border: 0;
+  background: transparent;
+  border-radius: var(--rf-r-m, 14px);
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+}
+.appliTuile {
+  position: relative;
+}
+.apEpi {
+  position: absolute;
+  top: 0.15rem;
+  left: calc(50% + 1.5rem);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--rf-papier);
+  color: var(--rf-sel);
+  box-shadow: var(--vr-ombre);
+}
+.apEpi svg.iconeSvg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+/* les Essentiels : les quatre applis cœur en grandes cartes, avant les autres applis (applis/applis-marque-pages.js) */
+.apSection {
+  margin: 0.2rem 0.3rem 0.6rem;
+  font-size: var(--rf-t-2, 1rem);
+  color: var(--rf-texte2);
+}
+.apEssentiels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.4rem;
+}
+.appliTuile.apCarte {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.9rem;
+  padding: 0.8rem 1rem;
+  text-align: left;
+  background: color-mix(in srgb, var(--accent) 7%, var(--rf-papier));
+  box-shadow: var(--vr-ombre);
+}
+.apCarte .apIcW {
+  flex: none;
+  width: 5.4rem;
+  height: 5.4rem;
+}
+.apCarte .apEpi {
+  top: 0.4rem;
+  right: 0.5rem;
+  left: auto;
+}
+.apCarteTx {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.apCarteTx b {
+  font-size: var(--rf-t-3, 1.1rem);
+}
+.apCarteTx small {
+  color: var(--rf-texte2);
+  line-height: 1.25;
+}
+/* le ruban du marque-page : au survol ou au clavier, et toujours visible quand la tuile est gardée */
+.apRuban {
+  position: absolute;
+  top: 0.1rem;
+  left: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.9rem;
+  color: var(--rf-texte2);
+  z-index: 1; /* au-dessus de l'icône de la tuile */
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.apRuban svg.iconeSvg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.appliTuile:hover .apRuban,
+.appliTuile:focus-within .apRuban,
+.apRuban:focus-visible,
+.apRuban.marque {
+  opacity: 1;
+}
+.apRuban.marque {
+  color: var(--rf-sel);
+}
+.apRuban.marque svg.iconeSvg {
+  fill: currentColor;
+}
+@media (hover: none) {
+  .apRuban:not(.marque) {
+    opacity: 0.55;
+  }
+}
+.appliTuile:hover .apIcW {
+  transform: translateY(-3px) scale(1.05);
+}
+.appliTuile:active .apIcW {
+  transform: scale(0.95);
+}
+.appliTuile:focus-visible {
+  outline-offset: 2px;
+} /* anneau de focus commun : styles/verre.css */
+.apIcW {
+  display: grid;
+  place-items: center;
+  width: 4.7rem;
+  height: 4.7rem;
+  transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+.vignetteAppli,
+.apIcW .dessinOutil {
+  width: 4.7rem;
+  height: 4.7rem;
+  border-radius: 23%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 2.5rem;
+}
+/* l'ombre de la vignette ; la tuile colorée (.outTuile) a la sienne, dans styles/design.css */
+.vignetteAppli,
+.apIcW .dessinOutil:not(.outTuile) {
+  box-shadow:
+    0 0.45rem 1rem -0.45rem rgba(20, 30, 50, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+.apNom {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.appliMarquePageEtiquette {
+  font-size: max(0.78rem, 13px);
+  color: var(--rf-texte2, var(--muted));
+  margin-top: -0.3rem;
+}
+.apLettres {
+  background: linear-gradient(180deg, var(--g1), var(--g2));
+  color: #fff;
+}
+.apLettres b {
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.apImg {
+  background: #fff;
+}
+.apImg img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.apPhoto img {
+  object-fit: cover;
+}
+.apSite {
+  background: #fff;
+  color: var(--accent);
+}
+.apSite .iconeLienSiteWeb {
+  width: 62%;
+  height: 62%;
+  font-size: inherit;
+}
+/* un site à fond de couleur (Réglages › Sites internet) remplit sa tuile */
+.apSite.plein {
+  background: transparent;
+}
+.apSite.plein .iconeLienSiteWeb {
+  width: 100%;
+  height: 100%;
+}
+.apNouveau {
+  background: transparent;
+  color: var(--accent);
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: none;
+}
+.apNouveau svg.iconeSvg {
+  font-size: 2.2rem;
+  stroke-width: 2;
+}
+.apDossier {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, #fff), var(--accent));
+  color: #fff;
+}
+.apDossier svg.iconeSvg,
+.apDoc svg.iconeSvg {
+  font-size: 2.4rem;
+  stroke-width: 1.6;
+}
+.apDoc {
+  background: #fff;
+  color: var(--accent);
+}
+.apDoc b {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.apDoc.pdf {
+  color: #c0392b;
+}
+.apDoc.word {
+  color: #2b579a;
+}
+.apDoc.word b {
+  font-size: 1.9rem;
+}
+.apFil {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: var(--rf-texte2, var(--muted));
+}
+.apFil button {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 0;
+  background: var(--teinte, rgba(118, 118, 128, 0.13));
+  color: var(--rf-texte, var(--ink));
+  border-radius: var(--rf-r-rond);
+  padding: 0.25rem 0.8rem;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.apFil button:hover {
+  background: color-mix(in srgb, var(--rf-sel, #2f6fd6) 14%, #fff);
+}
+.apVide {
+  height: 100%;
+  min-height: 12rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  text-align: center;
+  color: var(--rf-texte2, var(--muted));
+  font-size: 1.08rem;
+  padding: 1rem 3rem;
+}
+.apVide svg.iconeSvg {
+  font-size: 3rem;
+  opacity: 0.55;
+}
+.apVide b {
+  color: var(--rf-texte, var(--ink));
+  font-size: 1.2rem;
+}
+/* réglages */
+.apReg {
+  max-width: 44rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.3rem;
+}
+.apReg h4 {
+  margin: 0 0 0.3rem;
+  color: var(--accent);
+}
+.apReg section > .small {
+  margin: 0 0 0.6rem;
+}
+.apLigs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+.apLig {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--rf-r-m, 14px);
+  background: var(--rf-papier, #fffdf8);
+  box-shadow: inset 0 0 0 1px var(--rf-trait, rgba(32, 43, 55, 0.08));
+  cursor: pointer;
+}
+.apLigT {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.apLigT b {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.apLigT b svg.iconeSvg {
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+.apMini {
+  padding: 0.25rem 0.5rem;
+  font-size: 1.05rem;
+}
+.apMini:disabled {
+  opacity: 0.35;
+}
+.appliAjustementsBureau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.apInt {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 3.1rem;
+  height: 1.85rem;
+  border-radius: var(--rf-r-rond);
+  background: rgba(118, 118, 128, 0.22);
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+  transition: background 0.2s;
+}
+.apInt::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.25);
+  transition: transform 0.25s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+.apInt:checked {
+  background: #34c759;
+}
+.apInt:checked::after {
+  transform: translateX(1.25rem);
+}
+.apInt:focus-visible {
+  outline-offset: 2px;
+} /* anneau de focus commun : styles/verre.css */
+.apGrilleDos {
+  margin-top: 0.4rem;
+}
+/* icône qui grandit jusqu'à l'appli */
+.apZoom {
+  position: fixed;
+  z-index: 285;
+  pointer-events: none;
+  transform-origin: 0 0;
+  overflow: hidden;
+  border-radius: 23%;
+}
+.apZoom > .vignetteAppli,
+.apZoom > .dessinOutil {
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+}
+/* vue « appli » */
+#vApplis {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+#vApplis.hidden {
+  display: none;
+}
+/* un seul en-tête, celui de l'appli (20 novembre 2026) : les commandes de Glacis sont dans la barre de menus
+   (applis.js, poserBarre) ; la ligne #appliBar ne sert plus qu'en bord à bord, en capsule à côté de l'heure */
+.appliBar {
+  display: none;
+}
+body.focus .appliBar {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  position: fixed;
+  z-index: var(--rf-z-barre);
+  top: 0;
+  right: 9rem;
+  padding: 0.2rem 0.35rem 0.3rem 0.45rem;
+  border-radius: 0 0 var(--rf-r-m) var(--rf-r-m);
+  background: var(--rf-verre-fort);
+  box-shadow: var(--rf-ombre-l);
+  white-space: nowrap;
+}
+.appliBar .appliBarreMenuBouton {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--rf-h-s);
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: var(--rf-t-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.appliBar .appliBarreMenuBouton:hover {
+  background: var(--rf-sel-doux);
+}
+.appliBar .appliBarreMenuBouton svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.appliBar .apFermer {
+  width: var(--rf-h-s);
+  height: var(--rf-h-s);
+}
+/* dans la barre de menus : trois icônes, puis la croix rouge, ronde, la plus visible */
+#top .apRang .apActs {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+#top .apRang .appliBarreMenuBouton {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: calc(var(--bm-h) - 4px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  color: var(--rf-texte);
+  cursor: pointer;
+  position: relative;
+}
+#top .apRang .appliBarreMenuBouton::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.3rem;
+  bottom: -0.3rem;
+}
+#top .apRang .appliBarreMenuBouton:hover {
+  background: var(--rf-sel-doux);
+}
+#top .apRang .appliBarreMenuBouton svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+#top .apRang .apFermer {
+  width: calc(var(--bm-h) - 4px);
+  height: calc(var(--bm-h) - 4px);
+  min-width: 24px;
+  min-height: 24px;
+  margin-left: 0.35rem;
+  position: relative;
+}
+#top .apRang .apFermer::before {
+  content: "";
+  position: absolute;
+  inset: -0.3rem;
+}
+.apFermer svg {
+  width: max(0.95rem, 14px);
+  height: max(0.95rem, 14px);
+  stroke-width: 2.6;
+}
+:is(.apRang, .appliBar) :is(.appliBarreMenuBouton, .apFermer):focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+.apBarNom {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: max(0.95rem, 13px);
+  color: var(--rf-texte2);
+}
+.appliCadre iframe.hidden {
+  display: none;
+}
+.apBarNom .vignetteAppli {
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 1rem;
+  box-shadow: none;
+}
+.apBarNom .vignetteAppli b {
+  font-size: max(0.8rem, 13px);
+}
+.appliCadre {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.appliCadre iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+/* sobriété : mode léger, projection contrastée, réduire la transparence */
+body.leger .apFond {
+  backdrop-filter: none;
+  background: rgba(16, 22, 32, 0.45);
+}
+body.leger .apPanneau {
+  backdrop-filter: none;
+  background: var(--rf-papier, #fffdf8);
+}
+body.leger .apIcW,
+body.leger .apInt,
+body.leger .apInt::after {
+  transition: none;
+}
+body.projectionContrastee .apPanneau {
+  background: color-mix(in srgb, var(--rf-papier, #fffdf8) 96%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .apPanneau {
+    background: var(--rf-papier, #fffdf8);
+  }
+}
+@media (max-height: 800px) {
+  .apPanneau {
+    gap: 0.6rem;
+    padding: 0.9rem 1.1rem 0.8rem;
+  }
+  .apGrille {
+    gap: 1rem 0.5rem;
+  }
+}
+.apReg section[hidden] {
+  display: none;
+}
+/* « Choisir » (onglets Applis et Outils d'Explorer, 20 novembre 2026) : ce qui est masqué pâlit, une pastille dit ce qui est affiché */
+.apChoix {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 1.1rem 0.4rem 0;
+  font-size: max(0.9rem, 13px);
+  color: var(--rf-texte2);
+}
+.apChoix.on {
+  justify-content: space-between;
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+  border-radius: var(--rf-r-l);
+  background: var(--rf-sel-doux);
+  color: var(--rf-texte);
+}
+.apChoix.on > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.apChoix svg.iconeSvg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.apChoix .btn.mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.apGrille.choix .appliTuile.apMasque .apIcW,
+.apGrille.choix .appliTuile.apMasque .apNom {
+  opacity: 0.38;
+}
+.appliMarquePageCoche {
+  position: absolute;
+  top: 0.15rem;
+  left: calc(50% + 1.5rem);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-sel);
+  color: var(--rf-papier);
+  box-shadow: var(--vr-ombre);
+}
+.appliMarquePageCoche svg.iconeSvg {
+  width: 1rem;
+  height: 1rem;
+}
+.appliTuile.apMasque .appliMarquePageCoche {
+  background: var(--rf-papier);
+  color: transparent;
+  box-shadow: inset 0 0 0 2px var(--rf-trait-fort);
+}
+.apGrille.choix .apEpi {
+  display: none;
+}
+
+/* ---------- canevas commun des applis (20 novembre 2026, piste A) : la barre de menus est la barre de l'appli ----------
+   icône et nom (menu de l'appli), modes en onglets (comme les onglets d'un tableau), réglages, aide, bord à bord, croix */
+#top .apRang {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+}
+#top .apAppli {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  height: calc(var(--bm-h) - 2px);
+  padding: 0 0.5rem 0 0.25rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+}
+#top .apAppli::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.3rem;
+  bottom: -0.3rem;
+}
+#top .apAppli:hover,
+#top .apAppli[aria-expanded="true"] {
+  background: var(--rf-sel-doux);
+}
+#top .apAppli > svg.iconeSvg {
+  width: 0.8rem;
+  height: 0.8rem;
+  opacity: 0.55;
+  stroke-width: 2.4;
+}
+#top .apAppli .apBarIc {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: none;
+  border-radius: var(--rf-r-s);
+  font-size: 0.55rem;
+}
+#top .apAppli .vignetteAppli.apBarIc b {
+  font-size: 0.6rem;
+}
+#top .apSep {
+  flex: none;
+  width: 1px;
+  height: 1.05rem;
+  margin: 0 0.35rem;
+  background: var(--rf-trait-fort);
+}
+#top .apRang .ppOuts {
+  display: flex;
+  gap: 0.1rem;
+  min-width: 0;
+}
+/* le menu de l'appli : celui des tuiles du dock (navMenu), avec l'« à propos » en tête */
+.navMenu.apMenu {
+  min-width: 16rem;
+}
+.apMenu hr {
+  border: 0;
+  border-top: 1px solid var(--rf-trait-fort);
+  margin: 0.2rem 0.35rem;
+  width: auto;
+}
+.apMenu .apPropos {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.7rem 0.55rem;
+}
+.apMenu .apPropos > img,
+.apMenu .apPropos > .vignetteAppli {
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  border-radius: var(--rf-r-m);
+}
+.apMenu .apPropos b {
+  display: block;
+  font-size: var(--rf-t-4);
+}
+.apMenu .apPropos small {
+  display: block;
+  font-size: var(--rf-t-1);
+  color: var(--rf-texte2);
+  font-weight: 500;
+}
+.apMenu .apMenuT {
+  padding: 0.2rem 0.75rem 0;
+  font-size: var(--rf-t-1);
+  font-weight: 800;
+  color: var(--rf-texte2);
+}
+.apMenu .apMenuCoche {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  flex: none;
+  color: var(--rf-sel);
+}
+.apMenu .apMenuCoche svg.iconeSvg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.4;
+}
+.apMenu .apMenuQuitter {
+  color: var(--rf-texte);
+}
+.apMenu .apMenuQuitter svg.iconeSvg {
+  color: var(--rf-sel);
+}

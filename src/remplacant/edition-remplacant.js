@@ -1,0 +1,198 @@
+/* Édition « Remplaçant » : la même page que la classe, sans données de classe (EDITION, coeur/edition.js) : pas d'appel, pas de
+   cantine, ni Préparer ni Résultats ; une journée simplifiée (programme du jour) ; et le choix « Je suis remplaçant·e » de l'accueil.
+   Couche : fonctions (remplacant/). Emploie le socle (Edition, Dialogue, Store, Crochets, démarrage), eleves/ (classe, tirage,
+     métiers), journee/edt-modele.js (le programme du jour), entete/rappels.js (remise à zéro) et mode-remplacant.js.
+   Données : écrit les prénoms (Classe.enregistrer), le programme du jour (EdtDonnees.enregistrerCj et enregistrerEdt), le tirage,
+     les métiers et les rappels (« Nouvelle classe » les remet à leur valeur de départ) ; garde « accueil déjà montré » pour
+     la session (sessionStorage « mcrAccueil »). La journée type du remplaçant (EditionRemp.EDT) est la valeur de départ de l'emploi
+     du temps de cette édition (changerDefaut).
+   Accroches : Crochets.sur « journee:rendu » (message de fin de journée) ; quand l'édition est active, ce module change la page à son
+     chargement (classe `editionRemp`, titre, boutons « Programme du jour », « Nouvelle classe » et « Prénoms », visites de
+     l'appel, du message, de Préparer et des Résultats retirées). Appelé par demarrage/ (EditionRemp.choisir, EditionRemp.actif)
+     et accompagnement/reglages.js.
+   Pourquoi ainsi : depuis le 12 novembre 2026, ce n'est plus un fichier à part : la page est la même, l'édition se décide au
+     démarrage (coeur/edition.js). Depuis le 22 novembre 2026, l'édition Remplaçant est mise de côté pour la 6.0
+     (REMPLACANT_DISPONIBLE à faux) : « Je suis remplaçant·e » ouvre alors le mode remplaçant de la classe (mode-remplacant.js). */
+import { Edition, EDITION, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
+import { Crochets } from "../coeur/crochets.js";
+import { demarre, toutRafraichir } from "../coeur/application.js";
+import { retirerVisite } from "../coeur/visites.js";
+import { $, el, esc } from "../coeur/page.js";
+import { toast } from "../coeur/messages.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
+import { changerDefaut, DEFAUTS, Store } from "../coeur/stockage.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { eleves } from "../eleves/eleves-et-appel.js";
+import { EdtDonnees } from "../journee/edt-modele.js";
+import { Metiers } from "../eleves/metiers.js";
+import { Tirage } from "../eleves/tirage.js";
+import { Classe } from "../eleves/classe.js";
+import { Remplacant } from "./mode-remplacant.js";
+import { Rappels } from "../entete/rappels.js";
+
+/** L'édition « Remplaçant » : `EditionRemp.actif` dit si la page est cette édition ; `choisir()` traite le bouton « Je suis remplaçant·e » ; `accueil()` demande les prénoms ; `nouvelleClasse()` remet la classe à zéro ; `EDT` est la journée type du remplaçant. */
+const EditionRemp = {
+  actif: EDITION === "remplacant",
+  EDT: (() => {
+    const creneau = (debut, fin, titre, type, icone, detail) => ({ debut, fin, titre, type, icone, detail });
+    /** La journée type de l'édition Remplaçant : treize créneaux de 8 h 30 à 16 h 30, les mêmes chaque jour. */
+    const journeeType = () => [
+      creneau("08:30", "08:50", "Accueil et rituels", "rituel", "calendrier", "Date, calendrier, mot du jour"),
+      creneau("08:50", "09:50", "Lecture", "francais", "livre", "Code, déchiffrage, lecture"),
+      creneau("09:50", "10:10", "Écriture", "francais", "crayon", "Geste d'écriture, copie"),
+      creneau("10:10", "10:30", "Récréation", "pause", "soleil", ""),
+      creneau("10:30", "11:20", "Mathématiques", "maths", "nombres", "Nombres, calcul, problèmes"),
+      creneau("11:20", "11:45", "Dictée et vocabulaire", "francais", "ardoise", "Dictée sur ardoise, mots du jour"),
+      creneau("11:45", "13:45", "Pause de midi", "pause", "repas", ""),
+      creneau("13:45", "14:10", "Lecture d'album", "francais", "livre", "Compréhension, lecture offerte"),
+      creneau("14:10", "14:55", "Questionner le monde", "qlm", "globe", "Vivant, matière, espace, temps"),
+      creneau("14:55", "15:30", "Arts et musique", "arts", "palette", "Arts plastiques, chant"),
+      creneau("15:30", "15:45", "Récréation", "pause", "soleil", ""),
+      creneau("15:45", "16:20", "EPS", "eps", "ballon", "Jeux collectifs, motricité"),
+      creneau("16:20", "16:30", "Bilan de la journée", "rituel", "etoile", "Rangement, cahier de liaison"),
+    ];
+    return { jours: { lundi: journeeType(), mardi: journeeType(), jeudi: journeeType(), vendredi: journeeType() } };
+  })(),
+  /** Le dialogue de bienvenue de l'édition Remplaçant : il demande les prénoms des élèves (facultatif) et les
+   *  enregistre. Une fois par session, sauf si « force » est vrai. */
+  async accueil(force) {
+    if (!force && (eleves().length || sessionStorage.getItem("mcrAccueil"))) return;
+    try {
+      sessionStorage.setItem("mcrAccueil", "1");
+    } catch {}
+    const reponse = await Dialogue.ouvrir(
+      `<h3>Bienvenue !</h3>
+      <p>Cette version de <b>Glacis</b> est faite pour les <b>remplacements</b> : elle ne contient aucune donnée de classe. Tout ce que vous tapez reste sur cet ordinateur (ou dans le dossier « Données » de la clé, si vous le choisissez dans Réglages).</p>
+      <label><b>Prénoms des élèves</b> (facultatif : pour le tirage au sort et les groupes)<br><textarea id="champPrenomsRemplacant" rows="7" style="width:100%" placeholder="Un prénom par ligne, ou séparés par des virgules">${esc(eleves().join("\n"))}</textarea></label>
+      <p class="small">Le programme de la journée : onglet Accueil, bouton « ✎ Programme du jour ». Un cahier journal Word (.docx) peut y être importé.</p>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Plus tard</button><button class="btn actionPrincipale" data-ok>Commencer</button></div>`,
+      (dialogue, fermer) => {
+        dialogue.addEventListener("keydown", evenement => evenement.stopPropagation());
+        $("[data-annuler]", dialogue).onclick = () => fermer(null);
+        $("[data-ok]", dialogue).onclick = () => fermer($("#champPrenomsRemplacant", dialogue).value);
+      }
+    );
+    if (reponse == null) return;
+    const liste = [
+      ...new Set(
+        reponse
+          .split(/[\n,;]+/)
+          .map(prenom => prenom.trim())
+          .filter(Boolean)
+      ),
+    ];
+    const classe = structuredClone(Store.get("eleves"));
+    classe.liste = liste;
+    classe.horsTirage = (classe.horsTirage || []).filter(prenom => liste.includes(prenom));
+    Classe.enregistrer(classe);
+    toutRafraichir();
+    if (liste.length) toast(`${liste.length} élève${liste.length > 1 ? "s" : ""} dans la classe.`);
+  },
+  /* « Je suis remplaçant·e », sur l'accueil. Avec une classe dans la page : le mode remplaçant de cette classe
+     (remplacant/mode-remplacant.js). Sans classe (page neuve, ou copie du remplaçant) : on demande, car la même page
+     sert aussi aux remplaçants pour leurs propres remplacements (édition remplaçant, données à part). */
+  async choisir() {
+    if (this.actif || !REMPLACANT_DISPONIBLE || AppliBureau.actif || eleves().length || Store.dir)
+      return Remplacant.demarrer(); // édition Remplaçant hors 6.0 : le mode remplaçant de la classe seulement
+    const reponse = await Dialogue.ouvrir(
+      `<h3>Je suis remplaçant·e</h3>
+      <p>Cette page ne contient pas encore de classe.</p>
+      <div class="edChoix">
+        <button class="btn" data-choix-fonctionnement="classe"><b>Je remplace dans cette classe</b><span>Mode remplaçant de la classe : la journée, la notice et les outils de l'enseignant·e.</span></button>
+        <button class="btn" data-choix-fonctionnement="remp"><b>J'utilise cette page pour mes remplacements</b><span>Version remplaçant, sans données de classe : vos prénoms, programmes et réglages restent à part, sur cet ordinateur ou dans le dossier de votre choix.</span></button>
+      </div>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
+      (dialogue, fermer) => {
+        $("[data-annuler]", dialogue).onclick = () => fermer(null);
+        dialogue
+          .querySelectorAll("[data-choix-fonctionnement]")
+          .forEach(bouton => (bouton.onclick = () => fermer(bouton.dataset.choixFonctionnement)));
+      }
+    );
+    if (reponse === "classe") Remplacant.demarrer();
+    else if (reponse === "remp") Edition.changer("remplacant");
+  },
+  /** Efface la classe en cours (prénoms, programmes, tirages, métiers, rappels) après confirmation, pour un autre
+   *  remplacement. */
+  async nouvelleClasse() {
+    if (
+      !(await Dialogue.confirmer(
+        "Nouvelle classe : effacer les prénoms, les programmes du jour, les tirages, les métiers et les rappels ? (Les documents et le thème sont gardés.)",
+        { ok: "Nouvelle classe", danger: true }
+      ))
+    )
+      return;
+    Classe.enregistrer({ liste: [], horsTirage: [] });
+    EdtDonnees.enregistrerCj(structuredClone(DEFAUTS.cj));
+    Tirage.enregistrer(structuredClone(DEFAUTS.tirage));
+    if (DEFAUTS.metiers) Metiers.enregistrer(structuredClone(DEFAUTS.metiers));
+    if (DEFAUTS.rappels) Rappels.enregistrer(structuredClone(DEFAUTS.rappels));
+    toutRafraichir();
+    this.accueil(true);
+  },
+};
+if (EditionRemp.actif) {
+  document.body.classList.add("editionRemp");
+  /* textes de la page pour le remplaçant (autrefois réécrits par la construction du fichier à part) */
+  document.title = "Glacis – Remplaçant";
+  {
+    const titre = $("#start h1");
+    if (titre && !titre.querySelector(".mentionRemplacant"))
+      (titre.querySelector("small") || titre).insertAdjacentHTML(
+        "beforeend",
+        ' <span class="mentionRemplacant">remplaçant</span>'
+      );
+    const boutonDossier = $("#btnStartDossier");
+    if (boutonDossier) boutonDossier.textContent = "Choisir le dossier « Données »";
+  }
+  changerDefaut("edt", EditionRemp.EDT);
+  {
+    const emploiDuTemps = Store.get("edt");
+    if (!emploiDuTemps.remp && emploiDuTemps.source !== "xlsx")
+      EdtDonnees.enregistrerEdt({ ...structuredClone(EditionRemp.EDT), remp: true });
+  }
+  for (const visite of ["appel", "message", "preparer", "resultats"]) retirerVisite(visite);
+  /* journée simplifiée : on peut changer le programme du jour */
+  {
+    const boutonProgramme = $("#btnPlan");
+    if (boutonProgramme) {
+      boutonProgramme.classList.remove("hidden");
+      boutonProgramme.textContent = "✎ Programme du jour";
+      boutonProgramme.title =
+        "Écrire le programme de la journée (horaires, activités), ou importer un cahier journal Word";
+    }
+    const barre = $("#friseJournee .friseB");
+    if (barre) {
+      const boutonClasse = el(
+        "button",
+        { class: "btn", id: "btnNvClasse", title: "Effacer les prénoms et le programme : pour une autre classe" },
+        "🧹 Nouvelle classe"
+      );
+      boutonClasse.onclick = () => EditionRemp.nouvelleClasse();
+      barre.append(boutonClasse);
+      const boutonPrenoms = el(
+        "button",
+        { class: "btn", id: "btnPrenoms", title: "Taper ou coller les prénoms des élèves" },
+        "Prénoms"
+      );
+      boutonPrenoms.onclick = () => EditionRemp.accueil(true);
+      barre.append(boutonPrenoms);
+    }
+  }
+  Crochets.sur("journee:rendu", etat => {
+    if (etat.type === "apres" && !etat.apercu)
+      $("#nowHint").innerHTML =
+        `<span class="small">Bonne fin de journée ! « ◀ Revenir à la dernière activité » si besoin.</span>`;
+  });
+  /* au démarrage : l'accueil (prénoms) une fois par session */
+  {
+    const attente = setInterval(() => {
+      if (typeof demarre !== "undefined" && demarre) {
+        clearInterval(attente);
+        setTimeout(() => EditionRemp.accueil(), 700);
+      }
+    }, 300);
+  }
+}
+
+export { EditionRemp };

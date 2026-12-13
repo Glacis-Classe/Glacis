@@ -1,0 +1,126 @@
+/* Table de multiplication : grille, lignes, colonnes, produits.
+   Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt : elle complète les feuilles lues avant
+   elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Table de multiplication ---------- */
+#p-multiplication > .pbody {
+  padding: 0.7rem 0.9rem;
+}
+.multiplicationEnsemble {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 4.6rem;
+}
+.tmBar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.tmBar select {
+  background: #fff;
+}
+.tmChip {
+  width: 2.3rem;
+  height: 2.1rem;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.tmChip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.tmMain {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 0.8rem;
+  align-items: stretch;
+}
+.tmGrille {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  grid-template-rows: repeat(var(--n), 1fr);
+  gap: 2px;
+  background: #c9ced4;
+  border: 2px solid #1d2733;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  container-type: size;
+}
+.multiplicationCase {
+  border: 0;
+  background: #fff;
+  font-weight: 700;
+  font-size: clamp(0.8rem, 4.2cqh, 2rem);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #1d2733;
+}
+.multiplicationCoin {
+  background: #1d2733;
+  color: #fff;
+}
+.enTeteTable {
+  background: #ffe97a;
+}
+.enTeteTable.on {
+  background: #e0761e;
+  color: #fff;
+}
+.produitTable.carre {
+  background: #f3f6fa;
+}
+.produitTable.surl {
+  background: #ffe8cf;
+}
+.produitTable.cache {
+  background: repeating-linear-gradient(45deg, #eef0f3 0 6px, #e2e6ea 6px 12px);
+}
+.produitTable.cible {
+  outline: 4px solid #2f6fd6;
+  outline-offset: -4px;
+  background: #e8f0fd;
+}
+.tmFlash {
+  width: 15rem;
+  flex: none;
+  position: relative;
+  background: var(--paper);
+  border: 2px solid var(--accent);
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+.multiplicationFermerFlash {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+}
+.multiplicationQuestion {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.multiplicationQuestion b {
+  color: #1d7a43;
+}
+.multiplicationQuestion b.cache {
+  color: #b9bfc6;
+}
+.tmAide {
+  margin: 0;
+}

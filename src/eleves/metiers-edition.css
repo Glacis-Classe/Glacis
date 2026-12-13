@@ -1,0 +1,75 @@
+/* Métiers : créer, renommer, supprimer.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* métiers : créer, renommer, supprimer */
+.fenetreDialogue.mtEdD {
+  width: min(46rem, 94vw);
+}
+.mtEdL {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 56vh;
+  overflow: auto;
+  margin: 0.6rem 0;
+}
+.mtEdR {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto auto auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.8rem;
+  background: var(--soft);
+}
+.mtEdI {
+  border: 0;
+  cursor: pointer;
+  width: 2.8rem;
+  height: 2.8rem;
+  font-size: 1.6rem;
+}
+.mtEdN {
+  font-size: 1.05rem;
+  padding: 0.35rem 0.55rem;
+  border: 2px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--paper);
+  color: inherit;
+  min-width: 0;
+}
+.mtEdNb {
+  width: 3.4rem;
+  font-size: 1rem;
+  padding: 0.25rem 0.35rem;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+}
+.mtEdP {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.4rem;
+  border-radius: 0.7rem;
+  background: var(--paper);
+}
+.mtEdC {
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  cursor: pointer;
+  color: var(--ink, #1d2733);
+}
+.mtEdC.mtImg {
+  padding: 0.1rem;
+}
+.mtEdC.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}

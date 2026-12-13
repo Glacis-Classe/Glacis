@@ -1,0 +1,1909 @@
+/* =====================================================================
+   ACCUEIL À WIDGETS (journee/widgets.js, journee/widgets-types.js) : grille magnétique 4 × 4,
+   tailles fixes par widget, mode « Modifier l'accueil ». Couleurs dérivées du thème (--accent),
+   rayons et ombres de la charte (--rf-*, styles/charte.css). Chargé après la charte.
+   ===================================================================== */
+#vJournee {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+#wgReserve,
+#vJournee > #apres {
+  display: none;
+}
+.wgGrille {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem;
+  min-width: 0;
+  min-height: 0;
+}
+.widgetDeGrille {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  container: wg / size;
+}
+.widgetDeGrille > .card {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+}
+.wgCarte {
+  background: var(--rf-papier);
+}
+
+/* ---------- En ce moment ---------- */
+.wg-maintenant[data-taille="moyen"] #now {
+  padding: 1.2rem 1.6rem 1.2rem 4.4rem;
+  gap: 0.5rem;
+}
+.wg-maintenant[data-taille="moyen"] #nowIc {
+  width: 5rem;
+  height: 5rem;
+  font-size: 3.1rem;
+  border-radius: 1.2rem;
+}
+.wg-maintenant[data-taille="moyen"] #nowTitre {
+  font-size: clamp(1.9rem, 10cqh, 3rem);
+}
+.wg-maintenant[data-taille="moyen"] #nowHeure {
+  font-size: 1.35rem;
+}
+.wg-maintenant[data-taille="moyen"] #nowMat {
+  display: none;
+}
+.wg-maintenant[data-taille="moyen"] #nowDetail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.wg-maintenant[data-taille="moyen"] .progressionActivite .texteProgression {
+  font-size: 1.25rem;
+}
+/* moyen : les boutons tiennent sur une ligne (le nom de l'activité suivante est dans le widget Ensuite) */
+.wg-maintenant[data-taille="moyen"] .nowBtns {
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  margin-top: 0.1rem;
+}
+.wg-maintenant[data-taille="moyen"] .nowBtns .btn {
+  font-size: 1.05rem;
+  padding: 0.45rem 0.85rem;
+  white-space: nowrap;
+}
+.wg-maintenant[data-taille="moyen"] .nowBtns .btn.actionPrincipale {
+  font-size: 1.1rem;
+  padding: 0.5rem 1.1rem;
+  margin-left: auto;
+}
+.wg-maintenant[data-taille="moyen"] .nowBtns .btn.actionPrincipale span:last-child:not(:first-child) {
+  display: none;
+}
+.wg-maintenant[data-taille="petit"] #now {
+  padding: 0.75rem 1.3rem 0.8rem 4.2rem;
+  gap: 0.3rem;
+}
+.wg-maintenant[data-taille="petit"] :is(.nowCorps, #nowBtns) {
+  display: none;
+}
+.wg-maintenant[data-taille="petit"] #nowEtiq {
+  font-size: max(0.85rem, 13px);
+}
+.wg-maintenant[data-taille="petit"] .nowHead {
+  margin-top: 0;
+  gap: 1rem;
+}
+.wg-maintenant[data-taille="petit"] .nowHead > div:last-child {
+  min-width: 0;
+}
+.wg-maintenant[data-taille="petit"] #nowIc {
+  width: clamp(2.6rem, 30cqh, 4.4rem);
+  height: clamp(2.6rem, 30cqh, 4.4rem);
+  font-size: clamp(1.6rem, 19cqh, 2.7rem);
+  border-radius: 1rem;
+}
+.wg-maintenant[data-taille="petit"] #nowTitre {
+  font-size: clamp(1.35rem, 18cqh, 2.6rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wg-maintenant[data-taille="petit"] #nowHeure {
+  font-size: clamp(0.9rem, 8cqh, 1.25rem);
+  margin-top: 0.1rem;
+}
+.wg-maintenant[data-taille="petit"] .progressionActivite .barre {
+  height: 0.75rem;
+}
+.wg-maintenant[data-taille="petit"] .progressionActivite .texteProgression {
+  font-size: 1rem;
+  margin-top: 0.2rem;
+}
+
+/* ---------- Ensuite ---------- */
+.wg-ensuite #carteSuivante > div:last-child {
+  min-width: 0;
+}
+.wg-ensuite[data-taille="petit"] #carteSuivante {
+  padding: 0.9rem 1.1rem;
+  gap: 0.8rem;
+}
+.wg-ensuite[data-taille="petit"] #nextIc {
+  width: clamp(2.4rem, 26cqh, 3.4rem);
+  height: clamp(2.4rem, 26cqh, 3.4rem);
+  font-size: clamp(1.4rem, 16cqh, 2.1rem);
+  border-radius: 0.85rem;
+}
+.wg-ensuite[data-taille="petit"] #nextTitre {
+  font-size: clamp(1.15rem, 14cqh, 1.7rem);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.wg-ensuite[data-taille="petit"] #nextHeure {
+  font-size: clamp(0.85rem, 8cqh, 1.1rem);
+}
+/* la classe utilitaire .hidden est en !important (styles/base.css) : seul un !important la bat */
+.wg-ensuite #carteSuivante.hidden {
+  display: flex !important;
+  justify-content: center;
+}
+.wg-ensuite #carteSuivante.hidden > * {
+  display: none;
+}
+.wg-ensuite #carteSuivante.hidden::after {
+  content: "Rien de prévu ensuite";
+  color: var(--rf-texte2);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* ---------- Journée (cahier journal du jour) ---------- */
+/* le titre garde sa ligne ; s'il ne laisse pas la place aux boutons, ceux-ci passent dessous (titre long d'un jour sans classe) */
+#friseJournee .friseH {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+#friseJournee .friseH #friseTitre {
+  flex: 1 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#friseJournee .friseB {
+  margin-left: auto;
+}
+@container wg (max-width: 50rem) {
+  #friseTitre {
+    font-size: 1.6rem;
+  }
+  #friseJournee .friseH {
+    column-gap: 0.7rem;
+  }
+  #friseJournee .friseB {
+    gap: 0.35rem;
+  }
+  #friseJournee .friseB .btn {
+    min-height: 40px;
+    padding: 0.3rem 0.6rem;
+    font-size: max(0.9rem, 13px);
+    gap: 0.3rem;
+  }
+  #friseJournee .friseB .btn svg.iconeSvg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.wg-journee[data-taille="moyen"] #rows {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  position: relative;
+  padding-right: 0.15rem;
+}
+.wg-journee[data-taille="moyen"] .row {
+  flex: 0 0 auto;
+  min-height: 3.3rem;
+}
+.wg-journee[data-taille="moyen"] .row.pause {
+  min-height: 2.4rem;
+}
+/* les activités du jour : les mêmes cartes que la grille de Préparer (décision, 11 novembre 2026) — teinte et
+   liseré de la matière (--c, posé par journee/rendu.js), horaire à côté du titre, pauses en bandes rayées, activité en
+   cours entourée de l'accent */
+#rows .row {
+  border: 1px solid transparent;
+  padding-right: 0.75rem;
+}
+#rows .row:not(.pause):not(.multi) {
+  background: color-mix(in srgb, var(--c) 12%, var(--paper));
+  border-color: color-mix(in srgb, var(--c) 26%, transparent);
+  border-left: 0.36rem solid var(--c);
+}
+#rows .row.pause,
+#rows .row.pause.cours {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 7%, var(--paper)) 0 0.55rem,
+    color-mix(in srgb, var(--accent) 3%, var(--paper)) 0.55rem 1.1rem
+  );
+  border-color: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+#rows .row.multi {
+  background: transparent;
+}
+#rows .row .pictoActivite {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.6rem;
+}
+#rows .row.pause .pictoActivite {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+#rows .row .t .rg {
+  margin-left: 0.6rem;
+  font-size: max(0.7em, 13px);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#rows .row.cours {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0.5rem 1.2rem -0.5rem color-mix(in srgb, var(--accent) 55%, transparent);
+  z-index: 1;
+}
+#rows .row.cours::before {
+  display: none;
+}
+#rows .row.visiteClicEnCours:not(.cours):not(.pause):not(.multi):hover {
+  background: color-mix(in srgb, var(--c) 17%, var(--paper));
+}
+#rows .carteActiviteLigne {
+  background: color-mix(in srgb, var(--c) 12%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+  border-left: 0.32rem solid var(--c);
+  box-shadow: none;
+}
+#rows .carteActiviteLigne .pictoActivite {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.55rem;
+}
+
+/* ---------- Horloge ---------- */
+.wgHorloge {
+  display: grid;
+  place-items: center;
+  padding: clamp(0.4rem, 5cqmin, 1.1rem);
+}
+.wgHorloge svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- Date ---------- */
+.wgDate {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.8rem, 4cqw, 1.6rem);
+  padding: 1rem 1.7rem;
+  overflow: hidden;
+}
+.wgDNum {
+  flex: none;
+  font-size: clamp(3rem, 60cqh, 7.5rem);
+  font-weight: 800;
+  line-height: 0.9;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.wgDNum sup {
+  font-size: 0.35em;
+}
+.wgDTx {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.wgDJour {
+  font-size: clamp(1.5rem, 21cqh, 2.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+}
+.wgDMois {
+  font-size: clamp(1.05rem, 12cqh, 1.5rem);
+  font-weight: 600;
+  color: var(--rf-texte2);
+}
+.wgDAutour {
+  font-size: clamp(0.85rem, 8.5cqh, 1.1rem);
+  color: var(--rf-texte2);
+  margin-top: 0.15rem;
+}
+.wgDTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+.wg-date[data-taille="petit"] .wgDate {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  padding: 0.6rem;
+  text-align: center;
+}
+.wg-date[data-taille="petit"] .wgDTx {
+  display: contents;
+}
+.wg-date[data-taille="petit"] .wgDJour {
+  order: 1;
+  font-size: clamp(1.1rem, 15cqh, 1.9rem);
+  color: var(--accent);
+}
+.wg-date[data-taille="petit"] .wgDNum {
+  order: 2;
+  font-size: clamp(2.4rem, 42cqh, 5.5rem);
+  color: var(--rf-texte);
+}
+.wg-date[data-taille="petit"] .wgDMois {
+  order: 3;
+  font-size: clamp(0.9rem, 11cqh, 1.35rem);
+}
+.wg-date[data-taille="petit"] :is(.wgDAutour, .wgDTags) {
+  display: none;
+}
+
+/* ---------- 2e lot : outils de la classe (journee/widgets-classe.js) ---------- */
+.wgVide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 100%;
+  padding: 0.6rem;
+  text-align: center;
+  color: var(--rf-texte2);
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+.wgVide svg.iconeSvg {
+  width: 1.8rem;
+  height: 1.8rem;
+  opacity: 0.6;
+}
+/* Raccourcis : grille d'icônes façon iPad (les icônes des Applis, apIc) */
+.wgRacc {
+  padding: 0.7rem 0.8rem;
+  overflow: hidden;
+}
+.wgRaccG {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+  align-content: center;
+  gap: 0.4rem 0.3rem;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wgRaccB {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.35rem 0.2rem;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: max(0.88rem, 13px);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--rf-anim);
+}
+.wgRaccB:hover {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.wgRaccB:focus-visible {
+  outline: 3px solid var(--rf-sel);
+}
+.wgRaccB > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* la vignette d'un raccourci : plus petite que celle des applis (applis/applis.css) */
+.wgRacc .vignetteAppli {
+  width: clamp(2.4rem, 30cqh, 3.6rem);
+  height: clamp(2.4rem, 30cqh, 3.6rem);
+  font-size: 1.8rem;
+  box-shadow: 0 0.35rem 0.8rem -0.45rem rgba(0, 0, 0, 0.35);
+}
+.wgRacc .apLettres b {
+  font-size: clamp(1rem, 12cqh, 1.4rem);
+}
+.wg-raccourcis[data-taille="grand"] .wgRaccG {
+  align-content: start;
+}
+/* Notes (l'ancien Post-it) : les notes des Rappels, chacune de sa couleur (--ntc) ; une, deux ou quatre selon la taille */
+#wgGrille .widgetDeGrille .card.wgNotes {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+  container-type: size;
+}
+.wgNtG {
+  display: grid;
+  gap: 0.6rem;
+  height: 100%;
+  box-sizing: border-box;
+}
+.wg-postit[data-taille="moyen"] .wgNtG {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wg-postit[data-taille="grand"] .wgNtG {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.wg-postit .wgNtG:has(> .notePostit:only-child) {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.notePostit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ntc);
+  border-radius: 0.5rem 1.4rem 0.5rem 0.5rem;
+  box-shadow:
+    0 0.9rem 1.6rem -1rem rgba(70, 55, 0, 0.45),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  color: #2c2a20;
+}
+.wgNtH {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.55rem 0.6rem 0 1rem;
+}
+.wgNtTi {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-size: clamp(1rem, 9cqh, 1.3rem);
+  outline: none;
+  padding: 0.1rem 0;
+}
+.wgNtTi::placeholder,
+.wgPtTx::placeholder {
+  color: rgba(44, 42, 32, 0.45);
+}
+.wgPtTx {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem 1.1rem 0.8rem;
+  border: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(1rem, 10cqh, 1.5rem);
+  line-height: 1.3;
+  outline: none;
+}
+.wgNtAct {
+  display: flex;
+  gap: 0.1rem;
+  opacity: 0;
+  transition: opacity var(--rf-anim);
+}
+.notePostit:hover .wgNtAct,
+.notePostit:focus-within .wgNtAct {
+  opacity: 1;
+}
+.wgNtB {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: var(--rf-r-s);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.wgNtB:hover,
+.wgNtB:focus-visible {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  opacity: 1;
+}
+.wgNtB svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+/* « ＋ » et « Ouvrir », en haut à droite du widget, au-dessus de la première note */
+.wgNtBar {
+  position: absolute;
+  right: 0.35rem;
+  top: 0.35rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.1rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-verre);
+  box-shadow: var(--rf-ombre-l);
+  color: var(--rf-texte);
+}
+.wg-postit[data-taille="petit"] .wgNtBar {
+  opacity: 0;
+  transition: opacity var(--rf-anim);
+}
+.wgNotes:hover .wgNtBar,
+.wgNotes:focus-within .wgNtBar {
+  opacity: 1;
+}
+.notePostit:first-child .wgNtH {
+  padding-right: 5.2rem;
+}
+.wg-postit:not([data-taille="petit"]) .wgNtG > .notePostit:nth-child(2) .wgNtH {
+  padding-right: 5.2rem;
+}
+.wg-postit[data-taille="moyen"] .notePostit:first-child .wgNtH,
+.wg-postit[data-taille="grand"] .notePostit:first-child .wgNtH {
+  padding-right: 0.6rem;
+}
+/* liste à cocher */
+.wgNtLi {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.3rem 0.9rem 0.7rem;
+  scrollbar-width: thin;
+}
+.wgNtIt {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.wgNtIt input[type="checkbox"] {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+}
+.wgNtItT {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(0.95rem, 8cqh, 1.2rem);
+  padding: 0.15rem 0;
+  outline: none;
+}
+.wgNtIt.ok .wgNtItT {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.wgNotes.lecture .wgNtTi[readonly]:placeholder-shown {
+  display: none;
+}
+/* menu « Ouvrir une note » et couleurs */
+.wgNtMenuT {
+  padding: 0.3rem 0.6rem 0.35rem;
+  font-size: var(--rf-t-2);
+  font-weight: 700;
+  color: var(--rf-texte2);
+}
+.wgNtMenuV {
+  margin: 0.2rem 0.6rem 0.5rem;
+}
+.wgNtPop .choixPieceJointe > i[style] {
+  color: var(--rf-texte);
+}
+.wgNtCoul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem 0.6rem;
+}
+.wgNtCoul .pastilleCouleurNote {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+/* Minuteur : anneau de la couleur choisie dans le minuteur */
+.wgMin {
+  --tcol: #d9601f;
+  --p: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.6rem, 4cqw, 1.6rem);
+  padding: 0.7rem 1rem;
+  overflow: hidden;
+}
+.wgMinDisc {
+  position: relative;
+  flex: none;
+  height: min(100%, 100cqw);
+  aspect-ratio: 1;
+  max-height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.wg-minuteur[data-taille="petit"] .wgMinDisc {
+  height: min(68cqh, 80cqw);
+}
+.wgMinDisc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+.wgMinFond {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tcol) 16%, transparent);
+  stroke-width: 9;
+}
+.wgMinArc {
+  fill: none;
+  stroke: var(--tcol);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: calc(var(--p) * 100) 100;
+  transition: stroke-dasharray 0.9s linear;
+}
+.wgMinDg {
+  position: relative;
+  font-size: clamp(1.2rem, 17cqh, 2.6rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--rf-texte);
+}
+.wg-minuteur[data-taille="moyen"] .wgMinDg {
+  font-size: clamp(1.4rem, 20cqh, 3rem);
+}
+.wgMin.alerte .wgMinDg {
+  color: #d23b3b;
+}
+.wgMin.fini .wgMinDg {
+  color: #d23b3b;
+  animation: wgMinFini 1s ease-in-out 3;
+}
+@keyframes wgMinFini {
+  50% {
+    opacity: 0.35;
+  }
+}
+.wgMinCote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.wgMinCtrl {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.wgMin .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--rf-r-rond);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.wgMin .btn svg.iconeSvg {
+  width: 1rem;
+  height: 1rem;
+}
+.wgMinDur {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.wgMinDur .btn {
+  min-height: 34px;
+  padding: 0.2rem 0.65rem;
+  font-size: max(0.88rem, 13px);
+}
+.wg-minuteur[data-taille="petit"] .wgMin {
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem;
+}
+.wg-minuteur[data-taille="petit"] .wgMinDur,
+.wg-minuteur[data-taille="petit"] .wgMinRaz {
+  display: none;
+}
+.wg-minuteur[data-taille="petit"] .wgMinGo {
+  min-height: 34px;
+  padding: 0.15rem 0.8rem;
+  font-size: max(0.9rem, 13px);
+}
+/* Tirage au sort */
+.wgTir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  text-align: center;
+  overflow: hidden;
+}
+.wgTirRes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+  min-height: 2.4em;
+  max-width: 100%;
+}
+.wgTirRes b {
+  font-size: clamp(1.5rem, 22cqh, 3rem);
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.wgTirRes.defile b {
+  color: var(--rf-texte2);
+}
+.wgTirVide {
+  color: var(--rf-texte2);
+  font-size: clamp(1rem, 10cqh, 1.35rem);
+  font-weight: 600;
+}
+.wgTirGo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.35rem 1.2rem;
+  border-radius: var(--rf-r-rond);
+  font-size: 1.02rem;
+}
+.wgTirGo svg.iconeSvg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.wg-tirage[data-taille="moyen"] .wgTir {
+  flex-direction: row;
+  justify-content: space-around;
+}
+/* Métiers de la semaine */
+.wgMet {
+  padding: 0.7rem 0.9rem;
+  overflow: hidden;
+  cursor: pointer;
+}
+.wgMetG {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr));
+  align-content: safe center;
+  gap: 0.5rem 0.6rem;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wgMetC {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  text-align: center;
+}
+.wgMetI {
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 0.7rem;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, #fff);
+}
+.wgMetI svg.iconeSvg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+/* l'image d'un métier (eleves/metiers-images.js) remplit sa case, sans le fond du pictogramme */
+.wgMetI.wgMetImg {
+  width: 3.4rem;
+  height: 3.4rem;
+  background: none;
+}
+.wgMetImg .dessinOutil {
+  width: 100%;
+  height: 100%;
+}
+.wgMetTx {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.2;
+}
+.wgMetTx b {
+  font-size: max(0.86rem, 13px);
+  color: var(--rf-texte2);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* en taille moyenne, le nom du métier est dit par l'image et par le survol (title) : il reste lisible aux lecteurs d'écran */
+.wg-metiers:not([data-taille="grand"]) .wgMetTx b {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wgMetTx span {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--rf-texte);
+  overflow-wrap: anywhere;
+}
+.wgMetTx s {
+  color: var(--rf-texte2);
+  font-weight: 500;
+}
+.wg-metiers[data-taille="grand"] .wgMetG {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.wg-metiers[data-taille="grand"] .wgMetI.wgMetImg {
+  width: 4.4rem;
+  height: 4.4rem;
+}
+.wg-metiers[data-taille="grand"] .wgMetI:not(.wgMetImg) {
+  width: 3rem;
+  height: 3rem;
+}
+.wg-metiers[data-taille="grand"] .wgMetTx span {
+  font-size: 1.2rem;
+}
+/* Rappels du jour */
+.wgRap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.8rem 1rem;
+  overflow: hidden;
+  cursor: pointer;
+}
+.wgRapT {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 1rem;
+  color: var(--rf-texte);
+}
+.wgRapT svg.iconeSvg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--accent);
+}
+.wgRapN {
+  margin-left: auto;
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--accent) 14%, #fff);
+  color: var(--accent);
+  font-weight: 800;
+  text-align: center;
+}
+.wgRapL {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.wgRapL li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  min-width: 0;
+  font-size: clamp(0.95rem, 9cqh, 1.15rem);
+}
+.wgRapL .h {
+  flex: none;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.wgRapL .h svg.iconeSvg {
+  width: 0.95rem;
+  height: 0.95rem;
+  vertical-align: -0.1em;
+}
+.wgRapL .t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wgRapL :is(li.vu, li.fait) {
+  opacity: 0.5;
+}
+.wgRapL :is(li.vu, li.fait) .t {
+  text-decoration: line-through;
+}
+.wgRapL li.sonne .h,
+.wgRapL li.sonne .t {
+  color: #c62828;
+  font-weight: 800;
+}
+.wgRap.sonne {
+  box-shadow:
+    0 0 0 3px #e5484d,
+    var(--rf-ombre);
+}
+.wg-rappels[data-taille="petit"] .wgRapT b {
+  font-size: 0.92rem;
+}
+
+/* ---------- rituels et organisation, tous niveaux (journee/widgets-niveaux.js) ---------- */
+.wgNbTete,
+.wgLTete {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 1.02rem;
+  color: var(--rf-texte);
+}
+.wgNbTete > b,
+.wgLTete > b {
+  white-space: nowrap;
+}
+.wgLTete > svg.iconeSvg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--accent);
+  flex: none;
+}
+.wgNiv {
+  flex: none;
+  padding: 0.05rem 0.55rem;
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--accent) 12%, var(--rf-papier));
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.wgPetitB {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 34px;
+  padding: 0.15rem 0.7rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 9%, var(--rf-papier));
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wgPetitB + .wgPetitB {
+  margin-left: 0;
+}
+.wgPetitB svg.iconeSvg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.wgPetitB:focus-visible,
+.carteQuestion:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+/* questions à réponse cachée (nombre du jour, calcul mental) */
+.carteQuestion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-radius: var(--rf-r-m);
+  cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 7%, var(--rf-papier));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-align: left;
+}
+.carteQuestion > b {
+  color: var(--rf-texte2);
+}
+.carteQuestion.vu {
+  background: color-mix(in srgb, var(--accent) 16%, var(--rf-papier));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.carteQuestion.vu b {
+  color: var(--accent);
+}
+/* Nombre du jour */
+.widgetNombreDuJour {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  overflow: hidden;
+}
+.wgNbCorps {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.wgNbN {
+  flex: none;
+  font-size: clamp(2.4rem, 34cqh, 5.5rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.wgNbQ {
+  flex: 1;
+  min-width: 0;
+  max-height: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0.35rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wg-nombre[data-taille="petit"] .wgNbQ,
+.wg-nombre[data-taille="petit"] .wgNbAutre span {
+  display: none;
+}
+.wg-nombre[data-taille="petit"] .wgNbCorps {
+  justify-content: center;
+}
+.wg-nombre[data-taille="petit"] .wgNbN {
+  font-size: clamp(2rem, 30cqh, 4.5rem);
+}
+.wg-nombre[data-taille="grand"] .wgNbCorps {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.7rem;
+}
+.wg-nombre[data-taille="grand"] .wgNbN {
+  text-align: center;
+}
+.wg-nombre[data-taille="grand"] .wgNbQ {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+}
+.wg-nombre[data-taille="grand"] .carteQuestion {
+  justify-content: space-between;
+  font-size: 1.1rem;
+}
+/* Calcul mental */
+.widgetCalculMental {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  overflow: hidden;
+}
+.wgCmObj {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--rf-texte2);
+  font-size: 0.9rem;
+}
+.wgCmG {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: 0.35rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.widgetCalculMental .carteQuestion {
+  justify-content: center;
+  text-align: center;
+  font-size: clamp(0.95rem, 12cqh, 1.35rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wg-calcul[data-taille="grand"] .wgCmG {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.wg-calcul[data-taille="grand"] .widgetCalculMental .carteQuestion {
+  font-size: clamp(1.2rem, 7cqh, 1.8rem);
+  padding: 0.6rem;
+}
+.wgCmB {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+.wgCmB .wgPetitB:first-child {
+  margin-left: 0;
+}
+/* listes écrites : Devoirs, J'ai fini */
+.wgListeW {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  overflow: hidden;
+}
+.wgLCorps {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.listeWidget {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: clamp(1rem, 11cqh, 1.4rem);
+  line-height: 1.3;
+}
+.listeWidget li::marker {
+  color: var(--accent);
+  font-weight: 800;
+}
+.wgEdTx {
+  flex: 1;
+  min-height: 3rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: var(--rf-r-s);
+  resize: none;
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--rf-papier);
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+.wgDevJ {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  color: var(--rf-texte2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wgDevJ > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wgDevJ button {
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+.wgDevJ button:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.wg-jaifini[data-taille="petit"] .wgLTete > b {
+  font-size: 0.92rem;
+  white-space: normal;
+}
+.wg-jaifini[data-taille="petit"] .wgLEcrire span {
+  display: none;
+}
+.wg-jaifini[data-taille="petit"] .listeWidget {
+  font-size: 0.95rem;
+  gap: 0.1rem;
+}
+/* Agenda de la classe */
+.widgetAgenda {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  overflow: hidden;
+  cursor: pointer;
+}
+.wgAgL {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wgAgL li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.wgAgD {
+  flex: none;
+  min-width: 5.6rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+.wgAgT {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.wgAgVac {
+  font-size: 0.95rem;
+  color: var(--rf-texte2);
+}
+.wgAgVac b {
+  color: var(--accent);
+  font-size: 1.15rem;
+}
+.wg-agenda[data-taille="petit"] .wgAgD {
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.wg-agenda[data-taille="petit"] .wgAgL li {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+.wg-agenda[data-taille="petit"] .wgAgVac {
+  display: none;
+}
+
+/* ---------- bouton « Modifier l'accueil » (discret, en bas à droite) ---------- */
+.wgModifier {
+  position: absolute;
+  z-index: 6;
+  right: 0.55rem;
+  bottom: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-verre-fort);
+  color: var(--rf-texte2);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--rf-ombre-l);
+  -webkit-backdrop-filter: var(--rf-flou);
+  backdrop-filter: var(--rf-flou);
+  opacity: 0.72;
+  transition:
+    opacity var(--rf-anim),
+    gap var(--rf-anim);
+}
+.wgModifier svg.iconeSvg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+.wgModifier span {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width var(--rf-anim);
+}
+.wgModifier:hover,
+.wgModifier:focus-visible {
+  opacity: 1;
+  gap: 0.45rem;
+}
+.wgModifier:hover span,
+.wgModifier:focus-visible span {
+  max-width: 12rem;
+}
+.wgModifier:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+#vJournee.wgEdition .wgModifier {
+  display: none;
+}
+#vJournee.apercu .wgModifier {
+  display: none;
+}
+
+/* ---------- mode « Modifier l'accueil » ---------- */
+.wgBarre {
+  display: none;
+}
+#vJournee.wgEdition .wgBarre {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: 1.4rem;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-verre-fort);
+  box-shadow:
+    var(--rf-ombre),
+    0 0 0 1px var(--rf-trait);
+  -webkit-backdrop-filter: var(--rf-flou);
+  backdrop-filter: var(--rf-flou);
+  animation: wgArrivee 0.32s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+.wgBarre .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.4rem 1.1rem;
+  border-radius: var(--rf-r-rond);
+  font-size: 1.02rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 9%, #fff);
+  color: var(--rf-texte);
+  border: 0;
+  box-shadow: none;
+}
+.wgBarre .btn.actionPrincipale {
+  background: var(--accent);
+  color: #fff;
+}
+.wgBarre .btn svg.iconeSvg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+@keyframes wgArrivee {
+  from {
+    opacity: 0;
+    translate: -50% 0.8rem;
+  }
+  to {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+#vJournee.wgEdition .widgetDeGrille > .card {
+  opacity: 0.82;
+  filter: saturate(0.8);
+}
+.wgVoile {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border-radius: var(--rf-r-xl);
+  outline: 2.5px dashed color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--rf-papier) 38%, transparent);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  animation: wgVoile 0.22s ease-out;
+}
+@keyframes wgVoile {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.wgNom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.45rem 1.05rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-verre-fort);
+  color: var(--rf-texte);
+  font-size: 1.1rem;
+  font-weight: 800;
+  box-shadow: var(--rf-ombre-l);
+  white-space: nowrap;
+}
+.wgNom span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wgNom svg.iconeSvg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--accent);
+  flex: none;
+}
+/* contrôle segmenté des tailles, façon Apple */
+.wgTailles {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--rf-r-rond);
+  background: rgba(118, 118, 128, 0.16);
+  -webkit-backdrop-filter: var(--rf-flou);
+  backdrop-filter: var(--rf-flou);
+}
+.wgTailles button {
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  padding: 0.3rem 0.85rem;
+  min-height: 34px;
+  background: transparent;
+  color: var(--rf-texte);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wgTailles button.on {
+  background: #fff;
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.25);
+  color: var(--accent);
+}
+.wgTailles button:focus-visible,
+.wgRetirer:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+.wgVoile:focus-visible {
+  outline: 3px solid var(--rf-sel);
+}
+.wgRetirer {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #ec6a5c;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 8px -2px rgba(160, 30, 20, 0.55);
+}
+.wgRetirer svg.iconeSvg {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 3;
+}
+.wgMsg {
+  position: absolute;
+  left: 50%;
+  bottom: 0.7rem;
+  translate: -50% 0;
+  max-width: calc(100% - 1.4rem);
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--rf-r-rond);
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: max(0.88rem, 13px);
+  font-weight: 700;
+  box-shadow: var(--rf-ombre-l);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--rf-anim);
+  text-align: center;
+}
+.wgMsg.on {
+  opacity: 1;
+}
+/* petits widgets : l'essentiel seulement */
+@container wg (max-height: 9rem) {
+  .wgVoile {
+    gap: 0.35rem;
+    padding: 0.4rem;
+  }
+  .wgNom {
+    font-size: 0.95rem;
+    padding: 0.3rem 0.8rem;
+  }
+  .wgTailles button {
+    min-height: 28px;
+    padding: 0.2rem 0.65rem;
+    font-size: max(0.85rem, 13px);
+  }
+}
+.widgetDeGrille.wgTire {
+  z-index: 20;
+}
+.widgetDeGrille.wgTire .wgVoile {
+  cursor: grabbing;
+  background: color-mix(in srgb, var(--rf-papier) 20%, transparent);
+}
+.widgetDeGrille.wgTire > .card {
+  box-shadow: 0 1.4rem 3rem -1rem color-mix(in srgb, var(--accent) 45%, rgba(0, 0, 0, 0.35));
+  opacity: 0.95;
+}
+.wgFantome {
+  z-index: 1;
+  border-radius: var(--rf-r-xl);
+  border: 3px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  pointer-events: none;
+}
+.wgFantome.refus {
+  border-color: #d23b3b;
+  background: rgba(210, 59, 59, 0.08);
+}
+
+/* ---------- fenêtre « Ajouter un widget » ---------- */
+.pbody.wgGalB {
+  padding: 0.8rem 1rem;
+  overflow: auto;
+}
+.wgGalAide {
+  margin: 0 0 0.7rem;
+  color: var(--rf-texte2);
+  font-size: 0.98rem;
+  line-height: 1.3;
+}
+.wgGal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.55rem;
+}
+.elementGalerieWidgets {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.35rem 0.8rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 0 1px var(--rf-trait);
+}
+.wgGIc {
+  --t: var(--accent);
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 23%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--t) 72%, #fff), var(--t));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 10px -5px var(--t);
+}
+.wgGIc svg.iconeSvg {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+.elementGalerieWidgets[data-type-galerie="maintenant"] .wgGIc {
+  --t: #2f6fd6;
+}
+.elementGalerieWidgets[data-type-galerie="ensuite"] .wgGIc {
+  --t: #7a5af5;
+}
+.elementGalerieWidgets[data-type-galerie="journee"] .wgGIc {
+  --t: #e0761e;
+}
+.elementGalerieWidgets[data-type-galerie="horloge"] .wgGIc {
+  --t: #d23b3b;
+}
+.elementGalerieWidgets[data-type-galerie="date"] .wgGIc {
+  --t: #1d8a4b;
+}
+.elementGalerieWidgets[data-type-galerie="raccourcis"] .wgGIc {
+  --t: #0e8f99;
+}
+.elementGalerieWidgets[data-type-galerie="postit"] .wgGIc {
+  --t: #c99a06;
+}
+.elementGalerieWidgets[data-type-galerie="minuteur"] .wgGIc {
+  --t: #d9601f;
+}
+.elementGalerieWidgets[data-type-galerie="tirage"] .wgGIc {
+  --t: #c7486c;
+}
+.elementGalerieWidgets[data-type-galerie="metiers"] .wgGIc {
+  --t: #5b6ad0;
+}
+.elementGalerieWidgets[data-type-galerie="rappels"] .wgGIc {
+  --t: #a5521f;
+}
+/* tuiles des widgets de tous niveaux : teintes dérivées de l'accent du thème (pas de couleur en dur) */
+.elementGalerieWidgets[data-type-galerie="nombre"] .wgGIc {
+  --t: oklch(from var(--accent) 0.62 0.14 calc(h + 70));
+}
+.elementGalerieWidgets[data-type-galerie="calcul"] .wgGIc {
+  --t: oklch(from var(--accent) 0.62 0.14 calc(h + 140));
+}
+.elementGalerieWidgets[data-type-galerie="devoirs"] .wgGIc {
+  --t: oklch(from var(--accent) 0.62 0.14 calc(h + 210));
+}
+.elementGalerieWidgets[data-type-galerie="jaifini"] .wgGIc {
+  --t: oklch(from var(--accent) 0.62 0.14 calc(h + 250));
+}
+.elementGalerieWidgets[data-type-galerie="agenda"] .wgGIc {
+  --t: oklch(from var(--accent) 0.62 0.14 calc(h + 300));
+}
+.wgGalT {
+  margin: 0.9rem 0 0.45rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--rf-texte2);
+}
+.wgGalT:first-of-type {
+  margin-top: 0.2rem;
+}
+.wgGTx {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.wgGTx b {
+  font-size: 1.1rem;
+}
+.wgGTx span {
+  font-size: max(0.9rem, 13px);
+  color: var(--rf-texte2);
+  line-height: 1.25;
+}
+.wgGTx small {
+  font-size: max(0.8rem, 13px);
+  color: var(--rf-texte2);
+  opacity: 0.85;
+}
+.elementGalerieWidgets.la {
+  opacity: 0.72;
+}
+.elementGalerieWidgets > :last-child {
+  grid-column: 2;
+  justify-self: end;
+}
+.wgGLa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: max(0.9rem, 13px);
+  font-weight: 700;
+  color: #1d7a43;
+  white-space: nowrap;
+}
+.wgGLa svg.iconeSvg {
+  width: 1rem;
+  height: 1rem;
+}
+.elementGalerieWidgets .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--rf-r-rond);
+  white-space: nowrap;
+}
+.elementGalerieWidgets .btn svg.iconeSvg {
+  width: 1rem;
+  height: 1rem;
+}
+.wgGalMsg {
+  margin: 0.6rem 0 0;
+  color: #b02a2a;
+  font-weight: 700;
+  min-height: 1.2em;
+}
+
+/* ---------- mode léger, animations réduites ---------- */
+/* la barre d'édition est posée par un sélecteur à #id : ces règles la visent avec la même précision */
+body.leger :is(.wgModifier, .wgBarre, .wgTailles),
+body.leger #vJournee.wgEdition .wgBarre {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.leger #vJournee.wgEdition .widgetDeGrille > .card {
+  filter: none;
+}
+body.leger :is(.wgVoile, .wgBarre),
+body.leger #vJournee.wgEdition .wgBarre,
+body.leger .wgModifier span {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.wgVoile, .wgBarre, .wgMinFini),
+  #vJournee.wgEdition .wgBarre,
+  .wgModifier span,
+  .wgMinArc,
+  .wgMin.fini .wgMinDg {
+    animation: none;
+    transition: none;
+  }
+}
+body.leger .wgMinArc,
+body.leger .wgMin.fini .wgMinDg {
+  animation: none;
+  transition: none;
+}
+/* impression : les commandes d'édition ne sortent jamais sur le papier (l'impression l'emporte sur l'écran) */
+@media print {
+  .wgModifier,
+  .wgBarre,
+  .wgVoile {
+    display: none !important;
+  }
+}
+/* Calcul mental : chaque calcul garde la couleur de sa ligne au tableau (ritCouleurLigne) */
+.wgCmG.lignes .carteQuestion {
+  background: var(--lg);
+  color: var(--ink);
+}
+.wgCmG.lignes .carteQuestion.vu {
+  background: var(--lg);
+}
+/* Nombre du jour : chaque question garde sa couleur et son numéro du tableau (ritCouleurQuestion) */
+.wgNbQ.lignes .carteQuestion {
+  background: var(--lg);
+  color: var(--ink);
+}
+
+/* COURS DOUBLE, widget « Journée » (20 novembre 2026) : une colonne par niveau dans la ligne d'un moment partagé, le nom
+   du niveau en tête de colonne, ses activités l'une sous l'autre, titres sur deux lignes au lieu d'être coupés */
+#rows .activitesMemeMoment.lanes {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+#rows .voieNiveauLigne {
+  flex: 1 1 0;
+  display: flex;
+  gap: 0.35rem;
+  align-items: stretch;
+  min-width: 0;
+}
+#rows .voieNiveauLigne:has(> .plusieurs) {
+  flex-grow: 1.4;
+}
+#rows .voieNiveauLigne > .pastilleNiveau {
+  align-self: center;
+  margin: 0;
+  flex: none;
+  font-size: max(0.85rem, 13px);
+  padding: 0.15rem 0.4rem;
+}
+#rows .rowLs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+#rows .rowLs .carteActiviteLigne {
+  flex: 1 1 auto;
+  padding: 0.25rem 0.5rem;
+}
+#rows .row.niveaux .rowLs .t {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.15;
+  font-size: max(1.05rem, 14px);
+}
+#rows .row.niveaux .rowLs .d {
+  font-size: max(0.85rem, 13px);
+}
+#rows .row.niveaux {
+  min-height: min-content;
+}
+/* plusieurs activités dans une colonne : une ligne chacune, horaire à côté du titre */
+#rows .rowLs.plusieurs .carteActiviteLigne {
+  grid-template-columns: 1.7rem minmax(0, 1fr);
+  gap: 0.45rem;
+  padding: 0.15rem 0.45rem;
+}
+#rows .rowLs.plusieurs .carteActiviteLigne .pictoActivite {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+#rows .rowLs.plusieurs .carteActiviteLigne .pictoActivite svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+#rows .row.niveaux .rowLs.plusieurs .t {
+  -webkit-line-clamp: 1;
+}
+#rows .row.niveaux .rowLs .heureDebutActivite {
+  font-size: max(0.8rem, 13px);
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}

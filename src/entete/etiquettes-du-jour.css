@@ -1,0 +1,35 @@
+/* En-tête : étiquettes du jour (sous la date).
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- En-tête : étiquettes du jour ---------- */
+#dateTags {
+  position: relative;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.calendrierEtiquette {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #fff;
+  border-radius: 0.55rem;
+  padding: 0.12rem 0.45rem;
+  font-size: max(0.85rem, 13px);
+  font-weight: 700;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+  flex: none;
+}
+.calendrierEtiquette svg.iconeSvg {
+  font-size: 1.15em;
+}
+#dateTags .calendrierEtiquette {
+  font-size: 1.1rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 0.8rem;
+}

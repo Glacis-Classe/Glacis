@@ -1,0 +1,14 @@
+{
+  "name": "ma-classe-geo",
+  "private": true,
+  "description": "Préparation des fonds de carte (vendor/geo/cartes.json) et du module de projection (vendor/geo/geo.min.js)",
+  "scripts": {
+    "donnees": "node donnees.mjs",
+    "geo": "esbuild entree-geo.js --bundle --minify --format=iife --global-name=Geo --outfile=../../vendor/geo/geo.min.js",
+    "notices": "node notices.mjs"
+  },
+  "devDependencies": {
+    "datamaps": "0.5.10", "d3-array": "3.2.4", "d3-geo": "3.1.1", "esbuild": "0.28.2", "mapshaper": "0.7.98",
+    "topojson-client": "3.1.0", "world-atlas": "2.0.2", "world-countries": "5.1.0"
+  }
+}

@@ -1,0 +1,151 @@
+/* Cantine : écran, historique, compteurs.
+   Contient aussi, faute d'avoir un meilleur endroit : au début et à la fin, des règles de la numération (.tbOpts
+   b.cpt, .dizainesAspect, .tbOpts .groupeOptions), qui iraient dans outils/numeration-manipulation.css.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.tbOpts b.cpt {
+  min-width: 1.6rem;
+  text-align: center;
+  font-size: 1.2rem;
+}
+#chipCantine.off {
+  color: var(--muted);
+}
+.cantineEcran {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.cantineContenu {
+  flex: 1;
+  min-height: 0;
+}
+.cantineContenu > .colonnePleineHauteur {
+  height: 100%;
+}
+.cnVide {
+  font-size: 1.2rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 2rem;
+}
+.cnPrev {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.cnPrev .tag {
+  font-size: max(0.9rem, 13px);
+}
+#cnDate {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 0.2rem 0.4rem;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+}
+.cantineHistorique {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+}
+.cantineHistorique .enTeteNavigation .btn#cantineTelechargerMois {
+  margin-left: auto;
+}
+.cantineHistorique .enTeteNavigation .small {
+  margin-left: 0.5rem;
+}
+.cantineHistoriqueGrille {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 20rem 1fr;
+  gap: 1rem;
+}
+.cantineHistoriqueListeJours {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.jourHistoriqueCantine {
+  display: grid;
+  grid-template-columns: 1fr 2.6rem 6.5rem;
+  align-items: center;
+  gap: 0.4rem;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  border-radius: 0.7rem;
+  padding: 0.35rem 0.6rem;
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: left;
+}
+.jourHistoriqueCantine b {
+  font-size: 1.25rem;
+  color: #b07a14;
+  text-align: right;
+}
+.jourHistoriqueCantine i {
+  font-size: max(0.8rem, 13px);
+  color: var(--muted);
+  font-style: normal;
+}
+.jourHistoriqueCantine.on {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.cantineHistoriqueDetail {
+  overflow: auto;
+}
+.cantineHistoriqueDetail h4 {
+  margin: 0.2rem 0 0.6rem;
+  font-size: 1.15rem;
+}
+.cnCpt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.cnCpt .tag b {
+  color: #b07a14;
+  margin-left: 0.2rem;
+}
+.dizainesAspect h4 {
+  margin: 0.5rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+.dizainesAspectFormes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+.dizainesAspectFormes .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: max(0.85rem, 13px);
+  padding: 0.4rem;
+}
+.dizainesAspectFormes svg {
+  width: 2rem;
+  height: 2rem;
+}
+.dizainesAspectCouleurs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+.dizainesAspect .groupeTroisBoutons {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+.tbOpts .groupeOptions {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}

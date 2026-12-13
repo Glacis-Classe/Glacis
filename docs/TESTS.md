@@ -1,0 +1,427 @@
+# Tests
+
+**En bref.** Les tests ouvrent la vraie page construite dans un **Chromium sans écran** (Playwright, Python), cliquent
+comme un utilisateur et vérifient le résultat **et l'absence d'erreur JavaScript**. Il y en a **121** au 21 novembre 2026 (`assistant_tutoriels` découpé en quatre)
+(`tests/tout.py` ; 65 dans la version 5.1.0), plus le garde-fou des couches et le vérificateur de documentation. La
+suite complète dure environ **35 minutes** d'un seul tenant et **33 minutes** en parallèle sur deux processeurs
+(`tests/cibles.py --tous`) : chaque Chromium occupe à peu près un processeur, le parallèle gagne peu sur une petite
+machine ; pendant le travail, `tests/cibles.py` ne lance que les scénarios concernés (§ 1 bis). Le **catalogue** de ce que vérifie chaque scénario est dans [`../tests/LISEZ-MOI.md`](../tests/LISEZ-MOI.md).
+
+---
+
+## 1. Lancer
+
+```bash
+python -m pip install -r tests/requirements.txt        # playwright 1.60.0 (fixe aussi Chromium), cryptography 50.0.1
+python -m playwright install chromium                  # ou CHROME=<chemin d'un Chromium existant>
+python build/construire.py   # la page de la classe ; édition Remplaçant hors 6.0 (22 novembre 2026)
+python tests/tout.py                                   # « Tout est bon. » attendu
+```
+
+- **Un seul test** : `CHROME=… timeout 110 python3 -u tests/numeration.py > LOG 2>&1 ; grep -n "ERR\|Traceback\|erreurs" LOG`.
+- **Critère de réussite** (celui de `tout.py`) : code de sortie 0, pas de `Traceback`, pas de `ERR`, et la sortie contient
+  `erreurs: aucune`.
+- **Outils qui coupent une commande au bout de 120 s** : lancer la suite en arrière-plan
+  (`cd tests && CHROME=… timeout 1700 python3 tout.py > LOG 2>&1; echo FIN >> LOG`) et attendre `FIN`.
+- Captures et journaux : le dossier `sorties` de `tests/` (ignoré par Git).
+- `ARRET_AU_PREMIER_ECHEC=1` : `tout.py` s'arrête au premier scénario en échec (réglage de la validation GitHub) ; sans
+  cette variable, toute la liste est lancée.
+
+## 1 bis. Tests ciblés et suite en parallèle (`tests/cibles.py`)
+
+Décision du **21 novembre 2026** : pendant le travail, on ne lance que les scénarios concernés par les
+changements ; la **suite complète** reste obligatoire **avant chaque publication** (essai ou stable).
+
+```bash
+python3 tests/cibles.py --liste          # quels scénarios, et pourquoi (changements depuis origin/essai)
+python3 tests/cibles.py                  # les lancer, en parallèle
+python3 tests/cibles.py numeration       # tel scénario (ou plusieurs)
+python3 tests/cibles.py --tous --carte --sortie LOG   # suite complète + carte refaite (avant publication)
+```
+
+- **Choix** : dans un module JavaScript modifié, chaque passage changé est rattaché à la **fonction** qui le contient
+  (lignes du `git diff` comparées aux positions de la carte) ; on lance les scénarios qui ont appelé ces fonctions,
+  d'après `tests/carte-scenarios.json`, plus un **socle** (`chargement`, `remplacant`, `donnees_dossier`,
+  `depart_robuste`). Repli sur le **module entier** (tous les scénarios qui l'ont fait travailler) si le changement est
+  hors de toute fonction relevée (code de premier niveau, fonction jamais appelée), dans une fonction du démarrage
+  commun, ou si le fichier a changé depuis la carte (empreinte Git différente). Une feuille de style suit le module
+  JavaScript du même nom (à défaut, ceux de son dossier) ; un scénario modifié se
+  lance lui-même ; `src/styles/`, `src/index.html`, la construction, `vendor/`, `config/`, `tests/commun.py` et tout
+  fichier inconnu lancent **toute la suite** ; la documentation ne lance rien. Un scénario absent de la carte (ajouté
+  depuis) est lancé par prudence dès qu'un fichier de `src/` change.
+- **La carte** (`tests/carte.py`, actif seulement avec `--carte`) : pendant la suite, Chromium compte les fonctions
+  appelées (couverture JavaScript), rattachées à leur module, et à leur place dans le fichier de `src/`, par la carte des
+  sources qu'esbuild écrit à côté de la page (`dist/Glacis.programme.map`, depuis le lot 13). Les fonctions
+  appelées par au moins 90 % des scénarios (démarrage commun) ne désignent aucun scénario. La carte garde, par module,
+  l'empreinte Git du fichier relevé et les positions (début, fin) des fonctions appelées avec leurs scénarios, et la durée
+  de chaque scénario. **La refaire** à chaque suite complète d'avant publication (`--tous --carte`) et la committer.
+- **Lancement** : file d'attente, les plus longs d'abord, `--jobs` scénarios à la fois (par défaut, le nombre de
+  processeurs) ; les deux éditions sont reconstruites si la page est plus ancienne que les sources ; `CHROME` est
+  cherché dans `/opt/pw-browsers` s'il n'est pas donné. Un scénario en échec est **relancé seul** (sans charge
+  parallèle) jusqu'à deux fois : le bilan le compte « réussi à la relance », à recopier tel quel dans le journal.
+- **Arrière-plan** (outils qui coupent une commande à 120 s) : `--sortie LOG` écrit « FIN » en dernière ligne.
+- **Limites** : la carte suit le JavaScript de la page, pas le contenu des applis intégrées ni le rendu des styles
+  (rattachés par nom) ; un changement du démarrage commun n'est vérifié que par le socle jusqu'à la suite complète.
+- **Mouvements réduits** : écarté (21 novembre 2026). Sous `prefers-reduced-motion`, Glacis prend d'autres chemins
+  (`Mouv.reduit()` : copies du glisser-déposer, effets des widgets…) ; les tests resteraient verts sans vérifier ce que
+  voient les enseignants.
+
+## 1 ter. Des scénarios sûrs sous la charge (durcissement du 21 novembre 2026)
+
+Objectif : **zéro échec aléatoire**. Un scénario qui échoue « sous la charge » puis réussit relancé seul a un
+défaut, dans le test ou dans Glacis : on le reproduit, on l'explique, on le règle. Les causes ont été trouvées en lançant
+toute la suite à charge doublée (quatre scénarios à la fois sur deux processeurs), plusieurs fois de suite : 12 échecs
+sur 121 au premier passage, 7 au deuxième, 2 au troisième, 1 au quatrième (chaque fois d'autres scénarios). Une seule
+cause était dans Glacis (le panneau de Préparer).
+
+| Cause | Scénarios | Remède |
+|---|---|---|
+| **La pause est trop courte quand la page a du retard** : « clic, pause de 500 ms, mesure » alors que la fenêtre s'ouvre encore, que le widget retiré n'a pas fini de sortir, que le top d'horloge n'est pas passé, que le curseur n'a pas encore été donné au champ (30 ms après le dessin du panneau) | `outils` (commandes mesurées pendant l'ouverture), `applis`, `applis_integrees`, `edt_grille`, `accueil_widgets`, `fenetres`, `visualisation`, `mises_a_jour`, `journee_validation` | **pauses élastiques**, pour toutes les pauses d'un coup |
+| **Le scénario regarde trop tard** : 40 ms après un geste, il vérifie qu'une animation « est encore en cours » ou compte des copies en vol | `balance_monnaie_vivantes`, `manipuler`, `droite_tableau_vivants`, `numeration_materiel_glisser`, `numeration_couleurs` | **témoin des animations** : « a-t-elle été lancée depuis le geste ? » |
+| **Une simulation ralentit exprès** sous 20 images par seconde (`Physique.DT_MAX`) ; le scénario attendait une durée fixe | `balance_monnaie_vivantes`, `manipuler`, `reglettes` | attendre le **repos lui-même** (`jusqua`) |
+| **Une valeur qui dépend de l'heure est comparée à la seconde** : décompte lu « 1:29 ou 1:28 », message de chargement lu à 1,2 s puis 3,8 s, « rien pendant 250 ms » vérifié après une pause | `journee_validation`, `rituels_series`, `accueil_widgets`, `depart_robuste` | tolérance (`decompte`), ou mesure **dans la page** (heure du relâchement, relevé des messages au fil de l'eau) |
+| **Le scénario dépend de sa propre durée ou d'une durée mesurée** : minuteur de 5 min lancé au début d'un parcours qui, sous la charge, dure plus de 5 min ; coût de style mesuré en millisecondes, gonflé par l'attente du processeur ; fichiers de la vraie classe comparés avant et après une démonstration qui dure plus d'une minute, alors que Glacis y signale sa présence chaque minute | `assistant_tutoriels_1920`, `outils_leger`, `assistant_demonstration` | minuteur d'une heure ; meilleur de trois mesures ; fichiers de présence comparés sans leur heure |
+| **Le scénario saute un geste de la vraie vie**, et le résultat dépend d'un minuteur de Glacis : page rouverte par programme (l'historique range les pas par gestes, 350 ms), état lu avant ou après la réécriture automatique (700 ms), double clic fait de deux clics séparés par une pause (320 ms) | `gomme_locale`, `reprise_ecriture`, `balance_monnaie_vivantes` | vérifier ce qui compte (↶ en deux pas au plus), retenir la réécriture pendant l'observation, envoyer le double clic d'un seul geste |
+| **Défaut de Glacis** : dans Préparer, le panneau d'une activité était reconstruit une seconde fois quand l'enregistrement tardait (dessin différé, puis fin de l'enregistrement) ; le titre d'une nouvelle activité perdait le curseur et les lettres tapées partaient en raccourcis clavier | `edt_grille` (« En même temps », « + ») | **corrigé dans Glacis** (`preparer/edt-grille.js`) : le panneau n'est plus reconstruit pendant qu'on y écrit ; le scénario rejoue ce second dessin au milieu de la saisie |
+| **Un état passager est lu trop tard** : le nombre d'une réglette n'est montré que 1,6 s ; lu après une pause prolongée, il avait disparu (cause d'abord attribuée à tort à la durée du clic : modification de Glacis retirée) | `reglettes` (« clic : le nombre apparaît ») | le témoin **guette** l'apparition (`__temoin.guetter`) |
+
+- **Pauses élastiques** (`tests/repos.js`, branché par `tests/commun.py`) : `wait_for_timeout(N)` d'une page ou d'un cadre
+  (appli intégrée, classe de démonstration) dure N ms, **puis se
+  prolonge tant que la page est en retard** sur ce que ces N ms lui laissaient le temps de faire, 8 s au plus : minuteur
+  (`setTimeout`) qui devait partir avant la fin de la pause, répétition (`setInterval`) qui n'a pas fait les tours que la pause garantissait (le top de `Cadence`), image
+  d'animation demandée hors d'une boucle continue, animation ou transition courte (5 s au plus) en cours, lecture ou
+  écriture en cours (dossier, IndexedDB, `fetch`), minuteur très court en attente (100 ms au plus : la suite immédiate
+  d'un travail en retard), image ou police en chargement, défilement en cours, et **une image
+  affichée depuis la fin de la pause** (c'est là que le navigateur distribue les fins d'animation, qui retirent une
+  fenêtre fermée ou un widget retiré). Une pause ne raccourcit jamais ; en dessous de 100 ms elle reste fixe. **Ne
+  sont pas** des retards : une simulation en mouvement (des scénarios vérifient ce qui se passe pendant le mouvement),
+  une animation qui recommence sans cesse sur le même élément (barre d'un minuteur), une page qui change.
+  `PAUSES_FIXES=1` : pauses fixes (comparaison) ; `PAUSES_MESURE=<dossier>` : chaque pause prolongée et ce qui la
+  retenait (« PLAFOND » si les 8 s ont été atteintes).
+- **Témoin des animations** (`tests/temoin.js`, dans chaque page) : note chaque animation lancée (`element.animate`,
+  `animationstart`, `transitionrun`). `__temoin.vu(cible, 'geste', filtre)` : une animation a-t-elle été lancée sur la
+  cible (sélecteur ou élément, descendants compris) depuis le dernier appui de souris ou de touche ? Avec un repère
+  pris à la main (`n = __temoin.repere()`) pour une action lancée par `pg.evaluate`. `__temoin.elements(...)` compte
+  les éléments animés ; chaque note porte `composite`, `duree`, `delai`, `images`, `props`.
+- **Attendre ce qu'on attend** (`tests/commun.py`) : `await jusqua(pg, "!Physique.anime(Balance)", 60000)` (vrai ou
+  faux), `r = await vaut(pg, expression, attendu)` (relit jusqu'à la valeur, rend la dernière lue pour le message),
+  `await relire(lire, convient)` (lecture faite depuis Python : pixels, texte), `decompte(texte, depart)` (un décompte
+  « m:ss » parti de `depart` secondes, à 20 s près).
+- **Reproduire un raté** : `python3 tests/cibles.py <scénarios> --repeter 5 --jobs 4` (ou `--charge 2` : deux processus
+  occupent les processeurs) ; la sortie complète de chaque échec est dans le dossier `sorties/echecs` de `tests/`. Toute la suite à
+  charge doublée : `python3 tests/cibles.py --tous --jobs 4 --sans-relance`.
+- **Règle pour un nouveau scénario** : attendre un état (`jusqua`, `vaut`, `wait_for_selector`) plutôt qu'une durée ;
+  constater un mouvement par le témoin ; ne jamais supposer qu'une simulation est posée après N ms.
+- **Essai abandonné** (étape B, même jour) : des pauses qui *raccourcissaient* dès que la page était calme. Gain nul
+  sur deux processeurs et échecs nouveaux : retiré (le script de pauses adaptatives n'existe plus).
+
+## 1 quater. Tests rapides de la logique, sans navigateur (`tests/logique.py`)
+
+22 novembre 2026. **Une seconde** au lieu de minutes : les calculs se vérifient sans
+ouvrir Glacis. `python3 tests/logique.py` (dans la suite et dans le socle des tests ciblés).
+
+- **Écrire un test** : un fichier `tests/logique/<sujet>.test.js` qui commence par `// modules: coeur/page.js coeur/temps.js …` (les
+  modules de `src/` nécessaires, mis bout à bout dans l'ordre de `build/modules.txt`, une seule portée : le bac à sable
+  ne passe pas par esbuild, ce qui permet de neutraliser un module absent),
+  puis des blocs : `bloc("ce qui est vérifié", () => { egal(obtenu, attendu, "message"); vrai(condition, "message"); })`.
+- **Le bac à sable** (`tests/logique/lanceur.mjs`, Node) n'a pas de page : `document` répond « rien », `localStorage`
+  est en mémoire, `Store` est une mémoire simple (`Store.mem`), les registres auxquels les modules s'inscrivent en se
+  chargeant (`CHEMINS`, `DEFAUTS`, `Cadence`, `Crochets`) sont vides, l'heure est figée au jeudi 5 novembre 2026 (`location.search = "?t=…"`). Une fonction d'un module non chargé se remplace dans le test (exemple :
+  `niveauxClasse` dans `edt-import.test.js`).
+- **Mise en forme** (depuis le lot 1, 25 novembre 2026) : `tests/logique.py` lance aussi `prettier --check` sur `src/` ;
+  un fichier non mis en forme fait échouer la suite (« lancer `npm run forme`, seul, dans son propre envoi »). Sans
+  `npm install`, la vérification est sautée avec un message ; la validation GitHub (`main`) installe toujours les outils.
+- **Hors de la page** (lot 14, 26 novembre 2026) : `tests/logique.py` vérifie aussi la mise en forme des scripts JavaScript de `tests/` et
+  de `build/` et des pages des applis intégrées (Prettier), celle du Python de `tests/`, `build/` et `themes/` (`black --check`,
+  version fixée dans `tests/requirements.txt` ; sautée avec un message si black manque), celle du Rust de l'application
+  (`rustfmt --check`), les tests Rust de `chemins.rs` et `appli.rs` (compilés avec `rustc --test` dans un dossier temporaire) et
+  l'en-tête de chaque script (ce qu'il fait ou vérifie). `lib.rs` lui-même n'est compilé que par la validation GitHub de l'application.
+- **Modules standard** (depuis le lot 2) : le retrait des `import` / `export` donne le même texte en Python
+  (construction) et en JavaScript (tests rapides) pour chaque module ; puis `npm run verifier:code` (ESLint, exactitude
+  des `import` / `export`, dépendances et, depuis le lot 4 b, un seul propriétaire par donnée : `build/donnees.mjs` ; depuis le lot 5, la forme du code des dossiers de `build/dossiers-faits.txt` : fonctions de 80 lignes au plus, modules de 1 000 lignes de code au plus, en-tête, JSDoc des exports : `build/forme-code.mjs`). Le lanceur charge chaque module sans ses `import` / `export`, comme la page.
+- **Exemption des parties d'un même objet** (26 novembre 2026) : `tests/logique.py` bâtit deux dépôts minuscules
+  (`node build/dependances.mjs --verifier --racine DOSSIER`) ; une partie de `Atelier` qui écrit un membre est acceptée,
+  la même chose pour un autre objet est refusée (`OBJETS_A_ETAT_PARTAGE`).
+- **Contrôle croisé** : un test peut confier des valeurs à `globalThis.EXPORT` ; `tests/logique.py` les compare aux
+  outils Python. Aujourd'hui : ordre et libellés des numéros de version, Glacis (`MiseAJour.comparer`, `libelle`) contre
+  `build/numeros.py` (`cle`, `libelle`), qui sert à la publication.
+- **Ce qu'un module demande à d'autres en se chargeant** (`Actions.declarer`, `PREFS_DEFAUT`…) : pendant le chargement
+  des modules seulement, un nom manquant est remplacé par un objet neutre et le tout est relancé
+  (`LOGIQUE_DETAIL=1` affiche ces noms). Dans le fichier de test, ou à l'appel d'une fonction, un nom manquant reste une
+  erreur : charger le module, ou remplacer la fonction dans le test.
+  De même, un élément de la page cherché pendant le chargement (pour y brancher un geste) est neutre ; ensuite, il
+  n'existe pas. Un bloc peut être asynchrone (`async () => { await … }`) : il échoue s'il n'est pas fini en 10 s.
+- **Couvert au 26 novembre 2026** (153 blocs, une seconde) :
+  - `coeur/nombres-en-lettres.js` (0 à 999 relié par des traits d'union, mille, millions, féminin, négatifs), `outils/numeration-noms.js`, `outils/numeration-aides.js` (lire, unités, décomposer, « combien de… », niveaux), `outils/droite-graduee.js` (`nbFr`), `outils/horloge.js` (phrase de l'heure), `outils/conversion.js` (zéros significatifs) : `tests/logique/outils.test.js` (lot 5) ;
+  - `coeur/page.js` (`esc`, `imageIntegree`), `coeur/temps.js` (heures, dates), `coeur/mises-a-jour.js` (numéros) ;
+  - `calendrier/calendrier.js` (année scolaire, zone B, semaine de 4 jours, fériés, rang du jour, jours avant les vacances,
+    jour modifié) ; `journee/edt-excel.js` (heures Excel, plages, casse, cases et grille) ;
+  - `resultats/` (positionnement et seuils, bilan, coefficients, note, périodes, trimestres et semestres du livret,
+    mise en forme des propositions ; 300 grilles tirées au hasard : longueur du livret, gabarits, prénom, phrase finie ;
+    lot 7 : échange d'une compétence avec sa voisine de discipline, lien au programme, remplissage d'une colonne, libellé
+    court, dates proposées pour un découpage du livret) ;
+  - `eleves/` (niveaux, inscriptions datées, absents du matin et de l'après-midi, tirage équitable, hors tirage, préparé,
+    cours double, demi-journée en cours (lot 7), métiers : sans métier, rotation, postes modifiés, remplaçant) ;
+  - `journee/widgets.js` (disposition de l'Accueil lue dans le dossier et réparée, gestes : 1 000 au hasard) ;
+  - `journee/` (lot 11 : `norm`, `heureVers` et `lundiDe` à leur nouvelle place, étapes et pictogramme d'une consigne,
+    matière comptée d'un rituel, prochain jour de classe offert au calendrier, activités en même temps, entrée du bilan
+    d'une activité, temps d'une activité, écran de la journée inscrit auprès du déroulé, horaires complétés d'un cahier
+    journal Word) : `tests/logique/journee.test.js` ;
+  - `themes/themes-importes.js` (fichier de thèmes reçu : format, couleurs, formes et illustrations, bornes, thème du
+    mois ; les dessins SVG demandent un vrai analyseur et restent testés dans le navigateur) ;
+  - `rituels/` (objectifs conseillés de chaque niveau et période ; plus de 20 000 cartes de calcul : réponse juste, nombre
+    bien arrondi, dans les nombres de la période ; plus de 1 000 problèmes : calculs de la solution justes ; séance
+    enregistrée contrôlée, anciennes séances, nom de fichier ; lot 8 : énoncés (un générateur par type, type inconnu ou
+    nom hérité de `Object` ramené à « prixTotal », tirage à graine fixe identique à celui d'avant la découpe), situations
+    du cours moyen, schémas en barres (trois formes), registre des rituels, `alea` et `choix`, pied de la série de fluence,
+    ordre des contrôles d'une séance enregistrée) ;
+  - `eleves/cantine.js` (liste du jour : appel, inscriptions, liste habituelle ; repas sans les absents ; action de
+    l'assistant : proposer, valider d'un clic, annuler) ;
+  - `tableaux/operations-illustration.js` avec `operations-posees.js` (environ 750 additions et soustractions jusqu'à
+    9 999 : un dessin par étape, chaque pièce comptée, valeur gardée en dégroupant, différence et somme justes) ;
+  - `tableaux/` (lot 9, `tests/logique/tableaux.test.js`) : fichier de tableau contrôlé avant d'être ouvert (sain, piégé :
+    type, réglages, cases, bande, valeur, nom de réglage, image), nombre de la Numération (chiffres par rang, bornes du
+    CP, du CE1 et du CE2, touches bornées au rang), gomme vectorielle (distance, trait et rectangle touchés, masque),
+    figures aux mesures précises de la Géométrie, résultats des quatre opérations posées (entiers et décimaux), nombre
+    tapé dans « Poser », dessin des dizaines (un jeton par élément, représentation inconnue en boîte de dix) ;
+  - `preparer/` (lot 10, `tests/logique/preparer.test.js`) : axe du temps de la grille horaire (bornes communes, bande
+    d'une récréation commune, hauteur tenue, aller-retour minutes ↔ position), place des activités (voies du cours double,
+    activités en même temps côte à côte, chevauchements, niveau absent), durées du volume horaire, tableau de conjugaison
+    d'un verbe (six personnes, impératif à trois, corrigé, « j' »), couleur des paliers d'un compteur, structures d'école
+    proposées (tous les élèves placés, deux niveaux et quatre élèves par niveau au plus et au moins, « jamais en double »,
+    cours double souhaité, messages, dispositif ULIS) ;
+  - `coeur/cadence.js` (rythmes, retard rattrapé une fois, erreur sans blocage, page cachée), `coeur/icones.js` (dessins
+    complets, nom inconnu signalé une fois), `coeur/donnees-par-defaut.js` (journée type : 8 h 30 à 16 h 30, sans trou).
+  - socle et accompagnement (lot 12, `tests/logique/socle.test.js`) : dessins du Flash Maths rangés dans
+    `outils/fleur-dessins.js` (dé, deux dés au-delà de 6, doigts, bâtons par cinq), blocs du matériel de numération
+    (`outils/numeration-dessin.js` : paquets, tailles, couleurs du rang), raccourcis clavier (`accompagnement/raccourcis.js` :
+    touche d'origine, l'autre touche, lettre échangée, aucune touche, retour), catalogue des tutoriels en cinq modules
+    (ordre, identifiants uniques, sept gestes à essayer, moteur inscrit auprès de la démonstration).
+  - `lecture/syllabes.js` (lot 6 : mots découpés en syllabes écrites ou orales, lettres muettes entre parenthèses, mots
+    irréguliers, « -ent » après « ils », corrections de l'enseignant, élision, texte entier ; comparé à l'ancien code sur
+    67 199 cas, 0 écart) ;
+  - `atelier/` (lot 6 : texte mis en forme, imagier, outils et égalités de la banque, opération posée de `+ − × ÷` et
+    mesures du contenu, calage sur la grille ; comparé à l'ancien code sur 17 328 opérations et 36 569 autres cas, 0 écart ;
+    tout l'écran se teste dans le navigateur par `tests/atelier.py`).
+- **Ligne `// couvre:`** (facultative) : les modules que le test vérifie vraiment (à défaut,
+  ceux de `// modules:` sauf `coeur/edition.js`). Un scénario peut déclarer de même `# couvre: …` (voir `tests/atelier.py`).
+  À étendre au fil de la restructuration : un module de calcul restructuré reçoit d'abord son fichier de test.
+
+## 1 quinquies. Captures de référence (`tests/captures.py`)
+
+22 novembre 2026. Chaque écran, outil et appli intégrée, dans la classe de démonstration,
+à date fixe, mouvements réduits, **hasard rejoué** (Math.random à graine fixe) et **heure arrêtée** (la date ne bouge
+pas pendant la série : sans cela, un écran pris tard montrait la capsule de l'activité suivante) : deux prises du même
+code sont identiques. `--seul PRÉFIXE` ne prend que certains écrans, `--bavard` les nomme au fur et à mesure.
+**Piège** : avec l'heure arrêtée de Playwright (`clock.set_fixed_time`), `pg.wait_for_timeout` devient très lent
+(150 ms attendent 8 s) : attendre par `asyncio.sleep`. `python3 tests/captures.py` (deux tailles, thème d'origine et deux thèmes intégrés sur les écrans
+principaux ; `--rapide` : 1366 × 768, thème d'origine) écrit les images dans `dist/captures/<commit>/` (hors dépôt) ;
+`--reference` note la liste dans `tests/captures-reference.json` ; `--comparer A B` liste les écrans changés et la part de
+pixels changés. Pendant la restructuration (étape 4), chaque lot se compare à la série de référence.
+
+## 1 septies. Dossier témoin (`tests/dossier_temoin.py`)
+
+24 novembre 2026, restructuration, lot 0. Interface gelée n° 1 : formats des fichiers du dossier de la classe.
+`tests/dossier-temoin/` est un dossier de classe fictif (classe de démonstration, fichiers créés à la première ouverture,
+métiers de la semaine) écrit par le code du 24 novembre. Glacis l'ouvre (heure arrêtée, hasard rejoué), chaque donnée
+doit valoir son fichier, puis chaque donnée est réécrite et chaque fichier doit rester identique octet pour octet.
+`--refaire` le régénère : seulement quand un format change volontairement (la différence se relit dans Git).
+
+## 1 sexies. Mesure de performance (`tests/performance.py`)
+
+24 novembre 2026. Méthode : Chromium sans interface,
+1920 × 1080, classe de démonstration, processeur normal puis ralenti × 4, médiane de 5 prises. Mesures : page prête,
+Accueil affiché, tas JavaScript, travail au repos sur 10 s, ouverture d'un tableau, poids de la page.
+`--reference` note le résultat dans `tests/performance-reference.json` ; `--comparer` échoue si une mesure dépasse la
+référence de plus de 25 % (2 % pour le poids). À lancer sur une machine au repos, jamais pendant une suite de scénarios.
+Le **poids** de référence a été rebasé au lot 1 (9 053 → 9 631 Ko : la mise en forme ajoute des espaces au code) ; les
+temps restent ceux de `231b64d`. Sur une machine plus lente que ce jour-là, le travail au repos peut dépasser la marge sans
+rien avoir changé : relever alors l'ancien et le nouveau code l'un après l'autre (deux séries alternées) et comparer entre eux.
+
+## 1 octies. La vitrine : ce que les scénarios atteignent dans la page (lot 13)
+
+Depuis le lot 13 (26 novembre 2026), esbuild fabrique le programme comme une seule fonction : **aucun nom de Glacis n'est
+visible de la page**, sauf `window.Glacis`, la vitrine (`src/demarrage/vitrine.js`, un objet figé). `tests/commun.py`
+pose dans chaque page `tests/vitrine.js`, qui rend chaque nom de la vitrine accessible tel quel : un scénario écrit
+`Store.get('prefs')`, `Tableau.ouvrir()`, `vue` comme avant (un nom réaffecté, comme `vue` ou `demarre`, rend sa valeur
+du moment).
+
+- **Un nom manque** (« X is not defined ») : `python3 build/vitrine.py --ajouter X` (la vitrine se réécrit, le module de
+  `X` l'exporte ; écrire sa description JSDoc), puis reconstruire.
+- **Remplacer une fonction de Glacis ne marche plus** (`toast = …`, `ouvrirLien = …`, `vue = 'prep'`) : les modules
+  gardent la leur. Observer ce qu'elle fait : une accroche (`Crochets.sur('message', m => …)` pour les messages), un
+  objet de la vitrine (`Sites.afficher = …` est permis : on change un membre, pas le nom), la page ; ou passer par la
+  fonction du propriétaire (`afficherVue('prep', {force: true})`, `oublierDessinJournee()`).
+- **Relevé** : `VITRINE_RELEVE=/tmp/releve.txt python3 tests/cibles.py --tous` note chaque nom lu par les scénarios ;
+  `python3 build/vitrine.py --releve /tmp/releve.txt` remplace la vitrine par ces noms (ainsi a-t-elle été écrite au
+  lot 13 : 275 noms). Un nom employé seulement dans une branche qui ne s'est pas exécutée manquerait : relancer le
+  scénario concerné.
+- **Le texte du programme a changé** : esbuild retire les commentaires, enveloppe chaque module et écrit
+  `var X = …` pour un `const X` du premier niveau ; un repère de module, `// src/applis/applis.js`, précède chaque
+  module (`tests/depart_robuste.py` coupe la page à ce repère). Une classe garde son nom, à un tiret bas près dans
+  `X.name` (`_DossierMemoire`) : comparer avec `instanceof`.
+
+## 1 nonies. L'inventaire des fonctions : aucune fonction perdue (`tests/inventaire.py`, lot H0 de l'harmonisation)
+
+**Pourquoi.** Décision du 27 novembre 2026. Une maquette faite de mémoire perdait déjà des fonctions de la Numération et de la Droite
+graduée ; l'inventaire part donc de la page elle-même.
+
+**Comment.** `tests/inventaire_donnees.py` décrit chaque écran (comment l'ouvrir, où relever ses commandes, comment lire
+son état) et chaque fonction (un geste d'utilisateur : clic, toucher, touche, saisie, liste, curseur, glisser, déposer,
+zone tracée ; « prep » pour la mise en place). Le scénario rejoue chaque fonction dans un **contexte neuf** (rien ne reste
+d'une fonction à l'autre ; hasard rejouable ; impression et PDF observés sans imprimante ni fenêtre d'enregistrement) et
+compare l'état obtenu à `tests/inventaire-reference.json`. Il refuse :
+
+- une fonction de la référence **absente** de l'inventaire (sauf dans `RETIREES`, avec la décision) ;
+- un **effet changé** (l'écart est affiché clé par clé) ou un geste qui ne trouve plus sa commande ;
+- une fonction **sans effet visible** (état identique avant et après : elle ne serait pas vérifiée) ;
+- une **commande visible qu'aucune fonction ne couvre**, sur l'écran et ses vues (palettes, modes) : oubli ou commande
+  nouvelle, à inscrire avec son effet.
+
+**Pendant un lot d'harmonisation.** On change le **geste** d'une fonction (son nouveau chemin : c'est la table de
+correspondance) et, s'il le faut, la façon de **lire** l'état ; jamais la **valeur** attendue. La référence ne se relève
+(`--relever`) qu'avant un lot, sur `essai`, ou après une décision écrite dans le message du commit. Chaque lot ajoute
+l'inventaire des écrans qu'il touche **avant** de les toucher, et vide la liste `A_INVENTORIER` qui les concerne.
+
+**Lot H1 (fenêtres).** L'inventaire passe à 159 fonctions : Élèves (tirage, groupes, métiers : 23), Explorer (14) et Réglages
+(8), relevées sur l'application **avant** de la toucher. Le lecteur `fenetres` compte un tiroir ouvert
+(`.tiroirReg.ouvert[data-tour]`) sous l'ancien identifiant de la fenêtre qu'il remplace (« p-grRegles ») : la valeur
+attendue des règles des groupes est restée celle de la référence. `--ajouter` n'enregistre que les fonctions nouvelles (les
+deux « Aide »), sans jamais toucher aux références existantes.
+
+**Lot H2 (outils, premiers trois).** Écrans `balance` (15 fonctions) et `numeration-outil` (41), relevés avant le lot ; la
+Droite graduée garde ses 27 fonctions et en gagne 5 (chemins nouveaux). Le glisser du pion est écrit en graduation visée,
+plus en pixels (la droite est plus large). Le lecteur `fenetres` ne compte plus que le tiroir qui remplace une fenêtre
+(`data-tour` finissant par `.grRegles`), pas tout tiroir ouvert.
+
+**Lot H2 (suite : les autres outils).** Écrans relevés avant chaque outil, rejoués à l'identique après : Fractions,
+Tableau des nombres, Monnaie, les six outils du groupe A (chrono, horloge, thermomètre, conversion, multiplication,
+calendrier), Boîtes de 10 (17 fonctions), Balance des nombres (12), Triangle (20), Réglettes (18). Le total passe de 220 à
+463 fonctions. Les gestes ouvrent le tiroir ⚙ avant de toucher un réglage (`TIR_MP`, `TIR_MN`…) et le referment quand il
+recouvre la cible suivante ; les tests des outils (`manipuler.py`, `reglettes.py`, `tableau_nombres.py`,
+`balance_monnaie_vivantes.py`) font de même. Piège connu : `--ajouter` enregistre aussi une fonction « sans effet visible »
+(à retirer de la référence, puis corriger le lecteur) ; une référence relevée sur un geste trop pressé peut être fausse
+(« Déplacer une réglette » : réglette restée à l'origine, corrigée avec une attente de 1,8 s, même résultat sur
+l'ancienne interface).
+
+**Lot H2 (suite : gestes, fenêtres).** Les gestes de la Droite, de la Balance et de la Numération passent par `Physique` (`arc`, `copieSvg`, `doubler`, `versSvg`) : les inventaires de ces trois outils, rejoués, donnent les mêmes résultats. Nouveaux inventaires : fenêtre Réglages de la Numération (15 fonctions), fenêtre Représentation (25), plan à plastifier du rituel Calcul (4), éditeur d'un jour du Calendrier (9). Le « ? » de Réglages, de la Cantine et des documents n'a pas d'inventaire (écrans non touchés par ce lot, bulles ajoutées sans changer de commande).
+
+**Lot H2 (Minuteur).** Fenêtre (38 fonctions) et widget de l'Accueil (9) relevés sur l'ancienne interface puis rejoués : les 37 anciennes fonctions de la fenêtre et les 9 du widget donnent le même état ; s'ajoute l'aide « ? ». `TIR_MINUTEUR` ouvre le tiroir avant un réglage ; le lecteur dit « réglages visibles » tant que l'enseignant ne les a pas refermés et que le décompte ne tourne pas (équivalent de l'ancien panneau replié au démarrage) ; le cadran de 60 minutes se règle par préférence, le tiroir recouvrant le disque. La fenêtre flottante n'a pas de scénario (autre document) : contrôle manuel ou document simulé.
+
+**Lot H3 (rituels, inventaire).** `tests/inventaire_rituels.py` décrit les cinq rituels qui n'avaient pas d'inventaire (Flash Maths 14 fonctions, Explorer un nombre en cartes 19 et en fleur 19, Lecture flash 15, Mot et phrase du jour 12, Problèmes 19), relevés sur l'ancienne interface (référence : 662 fonctions) ; le rituel Calcul mental reste dans `inventaire_donnees.py`. Les états sont lus dans le modèle (`ritPrefs()`, `Rituels.flash`, `RitLecture`, `Probleme`) et par identifiant de commande, pour que la commande puisse changer de place sans changer de valeur. Le plan de la Lecture et du Mot s'observe par le titre de la fiche préparée (`#ritPrintF`). Chaque rituel gagne la fonction `bulles` (le « ? » `#ritAide`, effet : nombre de `.bulleAide`) : 669 fonctions de référence. `tests/rituels_commandes.py` lit désormais les commandes par leur nom accessible, leur état `aria-pressed` et leur pictogramme `IC`.
+
+**Lot H4 (Préparer et Résultats, inventaire).** `tests/inventaire_preparer.py` décrit les sorties des neuf outils de fiches de Préparer (Modèles d'écriture, Graphisme, Conjugaison, Cartes, Compteurs, Plan de classe, Structure de l'école, Fiches de préparation ; les Horloges restent dans `inventaire_donnees.py`) et les trois vues de Résultats (saisie, appréciations, bilan), relevés sur l'ancienne interface. Les zones sont des conteneurs (`.mePH`, `#ppAct`, `#rsSous`…), les boutons PDF se lisent par leur classe (`.pdfB`, `.pdfC` pour le corrigé), jamais par leur nom, qui dépend de l'outil. Chaque écran gagne la fonction `bulles` (« ? » `#ppAide` ou `#rsAide`, effet : nombre de `.bulleAide`) : 735 fonctions de référence. Deux mesures qui dépendaient de l'heure ou ne montraient aucun effet ont été rendues déterministes (nombre de fiches après « Dupliquer » ; empreinte du texte de l'aperçu après « Nouveau tirage »).
+
+**Lot H5 (Tableaux, inventaire).** `tests/inventaire_tableaux.py` décrit les barres d'options des cinq tableaux qui n'avaient
+pas d'inventaire (Tableau blanc, Lignages, Opérations, Géométrie, Lecture : 74 fonctions, relevées sur l'application non
+modifiée) ; la Numération, ses réglages et son aspect étaient déjà dans `inventaire_donnees.py`. Un lecteur d'état commun
+(`ETAT_TAB`) lit le modèle (préférences du tableau, états des opérations, éléments posés, historique), jamais la forme d'une
+commande : Masquer/Montrer, Mystère, Au hasard, Image ou PDF et Étape précédente sont devenus des icônes sans changer une valeur.
+La fonction « bulles » (clic sur `#tbAide`, effet : nombre de `.bulleAide`) a été ajoutée à chacun des six tableaux. Le
+sélecteur de fichier n'étant pas observable, « Image ou PDF » compte les demandes de choix d'un fichier. Référence : 802 fonctions.
+
+**Lot H6 (Atelier, inventaire).** `tests/inventaire_atelier.py` décrit la barre, les pages, le volet « Insérer »
+(23 éléments, l'image et 16 petites icônes), les réglages de la page et le ruban sur un texte choisi : 82 fonctions relevées
+sur l'application non modifiée ; l'état se lit dans la fiche (`Atelier.doc`). « Aligner à gauche » centre d'abord le texte
+(un texte déjà à gauche ne change pas : le premier relevé avait noté un effet de hasard). Ajoutées ensuite : annuler et
+rétablir (boutons et clavier), le « ? ». Référence : 889 fonctions. L'annulation elle-même a son scénario, `atelier_annuler`.
+
+**Lot H8 (émojis, observateurs, feuilles de style).** Pas de nouveau scénario : les scénarios qui lisent des boutons
+(`rappels_notes`, `ergonomie_lot_a` à `d`, `assistant_tutoriels`, `visite_guidee`, `appel_prevu`, `resultats*`, `lecture_*`,
+`documents_*`, `journee*`, `numeration*`, `geometrie_*`…) suivent les nouveaux libellés. `themes_moteur` annonce
+`zone:redessinee` après avoir réécrit l'icône de « En ce moment » (plus d'observateur pour la rattraper). Vérifications : après
+chaque fonction de l'inventaire, aucune barre d'options n'est restée sans harmonisation ; captures avant/après le nettoyage des
+feuilles (`tests/captures.py --comparer`) identiques au pixel près.
+L'inventaire complet dépasse maintenant 40 minutes (≈ 700 fonctions rejouées) : son délai dans `tests/cibles.py` passe de 3600 à 7200 s. Le lecteur de « copie » (rituel Mot et phrase du jour) lit le bouton « Arrêter » comme avant (« ■ Arrêter ») : le ■ est devenu un pictogramme, la valeur attendue ne change pas.
+
+**Lot H7 (applis intégrées, inventaire).** `tests/inventaire_applis.py` décrit Échecs (Jouer : 27 fonctions ; Composer : 21) et le
+Labo des signes (24) : 72 fonctions relevées sur l'application non modifiée. Chaque appli est dans un cadre isolé : l'écran
+déclare « cadre » et le moteur (`tests/inventaire.py`, classe `Cadre`) agit et lit dans l'iframe ; un geste marqué « page »
+agit sur la barre de menus de Glacis (modes, écrou, « ? »). L'état se lit dans l'appli (`Echecs.prefs()`, `window.__signes`),
+jamais dans la forme d'une commande. Les gestes qui lancent une animation ou ouvrent un dialogue attendent leur fin (5 s, 1 s) :
+sans cela le relevé changeait d'un rejeu à l'autre. L'identifiant d'une situation gardée (`Date.now()`) n'est pas lu : « perso ».
+Ajouté ensuite : « ? » d'Échecs (référence : 961 fonctions). L'ajout et le retrait d'une appli ont leur scénario, `contrat_applis`.
+La dizaine cachée (29 novembre 2026, troisième appli intégrée) : écrans `dizaine` (Cachée ?, avec les modes et les réglages de
+la barre : 22 fonctions) et `dizaine-manipuler` (10), relevés à l'ajout (`--ajouter`) ; état lu dans `window.__dizaine` et dans
+la feuille (cubes, barres, « Je vois »). Le hasard de la manipulation passe par `Math.random` (graine fixe de l'inventaire). Les
+touches (1, 2, Espace, Entrée, R) ne sont pas dans l'inventaire : la frappe n'atteint le cadre que s'il a le focus, ce qui
+rendait ces fonctions instables quand plusieurs écrans s'enchaînent ; le scénario de l'atelier les vérifie.
+
+Le scénario `inventaire` rejoue maintenant plus de 460 fonctions : `tests/cibles.py` lui laisse 2 400 s (`DELAIS`) au lieu de
+900 s. Un geste en pixels (glisser du thermomètre) dépend de la hauteur de la fenêtre : s'il change avec la mise en page,
+réécrire le geste pour retrouver la même valeur, jamais la valeur.
+
+**Durée.** Environ 5 minutes pour les 109 fonctions du lot H0 (trois fonctions à la fois). Contrôle fait au lot H0 : deux
+passages de suite identiques ; une fonction retirée, une commande sans fonction et une valeur faussée sont bien refusées.
+
+## 2. Écrire un test
+
+Modèle minimal (voir `tests/chargement.py`, `tests/donnees_dossier.py`) :
+
+```python
+"""Ce que vérifie ce scénario, en une phrase (reprise dans tests/LISEZ-MOI.md)."""
+import asyncio
+from playwright.async_api import async_playwright
+from commun import url, lancer
+async def main():
+  async with async_playwright() as p:
+    b = await lancer(p, args=["--allow-file-access-from-files"])
+    pg = await (await b.new_context(viewport={"width":1920, "height":1080})).new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.on("console", lambda m: errs.append("Console : " + m.text) if m.type == "error" else None)
+    await pg.goto(url() + "?t=2026-11-05T10:20"); await pg.click("#btnStart"); await pg.wait_for_timeout(800)
+    # … actions et vérifications (assert) …
+    print("erreurs:", errs or "aucune"); await b.close()
+asyncio.run(main())
+```
+
+| Besoin | Comment |
+|---|---|
+| Page de l'édition Classe / Remplaçant | `url()` / `url("Glacis - Remplaçant.html", "remplacant")` (`tests/commun.py`) ; avec `MC_URL`, la même page servie en HTTP (politique de l'application : `tests/csp_serveur.py`) |
+| Heure fixe | `?t=AAAA-MM-JJTHH:MM` dans l'adresse (`maintenant()` en tient compte) |
+| Démarrer sans clic | `?demo` |
+| Un dossier « Glacis » de test | `await Dossier.brancher(await navigator.storage.getDirectory())` dans `pg.evaluate`, navigateur lancé avec `--allow-file-access-from-files` (système de fichiers privé de l'origine, vide à chaque contexte) |
+| Des élèves | prénoms **fictifs** (Alice, Bruno, Chloé, David, Emma…) via `Store.set("eleves", …)` ou `config/` — **jamais ceux de la classe** |
+| Deux tailles d'écran | contextes 1920 × 1080 et 1366 × 768 |
+| Les deux éditions | boucler sur `url()` et l'URL Remplaçant |
+| L'application Windows | faux `window.__TAURI__` injecté avant le chargement (`tests/appli_bureau.py`) |
+| Fichiers d'exemple | `tests/fichiers/` (Word, JSON d'emploi du temps), sans donnée réelle |
+
+Puis : ajouter le nom à la liste `TESTS` de `tests/tout.py` (**sans retirer** ceux des autres) et une ligne au tableau
+de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
+
+## 3. Pièges connus
+
+- La sortie de Python est **bufferisée** : `python3 -u` et redirection vers un fichier.
+- `pg.evaluate("f()")` sur une fonction qui ouvre un **dialogue** attend sa promesse et bloque : écrire `"f(), 0"`.
+- Un **toast** peut recouvrir la cible d'un clic ; attendre qu'il disparaisse ou cliquer ailleurs.
+- Deux éléments qui partagent une **classe** (ex. `.ppGear`) trompent un sélecteur : viser un identifiant ou un attribut.
+- Ne jamais `pkill -f` un motif présent dans sa propre commande (on se tue soi-même).
+- Une animation : mesurer à la fin (`animationend`) plutôt qu'après un délai fixe (cas du test de repli des rituels).
+- Le chemin de Chromium change d'une machine à l'autre (`/opt/pw-browsers/chromium-<n>/chrome-linux64/chrome` sous Linux).
+- Une bibliothèque importée par un test **doit** figurer dans `tests/requirements.txt` (sinon la validation GitHub échoue
+  alors que la machine locale réussit : incident `cryptography` du 6 novembre 2026).
+
+## 4. Tests sans navigateur
+
+| Script | Rôle |
+|---|---|
+| `tests/garde_fou_couches.py` | aucune couche hors de la liste autorisée ; détection correcte (méthodes, `Object.assign`, fonctions globales ; pas dans les commentaires) ; la mise à jour ne fait que retirer ; la vraie construction échoue sur une couche ajoutée |
+| `build/verifier-documentation.py` | cohérence documentation ↔ code (modules, accroches, données, scénarios, liens) |
+
+## 5. Validation sur GitHub
+
+- **`.github/workflows/validation.yml` — « Validation de Glacis »** : depuis le 9 novembre 2026 (quota de minutes du
+  dépôt privé), **seulement sur `main`** (sauf envois qui ne changent que `docs/**`, `README.md`,
+  `tests/LISEZ-MOI.md`, `LICENSE`), sur pull request et à la main (« Run workflow », toute branche). Ubuntu 24.04,
+  Python 3.12, Chromium de Playwright, 30 min au plus : construit les deux éditions, lance `tests/tout.py` avec
+  `ARRET_AU_PREMIER_ECHEC=1` (arrêt au premier scénario en échec). Artefacts (3 jours) : **Ma-classe-essai-<commit>**
+  (HTML et ZIP, seulement si tout réussit) et **diagnostics-<commit>** (journaux et captures, **seulement en cas
+  d'échec**).
+- **`.github/workflows/documentation.yml` — « Documentation de Glacis »** : à chaque envoi, **même de documentation
+  seule** ; lance `build/verifier-documentation.py` (quelques secondes).
+- **`.github/workflows/application-windows.yml`** fabrique un installateur d'essai, **à la demande** ; les installateurs
+  publiés sont fabriqués par le dépôt public. Une fabrication réussie ne prouve pas que les tests passent.
+- Sur une branche d'essai, la suite **locale** complète fait foi (aucune validation GitHub à l'envoi) ; le journal en
+  donne le résultat réel. Après une publication sur `main`, relire le résultat de la validation **sur GitHub** pour le
+  commit poussé (`gh run list --branch main`).

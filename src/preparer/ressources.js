@@ -1,0 +1,223 @@
+/* Préparer › Le jour et l'emploi du temps : joindre des consignes, un document, un site, une séance ou une fiche de
+   préparation à une activité (s.ress), les retirer, les montrer en pastilles.
+   Couche : fonctions (preparer/). Emploie journee/ (planComplet, etatJournee ; la visualisation : Visu, ressIc,
+     RESS_IC ; les séances liées : SeancesLiees ; le cahier journal : CJ), les fiches de préparation et Annuler, et le
+     socle. L'écran « Le jour » (apres-classe.js) s'y inscrit pour se redessiner (Ressources.declarerJour).
+   Données : écrit le plan d'un jour par CJ.enregistrerPlan (Store « cj ») ou la liste que lui confie la grille
+     (ecrire) ; un document joint est copié dans documents/journee du dossier de la classe.
+   Accroches : aucune ; la grille de l'emploi du temps (edt-grille-panneau.js), l'édition d'un clic (edition-creneaux.js)
+     et l'écran « Après la classe » l'appellent.
+   Pourquoi ainsi : joindre est un geste de Préparer ; il était dans journee/visualisation.js, qui importerait alors Préparer. La visualisation, elle, ne fait qu'ouvrir ce qui est joint. */
+import { DOSSIER_NOM } from "../coeur/edition.js";
+import { $, el, esc } from "../coeur/page.js";
+import { dateTexte } from "../coeur/temps.js";
+import { toast } from "../coeur/messages.js";
+import { svg } from "../coeur/icones.js";
+import { Store } from "../coeur/stockage.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { EnLigne } from "../coeur/en-ligne.js";
+import { planComplet } from "../journee/edt-modele.js";
+import { etatJournee } from "../journee/deroule.js";
+import { CahierJournal } from "../journee/cahier-journal.js";
+import { Annuler } from "./annuler.js";
+import { SeancesLiees } from "../journee/seances-liees.js";
+import { iconeDeRessource, RESS_IC, Visu } from "../journee/visualisation.js";
+import { FichesPrep } from "./fiches-preparation.js";
+
+/** Les pièces jointes d'une activité (consignes, document, site, séance, fiche) : les joindre, les retirer, les montrer
+ *  (pastilles) ; une liste de créneaux se lit et s'écrit par deux fonctions (lire, ecrire). */
+const Ressources = {
+  /* l'écran « Le jour » (preparer/apres-classe.js : Apres) s'inscrit ici : il se redessine après un ajout ou un retrait
+     (ce module n'importe pas Apres, qui l'importe) */
+  jour: null,
+  /** L'écran « Le jour » s'inscrit. @param {{rendre: function(object, boolean): void}} j */
+  declarerJour(j) {
+    this.jour = j;
+  },
+  /** Ajoute une ressource (fichier, lien, site) à une activité. */
+  ajouter(date, i, type) {
+    return this.ajouterA(
+      () => planComplet(date) || [],
+      nouveauPlan => this.enregistrer(date, nouveauPlan),
+      i,
+      type
+    );
+  },
+  /* lire() : la liste des créneaux ; ecrire(nv) : l'enregistre (un jour préparé ou l'emploi du temps) */
+  async ajouterA(lire, ecrire, i, type) {
+    const plan = structuredClone(lire()),
+      creneau = plan[i];
+    if (!creneau) return;
+    let ressource = null;
+    if (type === "consignes") {
+      const titre = await Dialogue.saisir({
+        titre: `Consignes : ${creneau.titre}`,
+        multi: true,
+        valeur: "",
+        ok: "Joindre",
+        aide: "Une consigne par ligne. Sur l'Accueil, le bouton 📋 les affiche en grand, avec un pictogramme pour chacune.",
+      });
+      if (!titre?.trim()) return;
+      ressource = { type, titre: "Consignes", texte: titre.trim() };
+    } else if (type === "seance") {
+      ressource = await SeancesLiees.choisir(creneau);
+      if (!ressource) return;
+    } else if (type === "fiche") {
+      /* une fiche de préparation par activité : la nouvelle remplace l'ancienne (preparer/fiches-preparation.js) */
+      ressource = await FichesPrep.choisir(creneau);
+      if (!ressource) return;
+      creneau.ress = [...(creneau.ress || []).filter(autre => autre.type !== "fiche"), ressource];
+      await ecrire(plan, "");
+      return FichesPrep.apresJoindre();
+    } else if (type === "site") {
+      ressource = await this.demanderSite(creneau);
+      if (!ressource) return;
+    } else {
+      ressource = await this.rangerDocument();
+      if (!ressource) return;
+    }
+    creneau.ress = [...(creneau.ress || []), ressource];
+    ecrire(plan, "");
+  },
+  /* un site joint : son adresse et le nom de son bouton (null : abandon) */
+  async demanderSite(creneau) {
+    const resultat = await Dialogue.ouvrir(
+      `<h3>Site web : ${esc(creneau.titre)}</h3><label>Adresse <input type="url" id="ressourceAdresse" placeholder="https://…" style="width:100%"></label><label>Nom du bouton (facultatif) <input type="text" id="ressourceNom" style="width:100%"></label>
+      <p class="small">Le site s'ouvrira dans sa propre fenêtre du navigateur (la plupart des sites refusent d'être affichés à l'intérieur d'une autre page).</p>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Joindre</button></div>`,
+      (dialogue, fermer) => {
+        dialogue.addEventListener("keydown", evenement => evenement.stopPropagation());
+        $("[data-annuler]", dialogue).onclick = () => fermer(null);
+        $("[data-ok]", dialogue).onclick = () => {
+          let adresse = $("#ressourceAdresse", dialogue).value.trim();
+          if (!adresse) return toast("Écrivez l'adresse du site.", "warn");
+          if (!/^https?:\/\//i.test(adresse)) adresse = "https://" + adresse;
+          let nom = $("#ressourceNom", dialogue).value.trim();
+          if (!nom) {
+            try {
+              nom = new URL(adresse).hostname.replace(/^www\./, "");
+            } catch {
+              nom = adresse;
+            }
+          }
+          fermer({ adresse: adresse, nom });
+        };
+        setTimeout(() => $("#ressourceAdresse", dialogue).focus(), 30);
+      }
+    );
+    if (!resultat) return null;
+    return { type: "site", url: resultat.adresse, nom: resultat.nom };
+  },
+  /* un document choisi sur le disque, rangé dans documents/journee du dossier de la classe (null : abandon ou refus,
+     déjà signalé) */
+  async rangerDocument() {
+    if (!Store.dir) {
+      toast(
+        "Connectez le dossier « " +
+          DOSSIER_NOM +
+          " » (Réglages) pour joindre un document : il y sera rangé (documents/journee).",
+        "warn"
+      );
+      return null;
+    }
+    if (EnLigne.reservee("fichier")) return null; // ce champ, hors de la page, échappe au garde-fou commun
+    const reponse = await new Promise(accepter => {
+      const champ = el("input", { type: "file", accept: ".pdf,.docx,image/*" });
+      champ.onchange = () => accepter(champ.files[0] || null);
+      champ.click();
+    });
+    if (!reponse) return null;
+    if (!/\.(pdf|docx|png|jpe?g|gif|webp|svg)$/i.test(reponse.name)) {
+      toast("Choisissez un PDF, un document Word (.docx) ou une image.", "warn");
+      return null;
+    }
+    try {
+      const h = await (
+          await Store.sousDossier(["documents", "journee"], true)
+        ).getFileHandle(reponse.name, { create: true }),
+        w = await h.createWritable();
+      await w.write(reponse);
+      await w.close();
+    } catch (e) {
+      toast("Impossible de ranger le document : " + esc(e.message), "warn");
+      return null;
+    }
+    return { type: "doc", nom: reponse.name, chemin: "documents/journee/" + reponse.name };
+  },
+  /** Retire une ressource d'une activité du jour. */
+  retirer(date, i, k) {
+    this.retirerA(
+      () => planComplet(date) || [],
+      nouveauPlan => this.enregistrer(date, nouveauPlan),
+      i,
+      k
+    );
+  },
+  /** Retire une ressource d'une activité (liste donnée). */
+  retirerA(lire, ecrire, i, k) {
+    const plan = structuredClone(lire());
+    if (!plan[i]?.ress) return;
+    plan[i].ress.splice(k, 1);
+    if (!plan[i].ress.length) delete plan[i].ress;
+    ecrire(plan, "");
+  },
+  /* pastilles compactes (colonnes de la semaine, emploi du temps) */
+  puces(creneau) {
+    return creneau.ress?.length
+      ? `<span class="rsPuces">${creneau.ress.map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}</span>`
+      : "";
+  },
+  /** Branche les puces de ressources d'une activité. */
+  brancherPuces(zone, lire, ecrire) {
+    zone.querySelectorAll("[data-ci] [data-ressource-voir]").forEach(
+      element =>
+        (element.onclick = evenement => {
+          evenement.stopPropagation();
+          const creneau = lire()[+element.closest("[data-ci]").dataset.ci];
+          Visu.ouvrir(creneau.ress[+element.dataset.ressourceVoir], creneau);
+        })
+    );
+    zone.querySelectorAll("[data-ci] [data-ressource-enlever]").forEach(
+      element =>
+        (element.onclick = evenement => {
+          evenement.stopPropagation();
+          this.retirerA(lire, ecrire, +element.closest("[data-ci]").dataset.ci, +element.dataset.ressourceEnlever);
+        })
+    );
+  },
+  enregistrer(date, plan) {
+    Annuler.lot(`Documents joints du ${dateTexte(date)}`, () => CahierJournal.enregistrerPlan(date, plan, true));
+    this.jour.rendre(etatJournee(), true);
+  },
+  /* les ressources jointes sous chaque activité de l'écran de préparation */
+  brancherPrep(date, racine = $("#apPrep")) {
+    const planJour = planComplet(date) || [];
+    if (!racine) return;
+    racine.querySelectorAll(".ligneJour.jxPrep[data-rang-ligne]").forEach(row => {
+      const i = +row.dataset.rangLigne,
+        creneau = planJour[i],
+        titre = $(".journeeTexte", row);
+      if (!creneau || !titre) return;
+      titre.insertAdjacentHTML("beforeend", Ressources.html(creneau));
+      const zone = titre.lastElementChild;
+      zone
+        .querySelectorAll("[data-ressource-joindre]")
+        .forEach(element => (element.onclick = () => Ressources.ajouter(date, i, element.dataset.ressourceJoindre)));
+      zone
+        .querySelectorAll("[data-ressource-enlever]")
+        .forEach(element => (element.onclick = () => Ressources.retirer(date, i, +element.dataset.ressourceEnlever)));
+      zone
+        .querySelectorAll("[data-ressource-voir]")
+        .forEach(
+          element => (element.onclick = () => Visu.ouvrir(creneau.ress[+element.dataset.ressourceVoir], creneau))
+        );
+    });
+    racine.querySelector(".jxRess")?.setAttribute("data-tour", "prep.ressources"); // repère des tutoriels : la première activité
+  },
+  html(creneau) {
+    return `<span class="jxRess">${(creneau.ress || []).map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}
+    <span class="rsAdd"><span class="small">Documents joints :</span><button class="btn mini" data-ressource-joindre="consignes" title="Des consignes, affichées en grand sur l'Accueil">${RESS_IC.consignes} Consignes</button><button class="btn mini" data-ressource-joindre="doc" title="Un PDF, un document Word ou une image">${RESS_IC.doc} Document</button><button class="btn mini" data-ressource-joindre="site" title="Un site web (il s'ouvrira dans sa propre fenêtre)">${RESS_IC.site} Site</button><button class="btn mini" data-ressource-joindre="seance" title="Une séance enregistrée d'un tableau ou des rituels : elle s'ouvrira d'un clic depuis l'Accueil">${svg("tableau")} Séance</button><button class="btn mini" data-ressource-joindre="fiche" title="Une fiche de préparation : « En ce moment » et « Consignes » la liront pendant l'activité">${svg("fichePrep")} Fiche</button></span></span>`;
+  },
+};
+
+export { Ressources };

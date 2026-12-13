@@ -1,0 +1,108 @@
+/* Base de Glacis : polices de lecture (@font-face), variables du thème (:root), éléments de base (boutons, champs, icônes) et grille générale de l'écran.
+   Le reste de l'ancienne grande feuille est rangé en feuilles « -socle » dans le dossier de chaque écran (en-tête, appel, journée, tableaux, calendrier, documents, outils, rituels…) : chacune est lue juste après celle-ci dans build/modules.txt, à la place exacte où se trouvait son texte, pour que l'ordre des règles reste le même. Voir docs/reference/MODULES.md. */
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 400;
+  font-style: normal;
+  src: url(data:font/woff2;base64,@@LECTURE400@@) format("woff2");
+}
+@font-face {
+  font-family: "Marelle";
+  font-weight: 400;
+  font-style: normal;
+  src: url(data:font/woff;base64,@@MARELLE@@) format("woff");
+}
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 700;
+  font-style: normal;
+  src: url(data:font/woff2;base64,@@LECTURE700@@) format("woff2");
+}
+
+:root {
+  --bg: #eef4fb;
+  --paper: #fffdf8;
+  --ink: #1d2733;
+  --muted: #5c6876;
+  --accent: #2a62c4;
+  --soft: #dfe8f8;
+  --motif: #8fb2ea;
+  --ok: #2e9e5b;
+  --sey: 2.1rem;
+  /* couleurs des disciplines (fixes, lisibles au vidéoprojecteur) */
+  --c-rituel: #56687b;
+  --c-francais: #2f6fd6;
+  --c-maths: #d9601f;
+  --c-eps: #2a8f51;
+  --c-anglais: #0b8f8f;
+  --c-musique: #b83c86;
+  --c-arts: #c7486c;
+  --c-qlm: #7048c2;
+  --c-emc: #b07a14;
+  --c-pause: #8a919b;
+  /* plancher en largeur (audit d'interface du 30 novembre 2026, lot 1) : sur un écran moins large que 1366 px (iPad,
+     petits portables), l'interface garde la taille qu'elle a sur 1366 × 768 au lieu de rétrécir encore (textes sous
+     13 px, commandes sous 26 px) ; 1366 / 96 ≈ 14,2 px. La hauteur garde le dernier mot : l'écran est dessiné pour
+     54 rem de haut, un écran bas réduit donc encore la taille (sinon les fenêtres sortiraient par le bas). */
+  font-size: min(max(calc(1366px / 96), calc(100vw / 96)), calc(100vh / 54));
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  font-family: "Glacis Lecture", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+/* utilitaire « masqué » : doit gagner contre tout `display` posé par une règle de composant (flex, grid, block…) */
+.hidden {
+  display: none !important;
+}
+svg.iconeSvg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ---------- Grille générale ---------- */
+#app {
+  display: grid;
+  height: 100vh;
+}
+#top {
+  border-bottom: 0.35rem solid var(--accent);
+}
+#main {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  min-height: 0;
+}
+#side {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  position: relative;
+}

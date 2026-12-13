@@ -1,0 +1,123 @@
+/* Rituels, entrées et cartes (rituels/organisation.js, rituels/rituel-nombre.js) : cartes de l'organisation (.rd…), pétales du nombre (.rePetales), date cliquable. */
+#date[role="button"] {
+  cursor: pointer;
+}
+#date[role="button"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.rePetales {
+  position: relative;
+  font-size: max(0.9rem, 13px);
+}
+.rePetales > summary {
+  cursor: pointer;
+  border-radius: var(--rf-r-rond);
+  padding: 0.4rem 0.8rem;
+  background: var(--soft);
+  color: var(--accent);
+}
+.rePetales[open] > .flrChips {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  width: min(34rem, 80vw);
+  padding: 0.7rem;
+  border-radius: 1rem;
+  background: var(--paper);
+  box-shadow: 0 0.6rem 2rem color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.dlgFond:has(.rdActivites) .fenetreDialogue {
+  width: min(90vw, 76rem);
+  max-width: none;
+}
+.rdActivites {
+  max-height: 82vh;
+  overflow: auto;
+}
+.rdReglages {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rdReglages select {
+  font: inherit;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--rf-r-rond);
+}
+.rdDate {
+  font-size: 2.3rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0.7rem;
+}
+#rdCartes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.8rem 0;
+}
+.rdCarte {
+  font: inherit;
+  min-height: 6rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.rdCarte span {
+  font-size: 1.1rem;
+}
+.rdCarte b {
+  font-size: 1.55rem;
+}
+.rdCarte.vue {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+@media (max-width: 1400px) {
+  .rdDate {
+    font-size: 1.8rem;
+  }
+  .rdCarte {
+    min-height: 5rem;
+  }
+  .rdCarte b {
+    font-size: 1.3rem;
+  }
+}
+/* Date du jour : couleur claire et numéro de chaque question, comme sur le plan à plastifier (RitSerie, RitDate) */
+.rdCarte {
+  position: relative;
+}
+.rdCarte[style*="--lg"] {
+  background: var(--lg);
+  border-color: transparent;
+}
+.rdCarte[style*="--lg"].vue {
+  background: var(--lg);
+  border-color: var(--accent);
+}
+.rituelDateNumero {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.6rem;
+  font-style: normal;
+  font-weight: 700;
+  font-size: max(0.85rem, 13px);
+  color: var(--muted);
+}
+.rdActivites .boutonsDialogue {
+  flex-wrap: wrap;
+}

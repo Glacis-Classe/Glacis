@@ -1,0 +1,209 @@
+/* Tableau › Lecture : page, texte, aperçu, groupes, correction.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Tableau › Lecture ---------- */
+.tbFond.lcFond {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lcPage {
+  max-width: min(94%, 78rem);
+  margin: 0 auto;
+  padding: 2rem 2.2rem 40vh;
+  font-size: var(--lt, 3rem);
+  line-height: var(--li, 2.2);
+  color: var(--ink);
+}
+.lcPage.vide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 0;
+  max-width: none;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.lcVide {
+  max-width: 42rem;
+  text-align: center;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.lcVide b {
+  display: block;
+  font-size: 2.2rem;
+  color: var(--ink);
+  margin-bottom: 0.4rem;
+}
+.lectureVueBoutons {
+  display: flex;
+  gap: 0.8rem;
+  justify-content: center;
+  margin-top: 1.2rem;
+}
+.lcAtt {
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+.zoneTexteLecture .lectureParagraphe {
+  margin: 0 0 0.5em;
+}
+.zoneTexteLecture .paragrapheTitre {
+  font-weight: 700;
+}
+.zoneTexteLecture .paragrapheCentre {
+  text-align: center;
+}
+.lecturePageEtiquette {
+  text-align: center;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.4;
+  border-top: 2px dashed var(--line);
+  margin: 1.2rem 0;
+  padding-top: 0.3rem;
+}
+.zoneTexteLecture.pol-cursive {
+  font-family: "Marelle", cursive;
+}
+.zoneTexteLecture.pol-capitales {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.zoneTexteLecture .lectureMot {
+  white-space: nowrap;
+  border-radius: 0.2em;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+  cursor: default;
+}
+.zoneTexteLecture .lectureMot.on {
+  background: #ffe97a;
+  box-shadow: 0 0 0 0.1em #ffe97a;
+}
+.zoneTexteLecture .syllabeLecture.c0 {
+  color: #d0312d;
+}
+.zoneTexteLecture .syllabeLecture.c1 {
+  color: #1d5fd0;
+}
+.zoneTexteLecture .syllabeLecture.c2 {
+  color: #1d8a4b;
+}
+.zoneTexteLecture.noir .syllabeLecture {
+  color: var(--ink);
+}
+.zoneTexteLecture .lectureSyllabe {
+  position: relative;
+}
+.zoneTexteLecture.ponts .lectureSyllabe::after {
+  content: "";
+  position: absolute;
+  left: 0.07em;
+  right: 0.07em;
+  top: calc(100% - 0.2em);
+  height: 0.24em;
+  border: 0.065em solid currentColor;
+  border-top: 0;
+  border-radius: 0 0 50% 50%/0 0 100% 100%;
+  pointer-events: none;
+}
+.zoneTexteLecture.pol-cursive {
+  line-height: calc(var(--li, 2.2) * 1.3);
+}
+.zoneTexteLecture.pol-cursive.ponts .lectureSyllabe::after {
+  top: calc(100% - 0.22em);
+}
+.zoneTexteLecture.muettes .lettreMuette,
+.zoneTexteLecture.efin .lettreEFinal {
+  color: #a2a8b0;
+}
+.lectureApercu {
+  font-size: 2.8rem;
+  line-height: 2.2;
+  text-align: center;
+  margin: 0.8rem 0;
+  min-height: 4rem;
+  background: #fff;
+  border-radius: 0.8rem;
+  border: 2px solid var(--line);
+}
+.lectureApercu .small {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.fenetreDialogue.dlgLarge {
+  min-width: 44rem;
+}
+.lcListe {
+  max-height: 52vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0.6rem;
+  padding-right: 0.3rem;
+}
+.lectureGroupe {
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+}
+.lectureFichier {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-align: left;
+  font-size: 1.15rem;
+  padding: 0.45rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 0.7rem;
+  background: #fff;
+}
+.lectureFichier:hover {
+  border-color: var(--accent);
+}
+.lectureFormat {
+  font-style: normal;
+  font-size: max(0.75rem, 13px);
+  font-weight: 700;
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.3rem;
+  background: #6b7480;
+  color: #fff;
+  min-width: 2.5rem;
+  text-align: center;
+}
+.lectureFormat.pdf {
+  background: #c0392b;
+}
+.lectureFormat.badgeWord {
+  background: #2b5797;
+}
+.lectureFormat.badgeOdt {
+  background: #1e88c9;
+}
+.lcCor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 50vh;
+  overflow: auto;
+  margin-bottom: 0.6rem;
+}
+.lcCor div {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.15rem;
+  padding: 0.2rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+.lcCor span {
+  flex: 1;
+  color: var(--muted);
+}

@@ -1,0 +1,357 @@
+/* Lecture flash (rituel) : mots outils, mots invariables ou irréguliers affichés un instant puis cachés, listes par niveau.
+   Couche : fonctions (rituels/).
+   Données : lit et écrit les réglages de la lecture flash (liste, durée d'affichage : ritPrefs, ritRegler) et la série gardée
+     (RitMemo).
+   Accroches : aucune.
+   Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel.
+     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
+     Piste : une boucle propre de 15 modules. */
+
+import { $, esc } from "../coeur/page.js";
+import { svg } from "../coeur/icones.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { RIT_DEFAUT, ritPrefs, ritRegler } from "./rituels.js";
+import { RitCommandes } from "./commandes.js";
+import { ritImprimer, RitMemo, ritTete } from "./garder-imprimer.js";
+import { Rituels } from "./problemes.js";
+import {
+  RIT_LIGNES,
+  RitChrono,
+  ritColonnes,
+  ritCouleurLigne,
+  ritNiveau,
+  ritPalier,
+  RitSerie,
+} from "./rituels-multi-niveaux.js";
+
+/* ---------- LECTURE FLASH ---------- */
+const LF_LISTES = {
+  GS: "a, e, i, o, u, l, m, r, s, p, t, ma, la, ri, lo",
+  CE1: "alors, après, aujourd'hui, aussi, avant, avec, beaucoup, bientôt, chez, comme, dans, depuis, dehors, encore, ensuite, hier, jamais, longtemps, maintenant, parce que, pendant, peut-être, plus, pourquoi, près, quand, souvent, toujours, très, trop, vite",
+  CE2: "femme, monsieur, second, oignon, automne, août, sept, fusil, album, examen, chorale, orchestre, gentil, ville, fille, million, ville, cœur, sœur, yeux, œil, exemple, exercice",
+  CM1: "aujourd'hui, néanmoins, quelquefois, auparavant, désormais, particulièrement, malheureusement, immédiatement, évidemment, suffisamment, extraordinaire, incroyable, inoubliable, dangereusement",
+  CM2: "anticonstitutionnel, chrysanthème, rhinocéros, archéologue, hippopotame, préhistorique, philosophie, psychologie, orthographe, chorégraphie, technologie, catastrophe, enthousiasme, accueillir",
+};
+/** Le rituel de lecture flash : mots outils, mots invariables ou irréguliers affichés un instant, listes par niveau. */
+const RitLecture = {
+  /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
+   *  lieu d'écrire dans l'objet (chacun chez soi). @param {object} etat */
+  retablir(etat) {
+    Object.assign(this, etat);
+  },
+  i: -1,
+  mots: [],
+  phase: "vide",
+  minut: null,
+  cle: null,
+  /** La liste des mots du niveau : celle choisie, sinon celle proposée. */
+  liste() {
+    const prefs = ritPrefs(),
+      niveau = ritNiveau(),
+      perso = (prefs.lfListes || {})[niveau];
+    const texte = perso || (niveau === "CP" ? prefs.motsOutils : LF_LISTES[niveau] || LF_LISTES.CE1);
+    return texte
+      .split(/[,;\n]+/)
+      .map(mot => mot.trim())
+      .filter(Boolean);
+  },
+  /* temps d'affichage : choisi (socle commun, series.lecture.duree, en secondes), sinon selon le palier */
+  duree() {
+    const secondes = +RitSerie.brut("lecture").duree;
+    return (secondes > 0 ? secondes : { etaye: 2, attendu: 1, expert: 0.5 }[ritPalier()]) * 1000;
+  },
+  /* la clé de la série en mémoire (RitMemo) : niveau, liste, nombre de mots (aussi pour les séances) */
+  cleListe(niveau = ritNiveau()) {
+    return niveau + "|" + this.liste().join(",") + "|" + this.nombre();
+  },
+  /* nombre de mots de la série (0 : toute la liste) */
+  nombre() {
+    const n = RitSerie.reglages("lecture").n;
+    return [6, 8, 10, 12, 15, 20].includes(n) ? n : 0;
+  },
+  /* une série gardée (🔒) reprend le même ordre de mots ; boutons 🔒 et 🖨 sous la carte */
+  rendre() {
+    const cle = this.cleListe(),
+      verrou = RitMemo.verrou("lecture");
+    if (verrou) {
+      this.mots = [...verrou.data.mots];
+      if (this.cle !== cle) {
+        this.i = -1;
+        this.phase = "vide";
+      }
+      this.cle = cle;
+    }
+    this.dessinerListe();
+    RitMemo.poser("lecture", this.cle, { mots: [...this.mots] });
+    const bar = $("#ritZone .flBtns");
+    if (!bar) return;
+    bar.insertAdjacentHTML("beforeend", RitMemo.boutons("lecture") + RitCommandes.imprimer("lfImp"));
+    RitMemo.brancher(bar, "lecture", () => Rituels.rendre());
+    $("#lfImp", bar).onclick = () => this.imprimer();
+  },
+  /* la série : N mots tirés de la liste (ou toute la liste), mélangés ; à la fin, toute la série à relire, en lignes de
+     couleurs numérotées (socle commun des rituels en cartes, 15 novembre 2026) */
+  tirer() {
+    const melangee = [...this.liste()].sort(() => Math.random() - 0.5),
+      n = this.nombre();
+    return n ? melangee.slice(0, n) : melangee;
+  },
+  /** Dessine les options de la lecture flash : liste, temps d'affichage, nombre de mots. */
+  dessinerListe() {
+    const options = $("#ritOpts"),
+      niveau = ritNiveau(),
+      cle = this.cleListe();
+    // si le niveau, la liste ou le nombre de mots a changé, on tire une nouvelle série et on repart de zéro
+    if (cle !== this.cle) {
+      this.cle = cle;
+      this.mots = this.tirer();
+      this.i = -1;
+      this.phase = "vide";
+    }
+    // durée d'affichage de chaque mot : 0 veut dire « selon le palier » (étayé 2 s, attendu 1 s, expert 0,5 s)
+    const dureeChoisie = +RitSerie.brut("lecture").duree || 0;
+    options.innerHTML = `<button class="btn" id="lectureFlashListe">${svg("crayonEdit", "iconeSvg iconeDansTexte")}Liste du ${niveau}…</button>
+      <label title="Temps pendant lequel chaque mot reste affiché">Affichage <select id="lectureFlashDuree">${[
+        [0, `selon le palier (${{ etaye: 2, attendu: 1, expert: 0.5 }[ritPalier()]} s)`],
+        [0.5, "0,5 s"],
+        [1, "1 s"],
+        [1.5, "1,5 s"],
+        [2, "2 s"],
+        [3, "3 s"],
+      ]
+        .map(
+          ([valeur, libelle]) =>
+            `<option value="${valeur}"${valeur === dureeChoisie ? " selected" : ""}>${libelle}</option>`
+        )
+        .join("")}</select></label>
+      <span class="small">${this.liste().length} mots dans la liste</span>`;
+    // nombre de mots de la série : 0 veut dire toute la liste
+    RitSerie.options("lecture", {
+      nom: "Mots",
+      titre: "Nombre de mots de la série",
+      valeurs: [0, 6, 8, 10, 12, 15, 20],
+      libelles: { 0: "toute la liste" },
+      defaut: 0,
+      minuteur: false,
+    });
+    $("#lectureFlashListe", options).onclick = () => this.editer();
+    $("#lectureFlashDuree", options).onchange = evenement => {
+      RitSerie.regler("lecture", reglages => {
+        reglages.duree = +evenement.target.value;
+      });
+      Rituels.rendre();
+    };
+    // la carte du mot, puis les boutons : remontrer, suivant, lecture chronométrée, liste à imprimer
+    $("#ritZone").innerHTML =
+      `<div class="flash"><div class="flCarte lectureFlashCarte" id="lectureFlashCarteZone"></div><div class="flBtns"><span class="small" id="lectureFlashCompteur"></span>${RitCommandes.html("oeil", "Remontrer le mot", { id: "lfM", etat: false })}${RitCommandes.html("suivant", "Mot suivant", { id: "lfS", texte: "Suivant", classe: "actionPrincipale" })}
+      <button class="btn" id="lectureFlashChrono" title="Lecture chronométrée : toute la liste, en lignes de couleurs, pendant une minute">${svg("chrono", "iconeSvg iconeDansTexte")}<span>Lecture chronométrée</span></button>
+      ${RitCommandes.html("grille", "Imprimer la liste plastifiée : les mots en lignes de couleurs numérotées", { id: "lfPlan" })}</div></div>`;
+    $("#lfS").onclick = () => this.suivant();
+    $("#lfM").onclick = () => this.basculerMot();
+    $("#lectureFlashChrono").onclick = () => this.chronometree();
+    $("#lfPlan").onclick = () => this.plan();
+    this.afficher();
+  },
+  colonnes() {
+    return ["GS", "CP"].includes(ritNiveau()) ? 4 : 5;
+  },
+  /* la liste plastifiée : toute la liste du niveau, en lignes de couleurs numérotées */
+  plan() {
+    ritImprimer(RitSerie.planListe("Lecture de mots", this.liste(), this.colonnes()));
+  },
+  /* LECTURE CHRONOMÉTRÉE : la liste en lignes de couleurs numérotées, un minuteur (1 ou 2 min) ; un clic sur le dernier
+     mot lu donne le nombre de mots lus */
+  chronometree(duree = 60) {
+    clearTimeout(this.minut);
+    const colonnes = this.colonnes(),
+      liste = this.liste(),
+      zone = $("#ritZone");
+    if (!zone) return;
+    /* la liste, puis la liste mélangée, jusqu'à dix lignes : les bons lecteurs ne manquent pas de mots */
+    const mots = [...liste];
+    while (liste.length && mots.length < colonnes * 10) {
+      const melange = [...liste].sort(() => Math.random() - 0.5);
+      if (melange[0] === mots.at(-1)) melange.push(melange.shift());
+      mots.push(...melange);
+    }
+    let grille = "";
+    for (let i = 0, k = 0; i < mots.length; i += colonnes, k++) {
+      const ligne = mots.slice(i, i + colonnes);
+      grille += `<div class="lectureChronoLigne" style="--lg:${RIT_LIGNES[k % RIT_LIGNES.length]};grid-template-columns:2.4rem repeat(${colonnes},1fr) 2.6rem"><b>${k + 1}</b>${ligne.map((mot, j) => `<button type="button" data-mot-lu="${i + j + 1}">${esc(mot)}</button>`).join("")}${"<span></span>".repeat(colonnes - ligne.length)}<i>${i + ligne.length}</i></div>`;
+    }
+    zone.innerHTML = `<div class="lectureChronoVue"><div class="lectureChronoTitre"><b>Lecture chronométrée</b><label>Durée <select id="lectureChronoDuree"><option value="60"${duree === 60 ? " selected" : ""}>1 minute</option><option value="120"${duree === 120 ? " selected" : ""}>2 minutes</option></select></label>
+      <button class="btn actionPrincipale" id="lectureChronoDemarrer">${svg("chrono", "iconeSvg iconeDansTexte")}<span>Partez !</span></button><span class="small" id="lectureChronoMotsLus">Cliquez sur le dernier mot lu.</span><span style="flex:1"></span><button class="btn" id="lectureChronoRevenir">${svg("precedent", "iconeSvg iconeDansTexte")}<span>Revenir</span></button></div>
+      <div id="lectureChronoZone"></div><div class="lectureChronoLignes">${grille}</div></div>`;
+    $("#lectureChronoDuree", zone).onchange = evenement => this.chronometree(+evenement.target.value);
+    $("#lectureChronoDemarrer", zone).onclick = () =>
+      RitChrono.monter($("#lectureChronoZone", zone), duree, { fin: "Stop ! Doigt sur le dernier mot lu." });
+    $("#lectureChronoRevenir", zone).onclick = () => {
+      RitChrono.arreter();
+      Rituels.rendre();
+    };
+    zone.querySelectorAll("[data-mot-lu]").forEach(
+      boutonMot =>
+        (boutonMot.onclick = () => {
+          zone
+            .querySelectorAll("[data-mot-lu]")
+            .forEach(element =>
+              element.classList.toggle("lectureMotLu", +element.dataset.motLu <= +boutonMot.dataset.motLu)
+            );
+          $("#lectureChronoMotsLus", zone).textContent =
+            `${boutonMot.dataset.motLu} mot${+boutonMot.dataset.motLu > 1 ? "s" : ""} lu${+boutonMot.dataset.motLu > 1 ? "s" : ""}`;
+        })
+    );
+  },
+  /** Imprime une grille de mots à lire (durée, liste répétée et mélangée). */
+  async imprimer() {
+    // choix de la durée et de la répétition de la liste
+    const reponse = await Dialogue.ouvrir(
+      `<h3>🖨 Imprimer : lecture de mots</h3>
+      <p class="small">Une grille de mots à lire, avec le total au bout de chaque ligne pour compter vite les mots lus.</p>
+      <label>Durée <select id="impressionLectureDuree"><option value="1">1 minute</option><option value="2">2 minutes</option></select></label>
+      <label class="caseACocher"><input type="checkbox" id="impressionLectureRepeter" checked> répéter la liste (mélangée) pour remplir la page</label>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Imprimer</button></div>`,
+      (boite, fermer) => {
+        $("[data-annuler]", boite).onclick = () => fermer(null);
+        $("[data-ok]", boite).onclick = () =>
+          fermer({
+            min: +$("#impressionLectureDuree", boite).value,
+            rep: $("#impressionLectureRepeter", boite).checked,
+          });
+      }
+    );
+    if (!reponse) return;
+    // en GS et CP : moins de mots, plus gros (4 colonnes, 13 lignes, 22 pt) ; sinon 5 colonnes, 15 lignes, 18 pt
+    const niveau = ritNiveau(),
+      colonnes = ["GS", "CP"].includes(niveau) ? 4 : 5,
+      lignes = ["GS", "CP"].includes(niveau) ? 13 : 15;
+    // si « répéter » est coché, la série est reprise, mélangée, jusqu'à remplir la page ; à la jointure, le même mot ne se suit pas
+    let mots = [...this.mots];
+    if (reponse.rep && mots.length)
+      while (mots.length < colonnes * lignes) {
+        const melange = [...this.mots].sort(() => Math.random() - 0.5);
+        if (melange[0] === mots.at(-1)) melange.push(melange.shift());
+        mots.push(...melange);
+      }
+    mots = mots.slice(0, Math.max(colonnes, Math.min(mots.length, colonnes * lignes)));
+    let grille = "";
+    // chaque ligne finit par le total des mots lus jusque-là, pour compter vite
+    for (let i = 0; i < mots.length; i += colonnes) {
+      const ligne = mots.slice(i, i + colonnes);
+      grille +=
+        ligne.map(mot => `<span>${esc(mot)}</span>`).join("") +
+        "<span></span>".repeat(colonnes - ligne.length) +
+        `<span class="cpt">${i + ligne.length}</span>`;
+    }
+    ritImprimer({
+      titre: "Lecture de mots",
+      html: `<div class="page"><div class="fiche">${ritTete("Je lis les mots", niveau)}
+      <p class="consigne">👀 Lis les mots, ligne par ligne.</p>
+      <div class="lectureGrilleMots" style="--c:${colonnes};--fs:${["GS", "CP"].includes(niveau) ? 22 : 18}pt">${grille}</div>
+      <div class="fichePied"><span>⏱ ${reponse.min} min</span><span class="score">Mots lus : <b></b> · erreurs : <b></b></span></div></div></div>`,
+    });
+  },
+  /** Passe au mot suivant (ou termine la série) puis redessine. */
+  suivant() {
+    if (!this.mots.length) return;
+    if (this.phase === "fin") {
+      if (!RitMemo.verrou("lecture")) this.mots = this.tirer();
+      this.i = -1;
+      RitMemo.poser("lecture", this.cle, { mots: [...this.mots] });
+    } else if (this.i + 1 >= this.mots.length) {
+      clearTimeout(this.minut);
+      this.phase = "fin";
+      return this.afficher();
+    }
+    this.i++;
+    this.montrer();
+  },
+  /** « Cacher le mot » ou « Remontrer le mot » : le même œil. */
+  basculerMot() {
+    if (this.phase !== "montre") return this.montrer();
+    clearTimeout(this.minut);
+    this.phase = "cache";
+    this.afficher();
+  },
+  /** Montre ou cache le mot courant. */
+  montrer() {
+    if (this.i < 0) return this.suivant();
+    clearTimeout(this.minut);
+    this.phase = "montre";
+    this.afficher();
+    this.minut = setTimeout(() => {
+      this.phase = "cache";
+      this.afficher();
+    }, this.duree());
+  },
+  /** Dessine l'écran de la lecture flash : numéro, mot ou « ? », boutons. */
+  afficher() {
+    const zone = $("#lectureFlashCarteZone");
+    if (!zone) return;
+    const fin = this.phase === "fin",
+      colonnes = ritColonnes(this.mots.length);
+    $("#lectureFlashCompteur").textContent = fin
+      ? "Série terminée"
+      : this.i >= 0
+        ? `${this.i + 1} / ${this.mots.length}`
+        : "";
+    RitCommandes.regler($("#lfS"), "suivant", fin ? "Nouvelle série" : "Mot suivant");
+    RitCommandes.texte($("#lfS"), fin ? "Nouvelle série" : "Suivant");
+    RitCommandes.regler(
+      $("#lfM"),
+      this.phase === "montre" ? "oeilBarre" : "oeil",
+      this.phase === "montre" ? "Cacher le mot" : "Remontrer le mot",
+      this.phase === "montre"
+    );
+    zone.classList.toggle("fin", fin);
+    zone.classList.toggle("lignes", !fin && this.i >= 0 && this.phase !== "vide");
+    if (fin) {
+      RitSerie.corrige({ titre: "Lecture flash", grille: this.mots.map(esc) }, zone, () => this.suivant(), {
+        bouton: "Nouvelle série",
+        entete: "Série terminée · relisons tous les mots",
+      });
+      return;
+    }
+    if (this.i >= 0) zone.style.setProperty("--lg", ritCouleurLigne(this.i, colonnes));
+    else zone.style.removeProperty("--lg");
+    const numero = this.i >= 0 && this.phase !== "vide" ? `<span class="flNum">${this.i + 1}</span>` : "";
+    zone.innerHTML =
+      this.phase === "vide"
+        ? `<div class="flVide">Prêts ? Les yeux sur le tableau… (${this.mots.length} mots)</div>`
+        : numero +
+          (this.phase === "cache"
+            ? `<div class="pointInterrogationCarte">?</div>`
+            : `<div class="lectureFlashMot">${esc(this.mots[this.i])}</div>`);
+  },
+  touche(avant) {
+    if (avant) this.suivant();
+    else this.montrer();
+  },
+  /** Ouvre la saisie de la liste de mots du niveau et l'enregistre. */
+  async editer() {
+    const niveau = ritNiveau();
+    const saisie = await Dialogue.saisir({
+      titre: `Lecture flash : liste du ${niveau}`,
+      multi: true,
+      valeur: this.liste().join(", "),
+      ok: "Enregistrer",
+      aide:
+        niveau === "CP"
+          ? "Séparez les mots par des virgules. Au CP, c'est la liste des mots outils (la même que pour la vérification des phrases du jour)."
+          : "Séparez les mots par des virgules. Laissez vide pour revenir à la liste proposée.",
+    });
+    if (saisie == null) return;
+    ritRegler(x => {
+      if (niveau === "CP") x.motsOutils = saisie.trim() || RIT_DEFAUT.motsOutils;
+      else {
+        x.lfListes = { ...(x.lfListes || {}) };
+        if (saisie.trim()) x.lfListes[niveau] = saisie.trim();
+        else delete x.lfListes[niveau];
+      }
+    });
+    this.cle = null;
+    this.rendre();
+  },
+};
+
+export { RitLecture };

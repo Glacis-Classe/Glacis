@@ -1,0 +1,205 @@
+/* Problèmes : cartes, schémas, illustrations, calcul et réponse.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+.problemesEcran {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 2.4rem 0.9rem;
+  gap: 0.8rem;
+}
+.pbCarte {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  text-align: center;
+}
+.pbType {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.pbTxt {
+  font-size: 2.6rem;
+  line-height: 1.35;
+  max-width: 66rem;
+  font-weight: 600;
+}
+.pbTxt .problemeNombreGras {
+  color: var(--accent);
+  font-size: 1.15em;
+}
+.pbAide {
+  font-size: 1.4rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.problemeQuantitesDessin {
+  display: flex;
+  gap: 2.4rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.problemeGroupeSymboles {
+  font-size: 2.1rem;
+  line-height: 1.15;
+  padding: 0.4rem 0.7rem;
+  border: 2px dashed var(--line);
+  border-radius: 1rem;
+}
+.problemeGroupeSymboles i {
+  font-style: normal;
+  display: inline-block;
+  width: 2.5rem;
+}
+.pbSchemas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(100%, 46rem);
+}
+.pbCarte.compact {
+  gap: 0.8rem;
+}
+.pbCarte.compact .pbTxt {
+  font-size: 2.05rem;
+}
+.pbCarte.pageDeuxFiches .pbSchemas {
+  flex-direction: row;
+  width: min(100%, 64rem);
+  gap: 2.5rem;
+}
+.pbSchemas:has(.cadreSchemaProbleme.illu) {
+  width: min(100%, 58rem);
+}
+.pbCarte.pageDeuxFiches .pbSchemas:has(.cadreSchemaProbleme.illu) {
+  width: min(100%, 76rem);
+}
+.pbCarte.pageDeuxFiches .cadreSchemaProbleme {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pbCarte.compact .pbCalc {
+  font-size: 2.1rem;
+}
+.pbCarte.compact .pbRep {
+  font-size: 1.9rem;
+}
+.cadreSchemaProbleme {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.cadreSchemaProbleme .etiquetteSchemaProbleme {
+  font:
+    700 34px Glacis Lecture,
+    sans-serif;
+  text-anchor: middle;
+}
+.cadreSchemaProbleme .problemeDessinLibelle {
+  font:
+    24px Glacis Lecture,
+    sans-serif;
+  text-anchor: middle;
+  fill: #56687b;
+}
+.cadreSchemaProbleme .pbNom {
+  font:
+    700 28px Glacis Lecture,
+    sans-serif;
+  fill: #1d2733;
+}
+/* « Illustrer » : objets de l'énoncé dans les barres (émojis, ou pièces de 1 €) */
+/* (aussi dans les éléments de « Manipuler ») */
+svg .problemeDessinTexte {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+.cadreSchemaProbleme .pbPiece {
+  font-family:
+    Glacis Lecture,
+    sans-serif;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.pbCalc {
+  display: flex;
+  gap: 1.4rem;
+  align-items: center;
+  font-size: 2.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pbCalc span {
+  background: var(--soft);
+  border-radius: 1rem;
+  padding: 0.3rem 1.2rem;
+}
+.pbCalc b {
+  color: var(--accent);
+}
+.pbCalc i {
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pbRep {
+  font-size: 2.3rem;
+  font-weight: 700;
+  color: #1d6b3a;
+  background: #eaf6ee;
+  border: 2px solid #b9dcc4;
+  border-radius: 1rem;
+  padding: 0.4rem 1.4rem;
+}
+.pbReg {
+  font-size: 1.3rem;
+  color: var(--muted);
+}
+.pbBas {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.pbEtapes {
+  display: flex;
+  gap: 0.4rem;
+}
+.problemeDessinTexte {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  border-radius: 2rem;
+  padding: 0.35rem 1rem 0.35rem 0.4rem;
+  font: inherit;
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+.problemeDessinTexte b {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+}
+.problemeDessinTexte.on {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+}
+.problemeDessinTexte.on b {
+  background: var(--accent);
+  color: #fff;
+}
+.problemeDessinTexte.fait b {
+  background: #cfe9d7;
+}

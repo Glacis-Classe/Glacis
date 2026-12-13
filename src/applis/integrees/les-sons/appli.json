@@ -1,0 +1,23 @@
+{
+  "nom": "Les sons",
+  "version": "1.0.0",
+  "description": "Découvrir et travailler chaque son du CP dans l'ordre de la progression : phonologie (j'entends, où est le son, quel son, pareil ou pas), fusion, syllabes, mots et encodage ; séances faites et en cours gardées",
+  "couleur": "#2f6db5",
+  "icone": "icone.svg",
+  "entree": "index.html",
+  "notes": [
+    "Première version : les 69 étapes de l'année dans l'ordre du guide « Pour enseigner la lecture et l'écriture au CP » (de « a » aux cas particuliers de la période 5), révisions comprises ; tous les mots se lisent avec les sons déjà vus.",
+    "Chaque son a sa couleur et son mot repère illustré (ananas pour « a », lune pour « u »…), les mêmes que dans le guide de l'enseignant à imprimer.",
+    "Quatre modes : Découvrir (le son, la phrase à répéter, la règle), Écouter (j'entends ou pas, où est le son, quel son, pareil ou pas pareil), Lire (je fusionne, syllabes, mots) et Écrire (le mot de l'image, sur l'ardoise).",
+    "« Voir » montre les réponses d'un coup ; un clic sur une image ou une case ne montre que la sienne. « Pas à pas » fait lire les syllabes et les mots une à une.",
+    "Comme dans Vocabulaire, chaque son garde sa séance : « ✓ » et la date quand elle est finie, « En cours » quand elle s'est arrêtée en route (on reprend là où on était, ou on recommence)."
+  ],
+  "auteur": "Franck VARAULT",
+  "licence": "GPL-3.0-or-later",
+  "categorie": "Français · Lecture",
+  "donnees": [
+    "reglages.json",
+    "seances.json"
+  ],
+  "hors_ligne": true
+}

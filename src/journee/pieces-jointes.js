@@ -1,0 +1,95 @@
+/* Widget « Journée » de l'Accueil : le bouton au bout d'une activité qui a des pièces jointes, et sa liste (documents,
+   consignes, sites, séances, fiches ; aussi ceux des activités du même moment), au-dessus ou au-dessous selon la place.
+   Couche : fonctions (journee/). Emploie la visualisation (Visu, RESS_IC : ouvrir, nommer), les séances liées
+     (SeancesLiees.icone) et le socle.
+   Données : aucune ; reçoit la liste des pièces jointes à montrer.
+   Accroches : aucune ; rendu.js et le widget des outils de la classe (widgets-classe.js) l'appellent.
+   Pourquoi ainsi : ce bouton et sa liste sont ici et non dans seances-liees.js, que la visualisation emploie : sinon la
+     visualisation et seances-liees.js s'emploieraient l'un l'autre. */
+import { $, el, esc } from "../coeur/page.js";
+import { svg } from "../coeur/icones.js";
+import { SeancesLiees } from "./seances-liees.js";
+import { RESS_IC, Visu } from "./visualisation.js";
+
+/** Le bouton des pièces jointes d'une activité et sa liste en surimpression. */
+const PiecesJointes = {
+  bouton(items) {
+    const n = items.length;
+    return `<button type="button" class="rowPj" title="Documents et séances joints (${n})" aria-label="Documents et séances joints : ${n}" aria-haspopup="true">${svg("lien")}<b>${n}</b></button>`;
+  },
+  /** Branche le bouton des pièces jointes sur une ligne. */
+  brancher(row, items) {
+    const bouton = $(".rowPj", row);
+    if (!bouton) return;
+    bouton.addEventListener("click", evenement => {
+      evenement.stopPropagation();
+      this.menu(bouton, items);
+    });
+    bouton.addEventListener("pointerdown", evenement => evenement.stopPropagation());
+  },
+  /** Ouvre le menu des pièces jointes. */
+  menu(bouton, items) {
+    // un deuxième clic sur le bouton qui a ouvert le menu le referme
+    let fenetre = $("#pjPop");
+    if (fenetre?.matches(":popover-open") && fenetre._depuis === bouton) {
+      fenetre.hidePopover();
+      return;
+    }
+    // le menu est créé une seule fois, puis réutilisé par tous les boutons
+    if (!fenetre) {
+      fenetre = el("div", {
+        id: "pjPop",
+        class: "pjPop",
+        popover: "auto",
+        role: "menu",
+        "aria-label": "Documents et séances joints",
+      });
+      document.body.append(fenetre);
+      // à la fermeture (clic ailleurs, Échap), le bouton redevient « replié » pour les lecteurs d'écran
+      fenetre.addEventListener("toggle", evenement => {
+        if (evenement.newState === "closed") fenetre._depuis?.setAttribute("aria-expanded", "false");
+      });
+    }
+    fenetre._depuis = bouton;
+    // une ligne par document ou séance joint : icône, titre, nature (et activité d'origine)
+    fenetre.innerHTML = items
+      .map(
+        (
+          { ressource: ressource, de: origine },
+          indice
+        ) => `<button type="button" role="menuitem" class="choixPieceJointe t-${ressource.type}" data-numero-ressource="${indice}">${ressource.type === "seance" ? `<i style="--c:${esc(ressource.couleur || "var(--rf-sel)")}">${SeancesLiees.icone(ressource)}</i>` : `<i>${RESS_IC[ressource.type] || RESS_IC.doc}</i>`}
+      <span><b>${esc(Visu.libelle(ressource))}</b><small>${ressource.type === "seance" ? (ressource.outil === "rituels" ? "Séance des rituels" : "Séance du tableau") : ressource.type === "site" ? "Site web" : ressource.type === "consignes" ? "Consignes" : ressource.type === "fiche" ? "Fiche de préparation" : "Document"}${origine ? ` · ${esc(origine.titre)}` : ""}</small></span></button>`
+      )
+      .join("");
+    // choisir une ligne ferme le menu et ouvre la ressource
+    fenetre.querySelectorAll("[data-numero-ressource]").forEach(
+      element =>
+        (element.onclick = () => {
+          const item = items[+element.dataset.numeroRessource];
+          fenetre.hidePopover();
+          Visu.ouvrir(item.ressource, item.creneau);
+        })
+    );
+    // afficher le menu près du bouton et donner le focus à la première ligne (clavier)
+    fenetre.showPopover();
+    bouton.setAttribute("aria-expanded", "true");
+    this.placer(fenetre, bouton);
+    fenetre.querySelector("[data-numero-ressource]")?.focus({ preventScroll: true });
+  },
+  /* sous le bouton s'il y a la place, sinon au-dessus ; aligné à droite sur le bouton, sans sortir de l'écran */
+  placer(fenetre, bouton) {
+    const rect = bouton.getBoundingClientRect(),
+      h = fenetre.offsetHeight,
+      w = fenetre.offsetWidth,
+      marge = 8;
+    const dessous = innerHeight - rect.bottom - marge,
+      dessus = rect.top - marge,
+      bas = h <= dessous || dessous >= dessus;
+    fenetre.dataset.cote = bas ? "dessous" : "dessus";
+    fenetre.style.left = Math.max(marge, Math.min(innerWidth - w - marge, rect.right - w)) + "px";
+    fenetre.style.top =
+      (bas ? Math.min(rect.bottom + 6, innerHeight - h - marge) : Math.max(marge, rect.top - h - 6)) + "px";
+  },
+};
+
+export { PiecesJointes };

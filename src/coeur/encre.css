@@ -1,0 +1,176 @@
+/* =====================================================================
+   ENCRE (mode TBI/ENI) : toiles d'encre, aperçu de la gomme, palettes ; surcouche des autres écrans, sa barre en verre
+   et sa pastille. Couleurs et rayons : variables --rf-* (charte) et --vr-* (verre) ; replis du mode léger compris.
+   ===================================================================== */
+/* ---- les toiles : posées sur leur hôte, elles ne prennent le stylet que quand un outil est pris ---- */
+.enToile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 8;
+}
+.enToile.enVif {
+  z-index: 9;
+}
+.enToile.enVif.prend {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+.enToile.enVif.prend[data-outil="gomme"] {
+  cursor: none;
+}
+.enGommeVue {
+  position: absolute;
+  display: none;
+  translate: -50% -50%;
+  border: 2px solid var(--rf-texte);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9;
+  background: color-mix(in srgb, var(--rf-papier) 45%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rf-papier) 80%, transparent);
+}
+.enGommeVue.on {
+  display: block;
+}
+
+/* ---- palettes (au-dessus de l'outil pris) : épaisseurs et tailles de gomme en pastilles rondes ---- */
+.dkMenu button.enTaille {
+  justify-content: center;
+  min-width: 2.2rem;
+  padding: 0;
+}
+.enTaille i {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dkMenu.enPal {
+  max-width: min(46rem, calc(100vw - 2rem));
+}
+
+/* ---- dans les Tableaux : le groupe « Écrire, Effacer » en tête du dock (mode TBI seulement) ---- */
+.tbDock .enGroupe {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.15rem;
+}
+.tbDock .dockOutil[data-encre] .dessinOutil {
+  box-shadow: none;
+}
+
+/* ---- la surcouche : une feuille transparente sur tout l'écran, la barre en bas ---- */
+.scCouche {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--rf-z-dessus) + 1);
+  pointer-events: none;
+}
+.scCouche .enToile.enVif.prend {
+  pointer-events: auto;
+}
+.scBarre {
+  position: absolute;
+  z-index: 9;
+  bottom: 1.15rem;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  padding: 0.55rem 0.9rem 0.35rem;
+  border-radius: var(--rf-r-xl);
+  pointer-events: auto;
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+  -webkit-backdrop-filter: var(--vr-flou) brightness(1.06);
+  backdrop-filter: var(--vr-flou) brightness(1.06);
+}
+.scBarre[data-place="gauche"] {
+  left: 1.2rem;
+  translate: 0 0;
+}
+.scBarre[data-place="droite"] {
+  left: auto;
+  right: calc(var(--rf-nav) + 0.6rem);
+  translate: 0 0;
+}
+.scBarre .surcoucheBouton {
+  align-self: center;
+}
+.scBarre .scSep {
+  width: 1px;
+  align-self: stretch;
+  margin: 0.35rem 0.2rem 1rem;
+  background: var(--rf-trait-fort);
+}
+.scBarre .dockBouton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.scTitre {
+  position: absolute;
+  left: 50%;
+  top: 0.8rem;
+  translate: -50% 0;
+  padding: 0.25rem 0.8rem;
+  border-radius: var(--rf-r-rond);
+  font-size: var(--rf-t-2);
+  font-weight: 700;
+  color: var(--rf-texte);
+  pointer-events: none;
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete);
+}
+
+/* ---- la pastille « Écrire » : en bas à gauche, à portée de main au tableau (mode TBI seulement) ---- */
+.scPastille {
+  position: fixed;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  z-index: calc(var(--rf-z-dessus) + 1);
+  display: none;
+  place-items: center;
+  width: var(--rf-h-l);
+  height: var(--rf-h-l);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--rf-texte);
+  background: var(--vr-verre);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+  -webkit-backdrop-filter: var(--vr-flou);
+  backdrop-filter: var(--vr-flou);
+}
+.scPastille svg {
+  width: 55%;
+  height: 55%;
+}
+.scPastille:focus-visible,
+.scBarre button:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 3px;
+}
+body.pageModeTbi .scPastille {
+  display: grid;
+}
+/* sur les Tableaux, « Écrire » est dans le dock (et le stylo de la barre de menus) : la pastille ne cache pas le coin du tableau */
+body.pageModeTbi.scOuverte .scPastille,
+body.pageModeTbi.modeImpression .scPastille,
+body.pageModeTbi.vueTab .scPastille {
+  display: none;
+}
+body.leger :is(.scBarre, .scPastille) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media print {
+  .scCouche,
+  .scPastille {
+    display: none;
+  }
+}

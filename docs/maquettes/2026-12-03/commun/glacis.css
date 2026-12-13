@@ -1,0 +1,311 @@
+/* Maquettes du 2 décembre 2026 : l'habit commun de Glacis.
+   Les valeurs viennent de src/styles/charte.css (variables --rf-*) et de src/styles/verre.css (variables --vr-*), pour
+   que chaque maquette ressemble à Glacis sans charger tout le programme. Dans Glacis, ces variables existent déjà :
+   une maquette intégrée garde ses propres règles et laisse tomber ce fichier. */
+
+:root {
+  /* thème Glacis (le seul thème d'origine) */
+  --accent: #2f4fa8;
+  --motif: #cfe3ff;
+  --soft: #e6edfb;
+  --bg: #f7f4ec;
+  /* charte (src/styles/charte.css) */
+  --rf-texte: #202b37;
+  --rf-texte2: #596575;
+  --rf-papier: #fffdf8;
+  --rf-sel: #2f6fd6;
+  --rf-sel-doux: color-mix(in srgb, #2f6fd6 12%, #fff);
+  --rf-trait: rgba(32, 43, 55, 0.08);
+  --rf-trait-fort: rgba(32, 43, 55, 0.18);
+  --rf-r-xl: 28px;
+  --rf-r-l: 20px;
+  --rf-r-m: 14px;
+  --rf-r-s: 10px;
+  --rf-r-rond: 99rem;
+  --rf-fermer: #ec6a5c;
+  --rf-reduire: #f3b64f;
+  --rf-agrandir: #5fae76;
+  --rf-danger: #c62828;
+  --rf-t-1: max(0.72rem, 13px);
+  --rf-t-2: max(0.85rem, 13px);
+  --rf-t-3: 1rem;
+  --rf-t-4: 1.15rem;
+  --rf-t-5: 1.45rem;
+  --rf-t-6: 2rem;
+  --rf-h-s: max(1.8rem, 32px);
+  --rf-h-m: max(2.2rem, 36px);
+  --rf-h-l: max(2.8rem, 44px);
+  --rf-anim: 200ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  /* verre (src/styles/verre.css) */
+  --vr-verre: color-mix(in srgb, #fff 46%, transparent);
+  --vr-verre-fort: color-mix(in srgb, #fffdf8 62%, transparent);
+  --vr-verre-dense: color-mix(in srgb, #fffdf8 86%, transparent);
+  --vr-flou: blur(22px) saturate(1.7);
+  --vr-arete:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  --vr-ombre:
+    0 1px 2px rgba(30, 25, 20, 0.08), 0 14px 34px -14px color-mix(in srgb, var(--accent) 38%, rgba(30, 25, 20, 0.35));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* le fond d'écran du thème Glacis : éclat de papier en haut à gauche, halo en bas à droite */
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding-bottom: 5.5rem; /* la capsule de l'action principale ne cache rien */
+  font:
+    400 var(--rf-t-3) / 1.4 "Glacis Lecture",
+    system-ui,
+    sans-serif;
+  color: var(--rf-texte);
+  background:
+    radial-gradient(circle at 8% 0%, #fffdf6 0, transparent 38%),
+    radial-gradient(circle at 100% 100%, var(--motif) 0, transparent 45%),
+    linear-gradient(160deg, var(--bg), var(--soft));
+}
+
+/* ---------- barre de menus (fine, transparente) ---------- */
+.barreMenus {
+  height: max(1.85rem, 30px);
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0 0.9rem;
+  font-size: var(--rf-t-2);
+}
+/* le retour à la planche des maquettes (dans le cadre d'une page en ligne, il n'y a pas de bouton « précédent ») */
+.barreMenus .retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 1.6rem;
+  padding: 0 0.7rem 0 0.4rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.barreMenus .retour .picto {
+  width: 1rem;
+  height: 1rem;
+}
+.barreMenus .retour:focus-visible {
+  outline: 2px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+.barreMenus .nomAppli {
+  font-weight: 700;
+}
+.barreMenus .droite {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* ---------- fenêtre de verre (canevas commun : tuile et nom à gauche, modes au milieu, commandes à droite) ---------- */
+.fenetre {
+  background: var(--vr-verre-dense);
+  backdrop-filter: var(--vr-flou);
+  border-radius: var(--rf-r-xl);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+  overflow: hidden;
+}
+.fenetre .entete {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.8rem 0.4rem;
+}
+.entete .titre {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  font-size: var(--rf-t-4);
+}
+.entete .milieu {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+.entete .commandes {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.feuille {
+  background: var(--rf-papier);
+  border-radius: var(--rf-r-l);
+  margin: 0 0.7rem 0.7rem;
+  box-shadow: inset 0 0 0 1px var(--rf-trait);
+}
+
+/* ---------- tuile illustrée (même gabarit que .outIllu de Glacis) ---------- */
+.tuile {
+  --taille: 2.2rem;
+  width: var(--taille);
+  height: var(--taille);
+  border-radius: 23%;
+  overflow: hidden;
+  flex: none;
+  display: grid;
+  background: linear-gradient(180deg, var(--g1), var(--g2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 0.5rem 1.1rem -0.45rem color-mix(in srgb, var(--g2) 40%, var(--rf-texte));
+}
+.tuile svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- commandes ---------- */
+.bouton {
+  height: var(--rf-h-l);
+  padding: 0 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--accent) 9%, #fff);
+  color: var(--rf-texte);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bouton.principal {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+.boutonIcone {
+  width: var(--rf-h-l);
+  height: var(--rf-h-l);
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--accent) 7%, #fff);
+  color: var(--rf-texte);
+  cursor: pointer;
+}
+.boutonIcone[aria-pressed="true"],
+.bouton[aria-pressed="true"] {
+  background: var(--rf-sel);
+  border-color: transparent;
+  color: #fff;
+}
+.pastilleFermer {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 0;
+  background: var(--rf-fermer);
+  cursor: pointer;
+}
+:is(.bouton, .boutonIcone, .segment button, .pastilleFermer):focus-visible {
+  outline: 2px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+.picto {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* choix segmenté : piste grise, choix blanc qui glisse */
+.segment {
+  position: relative;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--rf-r-rond);
+  background: rgba(118, 118, 128, 0.13);
+}
+.segment button {
+  position: relative;
+  z-index: 1;
+  min-width: var(--rf-h-l);
+  height: var(--rf-h-m);
+  padding: 0 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--rf-texte2);
+  cursor: pointer;
+}
+.segment button[aria-pressed="true"] {
+  color: var(--rf-texte);
+}
+.segment .glisseur {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--rf-r-rond);
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(30, 25, 20, 0.18);
+  transition:
+    left var(--rf-anim),
+    width var(--rf-anim);
+}
+
+/* capsule de l'action principale : en bas au centre, en verre */
+.capsule {
+  position: fixed;
+  left: 50%;
+  bottom: 1.2rem;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem;
+  border-radius: var(--rf-r-rond);
+  background: var(--vr-verre);
+  backdrop-filter: var(--vr-flou);
+  box-shadow: var(--vr-arete), var(--vr-ombre);
+}
+
+/* une capsule ou une section cachée par l'attribut hidden ne s'affiche pas (le display de sa classe l'emporterait) */
+.capsule[hidden],
+.mode[hidden] {
+  display: none;
+}
+
+/* note de maquette : ce qui est à décider, en miel comme les bulles d'aide */
+.note {
+  max-width: 46rem;
+  margin: 0.8rem auto;
+  padding: 0.7rem 1rem;
+  border-radius: var(--rf-r-m);
+  background: #fff6dc;
+  border-left: 4px solid var(--rf-reduire);
+  font-size: var(--rf-t-2);
+}
+.note b {
+  color: #8a5a00;
+}
+
+/* mouvements réduits (préférence du système, comme le mode léger de Glacis) : le choix ne glisse plus ; les animations
+   écrites en JavaScript demandent Maquette.mouvementsReduits() avant de bouger */
+@media (prefers-reduced-motion: reduce) {
+  .segment .glisseur {
+    transition: none;
+  }
+}

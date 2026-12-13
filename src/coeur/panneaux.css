@@ -1,0 +1,112 @@
+/* Panneaux flottants : cadre, titre, poignées, bords, fenêtre du minuteur.
+   Contient aussi, faute d'avoir un meilleur endroit : à la fin, la fenêtre du minuteur (#p-minuteur > .pbody),
+   qui irait dans outils/.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Panneaux flottants ---------- */
+.panel {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 18rem;
+}
+.phead {
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+.phead:active {
+  cursor: grabbing;
+}
+.phead .pt {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.phead .pt svg.iconeSvg {
+  font-size: 1.4rem;
+}
+.phead button {
+  border: 0;
+  width: 2.3rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+}
+
+.pbody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem 1.2rem;
+}
+.pgrip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.7rem;
+  height: 1.7rem;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 3;
+  background: linear-gradient(
+    135deg,
+    transparent 0 46%,
+    var(--accent) 46% 54%,
+    transparent 54% 64%,
+    var(--accent) 64% 72%,
+    transparent 72% 82%,
+    var(--accent) 82% 90%,
+    transparent 90%
+  );
+  opacity: 0.55;
+  border-bottom-right-radius: 0.9rem;
+}
+.pgrip:hover,
+.panel.redim .pgrip {
+  opacity: 1;
+}
+.pbord {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+.pbord.d {
+  top: 2.6rem;
+  right: -3px;
+  bottom: 1.7rem;
+  width: 9px;
+  cursor: ew-resize;
+}
+.pbord.b {
+  left: 1rem;
+  right: 1.7rem;
+  bottom: -3px;
+  height: 9px;
+  cursor: ns-resize;
+}
+.pbord.g {
+  top: 2.6rem;
+  left: -3px;
+  bottom: 1rem;
+  width: 9px;
+  cursor: ew-resize;
+}
+.panel.redim {
+  user-select: none;
+}
+.panel.redim iframe {
+  pointer-events: none;
+}
+#p-minuteur > .pbody,
+#p-tirage > .pbody {
+  container-type: size;
+}
+#p-minuteur > .pbody {
+  padding-bottom: 4.6rem; /* la capsule des commandes est posée en bas de la fenêtre */
+}

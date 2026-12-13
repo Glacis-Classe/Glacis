@@ -1,0 +1,201 @@
+"""Couverture des données, restauration, copies incomplètes et refus sans copie de sécurité."""
+
+import asyncio
+from playwright.async_api import async_playwright
+from commun import url, lancer
+
+
+async def ouvrir_les_sauvegardes(nom, dossier, navigateur):
+    """Ouvre Glacis et prépare les sauvegardes à vérifier."""
+    contexte = await navigateur.new_context(viewport={"width": 1920, "height": 1080})
+    page = await contexte.new_page()
+    erreurs = []
+    page.on("pageerror", lambda e: erreurs.append(str(e)))
+    await page.goto(url(nom, dossier) + "?t=2026-11-05T10:20")
+    await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
+    await page.evaluate("""async () => {
+      Store.dir = window._racine = await navigator.storage.getDirectory();
+      Store.mem.eleves = {liste:['Alice'], horsTirage:[]};
+      Store.mem.resultats = {...structuredClone(DEFAUTS.resultats), note:10};
+      Store.mem.plans = {plans:[{nom:'Plan fictif'}], courant:null, voisins:{}};
+      Store.mem.structure = {scenarios:[], courant:null};
+      window._donnees = {
+        [Store.chemin('prefs')]:JSON.stringify(Store.get('prefs')),
+        [Store.chemin('eleves')]:JSON.stringify(Store.get('eleves')),
+        [Store.chemin('resultats')]:JSON.stringify(Store.get('resultats')),
+        [Store.chemin('plans')]:JSON.stringify(Store.get('plans')),
+        [Store.chemin('structure')]:JSON.stringify(Store.get('structure')),
+        'documents/tableaux/page.tableau.json':JSON.stringify({version:1, type:'blanc', prefs:{blanc:{elements:[]}}}),
+        'rapports/note.md':'Note fictive',
+      };
+      for (const [p,t] of Object.entries(window._donnees)) await Store.ecrire(p,t);
+      await Store.ecrire('documents/original.txt', 'Document original hors sauvegarde des données');
+      window._confirmer = Dialogue.confirmer; Dialogue.confirmer = async () => true;
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.faire('controle')")
+    resultat = await page.evaluate("""async () => {
+      const manquants = [];
+      for (const [p,t] of Object.entries(window._donnees)) if (await Store.lire('sauvegardes/controle/' + p) !== t) manquants.push(p);
+      return manquants;
+    }""")
+    assert resultat == [], resultat
+    assert await page.evaluate("async () => Sauvegarde.faire('controle')") is False
+
+    # Restaurer retrouve résultats, préparations et tableaux, sans toucher aux originaux.
+    await page.evaluate("""async () => {
+      Store.set('resultats', {...Store.get('resultats'), note:20});
+      Store.set('plans', {plans:[], courant:null, voisins:{}});
+      await Store.vider();
+      await Store.ecrire('documents/tableaux/page.tableau.json', '{}');
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.restaurer('controle')")
+    assert await page.evaluate("[Store.get('resultats').note, Store.get('plans').plans[0].nom]") == [10, "Plan fictif"]
+    assert (
+        await page.evaluate("async () => JSON.parse(await Store.lire('documents/tableaux/page.tableau.json')).version")
+        == 1
+    )
+    assert (
+        await page.evaluate("async () => Store.lire('documents/original.txt')")
+        == "Document original hors sauvegarde des données"
+    )
+    return contexte, page, erreurs
+
+
+async def verifier_alteration_refusee(page):
+    """Vérifie qu'une altération est refusée avant toute écriture dans les données courantes."""
+    # Une altération est refusée avant toute écriture dans les données courantes.
+    await page.evaluate("Store.ecrire('sauvegardes/controle/resultats/resultats.json', '{\"note\":99}')")
+    avant = await page.evaluate("async () => Store.lire(Store.chemin('resultats'))")
+    assert await page.evaluate("async () => Sauvegarde.restaurer('controle')") is False
+    assert await page.evaluate("async () => Store.lire(Store.chemin('resultats'))") == avant
+
+    # Erreur réelle d'énumération : la copie partielle n'est pas proposée comme valide.
+    await page.evaluate("""() => {
+      window._sous = Store.sousDossier;
+      Store.sousDossier = async function(p, creer) {
+        if (!creer && p.join('/') === 'resultats') throw new DOMException('Lecture refusée', 'NotAllowedError');
+        return window._sous.call(this,p,creer);
+      };
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.faire('copie-refusee')") is False
+    assert "copie-refusee" not in await page.evaluate("async () => Sauvegarde.liste()")
+    await page.evaluate("Store.sousDossier = window._sous; 0")
+
+    # Disque plein pendant la copie : pas de faux succès ni de copie partielle proposée.
+    await page.evaluate("""() => {
+      window._ecrire = Store.ecrire;
+      Store.ecrire = async function(p,t) {
+        if (p === 'sauvegardes/disque-plein/resultats/resultats.json' || p === 'sauvegardes/entree-refusee/_en-cours.json') throw new DOMException('Disque plein', 'QuotaExceededError');
+        return window._ecrire.call(this,p,t);
+      };
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.faire('disque-plein')") is False
+    assert "disque-plein" not in await page.evaluate("async () => Sauvegarde.liste()")
+    assert await page.evaluate("async () => Sauvegarde.faire('entree-refusee')") is False
+    assert "entree-refusee" not in await page.evaluate("async () => Sauvegarde.liste()")
+    await page.evaluate("Store.ecrire = window._ecrire; 0")
+
+    # Des modifications non écrites interdisent de certifier une copie à jour.
+    await page.evaluate("""() => {
+      window._ecrire = Store.ecrire;
+      Store.ecrire = async function(p,t) { if (p === this.chemin('eleves')) throw new Error('Écriture refusée'); return window._ecrire.call(this,p,t); };
+      Store.set('eleves', {...Store.get('eleves'), liste:['Alice','Bruno']});
+      clearTimeout(Store.minuterie);
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.faire('attente-refusee')") is False
+    assert await page.evaluate("HorsLigne.liste().includes('eleves')")
+    await page.evaluate("Store.ecrire = window._ecrire; 0")
+    await page.evaluate("async () => Store.charger(['eleves'])")
+
+    # La restauration s'arrête si la copie de sécurité de l'état courant échoue.
+    assert await page.evaluate("async () => Sauvegarde.faire('source')")
+    await page.evaluate("window._faire = Sauvegarde.faire; Sauvegarde.faire = async () => false; 0")
+    assert await page.evaluate("async () => Sauvegarde.restaurer('source')") is False
+    await page.evaluate("Sauvegarde.faire = window._faire; 0")
+
+    # Les anciens dossiers sans manifeste restent lisibles.
+    await page.evaluate("Store.ecrire('sauvegardes/ancienne/reglages/eleves.json', JSON.stringify({liste:['Chloé']}))")
+    assert await page.evaluate("async () => Sauvegarde.restaurer('ancienne')")
+    assert await page.evaluate("Store.get('eleves').liste") == ["Chloé"]
+
+
+async def verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs):
+    """Vérifie qu'un fichier courant corrompu peut être remplacé par une bonne sauvegarde."""
+    # Un fichier courant corrompu peut être remplacé par une bonne sauvegarde :
+    # ses octets cassés sont conservés dans une archive de sécurité non proposée.
+    await page.evaluate("""async () => {
+      await Store.ecrire(Store.chemin('resultats'), '{invalide');
+      window._faire = Sauvegarde.faire;
+      Sauvegarde.faire = async function(n, ...a) { window._avant = n; return window._faire.call(this,n,...a); };
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.restaurer('source')")
+    assert await page.evaluate("Store.get('resultats').note") == 10
+    assert (
+        await page.evaluate("async () => Store.lire('sauvegardes/' + window._avant + '/resultats/resultats.json')")
+        == "{invalide"
+    )
+    assert await page.evaluate("async () => (await Sauvegarde.liste()).includes(window._avant)") is False
+    await page.evaluate("Sauvegarde.faire = window._faire; 0")
+
+    # Panne pendant la restauration : aucun faux succès, état précédent conservé en copie.
+    await page.evaluate("""async () => {
+      Store.set('resultats', {...Store.get('resultats'), note:20}); await Store.vider();
+      window._faire = Sauvegarde.faire;
+      Sauvegarde.faire = async function(n, ...a) { window._avant = n; return window._faire.call(this,n,...a); };
+      window._ecrire = Store.ecrire;
+      Store.ecrire = async function(p,t) { if (p === this.chemin('resultats')) throw new Error('Panne de restauration'); return window._ecrire.call(this,p,t); };
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.restaurer('source')") is False
+    assert await page.evaluate("Store.dir === null")
+    await page.evaluate(
+        "Store.ecrire = window._ecrire; Sauvegarde.faire = window._faire; Store.dir = window._racine; 0"
+    )
+    assert (
+        await page.evaluate(
+            "async () => JSON.parse(await Store.lire('sauvegardes/' + window._avant + '/resultats/resultats.json')).note"
+        )
+        == 20
+    )
+    # La rotation garde huit copies valides et préserve les copies avant restauration.
+    avant_rotation = await page.evaluate("async () => (await Sauvegarde.liste()).filter(n => n.startsWith('avant'))")
+    for i in range(9):
+        assert await page.evaluate("async i => Sauvegarde.faire('rotation-' + i)", i)
+    liste = await page.evaluate("async () => Sauvegarde.liste()")
+    assert len([n for n in liste if not n.startswith("avant")]) == 8, liste
+    assert all(n in liste for n in avant_rotation), liste
+    # Ancien et nouveau nom dans la même heure : la copie la plus récente reste.
+    await page.evaluate("""async () => {
+      const d = await Store.sousDossier(['sauvegardes'], false);
+      for (const n of await Sauvegarde.liste()) if (!n.startsWith('avant')) await d.removeEntry(n, {recursive:true});
+      for (let i=0; i<8; i++) await Store.ecrire('sauvegardes/2026-11-05_10h0' + i + '/reglages/eleves.json', JSON.stringify({liste:['Alice']}));
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.faire('2026-11-05_10-20-00-000_aaaaa')")
+    liste = await page.evaluate("async () => Sauvegarde.liste()")
+    assert "2026-11-05_10-20-00-000_aaaaa" in liste and "2026-11-05_10h00" not in liste, liste
+    assert not erreurs, erreurs
+    print(f"{nom} : couverture, restauration, intégrité, erreurs et ancien format vérifiés")
+    await contexte.close()
+
+
+async def verifier(navigateur, nom, dossier):
+    """Vérifie les sauvegardes : altération refusée avant toute écriture, remplacement d'un fichier corrompu par une bonne sauvegarde."""
+    contexte, page, erreurs = await ouvrir_les_sauvegardes(nom, dossier, navigateur)
+
+    await verifier_alteration_refusee(page)
+
+    await verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs)
+
+
+async def main():
+    """Joue le scénario des sauvegardes et dit qu'il ne reste aucune erreur."""
+    async with async_playwright() as playwright:
+        navigateur = await lancer(playwright, args=["--allow-file-access-from-files"])
+        try:
+            await asyncio.wait_for(verifier(navigateur, "Glacis.html", ""), 90)
+            # édition Remplaçant hors 6.0 (décision du 22 novembre 2026) : la page de la classe seulement
+        finally:
+            await navigateur.close()
+    print("erreurs: aucune")
+
+
+asyncio.run(main())

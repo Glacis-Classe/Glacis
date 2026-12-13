@@ -1,0 +1,50 @@
+/* Tableaux : ↶ ↷ et la corbeille rouge (tout supprimer), seuls sur le tableau, en haut à droite, au bout de la ligne d'options
+   (#tbPgDroite, placé par tableaux/pages-enregistrees.js). L'enregistrement et le choix des onglets sont dans la barre de menus,
+   à côté de « Séances » (demandes du 11 novembre 2026). Mêmes boutons ronds sur chaque tableau ; ils ne passent
+   jamais à la ligne. */
+.tbBar2 .tbPgDroite {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  align-self: flex-start;
+  margin-left: auto;
+  padding-left: 0.75rem;
+}
+.tbPgDroite .tbHisto {
+  display: inline-flex;
+  align-items: center;
+  gap: max(
+    0.3rem,
+    calc(var(--rf-cible) - max(2.15rem, 32px))
+  ); /* écart : deux cibles de 44 px côte à côte (styles/composants.css, section 11) */
+  flex: none;
+}
+.tbHisto .btn.tbHistoB {
+  display: inline-grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.tbHisto .btn.tbHistoB .iconeSvg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.tbHisto .btn.tbHistoB:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tbHisto .btn.tbHistoB.tbVider {
+  color: #c62828;
+}
+.tbHisto .btn.tbHistoB.tbVider:hover {
+  background: #fdecea;
+  color: #b3261e;
+}
+.tbHisto .btn.tbHistoB:focus-visible {
+  outline: 2px solid var(--rf-sel, #2f6fd6);
+  outline-offset: 2px;
+}

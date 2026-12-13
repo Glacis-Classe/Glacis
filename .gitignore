@@ -1,0 +1,25 @@
+# Données de la classe : jamais dans le dépôt
+config/classe.local.json
+Glacis/
+Ma classe/
+donnees/
+*.local.*
+
+# Fichiers fabriqués (les versions sont publiées par le dépôt public ma-classe-versions : build/publier-version.py)
+dist/
+
+# Tests
+tests/sorties/
+__pycache__/
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.bak
+tests/LOG
+/LOG
+
+# Outils de contrôle (npm install)
+node_modules/

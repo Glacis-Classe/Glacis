@@ -1,0 +1,3 @@
+# Citations d'un identifiant d'appli hors de son dossier, justifiées (contrat d'appli, build/contrat_applis.py).
+# Format : module | extrait de la ligne | raison. Cette liste ne doit que diminuer.
+coeur/icones.js | echecs: | pictogramme générique « pièce d'échecs » offert au choix d'une activité de l'emploi du temps : aucun lien avec l'appli Échecs (retirer l'appli ne le retire pas)

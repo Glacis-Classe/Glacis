@@ -1,0 +1,439 @@
+/* Calendrier : grille du mois, jours, événements, éditeur d'un jour.
+   Une seule feuille pour le calendrier : la grille du mois et ses jours, puis, plus bas, le calendrier en fenêtre.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Calendrier ---------- */
+#calendrierVue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.2rem;
+  padding: 1.2rem;
+}
+.calMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1rem 1.4rem 1.2rem;
+}
+.calHead {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-bottom: 0.8rem;
+}
+.calPic {
+  width: 5.4rem;
+  height: 5.4rem;
+  flex: none;
+  border-radius: 1.1rem;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+}
+.calPic svg {
+  width: 80%;
+  height: 80%;
+}
+.calTitre {
+  font-size: 4.1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #fff;
+  line-height: 1;
+  -webkit-text-stroke: 0.17rem var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.28rem 0.28rem 0 var(--ink);
+}
+.calAn {
+  font-size: 2.6rem;
+  font-weight: 400;
+  margin-left: 0.3rem;
+  align-self: flex-end;
+  margin-bottom: 0.2rem;
+}
+.calTools {
+  margin-left: auto;
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.calTools .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.calTools .nav {
+  font-size: 1.5rem;
+  padding: 0.2rem 0.8rem;
+  line-height: 1;
+}
+.calTools .btn svg.iconeSvg {
+  font-size: 1.2rem;
+}
+.calBandeau {
+  background: #fff3cd;
+  border: 2px solid #e9c45a;
+  border-radius: 0.7rem;
+  padding: 0.35rem 0.9rem;
+  margin-bottom: 0.6rem;
+  font-size: 1rem;
+}
+.cgrid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.66fr) repeat(2, minmax(0, 1fr)) repeat(
+      2,
+      minmax(0, 0.66fr)
+    );
+  grid-template-rows: 3.1rem;
+  grid-auto-rows: minmax(0, 1fr);
+  border-top: 1px solid #8f99a4;
+  border-left: 1px solid #8f99a4;
+  background: #fff;
+}
+.cgrid .calendrierJourSemaine {
+  background: #dcdfe3;
+  display: grid;
+  place-items: center;
+  font-size: 1.75rem;
+  border-right: 1px solid #8f99a4;
+  border-bottom: 1px solid #8f99a4;
+}
+.calendrierJour {
+  position: relative;
+  border-right: 1px solid #8f99a4;
+  border-bottom: 1px solid #8f99a4;
+  background: #fff;
+  padding: 0.35rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  overflow: hidden;
+  cursor: pointer;
+  min-width: 0;
+}
+.calendrierJour .num {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.2rem;
+  font-size: 2.35rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.calendrierJour.vide {
+  cursor: default;
+  background: #fff
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 0.5px),
+      #9aa3ad calc(50% - 0.5px),
+      #9aa3ad calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    );
+}
+.calendrierJour.off {
+  background: #eef0f2 repeating-linear-gradient(135deg, transparent 0 0.55rem, rgba(0, 0, 0, 0.035) 0.55rem 1.1rem);
+}
+.calendrierJour.off .num {
+  color: #5f6a76; /* 4,8 : 1 sur le gris des jours sans école (audit d'interface, lot 3 ; c'était 2,2 : 1) */
+}
+.calendrierJour.ecoleplus {
+  background: #f4fbf3;
+}
+.calendrierJour .lab {
+  font-size: max(0.8rem, 13px);
+  font-weight: 700;
+  color: #6b7581;
+  line-height: 1.15;
+  max-height: 2.4em;
+  overflow: hidden;
+}
+.calendrierJour .lab.ferie {
+  color: #a8323a;
+}
+.calendrierJour.today {
+  box-shadow: inset 0 0 0 0.32rem var(--accent);
+  z-index: 1;
+}
+.calendrierJour.today .num {
+  color: var(--accent);
+  font-weight: 700;
+}
+.calendrierJour .rang {
+  position: absolute;
+  left: 0.45rem;
+  bottom: 0.3rem;
+  font-size: max(0.78rem, 13px);
+  color: #9aa3ad;
+}
+.calendrierJour .calendrierPlusEtiquettes {
+  font-size: max(0.8rem, 13px);
+  color: var(--muted);
+  font-weight: 700;
+}
+.tgrow {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.calendrierEtiquetteIcone {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.25rem;
+  flex: none;
+}
+.calendrierJour .croix {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.calendrierJour .note {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.4rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #e9c45a;
+}
+.cgrid.calendrierEnEdition .calendrierJour:not(.vide):hover {
+  outline: 3px dashed var(--accent);
+  outline-offset: -4px;
+}
+.cgrid:not(.calendrierEnEdition) .calendrierJour:not(.vide):hover {
+  background-color: #fafbfc;
+}
+.calSide {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+.calSide .card {
+  padding: 1rem 1.2rem;
+}
+.cpt {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.cpt b.gros {
+  display: block;
+  font-size: 3.4rem;
+  color: var(--accent);
+  line-height: 1;
+}
+.cpt .sous {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.avenir {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.avenir h3,
+.cpt h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+.calendrierEvenement {
+  display: grid;
+  grid-template-columns: 5.4rem 1fr;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.calendrierEvenement:last-child {
+  border: 0;
+}
+.calendrierEvenement .d {
+  font-size: max(0.9rem, 13px);
+  color: var(--muted);
+  line-height: 1.15;
+}
+.calendrierEvenement .d b {
+  display: block;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+.calendrierEvenement .calendrierEtiquettes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.calendrierEvenement .calendrierEtiquette {
+  font-size: 0.95rem;
+}
+
+/* Éditeur d'un jour */
+.calendrierEdition h3 {
+  margin: 0.1rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+.calendrierEdition section {
+  padding: 0.5rem 0 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+.calendrierEdition section:last-child {
+  border: 0;
+}
+.calendrierEdition .groupeTroisBoutons {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.calendrierEdition .liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.calendrierEdition .liste .calendrierEtiquetteLigne {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.calendrierEdition .liste .calendrierEtiquetteLigne .calendrierEtiquette {
+  font-size: 1rem;
+  flex: 0 1 auto;
+}
+.calendrierEdition .liste .calendrierEtiquetteLigne button {
+  border: 0;
+  background: #eee;
+  border-radius: 0.4rem;
+  padding: 0.15rem 0.5rem;
+}
+.types {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+}
+.boutonTypeEvenement {
+  border: 2px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--paper);
+  padding: 0.35rem 0.2rem;
+  font-size: max(0.78rem, 13px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+.boutonTypeEvenement span.calendrierPastille {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.3rem;
+}
+.boutonTypeEvenement.on {
+  border-color: var(--ink);
+  font-weight: 700;
+}
+.calendrierEdition input[type="text"],
+.calendrierEdition textarea {
+  width: 100%;
+  background: #fff;
+}
+.calendrierEdition textarea {
+  min-height: 4rem;
+  resize: vertical;
+}
+.calendrierEdition .ligne {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+/* ---------- Calendrier en fenêtre ---------- */
+#p-calendrier > .pbody {
+  padding: 0.6rem 0.6rem 4.6rem;
+  container-type: size;
+  display: flex;
+}
+#calendrierVue.calPan {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 0;
+  min-height: 0;
+}
+#calendrierVue.calPan .calMain {
+  box-shadow: none;
+  padding: 0.5rem 0.8rem 0.8rem;
+}
+#calendrierVue.calPan .calHead {
+  margin-bottom: 0.5rem;
+  gap: 0.8rem;
+}
+#calendrierVue.calPan .calTitre {
+  font-size: clamp(1.8rem, 7cqh, 4.1rem);
+}
+#calendrierVue.calPan .calAn {
+  font-size: clamp(1.2rem, 4.4cqh, 2.6rem);
+}
+#calendrierVue.calPan .calPic {
+  width: clamp(2.8rem, 9cqh, 5.4rem);
+  height: clamp(2.8rem, 9cqh, 5.4rem);
+}
+#calendrierVue.calPan .calendrierJour .num {
+  font-size: clamp(1.2rem, 4.2cqh, 2.35rem);
+}
+#calendrierVue.calPan .cgrid .calendrierJourSemaine {
+  font-size: clamp(1rem, 3cqh, 1.75rem);
+}
+#calendrierVue.calPan .calSide .card {
+  padding: 0.8rem 1rem;
+}
+@container (max-width: 64rem) {
+  #calendrierVue.calPan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #calendrierVue.calPan .calSide {
+    display: none;
+  }
+}
+#calImp {
+  display: none;
+}
+/* !important laissés : l'impression du calendrier doit l'emporter sur l'écran (règle d'impression) */
+@media print {
+  body.impCal > *:not(#calImp) {
+    display: none !important;
+  }
+  body.impCal #calImp {
+    display: block !important;
+  }
+  #calImp .calTools,
+  #calImp .calBandeau {
+    display: none !important;
+  }
+  #calImp .calMain {
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+  }
+  #calImp .cgrid {
+    height: 165mm;
+  }
+}

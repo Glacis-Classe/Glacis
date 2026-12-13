@@ -1,0 +1,336 @@
+/* Numération : cases de nombres, tables, bandes numériques, rangs, opérations posées.
+   La fenêtre du tableau de numération est dans numeration.css.
+   Contient aussi, faute d'avoir un meilleur endroit : au milieu, les lignes d'écriture du tableau (.f-lignes,
+   .f-maths, .f-ops) et, plus loin, les réglages du bandeau de la numération (.tbOpts), qui iraient dans
+   tableaux/.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+#vueDesTableaux.nbCache .dizainesTotal {
+  visibility: hidden;
+}
+#vueDesTableaux.nbCache .tbOpts .cpt {
+  color: transparent;
+  background: repeating-linear-gradient(45deg, #e6e9ed 0 4px, #fff 4px 8px);
+  border-radius: 0.3rem;
+}
+.tableauNumerationZone.flashCache > * {
+  visibility: hidden;
+}
+.tableauNumerationZone.flashCache::after {
+  content: "?";
+  font-size: 12rem;
+  font-weight: 700;
+  color: var(--accent);
+  position: absolute;
+}
+/* la couleur des chiffres est posée sur chaque case par le JavaScript (style="color:…") : seul !important la bat */
+.celluleNombre.ok {
+  background: #e3f4e8;
+  color: #1d6b3a !important;
+}
+.celluleNombre.faux {
+  background: #fde3e3;
+  color: #a8323a !important;
+}
+.celluleNombre.montre {
+  color: #1d6b3a !important;
+}
+.celluleNombre.colOn {
+  box-shadow: inset 0 0 0 3px #f2b705;
+  background: #fff8d6;
+}
+.f-lignes {
+  --ls: 6rem;
+  background-color: #fff;
+  background-position: 0 1.2rem;
+  background-image:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent calc(var(--ls) - 2px),
+      rgba(60, 100, 200, 0.6) calc(var(--ls) - 2px),
+      rgba(60, 100, 200, 0.6) var(--ls)
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent calc(var(--ls) / 4 - 1px),
+      rgba(60, 100, 200, 0.25) calc(var(--ls) / 4 - 1px),
+      rgba(60, 100, 200, 0.25) calc(var(--ls) / 4)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(var(--ls) - 1px),
+      rgba(60, 100, 200, 0.16) calc(var(--ls) - 1px),
+      rgba(60, 100, 200, 0.16) var(--ls)
+    );
+}
+.f-lignes:not(.sansMarge)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--ls) * 2 - 2px);
+  width: 3px;
+  background: rgba(214, 69, 80, 0.6);
+}
+.f-maths.regletteQuadrille,
+.f-ops {
+  background-image:
+    linear-gradient(rgba(80, 100, 130, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 100, 130, 0.13) 1px, transparent 1px);
+  background-size: 2.5rem 2.5rem;
+}
+.f-ops {
+  background-size: var(--os) var(--os);
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 0 1rem 4rem;
+  overflow: hidden;
+}
+.celluleNombre {
+  border: 2px solid #9aa3ad;
+  background: rgba(255, 255, 255, 0.88);
+  text-align: center;
+  font-family: inherit;
+  font-weight: 700;
+  outline: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.celluleNombre:focus {
+  background: #fff8d6;
+  border-color: var(--accent);
+}
+.tableNumeration {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.12);
+}
+.enTeteNumeration,
+.ligneNumeration {
+  display: flex;
+}
+.enTeteNumeration div {
+  width: 9.5rem;
+  text-align: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.25rem;
+  padding: 0.35rem 0;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+}
+.ligneNumeration .celluleNombre {
+  width: 9.5rem;
+  height: 6rem;
+  font-size: 4.4rem;
+}
+.bande {
+  position: absolute;
+  left: 1.2rem;
+  right: 1.2rem;
+  bottom: 5.4rem;
+  z-index: 1;
+  display: flex;
+  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.1);
+}
+.bandeNumeriqueCase {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 5.2rem;
+  border: 2px solid #4a5563;
+  border-left-width: 0;
+  background: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: min(2rem, calc((100vw - 16rem) / var(--nb, 21) / (var(--lg, 2) * 0.62)));
+  padding: 0;
+  cursor: pointer;
+}
+.bandeNumeriqueCase:first-child,
+.bnNav + .bandeNumeriqueCase {
+  border-left-width: 2px;
+}
+.bandeNumeriqueCase.cinq {
+  background: #f2f5fa;
+}
+.bandeNumeriqueCase.dix {
+  background: #fff1cc;
+}
+.bandeNumeriqueCase.on,
+.bandeNumeriqueCase.bandeNombreTrouve {
+  background: #ffd34d;
+  box-shadow: inset 0 0 0 0.3rem #e09b00;
+}
+.bandeNumeriqueCase.bandeNombreEncadrant {
+  background: #ffe9a3;
+  box-shadow: inset 0 0 0 0.2rem #e09b00;
+}
+.bnNav {
+  flex: none;
+  width: 2.6rem;
+  border: none;
+  background: transparent;
+  font-size: 1.4rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.bnNav .iconeSvg,
+.bnNav svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.bnNav:hover {
+  color: var(--accent);
+}
+#vueDesTableaux.nbCache .bandeNumeriqueCase.bandeNombreTrouve,
+#vueDesTableaux.nbCache .bandeNumeriqueCase.bandeNombreEncadrant {
+  background: #fff;
+  box-shadow: none;
+}
+/* couleur posée par le JavaScript sur chaque case (style="color:…") */
+#vueDesTableaux.nbCache .tableauNumerationNombre input {
+  color: transparent !important;
+}
+.tableauNumerationNombre .celluleNombre {
+  background: #fff;
+}
+/* bandeau de la numération : groupes compacts */
+.numerationGroupeReglage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.libelleReglage {
+  font-weight: 700;
+  margin-right: 0.15rem;
+}
+.tbOpts .btn.chip {
+  border-radius: 2rem;
+  background: #fff;
+}
+.tbOpts .btn.chip::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  margin-right: 0.4rem;
+  vertical-align: 0.05rem;
+}
+.tbOpts .btn.chip.on::before {
+  background: currentColor;
+}
+.tbOpts .nmReg {
+  font-size: 0.92rem;
+  padding: 0.2rem 0.7rem;
+}
+.tableauNumerationBarre {
+  flex-basis: 100%;
+  height: 0;
+}
+@media (max-width: 1500px) {
+  .nmRegT {
+    display: none;
+  }
+}
+.tbOpts .btn.chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.tableauNumerationRang {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--rc);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background: #fff;
+}
+.tableauNumerationRang .btn {
+  border: none;
+  border-radius: 0;
+  /* les boutons des barres d'options (styles/composants.css, liste .tbOpts) ont la même précision et passent après : seul !important la bat */
+  padding: 0.15rem 0.5rem !important;
+  font-size: 1.05rem !important;
+  background: transparent;
+}
+.numerationChiffre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  min-width: 3.6rem;
+}
+.numerationChiffre b {
+  font-size: 1.15rem;
+  color: var(--rc);
+}
+.numerationChiffre small {
+  font-size: max(0.7rem, 13px);
+  color: var(--muted);
+}
+.rgNum h4 {
+  margin: 0.8rem 0 0.3rem;
+  font-size: 1rem;
+}
+.rgNum h4:first-child {
+  margin-top: 0;
+}
+.operationPoseeTableau {
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.5);
+  padding: calc(var(--os) * 0.3);
+}
+.operationPoseeRangee {
+  display: flex;
+}
+.operationPoseeRangee > div,
+.operationPoseeRangee .celluleNombre {
+  width: var(--os);
+  height: var(--os);
+  flex: none;
+}
+.operationPoseeRangee .celluleNombre {
+  font-size: calc(var(--os) * 0.7);
+  border-width: 1px;
+}
+.operationPoseeRangee .operationPoseeSigne {
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--os) * 0.75);
+  font-weight: 700;
+}
+.operationPoseeRangeeEntete > div {
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--os) * 0.42);
+  font-weight: 700;
+  height: calc(var(--os) * 0.6);
+}
+.operationPoseeRangee.ret .celluleNombre {
+  height: calc(var(--os) * 0.55);
+  font-size: calc(var(--os) * 0.4);
+  border-style: dashed;
+  /* couleur posée par le JavaScript sur chaque case (style="color:…") */
+  color: #7a838e !important;
+}
+.operationPoseeRangee.res .celluleNombre {
+  background: rgba(255, 248, 214, 0.6);
+}
+.opbar {
+  height: 0.3rem;
+  background: var(--ink);
+  margin: 0.25rem 0 0.25rem var(--os);
+  border-radius: 0.2rem;
+}

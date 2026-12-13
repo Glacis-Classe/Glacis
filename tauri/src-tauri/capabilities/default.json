@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "La fenêtre principale de Glacis seulement : fonctions de fenêtre et commandes de Glacis (liste dans build.rs). Les fenêtres de sites n'ont aucun accès.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "allow-lister",
+    "allow-infos",
+    "allow-lire",
+    "allow-ecrire",
+    "allow-creer-dossier",
+    "allow-supprimer",
+    "allow-choisir-dossier",
+    "allow-dossier-retenu",
+    "allow-reprendre-dossier",
+    "allow-plein-ecran",
+    "allow-ouvrir-url",
+    "allow-ouvrir-site",
+    "allow-installer-paquet",
+    "allow-licences-rust"
+  ]
+}

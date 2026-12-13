@@ -1,0 +1,99 @@
+/* =====================================================================
+   CADRE DE LA FENÊTRE (coeur/cadre-fenetre.js), application Windows seulement (html.sansCadre) : la barre de titre
+   de Windows laisse place à trois pastilles au bout de la barre de menus, comme celles des fenêtres de l'appli :
+   réduire (jaune), agrandir ou restaurer (vert), fermer (rouge). Leurs COULEURS sont celles des fenêtres de l'appli,
+   dans les mêmes règles (coeur/fenetres.css pour le jaune et le rouge, styles/design.css pour le vert) : aucune
+   couleur en dur ici. Leur signe apparaît au survol du groupe, comme sur le Mac ; au survol d'une pastille, elle
+   grossit comme celles des fenêtres. Plein écran (html.fenPlein) : plus de pastilles.
+   ===================================================================== */
+:root {
+  --cf-p: max(1.05rem, 16px);
+  --cf-l: calc(3 * var(--cf-p) + 2 * 0.6rem + 1.4rem);
+} /* une pastille ; toute la place du groupe */
+html.sansCadre:not(.fenPlein) #top {
+  padding-right: calc(var(--cf-l) + 0.3rem);
+}
+html.sansCadre:not(.fenPlein) body.focus #top > #horlogeBandeau {
+  right: calc(var(--cf-l) + 0.6rem);
+} /* plein écran de travail sans plein écran de la fenêtre : l'heure se pousse */
+#cfBoutons {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: var(--rf-z-menu);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--bm-h);
+  padding: 0 0.8rem 0 0.6rem;
+}
+#cfBoutons button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--cf-p);
+  height: var(--cf-p);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: default;
+  transition: transform var(--rf-anim);
+}
+/* zone cliquable : du bord haut de l'écran (le pointeur s'y arrête) à toute la hauteur de la barre, et jusqu'au bord droit pour Fermer */
+#cfBoutons button::before {
+  content: "";
+  position: absolute;
+  left: -0.3rem;
+  right: -0.3rem;
+  top: calc((var(--bm-h) - 100%) / -2);
+  height: var(--bm-h);
+}
+#cfBoutons button:last-child::before {
+  right: -0.8rem;
+}
+#cfBoutons svg.iconeSvg {
+  width: 66%;
+  height: 66%;
+  stroke-width: 3.2;
+  opacity: 0;
+  transition: opacity var(--rf-anim);
+}
+#cfBoutons:hover svg.iconeSvg,
+#cfBoutons:focus-within svg.iconeSvg {
+  opacity: 1;
+}
+#cfBoutons button:hover {
+  transform: scale(1.14);
+}
+#cfBoutons button:focus-visible {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}
+#cfBoutons [data-action-cadre="agrandir"] {
+  color: var(--rf-texte); /* symbole foncé (charte § 14, article 10) */
+}
+#cfBoutons svg.cfRest,
+html.fenMax #cfBoutons [data-action-cadre="agrandir"] svg:not(.cfRest) {
+  display: none;
+}
+html.fenMax #cfBoutons svg.cfRest {
+  display: block;
+}
+html.fenPlein #cfBoutons,
+body.modeImpression #cfBoutons {
+  display: none;
+}
+body.leger #cfBoutons :is(button, svg.iconeSvg) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #cfBoutons :is(button, svg.iconeSvg) {
+    transition: none;
+  }
+  #cfBoutons button:hover {
+    transform: none;
+  }
+}

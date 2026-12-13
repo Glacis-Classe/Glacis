@@ -1,0 +1,119 @@
+/* Emploi du temps et semaine : rituel rattaché à une matière, copier une journée, volume horaire */
+.esCpt {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 1rem;
+  font-size: max(0.8rem, 13px);
+  font-weight: 600;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--c, #888) 18%, #fff);
+  color: color-mix(in srgb, var(--c, #555) 75%, #000);
+  border: 1px solid color-mix(in srgb, var(--c, #888) 40%, transparent);
+  vertical-align: middle;
+}
+.esCpt.vide {
+  background: transparent;
+  color: var(--muted);
+  border-style: dashed;
+  font-weight: 500;
+}
+.esCpt:hover {
+  filter: brightness(0.95);
+  box-shadow: 0 0 0 2px rgba(47, 111, 214, 0.25);
+}
+.edtSemaineChoix {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.6rem 0;
+}
+.edtSemaineChoix label.caseACocher {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+.esDlg {
+  max-width: min(46rem, 94vw);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+/* avec la comparaison aux horaires officiels (à la demande) : les deux tableaux côte à côte */
+.esDlg.edtAvecComparaison {
+  width: min(78rem, 96vw);
+  max-width: none;
+}
+.esCols.edtAvecComparaison {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+.esCols.edtAvecComparaison .esTot {
+  max-height: none;
+}
+@media (max-width: 1100px) {
+  .esCols.edtAvecComparaison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.esTot {
+  margin: 0.6rem 0;
+  max-height: 60vh;
+  overflow: auto;
+}
+.edtSemaineTableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+.edtSemaineTableau th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.edtSemaineTableau td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.edtSemaineTableau td:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+.edtSemaineTableau .pictoActivite {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.4rem;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1rem;
+  flex: none;
+}
+.edtSemaineTableau td:not(:first-child) {
+  position: relative;
+  min-width: 9rem;
+}
+.edtSemaineTableau td b {
+  position: relative;
+}
+.esBar {
+  position: absolute;
+  left: 0.4rem;
+  top: 20%;
+  bottom: 20%;
+  width: calc(var(--w) * 0.85);
+  max-width: calc(100% - 0.8rem);
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+}
+.edtSemaineTableau tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+}

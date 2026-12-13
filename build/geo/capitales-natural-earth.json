@@ -1,0 +1,1718 @@
+{
+ "source": "Natural Earth v5.1.2, ne_10m_populated_places_simple (domaine public) : https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places_simple.geojson",
+ "empreinte": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f",
+ "capitales": [
+  {
+   "nom": "Kabul",
+   "pays": "AFG",
+   "iso2": "AF",
+   "principale": true,
+   "lon": 69.1813,
+   "lat": 34.5186
+  },
+  {
+   "nom": "Luanda",
+   "pays": "AGO",
+   "iso2": "AO",
+   "principale": true,
+   "lon": 13.2325,
+   "lat": -8.8363
+  },
+  {
+   "nom": "Tirana",
+   "pays": "ALB",
+   "iso2": "AL",
+   "principale": true,
+   "lon": 19.8189,
+   "lat": 41.3275
+  },
+  {
+   "nom": "Andorra",
+   "pays": "AND",
+   "iso2": "AD",
+   "principale": true,
+   "lon": 1.5165,
+   "lat": 42.5
+  },
+  {
+   "nom": "Abu Dhabi",
+   "pays": "ARE",
+   "iso2": "AE",
+   "principale": true,
+   "lon": 54.3666,
+   "lat": 24.4667
+  },
+  {
+   "nom": "Buenos Aires",
+   "pays": "ARG",
+   "iso2": "AR",
+   "principale": true,
+   "lon": -58.3995,
+   "lat": -34.6006
+  },
+  {
+   "nom": "Yerevan",
+   "pays": "ARM",
+   "iso2": "AM",
+   "principale": true,
+   "lon": 44.5116,
+   "lat": 40.1831
+  },
+  {
+   "nom": "Saint John's",
+   "pays": "ATG",
+   "iso2": "AG",
+   "principale": true,
+   "lon": -61.85,
+   "lat": 17.118
+  },
+  {
+   "nom": "Canberra",
+   "pays": "AUS",
+   "iso2": "AU",
+   "principale": true,
+   "lon": 149.129,
+   "lat": -35.283
+  },
+  {
+   "nom": "Vienna",
+   "pays": "AUT",
+   "iso2": "AT",
+   "principale": true,
+   "lon": 16.3647,
+   "lat": 48.202
+  },
+  {
+   "nom": "Baku",
+   "pays": "AZE",
+   "iso2": "AZ",
+   "principale": true,
+   "lon": 49.8603,
+   "lat": 40.3972
+  },
+  {
+   "nom": "Bujumbura",
+   "pays": "BDI",
+   "iso2": "BI",
+   "principale": true,
+   "lon": 29.36,
+   "lat": -3.3761
+  },
+  {
+   "nom": "Brussels",
+   "pays": "BEL",
+   "iso2": "BE",
+   "principale": true,
+   "lon": 4.3314,
+   "lat": 50.8353
+  },
+  {
+   "nom": "Cotonou",
+   "pays": "BEN",
+   "iso2": "BJ",
+   "principale": true,
+   "lon": 2.518,
+   "lat": 6.402
+  },
+  {
+   "nom": "Porto-Novo",
+   "pays": "BEN",
+   "iso2": "BJ",
+   "principale": false,
+   "lon": 2.6166,
+   "lat": 6.4833
+  },
+  {
+   "nom": "Ouagadougou",
+   "pays": "BFA",
+   "iso2": "BF",
+   "principale": true,
+   "lon": -1.5267,
+   "lat": 12.3723
+  },
+  {
+   "nom": "Dhaka",
+   "pays": "BGD",
+   "iso2": "BD",
+   "principale": true,
+   "lon": 90.4066,
+   "lat": 23.725
+  },
+  {
+   "nom": "Sofia",
+   "pays": "BGR",
+   "iso2": "BG",
+   "principale": true,
+   "lon": 23.3147,
+   "lat": 42.6853
+  },
+  {
+   "nom": "Manama",
+   "pays": "BHR",
+   "iso2": "BH",
+   "principale": true,
+   "lon": 50.5831,
+   "lat": 26.2361
+  },
+  {
+   "nom": "Nassau",
+   "pays": "BHS",
+   "iso2": "BS",
+   "principale": true,
+   "lon": -77.35,
+   "lat": 25.0834
+  },
+  {
+   "nom": "Sarajevo",
+   "pays": "BIH",
+   "iso2": "BA",
+   "principale": true,
+   "lon": 18.383,
+   "lat": 43.85
+  },
+  {
+   "nom": "Minsk",
+   "pays": "BLR",
+   "iso2": "BY",
+   "principale": true,
+   "lon": 27.5647,
+   "lat": 53.9019
+  },
+  {
+   "nom": "Belmopan",
+   "pays": "BLZ",
+   "iso2": "BZ",
+   "principale": true,
+   "lon": -88.7671,
+   "lat": 17.252
+  },
+  {
+   "nom": "Hamilton",
+   "pays": "BMU",
+   "iso2": "BM",
+   "principale": true,
+   "lon": -64.7839,
+   "lat": 32.2942
+  },
+  {
+   "nom": "La Paz",
+   "pays": "BOL",
+   "iso2": "BO",
+   "principale": true,
+   "lon": -68.1519,
+   "lat": -16.496
+  },
+  {
+   "nom": "Sucre",
+   "pays": "BOL",
+   "iso2": "BO",
+   "principale": true,
+   "lon": -65.2595,
+   "lat": -19.041
+  },
+  {
+   "nom": "Brasília",
+   "pays": "BRA",
+   "iso2": "BR",
+   "principale": true,
+   "lon": -47.918,
+   "lat": -15.7814
+  },
+  {
+   "nom": "Bridgetown",
+   "pays": "BRB",
+   "iso2": "BB",
+   "principale": true,
+   "lon": -59.6165,
+   "lat": 13.102
+  },
+  {
+   "nom": "Bandar Seri Begawan",
+   "pays": "BRN",
+   "iso2": "BN",
+   "principale": true,
+   "lon": 114.9333,
+   "lat": 4.8833
+  },
+  {
+   "nom": "Thimphu",
+   "pays": "BTN",
+   "iso2": "BT",
+   "principale": true,
+   "lon": 89.639,
+   "lat": 27.473
+  },
+  {
+   "nom": "Gaborone",
+   "pays": "BWA",
+   "iso2": "BW",
+   "principale": true,
+   "lon": 25.9119,
+   "lat": -24.6463
+  },
+  {
+   "nom": "Bangui",
+   "pays": "CAF",
+   "iso2": "CF",
+   "principale": true,
+   "lon": 18.5583,
+   "lat": 4.3666
+  },
+  {
+   "nom": "Ottawa",
+   "pays": "CAN",
+   "iso2": "CA",
+   "principale": true,
+   "lon": -75.702,
+   "lat": 45.4186
+  },
+  {
+   "nom": "Bern",
+   "pays": "CHE",
+   "iso2": "CH",
+   "principale": true,
+   "lon": 7.467,
+   "lat": 46.9167
+  },
+  {
+   "nom": "Santiago",
+   "pays": "CHL",
+   "iso2": "CL",
+   "principale": true,
+   "lon": -70.669,
+   "lat": -33.4481
+  },
+  {
+   "nom": "Valparaíso",
+   "pays": "CHL",
+   "iso2": "CL",
+   "principale": false,
+   "lon": -71.623,
+   "lat": -33.0458
+  },
+  {
+   "nom": "Beijing",
+   "pays": "CHN",
+   "iso2": "CN",
+   "principale": true,
+   "lon": 116.3863,
+   "lat": 39.9308
+  },
+  {
+   "nom": "Abidjan",
+   "pays": "CIV",
+   "iso2": "CI",
+   "principale": true,
+   "lon": -4.042,
+   "lat": 5.3219
+  },
+  {
+   "nom": "Yamoussoukro",
+   "pays": "CIV",
+   "iso2": "CI",
+   "principale": true,
+   "lon": -5.2755,
+   "lat": 6.8184
+  },
+  {
+   "nom": "Yaoundé",
+   "pays": "CMR",
+   "iso2": "CM",
+   "principale": true,
+   "lon": 11.5147,
+   "lat": 3.8686
+  },
+  {
+   "nom": "Kinshasa",
+   "pays": "COD",
+   "iso2": "CD",
+   "principale": true,
+   "lon": 15.313,
+   "lat": -4.3278
+  },
+  {
+   "nom": "Brazzaville",
+   "pays": "COG",
+   "iso2": "CG",
+   "principale": true,
+   "lon": 15.2827,
+   "lat": -4.2572
+  },
+  {
+   "nom": "Bogota",
+   "pays": "COL",
+   "iso2": "CO",
+   "principale": true,
+   "lon": -74.0853,
+   "lat": 4.5984
+  },
+  {
+   "nom": "Moroni",
+   "pays": "COM",
+   "iso2": "KM",
+   "principale": true,
+   "lon": 43.2402,
+   "lat": -11.7042
+  },
+  {
+   "nom": "Praia",
+   "pays": "CPV",
+   "iso2": "CV",
+   "principale": true,
+   "lon": -23.5167,
+   "lat": 14.9167
+  },
+  {
+   "nom": "San José",
+   "pays": "CRI",
+   "iso2": "CR",
+   "principale": true,
+   "lon": -84.086,
+   "lat": 9.937
+  },
+  {
+   "nom": "Havana",
+   "pays": "CUB",
+   "iso2": "CU",
+   "principale": true,
+   "lon": -82.3661,
+   "lat": 23.1339
+  },
+  {
+   "nom": "Nicosia",
+   "pays": "CYP",
+   "iso2": "CY",
+   "principale": true,
+   "lon": 33.3666,
+   "lat": 35.1667
+  },
+  {
+   "nom": "Prague",
+   "pays": "CZE",
+   "iso2": "CZ",
+   "principale": true,
+   "lon": 14.464,
+   "lat": 50.0853
+  },
+  {
+   "nom": "Berlin",
+   "pays": "DEU",
+   "iso2": "DE",
+   "principale": true,
+   "lon": 13.3996,
+   "lat": 52.5238
+  },
+  {
+   "nom": "Djibouti",
+   "pays": "DJI",
+   "iso2": "DJ",
+   "principale": true,
+   "lon": 43.148,
+   "lat": 11.595
+  },
+  {
+   "nom": "Roseau",
+   "pays": "DMA",
+   "iso2": "DM",
+   "principale": true,
+   "lon": -61.387,
+   "lat": 15.301
+  },
+  {
+   "nom": "København",
+   "pays": "DNK",
+   "iso2": "DK",
+   "principale": true,
+   "lon": 12.5615,
+   "lat": 55.6805
+  },
+  {
+   "nom": "Santo Domingo",
+   "pays": "DOM",
+   "iso2": "DO",
+   "principale": true,
+   "lon": -69.902,
+   "lat": 18.472
+  },
+  {
+   "nom": "Algiers",
+   "pays": "DZA",
+   "iso2": "DZ",
+   "principale": true,
+   "lon": 3.0486,
+   "lat": 36.765
+  },
+  {
+   "nom": "Quito",
+   "pays": "ECU",
+   "iso2": "EC",
+   "principale": true,
+   "lon": -78.502,
+   "lat": -0.213
+  },
+  {
+   "nom": "Cairo",
+   "pays": "EGY",
+   "iso2": "EG",
+   "principale": true,
+   "lon": 31.248,
+   "lat": 30.0519
+  },
+  {
+   "nom": "Asmara",
+   "pays": "ERI",
+   "iso2": "ER",
+   "principale": true,
+   "lon": 38.9333,
+   "lat": 15.3333
+  },
+  {
+   "nom": "Madrid",
+   "pays": "ESP",
+   "iso2": "ES",
+   "principale": true,
+   "lon": -3.6853,
+   "lat": 40.402
+  },
+  {
+   "nom": "Tallinn",
+   "pays": "EST",
+   "iso2": "EE",
+   "principale": true,
+   "lon": 24.728,
+   "lat": 59.4339
+  },
+  {
+   "nom": "Addis Ababa",
+   "pays": "ETH",
+   "iso2": "ET",
+   "principale": true,
+   "lon": 38.6981,
+   "lat": 9.0353
+  },
+  {
+   "nom": "Helsinki",
+   "pays": "FIN",
+   "iso2": "FI",
+   "principale": true,
+   "lon": 24.9322,
+   "lat": 60.1775
+  },
+  {
+   "nom": "Suva",
+   "pays": "FJI",
+   "iso2": "FJ",
+   "principale": true,
+   "lon": 178.4417,
+   "lat": -18.133
+  },
+  {
+   "nom": "Paris",
+   "pays": "FRA",
+   "iso2": "FR",
+   "principale": true,
+   "lon": 2.3314,
+   "lat": 48.8686
+  },
+  {
+   "nom": "Palikir",
+   "pays": "FSM",
+   "iso2": "FM",
+   "principale": true,
+   "lon": 158.15,
+   "lat": 6.9166
+  },
+  {
+   "nom": "Libreville",
+   "pays": "GAB",
+   "iso2": "GA",
+   "principale": true,
+   "lon": 9.458,
+   "lat": 0.3854
+  },
+  {
+   "nom": "London",
+   "pays": "GBR",
+   "iso2": "GB",
+   "principale": true,
+   "lon": -0.1187,
+   "lat": 51.5019
+  },
+  {
+   "nom": "Tbilisi",
+   "pays": "GEO",
+   "iso2": "GE",
+   "principale": true,
+   "lon": 44.7888,
+   "lat": 41.727
+  },
+  {
+   "nom": "Accra",
+   "pays": "GHA",
+   "iso2": "GH",
+   "principale": true,
+   "lon": -0.2187,
+   "lat": 5.552
+  },
+  {
+   "nom": "Conakry",
+   "pays": "GIN",
+   "iso2": "GN",
+   "principale": true,
+   "lon": -13.6822,
+   "lat": 9.5335
+  },
+  {
+   "nom": "Banjul",
+   "pays": "GMB",
+   "iso2": "GM",
+   "principale": true,
+   "lon": -16.5917,
+   "lat": 13.4539
+  },
+  {
+   "nom": "Bissau",
+   "pays": "GNB",
+   "iso2": "GW",
+   "principale": true,
+   "lon": -15.5984,
+   "lat": 11.865
+  },
+  {
+   "nom": "Malabo",
+   "pays": "GNQ",
+   "iso2": "GQ",
+   "principale": true,
+   "lon": 8.7833,
+   "lat": 3.75
+  },
+  {
+   "nom": "Athens",
+   "pays": "GRC",
+   "iso2": "GR",
+   "principale": true,
+   "lon": 23.7314,
+   "lat": 37.9853
+  },
+  {
+   "nom": "Saint George's",
+   "pays": "GRD",
+   "iso2": "GD",
+   "principale": true,
+   "lon": -61.7416,
+   "lat": 12.0526
+  },
+  {
+   "nom": "Guatemala City",
+   "pays": "GTM",
+   "iso2": "GT",
+   "principale": true,
+   "lon": -90.5289,
+   "lat": 14.6231
+  },
+  {
+   "nom": "Georgetown",
+   "pays": "GUY",
+   "iso2": "GY",
+   "principale": true,
+   "lon": -58.167,
+   "lat": 6.802
+  },
+  {
+   "nom": "Tegucigalpa",
+   "pays": "HND",
+   "iso2": "HN",
+   "principale": true,
+   "lon": -87.2195,
+   "lat": 14.104
+  },
+  {
+   "nom": "Zagreb",
+   "pays": "HRV",
+   "iso2": "HR",
+   "principale": true,
+   "lon": 16,
+   "lat": 45.8
+  },
+  {
+   "nom": "Port-au-Prince",
+   "pays": "HTI",
+   "iso2": "HT",
+   "principale": true,
+   "lon": -72.338,
+   "lat": 18.543
+  },
+  {
+   "nom": "Budapest",
+   "pays": "HUN",
+   "iso2": "HU",
+   "principale": true,
+   "lon": 19.0814,
+   "lat": 47.502
+  },
+  {
+   "nom": "Jakarta",
+   "pays": "IDN",
+   "iso2": "ID",
+   "principale": true,
+   "lon": 106.8275,
+   "lat": -6.1725
+  },
+  {
+   "nom": "New Delhi",
+   "pays": "IND",
+   "iso2": "IN",
+   "principale": true,
+   "lon": 77.2,
+   "lat": 28.6
+  },
+  {
+   "nom": "Dublin",
+   "pays": "IRL",
+   "iso2": "IE",
+   "principale": true,
+   "lon": -6.2509,
+   "lat": 53.335
+  },
+  {
+   "nom": "Tehran",
+   "pays": "IRN",
+   "iso2": "IR",
+   "principale": true,
+   "lon": 51.4224,
+   "lat": 35.6739
+  },
+  {
+   "nom": "Baghdad",
+   "pays": "IRQ",
+   "iso2": "IQ",
+   "principale": true,
+   "lon": 44.3919,
+   "lat": 33.3406
+  },
+  {
+   "nom": "Reykjavík",
+   "pays": "ISL",
+   "iso2": "IS",
+   "principale": true,
+   "lon": -21.95,
+   "lat": 64.15
+  },
+  {
+   "nom": "Jerusalem",
+   "pays": "ISR",
+   "iso2": "IL",
+   "principale": true,
+   "lon": 35.2066,
+   "lat": 31.7784
+  },
+  {
+   "nom": "Tel Aviv",
+   "pays": "ISR",
+   "iso2": "IL",
+   "principale": false,
+   "lon": 34.7681,
+   "lat": 32.0819
+  },
+  {
+   "nom": "Rome",
+   "pays": "ITA",
+   "iso2": "IT",
+   "principale": true,
+   "lon": 12.4813,
+   "lat": 41.8979
+  },
+  {
+   "nom": "Kingston",
+   "pays": "JAM",
+   "iso2": "JM",
+   "principale": true,
+   "lon": -76.7674,
+   "lat": 17.9771
+  },
+  {
+   "nom": "Amman",
+   "pays": "JOR",
+   "iso2": "JO",
+   "principale": true,
+   "lon": 35.9314,
+   "lat": 31.952
+  },
+  {
+   "nom": "Kyoto",
+   "pays": "JPN",
+   "iso2": "JP",
+   "principale": false,
+   "lon": 135.7481,
+   "lat": 35.0319
+  },
+  {
+   "nom": "Tokyo",
+   "pays": "JPN",
+   "iso2": "JP",
+   "principale": true,
+   "lon": 139.7495,
+   "lat": 35.687
+  },
+  {
+   "nom": "Nur-Sultan",
+   "pays": "KAZ",
+   "iso2": "KZ",
+   "principale": true,
+   "lon": 71.4278,
+   "lat": 51.1811
+  },
+  {
+   "nom": "Nairobi",
+   "pays": "KEN",
+   "iso2": "KE",
+   "principale": true,
+   "lon": 36.8147,
+   "lat": -1.2814
+  },
+  {
+   "nom": "Bishkek",
+   "pays": "KGZ",
+   "iso2": "KG",
+   "principale": true,
+   "lon": 74.5833,
+   "lat": 42.875
+  },
+  {
+   "nom": "Phnom Penh",
+   "pays": "KHM",
+   "iso2": "KH",
+   "principale": true,
+   "lon": 104.9147,
+   "lat": 11.552
+  },
+  {
+   "nom": "Tarawa",
+   "pays": "KIR",
+   "iso2": "KI",
+   "principale": true,
+   "lon": 173.0176,
+   "lat": 1.3382
+  },
+  {
+   "nom": "Basseterre",
+   "pays": "KNA",
+   "iso2": "KN",
+   "principale": true,
+   "lon": -62.717,
+   "lat": 17.302
+  },
+  {
+   "nom": "Seoul",
+   "pays": "KOR",
+   "iso2": "KR",
+   "principale": true,
+   "lon": 126.9978,
+   "lat": 37.5683
+  },
+  {
+   "nom": "Pristina",
+   "pays": "KOS",
+   "iso2": "-99",
+   "principale": true,
+   "lon": 21.166,
+   "lat": 42.6667
+  },
+  {
+   "nom": "Kuwait City",
+   "pays": "KWT",
+   "iso2": "KW",
+   "principale": true,
+   "lon": 47.9764,
+   "lat": 29.3717
+  },
+  {
+   "nom": "Vientiane",
+   "pays": "LAO",
+   "iso2": "LA",
+   "principale": true,
+   "lon": 102.6,
+   "lat": 17.9667
+  },
+  {
+   "nom": "Beirut",
+   "pays": "LBN",
+   "iso2": "LB",
+   "principale": true,
+   "lon": 35.5078,
+   "lat": 33.8739
+  },
+  {
+   "nom": "Monrovia",
+   "pays": "LBR",
+   "iso2": "LR",
+   "principale": true,
+   "lon": -10.7997,
+   "lat": 6.3146
+  },
+  {
+   "nom": "Tripoli",
+   "pays": "LBY",
+   "iso2": "LY",
+   "principale": true,
+   "lon": 13.18,
+   "lat": 32.8925
+  },
+  {
+   "nom": "Castries",
+   "pays": "LCA",
+   "iso2": "LC",
+   "principale": true,
+   "lon": -61,
+   "lat": 14.002
+  },
+  {
+   "nom": "Vaduz",
+   "pays": "LIE",
+   "iso2": "LI",
+   "principale": true,
+   "lon": 9.5167,
+   "lat": 47.1337
+  },
+  {
+   "nom": "Colombo",
+   "pays": "LKA",
+   "iso2": "LK",
+   "principale": true,
+   "lon": 79.8578,
+   "lat": 6.932
+  },
+  {
+   "nom": "Sri Jayawardenepura Kotte",
+   "pays": "LKA",
+   "iso2": "LK",
+   "principale": false,
+   "lon": 79.95,
+   "lat": 6.9
+  },
+  {
+   "nom": "Maseru",
+   "pays": "LSO",
+   "iso2": "LS",
+   "principale": true,
+   "lon": 27.4833,
+   "lat": -29.3167
+  },
+  {
+   "nom": "Vilnius",
+   "pays": "LTU",
+   "iso2": "LT",
+   "principale": true,
+   "lon": 25.3166,
+   "lat": 54.6834
+  },
+  {
+   "nom": "Luxembourg",
+   "pays": "LUX",
+   "iso2": "LU",
+   "principale": true,
+   "lon": 6.13,
+   "lat": 49.6117
+  },
+  {
+   "nom": "Riga",
+   "pays": "LVA",
+   "iso2": "LV",
+   "principale": true,
+   "lon": 24.1,
+   "lat": 56.95
+  },
+  {
+   "nom": "Laayoune",
+   "pays": "MAR",
+   "iso2": "MA",
+   "principale": false,
+   "lon": -13.2,
+   "lat": 27.15
+  },
+  {
+   "nom": "Rabat",
+   "pays": "MAR",
+   "iso2": "MA",
+   "principale": true,
+   "lon": -6.8364,
+   "lat": 34.0253
+  },
+  {
+   "nom": "Monaco",
+   "pays": "MCO",
+   "iso2": "MC",
+   "principale": true,
+   "lon": 7.4069,
+   "lat": 43.7396
+  },
+  {
+   "nom": "Chișinău",
+   "pays": "MDA",
+   "iso2": "MD",
+   "principale": true,
+   "lon": 28.8577,
+   "lat": 47.005
+  },
+  {
+   "nom": "Antananarivo",
+   "pays": "MDG",
+   "iso2": "MG",
+   "principale": true,
+   "lon": 47.5147,
+   "lat": -18.9147
+  },
+  {
+   "nom": "Malé",
+   "pays": "MDV",
+   "iso2": "MV",
+   "principale": true,
+   "lon": 73.4999,
+   "lat": 4.1667
+  },
+  {
+   "nom": "Mexico City",
+   "pays": "MEX",
+   "iso2": "MX",
+   "principale": true,
+   "lon": -99.1329,
+   "lat": 19.4444
+  },
+  {
+   "nom": "Majuro",
+   "pays": "MHL",
+   "iso2": "MH",
+   "principale": true,
+   "lon": 171.38,
+   "lat": 7.103
+  },
+  {
+   "nom": "Skopje",
+   "pays": "MKD",
+   "iso2": "MK",
+   "principale": true,
+   "lon": 21.4335,
+   "lat": 42
+  },
+  {
+   "nom": "Bamako",
+   "pays": "MLI",
+   "iso2": "ML",
+   "principale": true,
+   "lon": -8.002,
+   "lat": 12.652
+  },
+  {
+   "nom": "Valletta",
+   "pays": "MLT",
+   "iso2": "MT",
+   "principale": true,
+   "lon": 14.5147,
+   "lat": 35.8997
+  },
+  {
+   "nom": "Naypyidaw",
+   "pays": "MMR",
+   "iso2": "MM",
+   "principale": true,
+   "lon": 96.1167,
+   "lat": 19.7685
+  },
+  {
+   "nom": "Podgorica",
+   "pays": "MNE",
+   "iso2": "ME",
+   "principale": true,
+   "lon": 19.2663,
+   "lat": 42.466
+  },
+  {
+   "nom": "Ulaanbaatar",
+   "pays": "MNG",
+   "iso2": "MN",
+   "principale": true,
+   "lon": 106.9147,
+   "lat": 47.9186
+  },
+  {
+   "nom": "Maputo",
+   "pays": "MOZ",
+   "iso2": "MZ",
+   "principale": true,
+   "lon": 32.5872,
+   "lat": -25.9533
+  },
+  {
+   "nom": "Nouakchott",
+   "pays": "MRT",
+   "iso2": "MR",
+   "principale": true,
+   "lon": -15.9753,
+   "lat": 18.0864
+  },
+  {
+   "nom": "Port Louis",
+   "pays": "MUS",
+   "iso2": "MU",
+   "principale": true,
+   "lon": 57.5,
+   "lat": -20.1666
+  },
+  {
+   "nom": "Lilongwe",
+   "pays": "MWI",
+   "iso2": "MW",
+   "principale": true,
+   "lon": 33.7833,
+   "lat": -13.9833
+  },
+  {
+   "nom": "Kuala Lumpur",
+   "pays": "MYS",
+   "iso2": "MY",
+   "principale": true,
+   "lon": 101.698,
+   "lat": 3.1686
+  },
+  {
+   "nom": "Putrajaya",
+   "pays": "MYS",
+   "iso2": "MY",
+   "principale": false,
+   "lon": 101.7019,
+   "lat": 2.914
+  },
+  {
+   "nom": "Windhoek",
+   "pays": "NAM",
+   "iso2": "NA",
+   "principale": true,
+   "lon": 17.0835,
+   "lat": -22.57
+  },
+  {
+   "nom": "Niamey",
+   "pays": "NER",
+   "iso2": "NE",
+   "principale": true,
+   "lon": 2.1147,
+   "lat": 13.5187
+  },
+  {
+   "nom": "Abuja",
+   "pays": "NGA",
+   "iso2": "NG",
+   "principale": true,
+   "lon": 7.5314,
+   "lat": 9.0853
+  },
+  {
+   "nom": "Lagos",
+   "pays": "NGA",
+   "iso2": "NG",
+   "principale": false,
+   "lon": 3.3896,
+   "lat": 6.4452
+  },
+  {
+   "nom": "Managua",
+   "pays": "NIC",
+   "iso2": "NI",
+   "principale": true,
+   "lon": -86.2704,
+   "lat": 12.155
+  },
+  {
+   "nom": "Amsterdam",
+   "pays": "NLD",
+   "iso2": "NL",
+   "principale": true,
+   "lon": 4.9147,
+   "lat": 52.3519
+  },
+  {
+   "nom": "The Hague",
+   "pays": "NLD",
+   "iso2": "NL",
+   "principale": false,
+   "lon": 4.27,
+   "lat": 52.08
+  },
+  {
+   "nom": "Oslo",
+   "pays": "NOR",
+   "iso2": "NO",
+   "principale": true,
+   "lon": 10.748,
+   "lat": 59.9186
+  },
+  {
+   "nom": "Kathmandu",
+   "pays": "NPL",
+   "iso2": "NP",
+   "principale": true,
+   "lon": 85.3147,
+   "lat": 27.7186
+  },
+  {
+   "nom": "Wellington",
+   "pays": "NZL",
+   "iso2": "NZ",
+   "principale": true,
+   "lon": 174.7833,
+   "lat": -41.3
+  },
+  {
+   "nom": "Muscat",
+   "pays": "OMN",
+   "iso2": "OM",
+   "principale": true,
+   "lon": 58.5933,
+   "lat": 23.6133
+  },
+  {
+   "nom": "Islamabad",
+   "pays": "PAK",
+   "iso2": "PK",
+   "principale": true,
+   "lon": 73.1647,
+   "lat": 33.7019
+  },
+  {
+   "nom": "Panama City",
+   "pays": "PAN",
+   "iso2": "PA",
+   "principale": true,
+   "lon": -79.535,
+   "lat": 8.97
+  },
+  {
+   "nom": "Lima",
+   "pays": "PER",
+   "iso2": "PE",
+   "principale": true,
+   "lon": -77.052,
+   "lat": -12.0461
+  },
+  {
+   "nom": "Baguio",
+   "pays": "PHL",
+   "iso2": "PH",
+   "principale": false,
+   "lon": 120.5699,
+   "lat": 16.43
+  },
+  {
+   "nom": "Manila",
+   "pays": "PHL",
+   "iso2": "PH",
+   "principale": true,
+   "lon": 120.9803,
+   "lat": 14.6061
+  },
+  {
+   "nom": "Quezon City",
+   "pays": "PHL",
+   "iso2": "PH",
+   "principale": false,
+   "lon": 121.03,
+   "lat": 14.6504
+  },
+  {
+   "nom": "Melekeok",
+   "pays": "PLW",
+   "iso2": "PW",
+   "principale": true,
+   "lon": 134.6265,
+   "lat": 7.4874
+  },
+  {
+   "nom": "Port Moresby",
+   "pays": "PNG",
+   "iso2": "PG",
+   "principale": true,
+   "lon": 147.1925,
+   "lat": -9.4647
+  },
+  {
+   "nom": "Warsaw",
+   "pays": "POL",
+   "iso2": "PL",
+   "principale": true,
+   "lon": 20.9981,
+   "lat": 52.2519
+  },
+  {
+   "nom": "Pyongyang",
+   "pays": "PRK",
+   "iso2": "KP",
+   "principale": true,
+   "lon": 125.7527,
+   "lat": 39.0214
+  },
+  {
+   "nom": "Lisbon",
+   "pays": "PRT",
+   "iso2": "PT",
+   "principale": true,
+   "lon": -9.1468,
+   "lat": 38.7247
+  },
+  {
+   "nom": "Asunción",
+   "pays": "PRY",
+   "iso2": "PY",
+   "principale": true,
+   "lon": -57.6435,
+   "lat": -25.2945
+  },
+  {
+   "nom": "Doha",
+   "pays": "QAT",
+   "iso2": "QA",
+   "principale": true,
+   "lon": 51.533,
+   "lat": 25.2866
+  },
+  {
+   "nom": "Bucharest",
+   "pays": "ROU",
+   "iso2": "RO",
+   "principale": true,
+   "lon": 26.098,
+   "lat": 44.4353
+  },
+  {
+   "nom": "Moscow",
+   "pays": "RUS",
+   "iso2": "RU",
+   "principale": true,
+   "lon": 37.6136,
+   "lat": 55.7541
+  },
+  {
+   "nom": "Kigali",
+   "pays": "RWA",
+   "iso2": "RW",
+   "principale": true,
+   "lon": 30.0586,
+   "lat": -1.9516
+  },
+  {
+   "nom": "Bir Lehlou",
+   "pays": "SAH",
+   "iso2": "EH",
+   "principale": false,
+   "lon": -9.6525,
+   "lat": 26.1192
+  },
+  {
+   "nom": "Riyadh",
+   "pays": "SAU",
+   "iso2": "SA",
+   "principale": true,
+   "lon": 46.7708,
+   "lat": 24.6428
+  },
+  {
+   "nom": "Khartoum",
+   "pays": "SDN",
+   "iso2": "SD",
+   "principale": true,
+   "lon": 32.5322,
+   "lat": 15.59
+  },
+  {
+   "nom": "Dakar",
+   "pays": "SEN",
+   "iso2": "SN",
+   "principale": true,
+   "lon": -17.4751,
+   "lat": 14.7178
+  },
+  {
+   "nom": "Singapore",
+   "pays": "SGP",
+   "iso2": "SG",
+   "principale": true,
+   "lon": 103.8539,
+   "lat": 1.295
+  },
+  {
+   "nom": "Honiara",
+   "pays": "SLB",
+   "iso2": "SB",
+   "principale": true,
+   "lon": 159.9498,
+   "lat": -9.438
+  },
+  {
+   "nom": "Freetown",
+   "pays": "SLE",
+   "iso2": "SL",
+   "principale": true,
+   "lon": -13.2362,
+   "lat": 8.472
+  },
+  {
+   "nom": "San Salvador",
+   "pays": "SLV",
+   "iso2": "SV",
+   "principale": true,
+   "lon": -89.205,
+   "lat": 13.7119
+  },
+  {
+   "nom": "San Marino",
+   "pays": "SMR",
+   "iso2": "SM",
+   "principale": true,
+   "lon": 12.4418,
+   "lat": 43.9361
+  },
+  {
+   "nom": "Hargeisa",
+   "pays": "SOL",
+   "iso2": "-99",
+   "principale": true,
+   "lon": 44.0653,
+   "lat": 9.56
+  },
+  {
+   "nom": "Mogadishu",
+   "pays": "SOM",
+   "iso2": "SO",
+   "principale": true,
+   "lon": 45.3647,
+   "lat": 2.0686
+  },
+  {
+   "nom": "Belgrade",
+   "pays": "SRB",
+   "iso2": "RS",
+   "principale": true,
+   "lon": 20.466,
+   "lat": 44.8206
+  },
+  {
+   "nom": "São Tomé",
+   "pays": "STP",
+   "iso2": "ST",
+   "principale": true,
+   "lon": 6.7333,
+   "lat": 0.3334
+  },
+  {
+   "nom": "Paramaribo",
+   "pays": "SUR",
+   "iso2": "SR",
+   "principale": true,
+   "lon": -55.167,
+   "lat": 5.835
+  },
+  {
+   "nom": "Bratislava",
+   "pays": "SVK",
+   "iso2": "SK",
+   "principale": true,
+   "lon": 17.117,
+   "lat": 48.15
+  },
+  {
+   "nom": "Ljubljana",
+   "pays": "SVN",
+   "iso2": "SI",
+   "principale": true,
+   "lon": 14.515,
+   "lat": 46.0553
+  },
+  {
+   "nom": "Stockholm",
+   "pays": "SWE",
+   "iso2": "SE",
+   "principale": true,
+   "lon": 18.0954,
+   "lat": 59.3527
+  },
+  {
+   "nom": "Lobamba",
+   "pays": "SWZ",
+   "iso2": "SZ",
+   "principale": false,
+   "lon": 31.2,
+   "lat": -26.4667
+  },
+  {
+   "nom": "Mbabane",
+   "pays": "SWZ",
+   "iso2": "SZ",
+   "principale": true,
+   "lon": 31.1333,
+   "lat": -26.3167
+  },
+  {
+   "nom": "Victoria",
+   "pays": "SYC",
+   "iso2": "SC",
+   "principale": true,
+   "lon": 55.45,
+   "lat": -4.6166
+  },
+  {
+   "nom": "Damascus",
+   "pays": "SYR",
+   "iso2": "SY",
+   "principale": true,
+   "lon": 36.2981,
+   "lat": 33.502
+  },
+  {
+   "nom": "N'Djamena",
+   "pays": "TCD",
+   "iso2": "TD",
+   "principale": true,
+   "lon": 15.0472,
+   "lat": 12.115
+  },
+  {
+   "nom": "Lomé",
+   "pays": "TGO",
+   "iso2": "TG",
+   "principale": true,
+   "lon": 1.2208,
+   "lat": 6.1339
+  },
+  {
+   "nom": "Bangkok",
+   "pays": "THA",
+   "iso2": "TH",
+   "principale": true,
+   "lon": 100.5147,
+   "lat": 13.7519
+  },
+  {
+   "nom": "Dushanbe",
+   "pays": "TJK",
+   "iso2": "TJ",
+   "principale": true,
+   "lon": 68.7739,
+   "lat": 38.56
+  },
+  {
+   "nom": "Ashgabat",
+   "pays": "TKM",
+   "iso2": "TM",
+   "principale": true,
+   "lon": 58.3833,
+   "lat": 37.95
+  },
+  {
+   "nom": "Dili",
+   "pays": "TLS",
+   "iso2": "TL",
+   "principale": true,
+   "lon": 125.5795,
+   "lat": -8.5594
+  },
+  {
+   "nom": "Nuku'alofa",
+   "pays": "TON",
+   "iso2": "TO",
+   "principale": true,
+   "lon": -175.2206,
+   "lat": -21.1385
+  },
+  {
+   "nom": "Port-of-Spain",
+   "pays": "TTO",
+   "iso2": "TT",
+   "principale": true,
+   "lon": -61.517,
+   "lat": 10.652
+  },
+  {
+   "nom": "Tunis",
+   "pays": "TUN",
+   "iso2": "TN",
+   "principale": true,
+   "lon": 10.1797,
+   "lat": 36.8028
+  },
+  {
+   "nom": "Ankara",
+   "pays": "TUR",
+   "iso2": "TR",
+   "principale": true,
+   "lon": 32.8624,
+   "lat": 39.9292
+  },
+  {
+   "nom": "Funafuti",
+   "pays": "TUV",
+   "iso2": "TV",
+   "principale": true,
+   "lon": 179.2166,
+   "lat": -8.5167
+  },
+  {
+   "nom": "Taipei",
+   "pays": "TWN",
+   "iso2": "TW",
+   "principale": true,
+   "lon": 121.5683,
+   "lat": 25.0358
+  },
+  {
+   "nom": "Dar es Salaam",
+   "pays": "TZA",
+   "iso2": "TZ",
+   "principale": true,
+   "lon": 39.2664,
+   "lat": -6.7981
+  },
+  {
+   "nom": "Dodoma",
+   "pays": "TZA",
+   "iso2": "TZ",
+   "principale": false,
+   "lon": 35.75,
+   "lat": -6.1833
+  },
+  {
+   "nom": "Kampala",
+   "pays": "UGA",
+   "iso2": "UG",
+   "principale": true,
+   "lon": 32.5814,
+   "lat": 0.3186
+  },
+  {
+   "nom": "Kyiv",
+   "pays": "UKR",
+   "iso2": "UA",
+   "principale": true,
+   "lon": 30.5147,
+   "lat": 50.4353
+  },
+  {
+   "nom": "Montevideo",
+   "pays": "URY",
+   "iso2": "UY",
+   "principale": true,
+   "lon": -56.173,
+   "lat": -34.8561
+  },
+  {
+   "nom": "Washington,  D.C.",
+   "pays": "USA",
+   "iso2": "US",
+   "principale": true,
+   "lon": -77.0114,
+   "lat": 38.9015
+  },
+  {
+   "nom": "Tashkent",
+   "pays": "UZB",
+   "iso2": "UZ",
+   "principale": true,
+   "lon": 69.293,
+   "lat": 41.3136
+  },
+  {
+   "nom": "Vatican City",
+   "pays": "VAT",
+   "iso2": "VA",
+   "principale": true,
+   "lon": 12.4534,
+   "lat": 41.9033
+  },
+  {
+   "nom": "Kingstown",
+   "pays": "VCT",
+   "iso2": "VC",
+   "principale": true,
+   "lon": -61.2121,
+   "lat": 13.1483
+  },
+  {
+   "nom": "Caracas",
+   "pays": "VEN",
+   "iso2": "VE",
+   "principale": true,
+   "lon": -66.919,
+   "lat": 10.5029
+  },
+  {
+   "nom": "Hanoi",
+   "pays": "VNM",
+   "iso2": "VN",
+   "principale": true,
+   "lon": 105.8481,
+   "lat": 21.0353
+  },
+  {
+   "nom": "Port Vila",
+   "pays": "VUT",
+   "iso2": "VU",
+   "principale": true,
+   "lon": 168.3166,
+   "lat": -17.7334
+  },
+  {
+   "nom": "Apia",
+   "pays": "WSM",
+   "iso2": "WS",
+   "principale": true,
+   "lon": -171.7386,
+   "lat": -13.8415
+  },
+  {
+   "nom": "Sanaa",
+   "pays": "YEM",
+   "iso2": "YE",
+   "principale": true,
+   "lon": 44.2046,
+   "lat": 15.3567
+  },
+  {
+   "nom": "Bloemfontein",
+   "pays": "ZAF",
+   "iso2": "ZA",
+   "principale": true,
+   "lon": 26.2299,
+   "lat": -29.12
+  },
+  {
+   "nom": "Cape Town",
+   "pays": "ZAF",
+   "iso2": "ZA",
+   "principale": true,
+   "lon": 18.433,
+   "lat": -33.9181
+  },
+  {
+   "nom": "Pretoria",
+   "pays": "ZAF",
+   "iso2": "ZA",
+   "principale": true,
+   "lon": 28.2275,
+   "lat": -25.705
+  },
+  {
+   "nom": "Lusaka",
+   "pays": "ZMB",
+   "iso2": "ZM",
+   "principale": true,
+   "lon": 28.2814,
+   "lat": -15.4147
+  },
+  {
+   "nom": "Harare",
+   "pays": "ZWE",
+   "iso2": "ZW",
+   "principale": true,
+   "lon": 31.0428,
+   "lat": -17.8158
+  }
+ ]
+}

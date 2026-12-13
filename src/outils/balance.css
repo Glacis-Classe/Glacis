@@ -1,0 +1,237 @@
+/* Balance : plateaux, fléau, masses, problèmes.
+   Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt : elle complète les feuilles lues avant
+   elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Balance ---------- */
+#p-balance > .pbody {
+  padding: 0 0.9rem 0.8rem;
+}
+.balanceEnsemble {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+/* la feuille opaque de la balance (charte § 14, article 1) ; sous elle, les deux bascules d'affichage, puis les jetons */
+.balScene {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--rf-papier);
+  border: 1px solid var(--rf-trait);
+  border-radius: var(--rf-r-l);
+}
+.balVals {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.balScene svg {
+  width: 100%;
+  height: 100%;
+}
+.balMsg {
+  position: absolute;
+  top: 0.5rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 1.3rem;
+  pointer-events: none;
+}
+.balMsg .ok {
+  color: #1d7a43;
+}
+.balPal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+}
+.balanceJetons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+}
+.balJt {
+  min-width: 3rem;
+  height: 2.8rem;
+  border: 2px solid #8a6d3b;
+  border-radius: 0.4rem;
+  background: #f1e2c4;
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 0 0.5rem;
+}
+.balJt.tn {
+  background: #e8f0fd;
+  border-color: #2f6fd6;
+  color: #1d5fd0;
+  font-size: 1.3rem;
+}
+.balJt.multiplicationEnsemble {
+  background: #fff3c4;
+  border-color: #d9a400;
+  color: #8a6500;
+  font-size: 1.4rem;
+}
+.balJt.to {
+  background: #fff;
+  border-color: var(--line);
+  border-radius: 1.4rem;
+  font-size: 1.5rem;
+}
+.balJt:hover {
+  filter: brightness(0.95);
+}
+/* glisser-déposer : la moitié visée de la scène est le plateau d'arrivée ; la réserve reprend un jeton posé */
+.balJt {
+  touch-action: none;
+  cursor: grab;
+}
+.balPal {
+  position: relative;
+  border-radius: var(--rf-r-m);
+}
+.balZone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  box-sizing: border-box;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.6rem;
+  border-radius: var(--rf-r-m);
+  pointer-events: none;
+}
+.balZone[data-cote="g"] {
+  left: 0;
+}
+.balZone[data-cote="d"] {
+  right: 0;
+}
+.balZone span {
+  font-weight: 700;
+  font-size: var(--rf-t-4);
+  color: var(--rf-sel);
+  opacity: 0;
+}
+.balanceEnsemble.glisse {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.balanceEnsemble.glisse .balZone {
+  display: flex;
+}
+.balZone.cible {
+  background: color-mix(in srgb, var(--rf-sel) 9%, transparent);
+  box-shadow: inset 0 0 0 3px var(--rf-sel);
+}
+.balZone.cible span {
+  opacity: 1;
+}
+.balPal.cible {
+  box-shadow: 0 0 0 3px var(--rf-texte2);
+}
+.balPal.cible::after {
+  content: "Lâcher ici pour retirer le jeton";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  font-weight: 700;
+  font-size: var(--rf-t-4);
+  color: var(--rf-texte);
+  background: color-mix(in srgb, var(--rf-papier) 86%, transparent);
+}
+.balFant {
+  position: fixed;
+  z-index: var(--rf-z-dessus);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  box-shadow: var(--rf-ombre-l);
+}
+.balPied {
+  fill: #6b4b2a;
+}
+.balMat {
+  fill: #8a6d3b;
+}
+.balPiv {
+  fill: #3d2b17;
+}
+.balFl {
+  stroke: #3d2b17;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.balRep {
+  stroke: var(--rf-texte2);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  fill: none;
+}
+.balAig {
+  fill: var(--rf-danger);
+}
+.balFil {
+  stroke: #6b7480;
+  stroke-width: 2;
+  fill: none;
+}
+.balPla {
+  fill: #c9a86a;
+  stroke: #6b4b2a;
+  stroke-width: 2;
+}
+.balIt {
+  cursor: grab;
+  touch-action: none;
+}
+.balIt.balanceElementLeve {
+  opacity: 0.3;
+}
+.balIt rect {
+  fill: #f1e2c4;
+  stroke: #8a6d3b;
+  stroke-width: 1.5;
+}
+.balIt.tn rect {
+  fill: #e8f0fd;
+  stroke: #2f6fd6;
+}
+.balIt.multiplicationEnsemble rect {
+  fill: #fff3c4;
+  stroke: #d9a400;
+}
+.balIt.to rect {
+  fill: #fff;
+  stroke: #b9bfc6;
+}
+.balLab {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 700;
+  fill: #1d2733;
+}
+.balEmo {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.balSous {
+  text-anchor: middle;
+  font-size: 11px;
+  fill: #5b6570;
+  font-weight: 700;
+}
+.balTot {
+  text-anchor: middle;
+  font-size: 30px;
+  font-weight: 700;
+  fill: #1d2733;
+}

@@ -1,0 +1,170 @@
+# francais | Lecture — Lire avec fluidité
+Lire à voix haute, après préparation, un texte long en respectant ponctuation, liaisons et unités syntaxiques.
+Lire correctement à une vitesse moyenne visée de 120 mots par minute.
+Lire avec aisance et expression un texte travaillé, en travaillant sa mise en voix.
+# francais | Lecture — Comprendre des textes, des documents et des images
+Lire en autonomie des textes de plus en plus longs et complexes.
+Restituer l'essentiel d'un texte contenant des informations explicites et implicites.
+Reconnaitre et nommer les principaux genres littéraires à l'aide de critères travaillés.
+Reconnaitre les éléments d'un document composite et rapprocher deux documents de genres différents.
+Prélever et combiner des informations (avec inférences) pour donner un sens global aux documents.
+# francais | Lecture — Lire une œuvre et se l'approprier
+Relier le texte lu à d'autres œuvres, à des références culturelles et à ses expériences.
+Développer le plaisir de lire, s'engager et persévérer dans sa lecture.
+# francais | Écriture
+Copier et produire des textes à la main de manière fluide ; acquérir des stratégies de copie.
+Écrire pour comparer deux documents et expliquer un point de vue intégrant plusieurs documents.
+Reformuler l'essentiel d'une leçon, y compris sous forme schématique.
+Décrire et dialoguer à l'écrit ; écrire au quotidien des textes personnels.
+Respecter en autonomie les codes de l'écrit et appliquer les principes de la cohérence textuelle.
+Utiliser le brouillon et améliorer son texte (pistes, pairs, autoévaluation).
+# francais | Oral
+Adopter une posture d'auditeur active et comprendre un message oral d'un tiers ou d'un média.
+Produire un discours oral clair et organisé pour raconter, expliquer, argumenter, justifier.
+Faire vivre un texte par une lecture expressive devant un public.
+Prendre la parole en respectant les codes et adapter son discours à la situation.
+Construire une analyse collective et porter un regard critique sur l'oral produit.
+# francais | Vocabulaire
+Acquérir un vocabulaire précis dans différents univers de référence.
+Utiliser le contexte, la morphologie et les dictionnaires pour comprendre les mots inconnus.
+Approfondir la polysémie et les relations morphologiques et sémantiques entre les mots.
+Employer précisément le vocabulaire étudié et se l'approprier durablement.
+Écrire correctement les mots fréquents en s'appuyant sur les régularités et la formation des mots.
+# francais | Grammaire et orthographe
+Identifier les différents types de sujets, dont le sujet inversé dans des cas simples.
+Identifier groupe sujet, groupe verbal et groupe circonstanciel.
+Différencier attribut du sujet, COD et COI ; différencier compléments de temps, de lieu et de cause.
+Distinguer nature et fonction ; identifier prépositions et conjonctions de subordination.
+Identifier les pronoms personnels compléments et leurs variations.
+Aborder l'expansion du nom (complément du nom) et différencier épithète et attribut.
+Distinguer phrase simple et phrase complexe.
+Appliquer les chaines d'accords dans le groupe nominal, sujet/verbe et sujet/attribut.
+Accorder le participe passé avec être, et avec le COD pour les verbes étudiés avec avoir.
+Conjuguer le passé simple et le plus-que-parfait des verbes étudiés ; connaitre les temps composés.
+# maths | Nombres entiers (jusqu'à 999 999 999)
+Connaitre la suite écrite et orale des nombres jusqu'à 999 999 999 et la valeur des chiffres.
+Comparer, encadrer, intercaler, ordonner des nombres ; les placer sur une demi-droite graduée.
+Déterminer des multiples et des diviseurs, des diviseurs communs et des multiples communs.
+# maths | Fractions
+Interpréter, représenter, écrire et lire des fractions ; les encadrer, les placer, les comparer.
+Additionner et soustraire des fractions ; calculer le produit d'un entier et d'une fraction.
+Déterminer une fraction d'une quantité ou d'une grandeur.
+# maths | Nombres décimaux
+Utiliser les relations entre unités, dixièmes, centièmes et millièmes.
+Passer de l'écriture fractionnaire décimale à l'écriture à virgule, et réciproquement.
+Lire, écrire, placer, comparer, encadrer et ordonner des nombres décimaux ; donner l'arrondi à l'entier.
+# maths | Calcul mental
+Connaitre des faits numériques usuels, des relations entre fractions et leurs écritures décimales.
+Ajouter ou soustraire un entier à un décimal ; ajouter deux décimaux simples.
+Multiplier et diviser un décimal par 10, 100 ou 1 000.
+Calculer le double et la moitié d'un décimal ; diviser par 4 ou 8 ; multiplier par 5 ou 50.
+# maths | Les quatre opérations
+Estimer un résultat ; effectuer un calcul contenant une ou deux paires de parenthèses.
+Poser et effectuer la multiplication d'un décimal par un entier.
+Poser et effectuer des divisions décimales avec un diviseur à un chiffre.
+# maths | Résolution de problèmes et algèbre
+Résoudre des problèmes additifs, multiplicatifs et mixtes en une ou plusieurs étapes.
+Résoudre des problèmes de comparaison multiplicative, de dénombrement et d'optimisation.
+Résoudre des problèmes préparant à l'utilisation d'algorithmes.
+Trouver un nombre manquant et résoudre des problèmes algébriques.
+Exécuter ou produire un programme de calcul ; poursuivre une suite de nombres ou de motifs.
+# maths | Grandeurs et mesures
+Comparer et déterminer des aires ; utiliser cm², dm², m² et convertir ; aire du carré et du rectangle.
+Construire et comparer des angles ; savoir qu'un angle droit mesure 90°.
+Lire l'heure et mesurer des durées (heure, minute, seconde) ; résoudre des problèmes de durées.
+# maths | Espace et géométrie
+Utiliser le vocabulaire, les instruments, les notations et les codes de la géométrie.
+Reconnaitre et utiliser la perpendicularité et le parallélisme.
+Reconnaitre et nommer triangles, quadrilatères, trapèze, pentagone, hexagone selon leur définition.
+Construire des figures et élaborer un programme de construction.
+Construire sur quadrillage le symétrique d'une figure (axe vertical, horizontal ou diagonal).
+Nommer et décrire les solides ; reconnaitre un patron de cube ou de pavé et construire un patron de cube.
+Comprendre et produire une suite d'instructions décrivant un déplacement.
+# sciences | Matière, mouvements et signaux
+Convertir des unités de masse ; mesurer le volume d'un liquide et d'un solide par déplacement de liquide.
+Mettre en évidence la conservation de la masse lors d'un mélange.
+Récupérer un solide dissous par évaporation et identifier les facteurs qui la favorisent.
+Différencier les états solide, liquide et gazeux ; observer et nommer les changements d'état.
+Décrire un mouvement (rectiligne, circulaire) et le mouvement de la Terre autour du Soleil.
+Réaliser un circuit électrique, identifier conducteurs et isolants et respecter les règles de sécurité.
+# sciences | Corps humain et santé
+Expliquer les besoins alimentaires selon l'âge, la croissance et l'activité physique.
+Nommer et localiser les organes de la digestion et décrire la transformation des aliments.
+Identifier le rôle de la circulation sanguine dans l'approvisionnement des organes.
+Catégoriser les aliments (bâtisseurs, énergétiques, fonctionnels) et lire les étiquettes alimentaires.
+Nommer les organes reproducteurs et leur fonction ; définir scientifiquement les menstruations.
+# sciences | Objets techniques
+Repérer les évolutions d'un objet technique selon les contextes et comparer des réponses à un besoin.
+Identifier les fonctions des composants d'un objet et associer solutions techniques et fonctions.
+Concevoir et fabriquer une maquette ; choisir un matériau selon une contrainte.
+Comprendre, modifier, tester et valider un programme agissant sur un objet technique.
+# hg | Histoire
+Connaitre le passage de la République à l'Empire (1792–1815) et les réformes napoléoniennes.
+Connaitre les lois, lieux, symboles et rites de la République (1848–1914) et l'empire colonial.
+Connaitre l'âge industriel et ses conséquences sur les modes de vie au XIXe siècle.
+Connaitre la Première Guerre mondiale : front, mobilisation, bilan humain.
+Connaitre la Seconde Guerre mondiale : Occupation, Résistance, persécution des Juifs et des Tsiganes.
+Connaitre la France depuis 1945 : Ve République, transformations de la société, construction européenne.
+Situer les périodes et les évènements étudiés sur une frise chronologique.
+# hg | Géographie
+Connaitre l'organisation du territoire français : villes, axes de transport, découpage administratif, régions.
+Comprendre que l'eau douce est une ressource limitée et connaitre ses usages et leurs concurrences.
+Distinguer l'Europe, continent, de l'Union européenne ; localiser dix pays membres.
+# emc | Citoyenneté et nationalité
+Connaitre le lien entre citoyenneté et nationalité, les droits civils et politiques.
+Connaitre le rôle politique des citoyens et les devoirs du citoyen (respecter les lois, contribuer).
+Connaitre et respecter les symboles républicains ; savoir que la France est membre de l'Union européenne.
+# emc | Libertés et droits fondamentaux
+Connaitre les droits et libertés fondamentaux (DDHC, DUDH, Charte de l'UE) et leurs limites.
+Comprendre que la liberté d'expression s'exerce dans le cadre de la loi, y compris en ligne.
+# emc | Respecter les droits de tous
+Déconstruire préjugés et stéréotypes et reconnaitre les atteintes aux personnes punies par la loi.
+Comprendre le rôle du témoin et l'importance de signaler discriminations et harcèlement.
+# emc | À l'école laïque
+Expliquer pourquoi l'école est laïque et discerner les comportements qui remettent en cause la laïcité.
+# eps | Se déplacer pour agir dans l'espace et sur une durée
+Partir vite à différents signaux et courir à pleine vitesse ; se transmettre un relais.
+Franchir des obstacles sans ralentir ; courir longtemps en régulant son allure.
+Construire une course d'élan et une impulsion pour sauter et lancer loin.
+Se repérer dans un espace partiellement connu à l'aide de repères simples et variés.
+Mesurer précisément une action motrice, sans jugement de valeur.
+# eps | Construire des équilibres (environnements inhabituels)
+Rouler vers l'arrière, se déplacer corps renversé, se suspendre.
+Se déplacer de façon coordonnée sur une paroi verticale.
+Circuler et glisser avec un moyen de locomotion, seul et en groupe.
+Se déplacer dans l'eau grâce à un nouvel équilibre horizontal.
+Agir en sécurité pour soi et pour les autres.
+# eps | S'exprimer avec son corps
+Enrichir ses actions à visée artistique et les coordonner dans l'espace scénique.
+Enrichir un enchainement artistique fluide et mémorisé ; se présenter en tant qu'artiste.
+Apprécier une prestation avec précision et donner des conseils.
+# eps | Coopérer et s'opposer
+Coordonner plusieurs actions d'opposition et orienter ses déplacements vers la cible.
+Mener un projet d'action individuel ou collectif.
+Faire respecter les règles du jeu et coopérer dans l'organisation du jeu.
+# anglais | Compréhension de l'oral
+Repérer des indices sonores simples et isoler des informations dans un message explicite.
+Suivre l'idée générale de textes oraux variés sur un sujet familier.
+# anglais | Expression orale
+Lire à voix haute avec expressivité un court texte préparé.
+Raconter brièvement un évènement ou une histoire à partir de mots-clés.
+Décrire son environnement proche et ses activités avec des mots simples.
+Poser des questions simples et y répondre ; marquer son accord ou son désaccord.
+Demander des précisions et reformuler pour assurer la compréhension mutuelle.
+# anglais | Écrit
+Identifier la nature d'un support écrit et en repérer le thème ; comprendre des consignes courtes.
+Écrire sur soi et sur des personnages ; décrire des objets ou des lieux familiers avec des connecteurs simples.
+Rédiger un courrier bref ou un message en ligne très simple à partir d'un modèle.
+# anglais | Médiation
+Transmettre et relier des informations simples ; reformuler une consigne pour le groupe.
+Identifier une similitude ou une différence culturelle et signaler une incompréhension culturelle.
+# evar | Se connaitre, vivre et grandir avec son corps
+Connaitre les changements du corps à la puberté et savoir qu'ils ne surviennent pas au même moment.
+Nommer les organes reproducteurs ; savoir ce que sont les règles, sans tabou ni moquerie.
+# evar | Rencontrer les autres et construire des relations
+Nommer les sentiments éprouvés dans les relations et exprimer ses émotions.
+Demander et respecter le consentement ; exprimer son accord ou son refus.
+Reconnaitre les violences (verbales, physiques, sexistes, sexuelles) et savoir chercher de l'aide (119, 3018).
+# evar | Trouver sa place dans la société
+Comprendre la majorité numérique et devenir acteur de sa protection sur Internet.
+Identifier un adulte de confiance si quelque chose vu en ligne perturbe ou fait peur.

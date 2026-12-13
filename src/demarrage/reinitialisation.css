@@ -1,0 +1,23 @@
+/* Réinitialisation (demarrage/reinitialisation.js) : les options à cocher (.rsOpt) et le champ du mot de confirmation (#champMotReinitialisation). */
+.rsOpt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 0.7rem;
+  margin: 0.4rem 0;
+}
+.rsOpt input {
+  margin-top: 0.25rem;
+}
+.rsOpt.off {
+  opacity: 0.5;
+}
+#champMotReinitialisation {
+  font-size: 1.2rem;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid #d23b3b;
+  border-radius: 0.5rem;
+  width: 100%;
+}

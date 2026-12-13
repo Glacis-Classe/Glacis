@@ -1,0 +1,304 @@
+/* ---------- Rituels : série gardée ---------- */
+.ritVer {
+  font-size: 0.95rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 1rem;
+  background: #fff3cd;
+  border: 1.5px solid #e0b400;
+  white-space: nowrap;
+  align-self: center;
+}
+/* ---------- Fleur des nombres ---------- */
+.flrZone {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 0.4rem;
+}
+.flrBox {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: 1;
+  max-width: 100%;
+  margin: 0 auto;
+  container-type: size;
+}
+.flrTige {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fleurPetale {
+  position: absolute;
+  border-radius: 50%;
+  border: 0.35cqmin solid #1d2733;
+  box-shadow: 0 0.5cqmin 1.2cqmin rgba(0, 0, 0, 0.12);
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.4) 0 0.4cqmin,
+    transparent 0.4cqmin 1.2cqmin
+  );
+}
+.fleurPetale.c0 {
+  background-color: #fff0a6;
+}
+.fleurPetale.c1 {
+  background-color: #fdd3d3;
+}
+.fleurPetale.c2 {
+  background-color: #d6eafb;
+}
+.fleurPetaleBouton {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5cqmin;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  z-index: 1;
+}
+.fleurPetaleTitre {
+  font-size: 2.2cqmin;
+  font-weight: 700;
+  color: #5b6570;
+  line-height: 1.1;
+}
+.fleurPetaleValeur {
+  font-size: 3.2cqmin;
+  line-height: 1.25;
+  max-width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.fleurPetaleBouton:not(.vu) .fleurPetaleValeur {
+  font-size: 9cqmin;
+  color: rgba(29, 39, 51, 0.28);
+  font-weight: 800;
+}
+.fleurPetaleBouton.vu .fleurPetaleValeur {
+  animation: flrApp 0.45s ease;
+}
+@keyframes flrApp {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.flrTx {
+  font-size: 3cqmin;
+}
+.flrTx.gros {
+  font-size: 4.4cqmin;
+  font-weight: 700;
+}
+.flrSvg {
+  width: 100%;
+  height: auto;
+  max-height: 14cqmin;
+}
+.flrDt {
+  text-anchor: middle;
+  font-family: "Glacis Lecture", sans-serif;
+  fill: #1d2733;
+}
+.flrDt.rouge {
+  fill: #d23b3b;
+  font-weight: 700;
+}
+.flrTab {
+  border-collapse: collapse;
+  margin: auto;
+}
+.flrTab th {
+  font-size: 1.7cqmin;
+  font-weight: 700;
+  border: 0.3cqmin solid #1d2733;
+  padding: 0.2cqmin 0.6cqmin;
+  background: #f3f5f8;
+}
+.flrTab td {
+  font-size: 4cqmin;
+  font-weight: 700;
+  border: 0.3cqmin solid #1d2733;
+  padding: 0 0.9cqmin;
+  background: #fff;
+}
+.flrTab th.k-u {
+  background: #dbe8fd;
+}
+.flrTab th.k-d {
+  background: #fde0e0;
+}
+.flrTab th.k-c {
+  background: #dff3e5;
+}
+.flrTab th.k-x {
+  background: #fff1c9;
+}
+.flrTab td.k-u {
+  color: #2f6fd6;
+}
+.flrTab td.k-d {
+  color: #d23b3b;
+}
+.flrTab td.k-c {
+  color: #1d8a4b;
+}
+.flrTab .virg {
+  border-right: 0.6cqmin solid #d23b3b;
+}
+.flrFr {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+  margin: 0 0.3em;
+}
+.flrFr i {
+  display: block;
+  width: 100%;
+  min-width: 1.2em;
+  height: 0.08em;
+  background: currentColor;
+  margin: 0.08em 0;
+}
+.flrRep {
+  display: flex;
+  gap: 0.6cqmin;
+  justify-content: center;
+  align-items: center;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.flrRep svg {
+  height: 10cqmin;
+  width: auto;
+}
+.flrBande {
+  display: flex;
+}
+.flrBande span {
+  min-width: 4.6cqmin;
+  border: 0.25cqmin solid #1d2733;
+  margin-left: -0.25cqmin;
+  padding: 0.3cqmin;
+  font-size: 3.3cqmin;
+  background: #fff;
+  text-align: center;
+}
+.flrBande span.on {
+  background: #ffe066;
+  font-weight: 800;
+}
+.flrMon {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0.3em;
+}
+.flrMon img {
+  filter: drop-shadow(0 0.1em 0.15em rgba(0, 0, 0, 0.35));
+}
+.flrMon img.b {
+  width: auto;
+}
+.flrMon img.p {
+  height: auto;
+}
+.flrCoeur {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 28cqmin;
+  height: 28cqmin;
+  border-radius: 50%;
+  border: 0.5cqmin solid #1d2733;
+  z-index: 2;
+  background: radial-gradient(circle, #fff 0, #e3f4e6 75%);
+  font-weight: 800;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-family: inherit;
+  box-shadow: 0 0.5cqmin 1.5cqmin rgba(0, 0, 0, 0.18);
+}
+.flrCoeur.cache {
+  color: rgba(29, 39, 51, 0.3);
+}
+.flrNom {
+  position: absolute;
+  right: 1cqmin;
+  bottom: 1cqmin;
+  font-size: 2.3cqmin;
+  color: #2f7a4a;
+  font-style: italic;
+  font-weight: 700;
+}
+.flrChips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.flrChips .btn {
+  opacity: 0.55;
+}
+.flrChips .btn.on {
+  opacity: 1;
+}
+.flrRep .fleurDe,
+.flrRep .rMain,
+.flrRep .fleurBatons {
+  height: 11cqmin;
+  width: auto;
+  max-width: none;
+}
+.flrRep .fleurPointsColonne {
+  width: 22cqmin;
+  height: auto;
+}
+
+.flrTx.fleurTexteUneLigne {
+  white-space: nowrap;
+  font-size: 3.6cqmin;
+}
+.flrDt {
+  font-size: 16px;
+}
+.flrMon {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 2.3cqmin;
+  max-width: 24cqmin;
+}
+.flrMon .g {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.flrMon .fleurLot {
+  display: inline-flex;
+  align-items: center;
+}
+.flrMon img.b {
+  height: auto;
+}

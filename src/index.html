@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glacis – Ma classe</title>
+<meta name="author" content="Franck VARAULT">
+<meta name="glacis-version" content="@@VERSION@@">
+<meta name="glacis-publication" content="@@PUBLICATION@@">
+<!-- Glacis – Ma classe : logiciel de classe conçu par Franck VARAULT (2026). Logiciel libre, licence GNU GPL version 3 ou ultérieure (SPDX : GPL-3.0-or-later), avec les termes additionnels de son article 7 écrits dans MARQUE.md. Glacis™ est une marque déposée de Franck VARAULT (INPI, n° 5323435). -->
+<style>
+/*@@CSS@@*/
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- BARRE DE MENUS (coeur/acces-rapides.js) : à gauche, le nom de l'écran ou ses onglets (Tableaux, Rituels) ;
+       à droite, les accès rapides en icônes, la date et l'heure. Toujours visible, sauf en plein écran de travail. -->
+  <div class="calqueDecor" id="decoFond" aria-hidden="true"></div>
+  <header id="top">
+    <div class="calqueDecor" id="decoTop"></div>
+    <div id="bmGauche"><div id="bmTitre"><b>Glacis</b><span id="bmEcran">Accueil</span></div></div>
+    <div class="spacer"></div>
+    <button id="chipRemp" class="chipX hidden" title="Informations de la classe et message pour l'enseignant"><svg class="iconeSvg" viewBox="0 0 24 24"><path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M7.5 9h9M7.5 12.5h6"/></svg><span class="bmTxt">Remplaçant·e : infos et message</span></button>
+    <button id="chipVerrou" class="chipX hidden" title="Verrouiller Glacis (code)"><svg class="iconeSvg" data-i="verrou"></svg><span class="bmTxt">Verrouiller</span></button>
+    <button id="chipRappel" title="Rappels"><b>!</b></button>
+    <button id="chipPresents" title="L'appel"></button>
+    <button id="chipCantine" class="chip" title="Appel de la cantine"></button>
+    <button id="chipEncre" class="hidden" title="Écrire par-dessus l'écran (mode TBI)" aria-label="Écrire par-dessus l'écran"><svg class="iconeSvg" data-i="stylo"></svg></button>
+    <button id="chipProjecteur" data-act="projecteur" title="Projecteur : éclairer une partie de l'écran" aria-label="Projecteur" aria-pressed="false"><svg class="iconeSvg" data-i="projecteur"></svg></button>
+    <button id="chipDocs" data-act="documents" title="Documents de la classe (touche D)" aria-label="Documents de la classe"><svg class="iconeSvg" data-i="dossier"></svg></button>
+    <button id="chipSites" class="hidden" data-act="sites" title="Sites internet enregistrés" aria-label="Sites internet enregistrés" aria-haspopup="dialog"><svg class="iconeSvg" data-i="globe"></svg></button>
+    <div id="dateTags"></div>
+    <div id="date"></div>
+    <div id="horlogeBandeau"></div>
+  </header>
+
+  <main id="main">
+    <section class="view" id="vJournee">
+      <!-- Accueil : grille de widgets (journee/widgets.js) ; les trois cartes de la journée attendent dans la réserve
+           jusqu'à ce que leur widget les accueille (widgets « En ce moment », « Ensuite », « Journée ») -->
+      <div class="wgGrille" id="wgGrille"></div>
+      <div id="wgReserve" hidden>
+        <div class="card seyes" id="now">
+          <div class="etiquetteTitre" id="nowEtiq">En ce moment</div>
+          <div class="nowHead">
+            <div class="bigic" id="nowIc"></div>
+            <div>
+              <div id="nowTitre"></div>
+              <div id="nowHeure"></div>
+            </div>
+          </div>
+          <div class="nowCorps"><div id="nowDetail"></div>
+          <div id="nowMat"></div>
+          <div id="nowHint"></div></div>
+          <div class="progressionActivite" id="nowProg"><div class="barre"><i></i></div><div class="texteProgression"></div></div>
+          <div class="nowBtns" id="nowBtns"></div>
+        </div>
+        <div class="card" id="carteSuivante">
+          <div class="bigic" id="nextIc"></div>
+          <div><div class="etiquetteTitre" id="nextEtiq">Ensuite</div><div id="nextTitre"></div><div id="nextHeure"></div></div>
+        </div>
+        <div class="card" id="friseJournee">
+          <div class="friseH"><div id="friseTitre"></div><div class="friseB">
+            <button class="btn" id="btnPlan" title="Ajouter, déplacer, supprimer une activité">✎ Modifier</button>
+            <button class="btn" id="btnRapport" title="Rapport de la semaine">Rapport</button></div></div>
+          <div id="rows"></div>
+        </div>
+      </div>
+    </section>
+    <section class="view hidden" id="vueDocument"><div class="docStage" id="docStage"></div><div class="docBar" id="docBar"></div></section>
+    <section class="view hidden" id="vueDesTableaux"></section>
+    <section class="view hidden" id="vueRituels"></section>
+    <section class="view hidden" id="vAtelier"></section>
+    <section class="view hidden" id="vuePreparer"></section>
+    <section class="view hidden" id="vueResultats"></section>
+    <section class="view hidden" id="vueAutonomie"></section>
+    <section class="view hidden" id="vueVisualisation"><div class="vzBar" id="vzBar"></div><div class="vzZone" id="vzZone"></div></section>
+    <section class="view hidden" id="vApplis"><div class="appliBar" id="appliBar"></div><div class="appliCadre" id="appliCadre"></div></section>
+    <section class="view hidden" id="vueSite"><div class="siteBar" id="siteBar"></div><div class="siteFrames" id="siteFrames"></div></section>
+  </main>
+
+  <nav id="side">
+    <button class="boutonLateral on" data-act="journee"><svg class="iconeSvg" data-i="maison"></svg>Accueil</button>
+    <button class="boutonLateral" data-act="rituels"><svg class="iconeSvg" data-i="rituel"></svg>Rituels</button>
+    <button class="boutonLateral" data-act="tableau"><svg class="iconeSvg" data-i="tableau"></svg>Tableaux</button>
+    <hr class="sideTrait">
+    <button class="boutonLateral" data-act="applis" title="Explorer : fonctions, outils, sites, documents et applis"><svg class="iconeSvg" data-i="applis"></svg>Explorer</button>
+    <div class="sideDyn" id="sideDyn"></div>
+    <div class="sideMilieu">
+      <div class="separateurBarre"><div class="calqueDecor" id="decoSide"></div></div>
+    </div>
+    <button class="boutonLateral" data-act="ecran"><svg class="iconeSvg" data-i="ecran"></svg>Plein écran</button>
+    <button class="boutonLateral" data-act="reglages"><svg class="iconeSvg" data-i="reglages"></svg>Réglages</button>
+  </nav>
+  <div id="sideLiens" class="sitesPop hidden" role="dialog" aria-label="Sites internet"></div>
+</div>
+
+<div id="start">
+  <div class="calqueDecor" id="decoStart"></div>
+  <div class="accZone">
+  <div class="accCarte">
+    <span class="accIcone" aria-hidden="true"><svg viewBox="0 0 1024 1024"><defs><linearGradient id="gi-fI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#f1ede2"/></linearGradient><linearGradient id="gi-bI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd8ff" stop-opacity="0"/><stop offset=".5" stop-color="#9fd8ff" stop-opacity=".45"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/></linearGradient><clipPath id="gi-sq"><rect x="0" y="0" width="1024" height="1024" rx="236"/></clipPath><linearGradient id="gi-arete" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".12" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#gi-sq)"><rect width="1024" height="1024" fill="url(#gi-fI)"/><path d="M0 176 H1024" stroke="#8fa8e8" stroke-width="6" opacity="0.9"/><path d="M0 232 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 288 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 344 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 400 H1024" stroke="#8fa8e8" stroke-width="6" opacity="0.9"/><path d="M0 456 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 512 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 568 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 624 H1024" stroke="#8fa8e8" stroke-width="6" opacity="0.9"/><path d="M0 680 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 736 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 792 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 848 H1024" stroke="#8fa8e8" stroke-width="6" opacity="0.9"/><path d="M0 904 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 960 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M0 1016 H1024" stroke="#8fa8e8" stroke-width="3" opacity="0.55"/><path d="M400 0 V1024" stroke="#8fa8e8" stroke-width="3" opacity=".45"/><path d="M624 0 V1024" stroke="#8fa8e8" stroke-width="3" opacity=".45"/><path d="M848 0 V1024" stroke="#8fa8e8" stroke-width="3" opacity=".45"/><path d="M232 0 V1024" stroke="#e06b7a" stroke-width="10"/><g transform="translate(0 56)"><path d="M518 549.2Q546.6 549.2 566.5 537.4Q586.4 525.7 596.5 504.3Q606.6 482.8 606.6 454Q606.6 449.1 610.0 445.7Q613.4 442.3 618.2 442.3Q623 442.3 626.4 445.7Q629.8 449.1 629.8 454V547.6Q642.4 535.9 656.2 524.25Q659.4 521.5 663.7 521.5Q668.3 521.5 671.6 524.8Q674.9 528 674.9 532.7Q674.9 537.8 671.1 541.2Q649.8 559 629.8 579.4V721.4Q629.8 765 622.2 793.5Q614.5 822 598.6 836.1Q582.6 850.2 557.5 850.2Q536.8 850.2 521.6 840.3Q506.3 830.5 498.1 812.2Q490 793.9 490 768.8Q490 737.5 502.5 704.9Q515.1 672.3 540.7 636.8Q566.4 601.4 606.6 560.9V528.8Q592.5 548.9 570 559.8Q547.6 570.8 518 570.8Q474.7 570.8 442.5 548.3Q410.4 525.9 393.0 484.5Q375.6 443.2 375.6 387.75Q375.6 352.3 382.9 319.6Q366.5 305.8 357.8 286.4Q349.1 267.0 349.1 242.6Q349.1 215.1 360 191.8Q370.8 168.6 392.9 148.7Q396.2 145.7 400.6 145.7Q405.25 145.7 408.6 149Q412 152.4 412 157Q412 162.0 408.3 165.4Q390.2 181.7 381.3 200.9Q372.3 220 372.3 242.6Q372.3 274.1 389.6 294.6Q403.2 252 428.2 219.6Q453.2 187.2 486.8 169.4Q520.5 151.5 558.8 151.5Q584.5 151.5 603.5 160.25Q622.5 169.0 632.8 185.3Q643.1 201.7 643.1 223.7Q643.1 256.9 619.8 285.4Q596.6 314 557.7 330.8Q518.9 347.6 474.5 347.6Q433.4 347.6 403.8 333.1Q398.8 359.6 398.8 387.75Q398.8 437.5 413.3 473.9Q427.7 510.25 454.6 529.7Q481.5 549.2 518 549.2ZM474.5 325.5Q513.2 325.5 546.6 311.3Q580.1 297.2 600 273.7Q619.9 250.2 619.9 223.7Q619.9 199.9 604.1 186.8Q588.3 173.7 558.8 173.7Q524.5 173.7 494.5 190.8Q464.5 207.9 442.4 238.9Q420.3 269.9 409 310.5Q434.6 325.5 474.5 325.5ZM557.5 828Q574.3 828 585.1 817.4Q595.9 806.7 601.25 783.25Q606.6 759.8 606.6 721.4V593.5Q558.2 644.9 535.7 687.4Q513.2 730 513.2 768.8Q513.2 797.5 524.8 812.8Q536.4 828 557.5 828Z" fill="#2f4fa8" stroke="#2f4fa8" stroke-width="8" stroke-linejoin="round"/></g><polygon points="-200,980 760,20 1000,20 40,980" fill="url(#gi-bI)"/><polygon points="380,1120 1180,320 1220,360 420,1160" fill="#fff" opacity=".5"/><rect width="1024" height="1024" fill="url(#gi-arete)"/></g><rect x="6" y="6" width="1012" height="1012" rx="230" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="12"/></svg></span>
+    <h1>Glacis <small>Ma classe</small></h1>
+    <div class="dateAccueil" id="startDate"></div>
+    <div class="accBoutons">
+      <button class="btn actionPrincipale" id="btnStart">Commencer</button>
+      <button class="btn hidden" id="btnStartDossier">Choisir le dossier « Glacis »</button>
+      <button class="btn" id="btnStartRemp">Je suis remplaçant·e</button>
+      <button class="btn hidden" id="btnStartGuide">Prise en main</button>
+    </div>
+    <div class="note depPb" id="startNote">Glacis ne peut pas démarrer dans cet aperçu : ouvrez le fichier dans Safari, Chrome ou Edge, ou utilisez glacis-classe.fr.</div>
+    <div class="startMaj hidden" id="startMaj" role="status"></div>
+  </div>
+  </div>
+  <div class="credit">Conçu par Franck VARAULT · © 2026</div>
+</div>
+<div id="toasts"></div>
+<script>
+/* Sentinelle de l'écran d'accueil (20 novembre 2026). Placée JUSTE APRÈS l'écran d'accueil, avant les 6 Mo qui suivent
+   (pdf.js, cartes, programme), et écrite sans rien de récent, pour tourner même quand le grand script ne tourne pas :
+   · sans JavaScript (aperçu de fichier qui le coupe), le texte écrit d'avance sous les boutons reste et dit quoi faire ;
+   · avec JavaScript : « Chargement de Glacis… » tant que le programme n'a pas démarré, avec les secondes au-delà de 3 s ;
+   · page lue jusqu'au bout sans programme lancé : fichier arrivé coupé (repère #finPage absent) ou programme refusé ;
+   · une erreur avant la fin du démarrage est dite sous les boutons (demarrage/demarrage.js, Depart, s'en sert aussi). */
+(function(){
+  var t0 = Date.now(), S = window.__depart = {pret:false, fini:false, erreurs:[], dire:function(m, pb){ var n = document.getElementById("startNote"); if (n && !S.fini){ n.textContent = m; n.classList.remove("ok"); if (pb === false) n.classList.remove("depPb"); else n.classList.add("depPb"); } }};
+  var AILLEURS = " Ouvrez le fichier dans Safari, Chrome ou Edge, ou utilisez glacis-classe.fr.";
+  function noter(m){ if (S.fini) return; S.erreurs.push(m); S.dire("Un problème gêne le démarrage de Glacis : " + S.erreurs[0] + " Rechargez la page ; si cela continue, notez ce message."); }
+  window.addEventListener("error", function(e){ if (e && e.message) noter(e.message + (e.lineno ? " (ligne " + e.lineno + ")" : "") + "."); });
+  window.addEventListener("unhandledrejection", function(e){ var r = e && e.reason; noter(String((r && r.message) || r || "erreur") + "."); });
+  S.dire("Chargement de Glacis…", false);
+  var minuterie = setInterval(function(){
+    if (S.pret || S.erreurs.length){ clearInterval(minuterie); return; }
+    var s = Math.round((Date.now() - t0) / 1000);
+    if (document.readyState !== "loading") return;
+    if (s >= 20) S.dire("Glacis met longtemps à se charger sur cet appareil (" + s + " s) : patientez encore un peu." + AILLEURS);
+    else if (s >= 3) S.dire("Chargement de Glacis… (" + s + " s)", false);
+  }, 1000);
+  function lue(){ setTimeout(function(){ if (S.pret || S.erreurs.length) return;
+    S.dire(document.getElementById("finPage") ? "Le programme de Glacis n'a pas démarré sur cet appareil. Rechargez la page." + AILLEURS
+      : "Le fichier de Glacis n'est arrivé qu'en partie (" + Math.round(document.documentElement.innerHTML.length / 1048576 * 10) / 10 + " Mo sur 7) : rechargez-le." + AILLEURS); }, 1500); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lue); else lue();
+})();
+</script>
+<script type="text/plain" id="pontApplis">@@PONT_APPLIS@@</script>
+<script>@@GEOJS@@</script>
+<script type="application/json" id="geoDonnees">@@GEODATA@@</script>
+
+<script>
+"use strict";   // tout le script en mode strict (lot F de l'audit, 13 novembre 2026)
+/*@@JS@@*/
+</script>
+<!-- pdf.js et son fil (1,7 Mo de texte, lus à la première ouverture d'un PDF) : APRÈS le programme, pour qu'il démarre
+     sans attendre qu'ils soient lus (20 novembre 2026, accueil figé dans l'aperçu de l'iPad) -->
+<script type="text/plain" id="pdfLib">@@PDFJS@@</script>
+<script type="text/plain" id="pdfWorker">@@PDFWORKER@@</script>
+<i id="finPage" hidden></i>
+</body>
+</html>

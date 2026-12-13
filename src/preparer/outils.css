@@ -1,0 +1,305 @@
+/* ---------- Préparer : aperçu A4 commun ---------- */
+.a4Zone {
+  overflow: auto;
+  display: block;
+  padding: 1rem;
+}
+.a4Pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8mm;
+  padding-bottom: 6mm;
+}
+.a4Pile .pageA4 {
+  box-shadow: 0 0.2rem 1rem rgba(0, 0, 0, 0.2);
+  flex: 0 0 auto;
+}
+.editeurChoixCases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+}
+/* ---------- Conjugaison ---------- */
+.conjugaisonGroupes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.conjugaisonGroupe {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--paper);
+}
+.conjugaisonGroupeTitre {
+  font-size: 0.95rem;
+}
+.conjugaisonGroupeVerbes,
+.conjugaisonPastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+.pastilleChoix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.92rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.12rem 0.55rem;
+  cursor: pointer;
+  background: #fff;
+  user-select: none;
+}
+.pastilleChoix input {
+  display: none;
+}
+.pastilleChoix.on {
+  border-color: var(--c, var(--accent));
+  background: color-mix(in srgb, var(--c, var(--accent)) 12%, #fff);
+  font-weight: 700;
+}
+/* ---------- Graphisme ---------- */
+.graphismeFormulaireFrises {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+}
+.graphismeFormulaireFrise {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--paper);
+}
+.grFrH,
+.grFrB {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.grFrB {
+  margin-top: 0.3rem;
+  font-size: 0.92rem;
+}
+.grFrH > b {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: max(0.85rem, 13px);
+}
+.grIcW {
+  display: inline-flex;
+  width: 3.6rem;
+  height: 1.5rem;
+  align-items: center;
+}
+.graphismeIconeMotif {
+  height: 100%;
+  width: 100%;
+}
+/* ---------- Plan de classe ---------- */
+.grillePlan {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(25rem, 0.55fr) minmax(0, 1.45fr);
+  gap: 1.1rem;
+}
+.planFormulaire {
+  overflow: auto;
+  padding: 0.7rem 1rem 1rem;
+}
+.planFormulaire h3 {
+  margin: 0.8rem 0 0.35rem;
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+.planFormulaire .editeurLigne > span:first-child {
+  width: auto;
+}
+.plAuto {
+  margin: 0.1rem 0 0;
+  color: #2a8f51;
+}
+.plAdd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.planListeEleves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-height: 2.2rem;
+  padding: 0.35rem;
+  border: 1.5px dashed var(--line);
+  border-radius: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+.plChip {
+  background: #fff;
+  border: 1.5px solid #b8c2cc;
+  border-radius: 0.5rem;
+  padding: 0.15rem 0.55rem;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.plChip.g {
+  border-color: #8e44ad;
+}
+.planRegles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.plR {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.45rem;
+  background: #f4f6f8;
+}
+.plR > span:first-child {
+  flex: 1;
+}
+.plR.ob {
+  background: #fdf0e6;
+}
+.planRegleAjout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.4rem 0;
+}
+.planRegleAjout select {
+  max-width: 11rem;
+}
+.planGauchers {
+  margin: 0.5rem 0;
+}
+.planGauchers summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.planApercu {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.6rem 0.9rem;
+}
+.plBar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+  min-height: 2.4rem;
+}
+.plZone {
+  flex: 1;
+  min-height: 0;
+  background: #eef0f2;
+  border-radius: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  touch-action: none;
+}
+.plSvg {
+  width: 100%;
+  height: 100%;
+}
+.plZone .planPlace {
+  cursor: grab;
+}
+.plZone.meubles .plM {
+  cursor: move;
+}
+.plZone.meubles .planPlace {
+  pointer-events: none;
+}
+.plM.elementChoisi > rect:first-child,
+.plM.elementChoisi > circle:first-child {
+  stroke: #e0761e;
+  stroke-width: 5;
+}
+.plBas {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+.plFant {
+  position: fixed;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.7rem;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.25);
+}
+
+.editeurApercuEntete {
+  flex-wrap: wrap;
+}
+.editeurApercuEntete .btn,
+.editeurApercuEntete .caseACocher {
+  white-space: nowrap;
+}
+/* la barre de sortie d'une fiche (documents/barre-sortie.js) : le corrigé en petit groupe, « Voir le corrigé » = une case
+   à cocher dans un bouton-icône (œil), allumée quand elle est cochée */
+.sortieCorr {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.1rem 0.4rem 0.1rem 0.2rem;
+  border-radius: var(--rf-r-rond);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.sortieMarque {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  color: var(--muted);
+}
+.sortieMarque svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.voirC input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.voirC:has(> input:checked) {
+  background: var(--rf-papier);
+  color: var(--rf-sel);
+  box-shadow: var(--rf-ombre-l);
+}
+.voirC:has(> input:focus-visible) {
+  outline: 3px solid var(--rf-sel);
+  outline-offset: 2px;
+}

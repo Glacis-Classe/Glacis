@@ -1,0 +1,203 @@
+/* Documents : lecteur, barre, vignettes, fil d'Ariane, actions.
+   Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
+   déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* ---------- Documents ---------- */
+#vueDocument {
+  background: #2f343b;
+}
+.docStage {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  padding: 20px 20px 90px;
+}
+.docStage > * {
+  margin: auto;
+  flex: none;
+}
+.docStage.glisse {
+  cursor: grab;
+}
+.docStage.glisse:active {
+  cursor: grabbing;
+}
+.docStage canvas,
+.docStage img {
+  display: block;
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.45);
+  background: #fff;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.docBar .documentZoom {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.2rem;
+}
+.docBar .documentZoom input {
+  width: 8.5rem;
+  accent-color: #fff;
+}
+.docBar .documentZoomBouton {
+  min-width: 4.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.docBar button.on {
+  background: rgba(255, 255, 255, 0.4);
+  font-weight: 700;
+}
+.zMenu {
+  position: absolute;
+  bottom: 4.2rem;
+  z-index: 4;
+  background: rgba(20, 24, 30, 0.95);
+  border-radius: 0.9rem;
+  padding: 0.4rem;
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: repeat(3, 1fr);
+}
+.zMenu button {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-radius: 0.6rem;
+  height: 2.5rem;
+  padding: 0 0.8rem;
+  font-size: 1.1rem;
+}
+.zMenu button:hover,
+.zMenu button.on {
+  background: rgba(255, 255, 255, 0.34);
+}
+.docBar {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  z-index: 3;
+  background: rgba(20, 24, 30, 0.86);
+  color: #fff;
+  border-radius: 1.1rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 1.1rem;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+.docBar button {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-radius: 0.7rem;
+  min-width: 2.8rem;
+  height: 2.6rem;
+  padding: 0 0.7rem;
+  font-size: 1.15rem;
+}
+.docBar button:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.docBar button:disabled {
+  opacity: 0.35;
+}
+.docBar .nm {
+  max-width: 26rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 0.5rem;
+  opacity: 0.85;
+  font-size: 1rem;
+}
+.docBar .documentPages {
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.3rem;
+}
+.docMsg {
+  color: #fff;
+  font-size: 1.5rem;
+}
+body.focus #app {
+  grid-template-rows: 0 1fr 0;
+}
+body.focus #top {
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+}
+.crumbs {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+  font-size: 1.05rem;
+}
+.crumbs button {
+  border: 0;
+  background: var(--soft);
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.6rem;
+}
+.documentsVignettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+.entreeDocument {
+  border: 2px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--paper);
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: center;
+  font-size: max(0.9rem, 13px);
+  line-height: 1.2;
+  min-width: 0;
+}
+.entreeDocument:hover {
+  border-color: var(--accent);
+}
+.entreeDocument .vignetteImage {
+  width: 100%;
+  aspect-ratio: 4/3;
+  border-radius: 0.5rem;
+  background: #eef0f2 center/contain no-repeat;
+  display: grid;
+  place-items: center;
+  font-size: 2.8rem;
+  color: var(--muted);
+  overflow: hidden;
+}
+.entreeDocument .vignetteImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.entreeDocument .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entreeDocument.dossier .vignetteImage {
+  color: var(--accent);
+  background: var(--soft);
+}
+.docAct {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.docAct .btn {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
