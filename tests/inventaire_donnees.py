@@ -949,7 +949,7 @@ F_ELEVES = [
         "Déplacer un élève dans un autre groupe (prénom puis titre du groupe)",
         [
             GROUPES,
-            {"js": "Math.random = () => 0.37"},
+            {"js": "window.__resemer?.(20261214)"},
             FAIRE,
             {"clic": ".groupeCadre .groupeEleves .tag >> nth=0"},
             {"clic": '[data-groupe-tirage="2"]'},
