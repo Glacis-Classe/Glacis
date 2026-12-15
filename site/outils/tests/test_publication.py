@@ -11,13 +11,16 @@ from pathlib import Path
 
 import aide
 
+import regles
+
 paquet = aide.charger("paquet.py")
 assembler = aide.charger("assembler.py")
 releases = aide.charger("releases.py")
 
 
-def faux_paquet(dossier, version, signe=True):
-    """Un paquet de version minimal, comme outils/paquet.py l'écrit (page factice, installateur factice)."""
+def faux_paquet(dossier, version, signe=True, linux=False):
+    """Un paquet de version minimal, comme outils/paquet.py l'écrit (page factice, installateur factice) ; `linux` : avec
+    le .deb et l'AppImage."""
     dossier.mkdir(parents=True)
     page = f'<meta name="glacis-version" content="{version}">'.encode()
     (dossier / "Glacis.html").write_bytes(page)
@@ -25,8 +28,18 @@ def faux_paquet(dossier, version, signe=True):
     fiche = {"version": version, "date": "2026-12-13", "titre": "t", "notes": ["n"]}
     fiche["fichiers"] = {"classe": {"url": "Glacis.html", "taille": len(page), "sha256": "0"}}
     (dossier / "fiche.json").write_text(json.dumps(fiche), encoding="utf-8")
-    plateforme = {"signature": "sig" if signe else "", "url": paquet.adresse_installateur(version)}
-    fiche_appli = {"version": version, "notes": "n", "pub_date": "x", "platforms": {"windows-x86_64": plateforme}}
+    plateformes = ["windows-x86_64"] + (list(regles.PLATEFORMES_LINUX) if linux else [])
+    for nom_plateforme in plateformes:
+        (dossier / regles.nom_paquet(nom_plateforme, version)).write_bytes(b"paquet")
+    fiche_appli = {
+        "version": version,
+        "notes": "n",
+        "pub_date": "x",
+        "platforms": {
+            nom_plateforme: {"signature": "sig" if signe else "", "url": paquet.adresse_paquet(nom_plateforme, version)}
+            for nom_plateforme in plateformes
+        },
+    }
     (dossier / "latest.json").write_text(json.dumps(fiche_appli), encoding="utf-8")
     if "-" not in version:
         paquet.zipper(_en_ligne(dossier.parent), dossier / "essayer.zip")
@@ -49,7 +62,19 @@ class Noms(unittest.TestCase):
             paquet.adresse_installateur("6.1.0-rc.2"),
             "https://glacis-classe.fr/appli/essai/Glacis_6.1.0-rc.2_x64-setup-essai.exe",
         )
-        self.assertEqual(paquet.adresse_installateur("6.0.1"), "https://glacis-classe.fr/appli/Glacis_6.0.1_x64-setup.exe")
+        self.assertEqual(
+            paquet.adresse_installateur("6.0.1"), "https://glacis-classe.fr/appli/Glacis_6.0.1_x64-setup.exe"
+        )
+
+    def test_paquets_linux(self):
+        """Les paquets Linux portent le milieu « amd64 » ; « -essai » avant l'extension pour une pré-version."""
+        self.assertEqual(regles.nom_paquet("linux-x86_64-deb", "6.1.0"), "Glacis_6.1.0_amd64.deb")
+        self.assertEqual(regles.nom_paquet("linux-x86_64-appimage", "6.1.0"), "Glacis_6.1.0_amd64.AppImage")
+        self.assertEqual(regles.nom_paquet("linux-x86_64-deb", "6.1.0-beta.1"), "Glacis_6.1.0-beta.1_amd64-essai.deb")
+        self.assertEqual(
+            paquet.adresse_paquet("linux-x86_64-appimage", "6.1.0-beta.1"),
+            "https://glacis-classe.fr/appli/essai/Glacis_6.1.0-beta.1_amd64-essai.AppImage",
+        )
 
     def test_notes_de_la_version_du_code(self):
         """La version du code a ses notes : un titre et au moins une note."""
@@ -69,11 +94,12 @@ class Rangement(unittest.TestCase):
         assembler.SITE = self.site
         self.addCleanup(setattr, assembler, "SITE", ancien)
 
-    def ranger(self, *versions, signe=True):
-        """Fabrique un paquet par version et les range comme le ferait l'action."""
+    def ranger(self, *versions, signe=True, linux=()):
+        """Fabrique un paquet par version (avec les paquets Linux pour les versions de `linux`) et les range comme le
+        ferait l'action."""
         paquets = []
         for version in versions:
-            faux_paquet(self.dossier / version, version, signe)
+            faux_paquet(self.dossier / version, version, signe, linux=version in linux)
             paquets.append(self.dossier / version)
         lus = [(dossier, *assembler.lire_paquet(dossier)) for dossier in paquets]
         with redirect_stdout(StringIO()):
@@ -105,6 +131,27 @@ class Rangement(unittest.TestCase):
         self.ranger("6.1.0", "6.1.0-rc.1")
         self.assertEqual(self.lire("appli/essai/latest.json")["version"], "6.1.0")
         self.assertEqual(list((self.site / "appli" / "essai").glob("*.exe")), [])
+
+    def test_paquets_linux_ranges(self):
+        """Le .deb et l'AppImage rejoignent l'installateur dans appli/ et sont annoncés par latest.json."""
+        self.ranger("6.1.0", linux=("6.1.0",))
+        self.assertEqual(
+            sorted(self.lire("appli/latest.json")["platforms"]),
+            ["linux-x86_64-appimage", "linux-x86_64-deb", "windows-x86_64"],
+        )
+        for nom in ("Glacis_6.1.0_amd64.deb", "Glacis_6.1.0_amd64.AppImage", "Glacis_6.1.0_x64-setup.exe"):
+            self.assertTrue((self.site / "appli" / nom).is_file(), nom)
+
+    def test_essai_depasse_sans_paquets_linux(self):
+        """Une pré-version dépassée par la stable ne laisse aucun paquet, Linux compris."""
+        self.ranger("6.1.0", "6.1.0-rc.1", linux=("6.1.0-rc.1",))
+        self.assertEqual(
+            sorted((self.site / "appli" / "essai").iterdir()), [self.site / "appli" / "essai" / "latest.json"]
+        )
+
+    def test_paquet_linux_non_signe_refuse(self):
+        with self.assertRaises(SystemExit):
+            self.ranger("6.1.0", signe=False, linux=("6.1.0",))
 
     def test_non_signe_refuse(self):
         with self.assertRaises(SystemExit):

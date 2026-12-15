@@ -1,7 +1,9 @@
 """Range dans site/ les paquets des versions publiées (un par canal), comme outils/signer.py les attend :
 
-    stable/Glacis.html, entrees/stable.json, appli/latest.json et appli/Glacis_<v>_x64-setup.exe, essayer/
+    stable/Glacis.html, entrees/stable.json, appli/latest.json et appli/Glacis_<v>_x64-setup.exe (avec, pour Linux,
+        Glacis_<v>_amd64.deb et .AppImage quand la version les a), essayer/
     essai/Glacis.html, entrees/essai.json, appli/essai/latest.json et appli/essai/Glacis_<v>_x64-setup-essai.exe
+        (et les paquets Linux « -essai »)
 
     python site/outils/assembler.py [--a-blanc] <paquet> [<paquet>]
 
@@ -11,13 +13,13 @@ Ces dossiers sont fabriqués : ignorés par Git, refaits à chaque publication.
 
 L'essai suit la stable : quand l'application stable est au moins aussi récente que celle d'essai, appli/essai/latest.json
 annonce l'installateur stable (même fiche signée), et personne ne reste sur une ancienne version d'essai.
-Contrôle final : chaque latest.json a son installateur à côté de lui et une signature (sauf --a-blanc, pour les essais
+Contrôle final : chaque latest.json a ses paquets à côté de lui et leurs signatures (sauf --a-blanc, pour les essais
 de la branche de travail, où rien n'est signé).
 """
 
 import json, shutil, sys, zipfile
 from pathlib import Path
-from regles import DOSSIER_APPLI, canal_de, ordre_version
+from regles import DOSSIER_APPLI, EXTENSIONS_PAQUETS, canal_de, ordre_version
 
 SITE = Path(__file__).resolve().parent.parent
 FABRIQUES = ("stable", "essai", "essayer", "entrees", "appli", "_site")
@@ -47,17 +49,18 @@ def ranger(dossier, fiche, fiche_appli, canal):
     )
     appli = SITE / "appli" / DOSSIER_APPLI[canal]
     appli.mkdir(parents=True, exist_ok=True)
-    nom = fiche_appli["platforms"]["windows-x86_64"]["url"].rsplit("/", 1)[-1]
-    if not (dossier / nom).is_file():
-        sys.exit(f"{dossier} : installateur {nom} absent")
-    shutil.copyfile(dossier / nom, appli / nom)
+    noms = [plateforme["url"].rsplit("/", 1)[-1] for plateforme in fiche_appli["platforms"].values()]
+    for nom in noms:
+        if not (dossier / nom).is_file():
+            sys.exit(f"{dossier} : paquet {nom} absent")
+        shutil.copyfile(dossier / nom, appli / nom)
     shutil.copyfile(dossier / "latest.json", appli / "latest.json")
     if canal == "stable":
         if not (dossier / "essayer.zip").is_file():
             sys.exit(f"{dossier} : essayer.zip absent (la version stable publie la version en ligne)")
         with zipfile.ZipFile(dossier / "essayer.zip") as archive:
             archive.extractall(SITE / "essayer")
-    print(f"{canal} : {fiche['version']} rangée (page, fiche, {nom})")
+    print(f"{canal} : {fiche['version']} rangée (page, fiche, {', '.join(noms)})")
 
 
 def essai_suit_stable():
@@ -70,26 +73,32 @@ def essai_suit_stable():
     if essai is not None and ordre_version(essai) > ordre_version(version):
         return
     if essai is not None:  # l'ancien installateur d'essai n'est plus annoncé : il n'est plus publié
-        for exe in fiche_essai.parent.glob("*.exe"):
-            exe.unlink()
+        for motif in EXTENSIONS_PAQUETS:
+            for ancien in fiche_essai.parent.glob(motif):
+                ancien.unlink()
     fiche_essai.parent.mkdir(exist_ok=True)
     shutil.copyfile(fiche_stable, fiche_essai)
-    print(f"appli/essai/latest.json : annonce la version stable {version}" + (f" (essai {essai} dépassé)" if essai else ""))
+    print(
+        f"appli/essai/latest.json : annonce la version stable {version}"
+        + (f" (essai {essai} dépassé)" if essai else "")
+    )
 
 
 def controler(signe=True):
-    """Chaque latest.json de appli/ a son installateur (et, sauf essai à blanc, sa signature)."""
+    """Chaque latest.json de appli/ a tous ses paquets (et, sauf essai à blanc, leur signature)."""
     for fichier in sorted((SITE / "appli").rglob("latest.json")):
         fiche_appli = json.loads(fichier.read_text(encoding="utf-8"))
-        plateforme = fiche_appli["platforms"]["windows-x86_64"]
-        nom = plateforme["url"].rsplit("/", 1)[-1]
-        sous = plateforme["url"].split("/appli/", 1)[1].rsplit("/", 1)
-        exe = SITE / "appli" / (sous[0] if len(sous) == 2 else "") / nom
-        if not exe.is_file():
-            sys.exit(f"{fichier.relative_to(SITE)} annonce {nom}, absent de site/appli/")
-        if signe and not plateforme["signature"]:
-            sys.exit(f"{fichier.relative_to(SITE)} : installateur non signé")
-        print(f"{fichier.relative_to(SITE)} : {fiche_appli['version']} -> {nom} ({exe.stat().st_size} octets)")
+        if "windows-x86_64" not in fiche_appli["platforms"]:
+            sys.exit(f"{fichier.relative_to(SITE)} : l'installateur Windows manque")
+        for nom_plateforme, plateforme in fiche_appli["platforms"].items():
+            nom = plateforme["url"].rsplit("/", 1)[-1]
+            sous = plateforme["url"].split("/appli/", 1)[1].rsplit("/", 1)
+            paquet = SITE / "appli" / (sous[0] if len(sous) == 2 else "") / nom
+            if not paquet.is_file():
+                sys.exit(f"{fichier.relative_to(SITE)} annonce {nom}, absent de site/appli/")
+            if signe and not plateforme["signature"]:
+                sys.exit(f"{fichier.relative_to(SITE)} : {nom_plateforme} non signé")
+            print(f"{fichier.relative_to(SITE)} : {fiche_appli['version']} -> {nom} ({paquet.stat().st_size} octets)")
 
 
 def main():

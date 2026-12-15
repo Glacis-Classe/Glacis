@@ -1,0 +1,71 @@
+# Vérification légère à chaque envoi sur essai ou main (et à la demande) : les étapes de « python3 build/verifier.py »
+# (page construite, tests rapides et contrôles du code dont la mise en forme du Python et du Rust, types, documentation
+# vraie, mode d'emploi), plus l'audit des dépendances Rust de l'application (« cargo audit », base RustSec).
+# Les étapes sont lancées une par une, parce que build/verifier.py appelle aussi build/verifier-documentation.py
+# (journal des interventions), un fichier que ce dépôt public ne contient pas ; à regrouper en « python build/verifier.py »
+# le jour où ce fichier ou cette étape change.
+# Les scénarios dans un navigateur ne sont pas joués ici : ils le sont avant chaque publication (publier.yml).
+#
+# Sécurité : actions désignées par leur commit (étiquette en commentaire) ; outils installés par « npm ci
+# --ignore-scripts » ; aucun secret.
+name: Vérifier
+on:
+  push:
+    branches: [essai, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    name: Vérification du code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # branche stable
+        with:
+          toolchain: stable
+          components: rustfmt
+      - name: Outils de contrôle (versions fixées, sans scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install -r tests/requirements.txt
+      - name: Construire la page
+        run: python build/construire.py
+      - name: Tests rapides et contrôles du code
+        run: python tests/logique.py
+      - name: Types du cœur (TypeScript)
+        run: node build/typage.mjs --verifier
+      - name: Documentation vraie et fiches des dossiers
+        run: python build/documentation-lisible.py
+      - name: Mode d'emploi
+        run: python build/verifier-manuel.py
+
+  audit-rust:
+    name: Audit des dépendances Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # branche stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "tauri/src-tauri -> target"
+          key: audit
+      - name: cargo-audit (version fixée)
+        run: cargo install cargo-audit --locked --version 0.23.0
+      - name: Audit de Cargo.lock
+        working-directory: tauri/src-tauri
+        run: cargo audit

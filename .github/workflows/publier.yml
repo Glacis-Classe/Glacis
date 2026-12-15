@@ -3,11 +3,14 @@
 # Étiquette vX.Y.Z sur main (version stable) ou vX.Y.Z-beta.N / vX.Y.Z-rc.N (pré-version, canal d'essai) :
 #   1. contrôles : l'étiquette est le numéro de src/coeur/version.js, ses notes existent, tests des outils du site ;
 #   2. la page (édition Classe) et la version en ligne, construites depuis les sources ;
-#   3. l'installateur Windows, fabriqué par Tauri depuis les mêmes sources ;
-#   3 bis. en même temps, les tests de l'appli sur la page construite (« tests/cibles.py --publication » : toute la
-#      suite sauf deux scénarios, voir HORS_PUBLICATION) ; un scénario en échec arrête tout, avant la validation ;
-#   4. après validation dans l'environnement protégé « publication » : signature de l'installateur, Release GitHub de la
-#      version (ses fichiers servent aux publications suivantes), signature des fiches et mise en ligne de
+#   3. l'installateur Windows et, sur une machine Ubuntu 22.04, le .deb et l'AppImage de Linux, fabriqués par Tauri
+#      depuis les mêmes sources (paquets utilisables sur Ubuntu 22.04 et suivants, Zorin OS 17 et 18, Mint, Debian 12) ;
+#   3 bis. en même temps, les tests de l'appli sur la page construite : « tests/cibles.py --publication » (toute la
+#      suite sauf deux scénarios, voir HORS_PUBLICATION) dans Chromium, et « tests/cibles.py --moteur webkit » (le jeu
+#      de 29 scénarios) dans le WebKit de Playwright, le plus proche de WebKitGTK, le moteur de Glacis sous Linux ;
+#      un scénario en échec arrête tout, avant la validation ;
+#   4. après validation dans l'environnement protégé « publication » : signature des trois paquets, Release GitHub de
+#      la version (ses fichiers servent aux publications suivantes), signature des fiches et mise en ligne de
 #      https://glacis-classe.fr (Cloudflare Pages).
 # Envoi sur la branche fabrication, ou « Run workflow » avec « essai » : mêmes étapes 1 à 3 bis, puis toute la chaîne avec
 # des clés jetables ; rien n'est signé pour de vrai, rien n'est publié.
@@ -142,6 +145,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  webkit:
+    # même page que le job « tests », jouée dans WebKit : Glacis tourne dans WebKitGTK sous Linux (docs/TESTS.md § 1 decies).
+    # Deux scénarios à la fois seulement : à quatre sur quatre processeurs, trois d'entre eux dépassent leur délai.
+    name: Tests WebKit
+    needs: [controles, page]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Outils de test (versions fixées, sans scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install -r tests/requirements.txt pillow==13.0.0
+          python -m playwright install --with-deps webkit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: dist
+      - name: Scénarios sous WebKit
+        run: |
+          mkdir -p tests/sorties
+          python tests/cibles.py --moteur webkit --jobs 2 --sortie tests/sorties/webkit.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tests-webkit
+          path: |
+            tests/sorties/webkit.log
+            tests/sorties/echecs/
+          if-no-files-found: ignore
+          retention-days: 14
+
   windows:
     # la page vient du job « page » : l'installateur contient exactement la page publiée
     name: Application Windows
@@ -181,9 +222,57 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  linux:
+    # la page vient du job « page » : les paquets contiennent exactement la page publiée. Ubuntu 22.04 (et non la plus
+    # récente) : un paquet fabriqué contre des bibliothèques anciennes marche aussi sur les récentes, l'inverse non.
+    name: Application Linux
+    needs: [controles, page]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # branche stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "tauri/src-tauri -> target"
+          key: linux
+      - name: Bibliothèques de Linux pour Tauri (WebKitGTK, GTK)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page
+          path: fabrique
+      - name: Page de l'application et numéro de version
+        run: python build/construire-appli.py --page fabrique/Glacis.html
+      - name: Fabriquer le .deb et l'AppImage (dépendances fixées)
+        working-directory: tauri
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx tauri build --bundles deb,appimage -- --locked
+      - name: Rassembler les paquets
+        run: |
+          mkdir paquets-linux
+          cp tauri/src-tauri/target/release/bundle/deb/*_amd64.deb tauri/src-tauri/target/release/bundle/appimage/*_amd64.AppImage paquets-linux/
+          ls -l paquets-linux
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: paquets-linux/*
+          if-no-files-found: error
+          retention-days: 3
+
   essai:
     name: Essai de la chaîne (rien n'est publié)
-    needs: [controles, page, windows, tests]
+    needs: [controles, page, windows, linux, tests, webkit]
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
     steps:
@@ -206,8 +295,10 @@ jobs:
           python site/outils/paquet.py paquet
           --page fabrique/page/Glacis.html
           --installateur "$(ls fabrique/installateur/*.exe)"
+          --deb "$(ls fabrique/linux/*.deb)"
+          --appimage "$(ls fabrique/linux/*.AppImage)"
           --essayer fabrique/page/en-ligne
-      - name: Signature de l'installateur à blanc (clé jetable)
+      - name: Signature des paquets à blanc (clé jetable)
         run: python site/outils/signer-appli.py --a-blanc paquet
       - name: Site assemblé et fiches signées avec une clé de test
         run: |
@@ -218,7 +309,7 @@ jobs:
 
   publier:
     name: Publier ${{ needs.controles.outputs.version }}
-    needs: [controles, page, windows, tests]
+    needs: [controles, page, windows, linux, tests, webkit]
     if: github.ref_type == 'tag'
     environment: publication
     runs-on: ubuntu-24.04
@@ -251,8 +342,9 @@ jobs:
           essayer=""
           if [ "${{ needs.controles.outputs.canal }}" = "stable" ]; then essayer="--essayer fabrique/page/en-ligne"; fi
           python site/outils/paquet.py paquet --page fabrique/page/Glacis.html \
-            --installateur "$(ls fabrique/installateur/*.exe)" $essayer
-      - name: Signer l'installateur
+            --installateur "$(ls fabrique/installateur/*.exe)" \
+            --deb "$(ls fabrique/linux/*.deb)" --appimage "$(ls fabrique/linux/*.AppImage)" $essayer
+      - name: Signer l'installateur, le .deb et l'AppImage
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

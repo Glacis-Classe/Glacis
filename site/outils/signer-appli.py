@@ -1,6 +1,7 @@
-"""Signe l'installateur Windows d'un paquet de version (outils/paquet.py) pour le module de mise à jour de Tauri, et
-écrit la signature dans le latest.json du paquet. L'application refuse un installateur dont la signature ne correspond
-pas à sa clé publique.
+"""Signe les paquets de l'application d'un paquet de version (outils/paquet.py) : l'installateur Windows et, quand la
+version les a, le .deb et l'AppImage de Linux. La signature (Minisign, pour le module de mise à jour de Tauri) est
+écrite dans le latest.json du paquet, plateforme par plateforme. L'application refuse un paquet dont la signature ne
+correspond pas à sa clé publique.
 
 La clé privée vient seulement du secret TAURI_SIGNING_PRIVATE_KEY, son mot de passe du secret
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD : jamais d'un fichier.
@@ -10,8 +11,9 @@ Chaîne de signature :
     empreintes fixées par package-lock.json, « npm ci --ignore-scripts ») : plus rien n'est téléchargé au moment de
     signer, et aucun script d'installation ne tourne ;
   · chaque signature est revérifiée ici comme le fait l'application (minisign-verify dans installer_paquet) : clé
-    publique CLE_MAJ de tauri/src-tauri/src/lib.rs, signature de l'installateur, signature du commentaire, nom et
-    version du fichier signé ; une signature que l'application refuserait n'est jamais publiée.
+    publique CLE_MAJ de tauri/src-tauri/src/lib.rs, signature du paquet, signature du commentaire, nom et version du
+    fichier signé ; une signature que l'application refuserait n'est jamais publiée. Le nom signé donne aussi le format
+    du paquet (.exe, .deb, .AppImage) : l'application n'installe que le format sous lequel elle a été installée.
 
     python site/outils/signer-appli.py <paquet>              # publication (secret TAURI_SIGNING_PRIVATE_KEY)
     python site/outils/signer-appli.py --a-blanc <paquet>    # essai : clé jetable, rien n'est écrit
@@ -107,29 +109,47 @@ def verifier(exe, signature, cle, version):
         )
 
 
-def installateur(fiche):
-    """L'installateur annoncé par le latest.json d'un paquet, posé à côté de lui."""
+def paquets(fiche):
+    """Les paquets annoncés par le latest.json d'un paquet de version, posés à côté de lui : la fiche et une liste de
+    (plateforme, fichier). L'installateur Windows est obligatoire ; les paquets Linux le sont s'ils sont annoncés."""
     fiche_appli = json.loads(fiche.read_text(encoding="utf-8"))
-    exe = fiche.parent / fiche_appli["platforms"]["windows-x86_64"]["url"].rsplit("/", 1)[-1]
-    if not exe.is_file():
-        sys.exit(f"{exe.name} manquant dans {fiche.parent}")
-    return fiche_appli, exe
+    if "windows-x86_64" not in fiche_appli["platforms"]:
+        sys.exit("installateur Windows absent du latest.json : rien n'est signé")
+    trouves = []
+    for plateforme, annonce in fiche_appli["platforms"].items():
+        fichier = fiche.parent / annonce["url"].rsplit("/", 1)[-1]
+        if not fichier.is_file():
+            sys.exit(f"{fichier.name} manquant dans {fiche.parent}")
+        trouves.append((plateforme, fichier))
+    return fiche_appli, trouves
+
+
+def signer_un(tauri, fichier, env):
+    """La signature Minisign du fichier, telle que l'outil de Tauri l'écrit (fichier .sig lu puis supprimé)."""
+    subprocess.run([tauri, "signer", "sign", str(fichier)], check=True, env=env)
+    sigf = fichier.parent / (fichier.name + ".sig")
+    try:
+        return sigf.read_text(encoding="utf-8").strip()
+    finally:
+        sigf.unlink()
 
 
 def signer(fiche, tauri, env, cles, ecrire=True):
-    """Signe l'installateur du paquet, revérifie la signature, l'écrit dans latest.json si `ecrire`."""
-    fiche_appli, exe = installateur(fiche)
-    subprocess.run([tauri, "signer", "sign", str(exe)], check=True, env=env)
-    sigf = exe.parent / (exe.name + ".sig")
-    signature = sigf.read_text(encoding="utf-8").strip()
-    sigf.unlink()
-    try:
-        verifier_une(exe, signature, cles, fiche_appli["version"])
-    except ValueError as e:
-        sys.exit(f"{exe.name} : {e} : rien n'est publié")
-    print(f"{exe.name} signé, signature vérifiée comme dans l'application")
+    """Signe chaque paquet du latest.json, revérifie sa signature, l'écrit dans latest.json si `ecrire`. Rien n'est
+    écrit tant qu'un paquet n'est pas signé et vérifié."""
+    fiche_appli, trouves = paquets(fiche)
+    signatures = {}
+    for plateforme, fichier in trouves:
+        signature = signer_un(tauri, fichier, env)
+        try:
+            verifier_une(fichier, signature, cles, fiche_appli["version"])
+        except ValueError as e:
+            sys.exit(f"{fichier.name} : {e} : rien n'est publié")
+        print(f"{fichier.name} signé, signature vérifiée comme dans l'application")
+        signatures[plateforme] = signature
     if ecrire:
-        fiche_appli["platforms"]["windows-x86_64"]["signature"] = signature
+        for plateforme, signature in signatures.items():
+            fiche_appli["platforms"][plateforme]["signature"] = signature
         fiche.write_text(json.dumps(fiche_appli, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -146,22 +166,20 @@ def a_blanc(tauri, fiche):
         }
         jetable = (Path(dossier_temporaire) / "jetable.key.pub").read_text(encoding="utf-8").strip()
         signer(fiche, tauri, env, [jetable], ecrire=False)
-        fiche_appli, exe = installateur(fiche)
-        subprocess.run([tauri, "signer", "sign", str(exe)], check=True, env=env, capture_output=True)
-        sigf = exe.parent / (exe.name + ".sig")
-        try:
-            verifier_une(exe, sigf.read_text(encoding="utf-8"), cles_acceptees(), fiche_appli["version"])
-        except ValueError:
-            print("clé jetable bien refusée par la clé de l'application")
-        else:
-            sys.exit("une signature de clé jetable passe le contrôle : contrôle défaillant")
-        finally:
-            sigf.unlink()
+        fiche_appli, trouves = paquets(fiche)
+        for _, fichier in trouves:
+            signature = signer_un(tauri, fichier, env)
+            try:
+                verifier_une(fichier, signature, cles_acceptees(), fiche_appli["version"])
+            except ValueError:
+                print(f"{fichier.name} : clé jetable bien refusée par la clé de l'application")
+            else:
+                sys.exit("une signature de clé jetable passe le contrôle : contrôle défaillant")
     print("chaîne de signature à blanc : bonne")
 
 
 def main():
-    """Publication : signe et revérifie l'installateur du paquet ; --a-blanc : la même chaîne avec une clé jetable."""
+    """Publication : signe et revérifie chaque paquet de l'application ; --a-blanc : la même chaîne avec une clé jetable."""
     arguments = [x for x in sys.argv[1:] if x != "--a-blanc"]
     if len(arguments) != 1:
         sys.exit(__doc__)

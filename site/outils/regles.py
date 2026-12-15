@@ -2,7 +2,8 @@
 
 - l'ordre des versions (le même que Glacis : MiseAJour.comparer, build/numeros.py) ;
 - l'écriture d'un numéro : à trois nombres pour Tauri, courte pour la page (« 6.0 · bêta 30 ») ;
-- le canal d'une version et le dossier de l'application Windows de chaque canal dans `appli/` ;
+- le canal d'une version et le dossier de l'application de chaque canal dans `appli/` ;
+- les paquets de l'application (installateur Windows, `.deb` et AppImage de Linux) : plateformes de `latest.json` et noms ;
 - les pages de présentation du site (liste `PAGES`) et les adresses sous lesquelles Cloudflare Pages les sert ;
 - la lecture d'un fichier `_headers` de Cloudflare Pages et les en-têtes qu'il joint à une adresse.
 
@@ -20,14 +21,32 @@ RACINE = Path(__file__).resolve().parent.parent
 # (docs/PUBLICATION.md § 5).
 PAGES = ("index.html",)
 
-# Dossier de l'application Windows de chaque canal, dans appli/ du dépôt et dans _site/appli/ : le canal stable est à
-# la racine (appli/latest.json), l'essai dans un sous-dossier (appli/essai/latest.json).
+# Dossier de l'application de chaque canal, dans appli/ du dépôt et dans _site/appli/ : le canal stable est à la
+# racine (appli/latest.json), l'essai dans un sous-dossier (appli/essai/latest.json).
 DOSSIER_APPLI = {"stable": "", "essai": "essai"}
+
+# Les paquets de l'application : pour chaque plateforme de latest.json (celles que lit src/coeur/appli-bureau.js), le
+# milieu et l'extension du nom du fichier publié. Tauri les fabrique sous « Glacis_<version>_<milieu>.<extension> » ;
+# le paquet d'une pré-version prend « -essai » avant l'extension. Le format d'un paquet se lit dans ce nom (tauri/
+# src-tauri/src/chemins.rs, format_signe) : ne pas le changer sans changer l'application.
+PAQUETS = {
+    "windows-x86_64": ("x64-setup", "exe"),
+    "linux-x86_64-deb": ("amd64", "deb"),
+    "linux-x86_64-appimage": ("amd64", "AppImage"),
+}
+PLATEFORMES_LINUX = ("linux-x86_64-deb", "linux-x86_64-appimage")
+EXTENSIONS_PAQUETS = tuple(f"*.{extension}" for _, extension in PAQUETS.values())
 
 
 def canal_de(version):
     """Le canal d'une version : « essai » pour une pré-version (6.1.0-beta.1, 6.1.0-rc.1), « stable » sinon."""
     return "essai" if "-" in str(version) else "stable"
+
+
+def nom_paquet(plateforme, version):
+    """Nom publié du paquet d'une plateforme : Glacis_6.0.1_x64-setup.exe, Glacis_6.1.0-beta.1_amd64-essai.deb."""
+    milieu, extension = PAQUETS[plateforme]
+    return f"Glacis_{version}_{milieu}" + ("-essai" if canal_de(version) == "essai" else "") + f".{extension}"
 
 
 def ordre_version(version):

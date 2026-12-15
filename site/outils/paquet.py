@@ -3,11 +3,14 @@ fabriquer. Le paquet devient ensuite les fichiers de la Release GitHub de la ver
 
     Glacis.html                      la page (édition Classe), construite par build/construire.py
     fiche.json                       la fiche de la version : numéro, date, titre, notes, taille et empreinte de la page
-    latest.json                      la fiche de l'application Windows (signature écrite par outils/signer-appli.py)
+    latest.json                      la fiche de l'application (signatures écrites par outils/signer-appli.py)
     Glacis_<version>_x64-setup.exe   l'installateur Windows (« -essai » à la fin du nom pour une pré-version)
+    Glacis_<version>_amd64.deb       le paquet Linux Debian, Ubuntu, Zorin OS (s'il est donné)
+    Glacis_<version>_amd64.AppImage  le fichier Linux pour toutes les distributions (s'il est donné)
     essayer.zip                      la version en ligne et ses aperçus (versions stables seulement)
 
-    python site/outils/paquet.py --installateur <exe> [--essayer dist/en-ligne] [--date AAAA-MM-JJ] <dossier du paquet>
+    python site/outils/paquet.py --installateur <exe> [--deb <deb> --appimage <AppImage>] [--essayer dist/en-ligne]
+                                 [--date AAAA-MM-JJ] <dossier du paquet>
 
 Le numéro vient de src/coeur/version.js ; la page doit porter ce numéro (balise glacis-version) et être l'édition
 Classe. Les notes viennent de site/notes/<version>.md : une ligne « # Titre », puis un paragraphe par note.
@@ -16,7 +19,7 @@ Une pré-version (6.1.0-beta.1, 6.1.0-rc.1) part sur le canal d'essai, une versi
 
 import argparse, datetime, hashlib, json, re, shutil, sys, zipfile
 from pathlib import Path
-from regles import DOSSIER_APPLI, canal_de, trois_nombres
+from regles import DOSSIER_APPLI, canal_de, nom_paquet, trois_nombres
 
 SITE = Path(__file__).resolve().parent.parent
 RACINE = SITE.parent
@@ -55,14 +58,27 @@ def controler_page(page, version, publication):
 
 
 def nom_installateur(version):
-    """Nom publié de l'installateur ; celui d'une pré-version finit par « -essai »."""
-    return f"Glacis_{version}_x64-setup" + ("-essai" if canal_de(version) == "essai" else "") + ".exe"
+    """Nom publié de l'installateur Windows ; celui d'une pré-version finit par « -essai »."""
+    return nom_paquet("windows-x86_64", version)
+
+
+def adresse_paquet(plateforme, version):
+    """Adresse d'un paquet sur le site : appli/ (stable) ou appli/essai/ (pré-versions)."""
+    sous = DOSSIER_APPLI[canal_de(version)]
+    return f"{EN_LIGNE}/appli/" + (f"{sous}/" if sous else "") + nom_paquet(plateforme, version)
 
 
 def adresse_installateur(version):
-    """Adresse de l'installateur sur le site : appli/ (stable) ou appli/essai/ (pré-versions)."""
-    sous = DOSSIER_APPLI[canal_de(version)]
-    return f"{EN_LIGNE}/appli/" + (f"{sous}/" if sous else "") + nom_installateur(version)
+    """Adresse de l'installateur Windows sur le site."""
+    return adresse_paquet("windows-x86_64", version)
+
+
+def controler_fichier(fichier, version):
+    """Le fichier du paquet existe et porte le numéro de la version (Tauri l'écrit dans son nom)."""
+    if not fichier.is_file():
+        sys.exit(f"{fichier} absent")
+    if f"_{version}_" not in fichier.name:
+        sys.exit(f"{fichier.name} n'est pas un paquet de la version {version}")
 
 
 def zipper(dossier, archive):
@@ -80,6 +96,8 @@ def main():
     lecteur.add_argument("sortie")
     lecteur.add_argument("--page", default=str(RACINE / "dist" / "Glacis.html"))
     lecteur.add_argument("--installateur", required=True)
+    lecteur.add_argument("--deb")
+    lecteur.add_argument("--appimage")
     lecteur.add_argument("--essayer")
     lecteur.add_argument("--date", default=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"))
     arguments = lecteur.parse_args()
@@ -89,9 +107,15 @@ def main():
     titre, notes = lire_notes(version)
     page = Path(arguments.page).read_bytes()
     controler_page(page, version, "classe")
-    installateur = Path(arguments.installateur)
-    if f"_{version}_" not in installateur.name:
-        sys.exit(f"{installateur.name} n'est pas l'installateur de la version {version}")
+    if bool(arguments.deb) != bool(arguments.appimage):
+        sys.exit("--deb et --appimage vont ensemble : les deux paquets Linux, ou aucun")
+    # plateforme de latest.json → fichier fabriqué ; l'installateur Windows est toujours là
+    fabriques = {"windows-x86_64": Path(arguments.installateur)}
+    if arguments.deb:
+        fabriques["linux-x86_64-deb"] = Path(arguments.deb)
+        fabriques["linux-x86_64-appimage"] = Path(arguments.appimage)
+    for fichier in fabriques.values():
+        controler_fichier(fichier, version)
     if canal == "stable" and not arguments.essayer:
         sys.exit("une version stable publie aussi la version en ligne : --essayer dist/en-ligne")
 
@@ -99,7 +123,8 @@ def main():
     shutil.rmtree(sortie, ignore_errors=True)
     sortie.mkdir(parents=True)
     (sortie / "Glacis.html").write_bytes(page)
-    shutil.copyfile(installateur, sortie / nom_installateur(version))
+    for plateforme, fichier in fabriques.items():
+        shutil.copyfile(fichier, sortie / nom_paquet(plateforme, version))
     fiche = {
         "version": version,
         "date": arguments.date,
@@ -118,11 +143,11 @@ def main():
         "version": version,
         "notes": "\n".join(notes),
         "pub_date": f"{arguments.date}T00:00:00Z",
-        "platforms": {"windows-x86_64": {"signature": "", "url": adresse_installateur(version)}},
+        "platforms": {
+            plateforme: {"signature": "", "url": adresse_paquet(plateforme, version)} for plateforme in fabriques
+        },
     }
-    (sortie / "latest.json").write_text(
-        json.dumps(fiche_appli, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    (sortie / "latest.json").write_text(json.dumps(fiche_appli, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if arguments.essayer:
         en_ligne = Path(arguments.essayer)
         controler_page((en_ligne / "index.html").read_bytes(), version, "en-ligne")

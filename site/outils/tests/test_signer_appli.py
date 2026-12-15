@@ -6,6 +6,7 @@ clé publique ; signature « ED » (empreinte BLAKE2b-512 du fichier) ; commenta
 
 import base64
 import hashlib
+import json
 import os
 import tempfile
 import unittest
@@ -42,6 +43,48 @@ def signature(prive, identifiant, fichier, nom=NOM):
     )
 
 
+class Paquets(unittest.TestCase):
+    def setUp(self):
+        """Un paquet de version minimal : latest.json et les fichiers qu'il annonce."""
+        self.dossier = Path(tempfile.mkdtemp())
+        self.fiche = self.dossier / "latest.json"
+
+    def ecrire(self, plateformes, poser=None):
+        """latest.json annonçant `plateformes` ({plateforme: nom}) ; `poser` : les noms réellement posés à côté."""
+        annonces = {
+            nom: {"signature": "", "url": f"https://glacis-classe.fr/appli/{fichier}"}
+            for nom, fichier in plateformes.items()
+        }
+        self.fiche.write_text(json.dumps({"version": "6.1.0", "platforms": annonces}), encoding="utf-8")
+        for fichier in plateformes.values() if poser is None else poser:
+            (self.dossier / fichier).write_bytes(b"x")
+
+    def test_windows_et_linux(self):
+        self.ecrire(
+            {
+                "windows-x86_64": "Glacis_6.1.0_x64-setup.exe",
+                "linux-x86_64-deb": "Glacis_6.1.0_amd64.deb",
+                "linux-x86_64-appimage": "Glacis_6.1.0_amd64.AppImage",
+            }
+        )
+        _, trouves = signer_appli.paquets(self.fiche)
+        self.assertEqual([nom for nom, _ in trouves], ["windows-x86_64", "linux-x86_64-deb", "linux-x86_64-appimage"])
+
+    def test_paquet_annonce_mais_absent(self):
+        self.ecrire(
+            {"windows-x86_64": "Glacis_6.1.0_x64-setup.exe", "linux-x86_64-deb": "Glacis_6.1.0_amd64.deb"},
+            poser=["Glacis_6.1.0_x64-setup.exe"],
+        )
+        with self.assertRaises(SystemExit) as arret:
+            signer_appli.paquets(self.fiche)
+        self.assertIn("Glacis_6.1.0_amd64.deb manquant", str(arret.exception))
+
+    def test_sans_installateur_windows(self):
+        self.ecrire({"linux-x86_64-deb": "Glacis_6.1.0_amd64.deb"})
+        with self.assertRaises(SystemExit):
+            signer_appli.paquets(self.fiche)
+
+
 class Verification(unittest.TestCase):
     def setUp(self):
         """Prépare un faux installateur dans un dossier temporaire et une clé de test avec son identifiant."""
@@ -73,6 +116,14 @@ class Verification(unittest.TestCase):
         self.exe.write_bytes(self.exe.read_bytes() + b"!")
         with self.assertRaisesRegex(ValueError, "invalide"):
             signer_appli.verifier(self.exe, sig, self.cle, "6.0.0-beta.30")
+
+    def test_paquets_linux(self):
+        """Le contrôle vaut aussi pour un .deb et une AppImage (le nom signé en donne le format)."""
+        for nom in ("Glacis_6.1.0_amd64.deb", "Glacis_6.1.0-beta.1_amd64-essai.AppImage"):
+            fichier = self.dossier / nom
+            fichier.write_bytes(os.urandom(2048))
+            version = "6.1.0-beta.1" if "beta" in nom else "6.1.0"
+            signer_appli.verifier(fichier, signature(self.prive, self.id, fichier, nom), self.cle, version)
 
     def test_autre_nom_signe(self):
         sig = signature(self.prive, self.id, self.exe, nom="Glacis_6.0.0-beta.29_x64-setup-essai.exe")
