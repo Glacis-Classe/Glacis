@@ -200,15 +200,6 @@ strong {
 .barreSite a.ici {
   color: var(--encre);
 }
-/* une section du site pas encore ouverte : grisée, sans lien */
-.barreSite .aVenir {
-  padding: 0 6px;
-  color: var(--doux);
-  font-size: 0.86rem;
-  opacity: 0.45;
-  cursor: default;
-  white-space: nowrap;
-}
 .barreSite img {
   width: 22px;
   height: 22px;
@@ -351,8 +342,7 @@ strong {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .barreSite a,
-  .barreSite .aVenir {
+  .barreSite a {
     flex: none;
     font-size: 0.8rem;
   }
