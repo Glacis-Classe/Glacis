@@ -1,0 +1,7 @@
+Images des activités de l'appli « Les sons »
+
+Les images (fichiers _sources/les-sons/images/*.webp, intégrés à la page) sont tirées des émojis Noto
+(projet noto-emoji, https://github.com/googlefonts/noto-emoji), © 2013-2017 Google Inc. et Arjen Nienhuis.
+Les dessins des émojis sont publiés sous licence Apache 2.0 (texte complet : Noto-Emoji-Apache-2.0.txt).
+Modification : chaque émoji a été recadré, réduit à 112 × 112 pixels et enregistré au format WebP
+(script _sources/les-sons/images.py).

@@ -33,6 +33,24 @@ const MODES_NUM = [
   { id: "chiffres", icone: "nombres", nom: "Chiffres" },
   { id: "materiel", icone: "representation", nom: "Matériel" },
 ];
+/* l'en-tête d'une classe de colonnes : « partie décimale », « classe des mille »… (le nom seul si elle a moins de trois
+   colonnes) */
+function enTeteDeClasse(groupe) {
+  const estDecimale = groupe.classe === "dec";
+  let nomDeLaClasse = "classe des " + NUM_CLASSES[groupe.classe];
+  if (groupe.n < 3 && groupe.classe > 0) nomDeLaClasse = NUM_CLASSES[groupe.classe];
+  if (estDecimale) nomDeLaClasse = "partie décimale";
+  const classe = estDecimale ? "dec" : "numeroClasse" + (groupe.classe % 2);
+  return `<th colspan="${groupe.n}" class="${classe}">${nomDeLaClasse}</th>`;
+}
+/* un exemple de nombre entier à placer, à la taille du tableau */
+const exempleEntier = nombreEntieres => (nombreEntieres > 3 ? "4 507" : "35");
+/* combien de chiffres avant la virgule : 2 en GS, sinon toutes les colonnes, parfois une de moins au-delà de trois */
+function chiffresAvantLaVirgule(niveau, nombreEntieres) {
+  if (niveau === "GS") return 2;
+  const unDeMoins = nombreEntieres > 3 && Math.random() < 0.35;
+  return Math.max(1, nombreEntieres - (unDeMoins ? 1 : 0));
+}
 /** Le tableau de numération (GS → CM2) : fenêtre, réglages et mode Chiffres ; le mode Matériel s'y ajoute depuis numeration-materiel.js. `Numeration.ouvrir()` ouvre sa fenêtre. */
 const Numeration = {
   /** Le mode Matériel est écrit dans outils/numeration-materiel.js : il ajoute ses membres ici, sans en remplacer un. @param {object} partie */
@@ -185,13 +203,23 @@ const Numeration = {
     const preferences = this.prefs(),
       niveau = this.niv(),
       pas = (k, n) =>
-        `<span class="pasApas"><button type="button" class="btnIc" data-pas="${k},-1" aria-label="${n} : une de moins" title="Une de moins">${svg("moins")}</button><b>${k === "ent" ? this.ent() : this.dec()}</b><button type="button" class="btnIc" data-pas="${k},1" aria-label="${n} : une de plus" title="Une de plus">${svg("ajouter")}</button></span>`;
-    zone.innerHTML = `<div class="grpNom">Niveau</div><div class="boutonsSegmentes nmNiv">${NIVEAUX.map(choixNiveau => `<button type="button" class="btn${choixNiveau === niveau ? " on" : ""}" data-niv="${choixNiveau}">${choixNiveau}</button>`).join("")}</div>
+        `<span class="pasApas"><button type="button" class="btnIc" data-pas="${k},-1" aria-label="${n} : une de moins" title="Une de moins">${svg("moins")}</button>` +
+        `<b>${k === "ent" ? this.ent() : this.dec()}</b>` +
+        `<button type="button" class="btnIc" data-pas="${k},1" aria-label="${n} : une de plus" title="Une de plus">${svg("ajouter")}</button></span>`;
+    // le tiroir : niveau, nombre de colonnes, cases d'affichage
+    zone.innerHTML =
+      `<div class="grpNom">Niveau</div>` +
+      `<div class="boutonsSegmentes nmNiv">${NIVEAUX.map(
+        choixNiveau =>
+          `<button type="button" class="btn${choixNiveau === niveau ? " on" : ""}" ` +
+          `data-niv="${choixNiveau}">${choixNiveau}</button>`
+      ).join("")}</div>
       <div class="grpNom">Colonnes avant la virgule</div>${pas("ent", "Colonnes")}
       <div class="grpNom">Décimales (après la virgule)</div>${pas("dec", "Décimales")}
       <div class="grpNom">Afficher</div>
       <label class="caseACocher"><input type="checkbox" id="numerationCaseClasses"${this.classes() ? " checked" : ""}> classes (unités, mille, millions)</label>
       <label class="caseACocher"><input type="checkbox" id="numerationCaseCouleurs"${preferences.couleurs ? " checked" : ""}> couleurs des colonnes</label>`;
+    // chaque réglage changé reconstruit le tableau
     zone.querySelectorAll("[data-niv]").forEach(
       element =>
         (element.onclick = () => {
@@ -243,9 +271,12 @@ const Numeration = {
         if (groupesColonnes.at(-1)?.classe === groupe) groupesColonnes.at(-1).n++;
         else groupesColonnes.push({ classe: groupe, n: 1 });
       });
-      h += `<tr class="numerationClasses">${groupesColonnes.map(groupe => `<th colspan="${groupe.n}" class="${groupe.classe === "dec" ? "dec" : "numeroClasse" + (groupe.classe % 2)}">${groupe.classe === "dec" ? "partie décimale" : groupe.n < 3 && groupe.classe > 0 ? NUM_CLASSES[groupe.classe] : "classe des " + NUM_CLASSES[groupe.classe]}</th>`).join("")}</tr>`;
+      h += `<tr class="numerationClasses">${groupesColonnes.map(enTeteDeClasse).join("")}</tr>`;
     } else if (nombreDecimales)
-      h += `<tr class="numerationClasses"><th colspan="${nombreEntieres}" class="numerationClasseEntiere">partie entière</th><th colspan="${nombreDecimales}" class="numerationClasseDecimale">partie décimale</th></tr>`;
+      h +=
+        `<tr class="numerationClasses">` +
+        `<th colspan="${nombreEntieres}" class="numerationClasseEntiere">partie entière</th>` +
+        `<th colspan="${nombreDecimales}" class="numerationClasseDecimale">partie décimale</th></tr>`;
     h += `<tr class="numerationRangs">${colonnes
       .map((colonne, i) => {
         let gros, nom;
@@ -259,7 +290,10 @@ const Numeration = {
           gros = NUM_LETTRE[colonne.rang] || "";
           nom = NUM_RANGS[colonne.rang];
         }
-        return `<th class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && nombreDecimales ? " virg" : ""}" data-col="${i}" title="Clic : surligner cette colonne">${gros ? `<b>${gros}</b>` : ""}<span>${esc(nom)}</span></th>`;
+        return (
+          `<th class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && nombreDecimales ? " virg" : ""}" data-col="${i}" title="Clic ` +
+          `: surligner cette colonne">${gros ? `<b>${gros}</b>` : ""}<span>${esc(nom)}</span></th>`
+        );
       })
       .join("")}</tr>`;
     return h;
@@ -316,7 +350,24 @@ const Numeration = {
   /** Le tableau des chiffres, les aides à révéler et la zone de résultat. */
   chiffresHtml(colonnes, nombreColonnes, nombreEntieres) {
     const virg = ligne => ligne.slice(nombreEntieres).some(Boolean);
-    return `<div class="nmTab"><table class="numerationTableau" style="--n:${nombreColonnes}"><thead>${this.tete(colonnes)}</thead><tbody>${this.lignes.map((ligne, rang) => `<tr class="${rang === this.act ? "elementCourant" : ""}">${colonnes.map((colonne, i) => `<td class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && this.dec() ? " virg" : ""}"><input class="numerationChiffre" aria-label="Chiffre, ligne ${rang + 1}, colonne ${i + 1}" data-rangee-chiffre="${rang}" data-colonne-chiffre="${i}" maxlength="1" inputmode="numeric" value="${ligne[i]}" autocomplete="off">${colonne.rang === 0 && virg(ligne) ? `<i class="virguleDeTableau">,</i>` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    return (
+      `<div class="nmTab"><table class="numerationTableau" style="--n:${nombreColonnes}">` +
+      `<thead>${this.tete(colonnes)}</thead>` +
+      `<tbody>${this.lignes
+        .map(
+          (ligne, rang) =>
+            `<tr class="${rang === this.act ? "elementCourant" : ""}">${colonnes
+              .map(
+                (colonne, i) =>
+                  `<td class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && this.dec() ? " virg" : ""}">` +
+                  `<input class="numerationChiffre" aria-label="Chiffre, ligne ${rang + 1}, colonne ${i + 1}" ` +
+                  `data-rangee-chiffre="${rang}" data-colonne-chiffre="${i}" maxlength="1" inputmode="numeric" ` +
+                  `value="${ligne[i]}" ` +
+                  `autocomplete="off">${colonne.rang === 0 && virg(ligne) ? `<i class="virguleDeTableau">,</i>` : ""}</td>`
+              )
+              .join("")}</tr>`
+        )
+        .join("")}</tbody></table></div>
       <div class="nmAides"><span class="grpNom">Révéler</span>${[
         ["lire", "Lecture"],
         ["unites", "Unités de numération"],
@@ -332,15 +383,31 @@ const Numeration = {
             `<button class="btn${this.aides.has(cle) ? " on" : ""}" data-aide="${cle}">${esc(libelle)}</button>`
         )
         .join("")}</div>
-      <div class="nmRes" id="numerationResultat"></div>`;
+      <div class="nmRes" id="numerationResultat"></div>`
+    );
   },
   /** La capsule du mode Chiffres : le nombre à écrire, « Placer » (action principale), le hasard, une ligne de plus ou de moins. */
   capsuleChiffres(nombreEntieres) {
     const n = this.lignes.length;
-    return `<input type="text" id="numerationChampNombre" placeholder="${this.dec() ? "3,25" : nombreEntieres > 3 ? "4 507" : "35"}" inputmode="decimal" autocomplete="off" aria-label="Nombre à placer">
+    return (
+      `<input type="text" id="numerationChampNombre" ` +
+      `placeholder="${this.dec() ? "3,25" : exempleEntier(nombreEntieres)}" inputmode="decimal" ` +
+      `autocomplete="off" aria-label="Nombre à placer">
       <button type="button" class="btn actionPrincipale" id="numerationPlacer" title="Écrire ce nombre dans la ligne choisie">Placer</button>
       <button type="button" class="btnIc" id="numerationHasard" title="Un nombre au hasard" aria-label="Un nombre au hasard">${svg("de")}</button>
-      ${n < 5 || n > 1 ? '<span class="filet"></span>' : ""}${n < 5 ? `<button type="button" class="btnIc" id="numerationAjouter" title="Ajouter une ligne (comparer, ranger…)" aria-label="Ajouter une ligne">${svg("ajouter")}</button>` : ""}${n > 1 ? `<button type="button" class="btnIc" id="numerationSupprimer" title="Retirer la ligne choisie" aria-label="Retirer la ligne choisie">${svg("moins")}</button>` : ""}`;
+      ${n < 5 || n > 1 ? '<span class="filet"></span>' : ""}${
+        n < 5
+          ? `<button type="button" class="btnIc" id="numerationAjouter" title="Ajouter ` +
+            `une ligne (comparer, ` +
+            `ranger…)" aria-label="Ajouter une ligne">${svg("ajouter")}</button>`
+          : ""
+      }${
+        n > 1
+          ? `<button type="button" class="btnIc" id="numerationSupprimer" title="Retirer ` +
+            `la ligne choisie" aria-label="Retirer la ligne choisie">${svg("moins")}</button>`
+          : ""
+      }`
+    );
   },
   /** Branche la capsule (nombre à écrire, hasard, lignes) et le surlignage des colonnes. */
   brancherChiffres(zone, nombreColonnes) {
@@ -509,8 +576,7 @@ const Numeration = {
     const nombreEntieres = this.ent(),
       nombreDecimales = this.dec(),
       niveau = this.niv();
-    const nombreE =
-        niveau === "GS" ? 2 : Math.max(1, nombreEntieres - (nombreEntieres > 3 && Math.random() < 0.35 ? 1 : 0)),
+    const nombreE = chiffresAvantLaVirgule(niveau, nombreEntieres),
       chiffres = n => Array.from({ length: n }, () => Math.floor(Math.random() * 10));
     let e = chiffres(nombreE);
     if (niveau === "GS") {

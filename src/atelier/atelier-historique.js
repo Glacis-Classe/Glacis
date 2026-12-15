@@ -1,4 +1,4 @@
-/* Atelier, historique : annuler et rétablir (harmonisation du 28 novembre 2026) : la frappe, les objets (poser, déplacer, agrandir, supprimer, les
+/* Atelier, historique : annuler et rétablir : la frappe, les objets (poser, déplacer, agrandir, supprimer, les
    pages) et la mise en forme.
    Couche : fonctions (atelier/), partie de Atelier (voir atelier.js). Emploie coeur/temps.js ($).
    Données : rien ne s'enregistre : l'historique vit le temps de la séance et repart de zéro quand une autre fiche s'ouvre.
@@ -18,18 +18,20 @@ Atelier.declarerPartie({
   histo: { avant: [], apres: [], base: null, cle: "", instant: 0, coupe: false },
 
   /* copie profonde des objets et des listes ; les chaînes (images comprises) sont partagées, pas recopiées */
-  copieFiche: fiche =>
-    Array.isArray(fiche)
-      ? fiche.map(Atelier.copieFiche)
-      : fiche && typeof fiche === "object"
-        ? Object.fromEntries(Object.entries(fiche).map(([cle, x]) => [cle, Atelier.copieFiche(x)]))
-        : fiche,
+  copieFiche: fiche => {
+    if (Array.isArray(fiche)) return fiche.map(Atelier.copieFiche);
+    if (!fiche || typeof fiche !== "object") return fiche;
+    return Object.fromEntries(Object.entries(fiche).map(([cle, x]) => [cle, Atelier.copieFiche(x)]));
+  },
 
   /* l'empreinte du contenu : ni l'identifiant de la fiche (l'enregistrer n'est pas un changement), ni ceux des éléments */
-  empreinteHisto: () =>
-    JSON.stringify({ ...Atelier.doc, id: null, modifiee: null }, (k, valeur) =>
-      k === "src" ? String(valeur).length + String(valeur).slice(-24) : k === "id" ? undefined : valeur
-    ),
+  empreinteHisto: () => JSON.stringify({ ...Atelier.doc, id: null, modifiee: null }, Atelier.resumerPourLEmpreinte),
+
+  /* une image se résume à sa longueur et sa fin ; les identifiants sont oubliés */
+  resumerPourLEmpreinte: (k, valeur) => {
+    if (k === "src") return String(valeur).length + String(valeur).slice(-24);
+    return k === "id" ? undefined : valeur;
+  },
 
   /** Prend une photo de la fiche (contenu, page, sélection). */
   instantane: () => ({

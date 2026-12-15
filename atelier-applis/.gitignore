@@ -1,0 +1,7 @@
+# pages construites et licences recopiées : fabriquées par _sources/<appli>/construire.py, puis recopiées (remises en
+# forme) dans src/applis/integrees/ ; jamais gardées ici
+/*/index.html
+/*/licences/
+/*/donnees/
+__pycache__/
+_sources/*/guide/

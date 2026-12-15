@@ -241,12 +241,73 @@ const CJ_GROUPES = [
     ],
   ],
 ];
+/* l'accord du participe passé avec « être » : féminin, pluriel, ou « (e)s » quand le genre n'est pas connu */
+function accordDuParticipe(genre, pluriel) {
+  if (genre === "f") return pluriel ? "es" : "e";
+  if (genre === "?") return pluriel ? "(e)s" : "(e)";
+  return pluriel ? "s" : "";
+}
+/* les personnes d'un temps : à l'impératif, seulement tu, nous, vous (tu si aucune n'est choisie) */
+function personnesPourLeTemps(temps, personnesChoisies) {
+  if (temps !== "imperatif") return personnesChoisies;
+  return personnesChoisies
+    .filter(personne => [1, 3, 4].includes(personne))
+    .concat(personnesChoisies.some(personne => [1, 3, 4].includes(personne)) ? [] : [1]);
+}
+/* le pronom d'une ligne d'un tableau de conjugaison (« j' » devant une voyelle ; rien à l'impératif) */
+function pronomDuTableau(temps, personne, forme) {
+  if (temps === "imperatif") return "";
+  if (personne === 0 && forme && /^[aeéèêiîoôuûh]/i.test(forme.mot)) return "j'";
+  return ["je", "tu", "il / elle", "nous", "vous", "ils / elles"][personne];
+}
+/* une forme et sa variante permise (je paie ou je paye), gardée seulement si elle est différente */
+function avecVariante(principale, variante) {
+  return { mot: principale, alt: variante && variante !== principale ? variante : null };
+}
+/* les verbes d'un temps : pouvoir et devoir n'ont pas d'impératif */
+function verbesPourLeTemps(temps, verbesChoisis) {
+  return temps === "imperatif" ? verbesChoisis.filter(verbe => !["pouvoir", "devoir"].includes(verbe)) : verbesChoisis;
+}
+/* les verbes, temps et personnes choisis, ou ceux de départ quand une liste est vide */
+function choixDuModele(modele) {
+  return {
+    verbesChoisis: modele.verbes.length ? modele.verbes : ["être"],
+    tempsChoisis: modele.temps.length ? modele.temps : ["present"],
+    personnesChoisies: modele.personnes.length ? modele.personnes : [0, 1, 2, 3, 4, 5],
+  };
+}
+/* un groupe de verbes du formulaire : sa case (tout le groupe), puis une pastille par verbe */
+function groupeDeVerbesHtml(groupe, verbes, verbesChoisis) {
+  const pastilles = verbes.map(
+    verbe =>
+      `<label class="pastilleChoix${verbesChoisis.has(verbe) ? " on" : ""}">` +
+      `<input type="checkbox" data-v="${verbe}"${verbesChoisis.has(verbe) ? " checked" : ""}>${verbe}</label>`
+  );
+  return (
+    `<div class="conjugaisonGroupe"><label class="caseACocher conjugaisonGroupeTitre"><input type="checkbox" ` +
+    `data-groupe="${esc(groupe)}"${verbes.every(verbe => verbesChoisis.has(verbe)) ? " checked" : ""}> <b>${groupe}</b></label>
+        <div class="conjugaisonGroupeVerbes">${pastilles.join("")}</div></div>`
+  );
+}
+/* les pastilles des personnes du formulaire (je, tu, il / elle…) */
+function personnesHtml(modele) {
+  return ["je", "tu", "il / elle", "nous", "vous", "ils / elles"]
+    .map(
+      (pronom, personne) =>
+        `<label class="pastilleChoix${modele.personnes.includes(personne) ? " on" : ""}"><input type="checkbox" ` +
+        `data-personne="${personne}"${modele.personnes.includes(personne) ? " checked" : ""}>${pronom}</label>`
+    )
+    .join("");
+}
 /** La conjugaison des verbes des fiches de Préparer (formes de chaque personne et de chaque temps). */
 const Conjug = {
   E_IMP: ["ais", "ais", "ait", "ions", "iez", "aient"],
   E_FUT: ["ai", "as", "a", "ons", "ez", "ont"],
+  /* le groupe du verbe : 3 pour un verbe irrégulier, 2 pour un verbe en -ir de la liste, 1 pour un verbe en -er */
   groupe(verbe) {
-    return CJ_IRR[verbe] ? 3 : CJ_2E.has(verbe) ? 2 : verbe.endsWith("er") ? 1 : 3;
+    if (CJ_IRR[verbe]) return 3;
+    if (CJ_2E.has(verbe)) return 2;
+    return verbe.endsWith("er") ? 1 : 3;
   },
   /* radical d'un verbe en -er devant une terminaison donnée */
   rad1(verbe, fin) {
@@ -277,40 +338,57 @@ const Conjug = {
   simple(verbe, temps, personne) {
     const irr = CJ_IRR[verbe];
     if (irr) {
-      const [formesPresent, radicalImparfait, radicalFutur, passeSimple, , imperatif] = irr;
-      if (temps === "present") return { mot: formesPresent.split(" ")[personne] };
-      if (temps === "imparfait") return { mot: radicalImparfait + this.E_IMP[personne] };
-      if (temps === "futur") return { mot: radicalFutur + this.E_FUT[personne] };
-      if (temps === "cond") return { mot: radicalFutur + this.E_IMP[personne] };
-      if (temps === "ps") return { mot: passeSimple.split(" ")[personne] };
-      if (temps === "imperatif") {
-        const k = { 1: 0, 3: 1, 4: 2 }[personne];
-        return imperatif && k != null ? { mot: imperatif.split(" ")[k] } : null;
-      }
+      const forme = this.simpleIrregulier(irr, temps, personne);
+      if (forme !== undefined) return forme;
     }
     if (this.groupe(verbe) === 2) {
-      const radical = verbe.slice(0, -2);
-      if (temps === "present") return { mot: radical + ["is", "is", "it", "issons", "issez", "issent"][personne] };
-      if (temps === "imparfait") return { mot: radical + "iss" + this.E_IMP[personne] };
-      if (temps === "futur") return { mot: verbe + this.E_FUT[personne] };
-      if (temps === "cond") return { mot: verbe + this.E_IMP[personne] };
-      if (temps === "ps") return { mot: radical + ["is", "is", "it", "îmes", "îtes", "irent"][personne] };
-      if (temps === "imperatif") {
-        const k = { 1: 0, 3: 1, 4: 2 }[personne];
-        return k != null ? { mot: radical + ["is", "issons", "issez"][k] } : null;
-      }
+      const forme = this.simpleDeuxiemeGroupe(verbe, temps, personne);
+      if (forme !== undefined) return forme;
     }
-    /* 1er groupe */
-    const radicalBase = verbe.slice(0, -2),
-      bis = (principale, variante) => ({ mot: principale, alt: variante && variante !== principale ? variante : null });
-    if (temps === "present" || temps === "imperatif") {
-      if (temps === "imperatif" && ![1, 3, 4].includes(personne)) return null;
-      if (personne === 3) return { mot: this.rad1(verbe, "ons") + "ons" };
-      if (personne === 4) return { mot: radicalBase + "ez" };
-      const modele = this.muet(verbe, radicalBase, false),
-        fin = temps === "imperatif" ? "e" : ["e", "es", "e", , , "ent"][personne];
-      return bis(modele.radical + fin, modele.alt && modele.alt + fin);
+    return this.simplePremierGroupe(verbe, temps, personne);
+  },
+  /* un verbe irrégulier, d'après sa ligne de CJ_IRR (undefined : un temps qu'elle ne donne pas) */
+  simpleIrregulier(irr, temps, personne) {
+    const [formesPresent, radicalImparfait, radicalFutur, passeSimple, , imperatif] = irr;
+    if (temps === "present") return { mot: formesPresent.split(" ")[personne] };
+    if (temps === "imparfait") return { mot: radicalImparfait + this.E_IMP[personne] };
+    if (temps === "futur") return { mot: radicalFutur + this.E_FUT[personne] };
+    if (temps === "cond") return { mot: radicalFutur + this.E_IMP[personne] };
+    if (temps === "ps") return { mot: passeSimple.split(" ")[personne] };
+    if (temps === "imperatif") {
+      const k = { 1: 0, 3: 1, 4: 2 }[personne];
+      return imperatif && k != null ? { mot: imperatif.split(" ")[k] } : null;
     }
+    return undefined;
+  },
+  /* un verbe du 2e groupe (finir : je finis, nous finissons) ; undefined : un autre temps */
+  simpleDeuxiemeGroupe(verbe, temps, personne) {
+    const radical = verbe.slice(0, -2);
+    if (temps === "present") return { mot: radical + ["is", "is", "it", "issons", "issez", "issent"][personne] };
+    if (temps === "imparfait") return { mot: radical + "iss" + this.E_IMP[personne] };
+    if (temps === "futur") return { mot: verbe + this.E_FUT[personne] };
+    if (temps === "cond") return { mot: verbe + this.E_IMP[personne] };
+    if (temps === "ps") return { mot: radical + ["is", "is", "it", "îmes", "îtes", "irent"][personne] };
+    if (temps === "imperatif") {
+      const k = { 1: 0, 3: 1, 4: 2 }[personne];
+      return k != null ? { mot: radical + ["is", "issons", "issez"][k] } : null;
+    }
+    return undefined;
+  },
+  /* présent et impératif du 1er groupe (l'impératif n'a que tu, nous, vous) */
+  presentPremierGroupe(verbe, temps, personne) {
+    const radicalBase = verbe.slice(0, -2);
+    if (temps === "imperatif" && ![1, 3, 4].includes(personne)) return null;
+    if (personne === 3) return { mot: this.rad1(verbe, "ons") + "ons" };
+    if (personne === 4) return { mot: radicalBase + "ez" };
+    const modele = this.muet(verbe, radicalBase, false),
+      fin = temps === "imperatif" ? "e" : ["e", "es", "e", , , "ent"][personne];
+    return avecVariante(modele.radical + fin, modele.alt && modele.alt + fin);
+  },
+  /* un verbe du 1er groupe (et ce qui reste) : radical modifié devant un e muet (j'appelle, il achète, je paie) */
+  simplePremierGroupe(verbe, temps, personne) {
+    const radicalBase = verbe.slice(0, -2);
+    if (temps === "present" || temps === "imperatif") return this.presentPremierGroupe(verbe, temps, personne);
     if (temps === "imparfait") {
       const fin = this.E_IMP[personne];
       return { mot: this.rad1(verbe, fin) + fin };
@@ -318,7 +396,7 @@ const Conjug = {
     if (temps === "futur" || temps === "cond") {
       const modele = this.muet(verbe, radicalBase, true),
         fin = temps === "futur" ? this.E_FUT[personne] : this.E_IMP[personne];
-      return bis(modele.radical + "er" + fin, modele.alt && modele.alt + "er" + fin);
+      return avecVariante(modele.radical + "er" + fin, modele.alt && modele.alt + "er" + fin);
     }
     if (temps === "ps") {
       const fin = ["ai", "as", "a", "âmes", "âtes", "èrent"][personne];
@@ -341,18 +419,7 @@ const Conjug = {
       let participe = this.participe(verbe);
       if (e) {
         const pluriel = personne >= 3;
-        participe +=
-          sujet.genre === "f"
-            ? pluriel
-              ? "es"
-              : "e"
-            : sujet.genre === "?"
-              ? pluriel
-                ? "(e)s"
-                : "(e)"
-              : pluriel
-                ? "s"
-                : "";
+        participe += accordDuParticipe(sujet.genre, pluriel);
       }
       return { mot: aux + " " + participe };
     }
@@ -423,22 +490,36 @@ const GenConjug = {
   cap(sujet) {
     return sujet.charAt(0).toUpperCase() + sujet.slice(1);
   },
+  /* une phrase à transformer : à un autre temps si deux temps (hors impératif) sont choisis, sinon avec un autre sujet */
+  phraseATransformer(modele, verbesChoisis, tempsChoisis, personnesChoisies, pick) {
+    const tempsSansImperatif = tempsChoisis.filter(temps => temps !== "imperatif"),
+      tempsA = tempsSansImperatif.length ? pick(tempsSansImperatif) : "present",
+      tempsB = tempsSansImperatif.length > 1 ? pick(tempsSansImperatif.filter(temps => temps !== tempsA)) : null;
+    const verbe = pick(verbesChoisis),
+      personne = pick(personnesChoisies.length ? personnesChoisies : [2]),
+      sujet = this.sujet(modele, personne);
+    if (tempsB) return { verbe: verbe, tempsDepart: tempsA, tempsArrivee: tempsB, sujet: sujet };
+    return {
+      verbe: verbe,
+      tempsDepart: tempsA,
+      tempsArrivee: tempsA,
+      sujet: sujet,
+      secondSujet: this.sujet(modele, pick([0, 1, 2, 3, 4, 5].filter(autre => autre !== personne))),
+    };
+  },
+  /* le sujet d'une question : tiré au sort, sauf à l'impératif (texteImperatif, sans genre) */
+  sujetDeLaQuestion(modele, temps, personne, texteImperatif) {
+    if (temps === "imperatif") return { personne: personne, genre: "?", texte: texteImperatif };
+    return this.sujet(modele, personne);
+  },
   /* tirage : la liste des questions, gardée pour que l'aperçu et l'impression soient identiques */
   tirer(modele) {
-    const verbesChoisis = modele.verbes.length ? modele.verbes : ["être"],
-      tempsChoisis = modele.temps.length ? modele.temps : ["present"],
-      personnesChoisies = modele.personnes.length ? modele.personnes : [0, 1, 2, 3, 4, 5];
+    const { verbesChoisis, tempsChoisis, personnesChoisies } = choixDuModele(modele);
     const pick = liste => liste[A4.hasard(liste.length)],
       out = { completer: [], tableau: [], transformer: [], identifier: [] };
     /** Choisit les personnes selon le temps (l'impératif n'a que trois personnes). */
-    const persPour = temps =>
-      temps === "imperatif"
-        ? personnesChoisies
-            .filter(personne => [1, 3, 4].includes(personne))
-            .concat(personnesChoisies.some(personne => [1, 3, 4].includes(personne)) ? [] : [1])
-        : personnesChoisies;
-    const verbesPour = temps =>
-      temps === "imperatif" ? verbesChoisis.filter(verbe => !["pouvoir", "devoir"].includes(verbe)) : verbesChoisis;
+    const persPour = temps => personnesPourLeTemps(temps, personnesChoisies);
+    const verbesPour = temps => verbesPourLeTemps(temps, verbesChoisis);
     for (let i = 0; i < (modele.exercices.completer || 0); i++) {
       const temps = tempsChoisis[i % tempsChoisis.length],
         verbes = verbesPour(temps),
@@ -447,10 +528,7 @@ const GenConjug = {
       out.completer.push({
         verbe: verbe,
         temps: temps,
-        sujet:
-          temps === "imperatif"
-            ? { personne: personne, genre: "?", texte: ["", "tu", "", "nous", "vous"][personne] }
-            : this.sujet(modele, personne),
+        sujet: this.sujetDeLaQuestion(modele, temps, personne, ["", "tu", "", "nous", "vous"][personne]),
       });
     }
     const paires = A4.melanger(verbesChoisis.flatMap(verbe => tempsChoisis.map(temps => [verbe, temps]))).filter(
@@ -460,25 +538,8 @@ const GenConjug = {
       const [verbe, temps] = paires[i % Math.max(1, paires.length)] || ["être", "present"];
       out.tableau.push({ verbe: verbe, temps: temps });
     }
-    for (let i = 0; i < (modele.exercices.transformer || 0); i++) {
-      const tempsSansImperatif = tempsChoisis.filter(temps => temps !== "imperatif"),
-        tempsA = tempsSansImperatif.length ? pick(tempsSansImperatif) : "present",
-        tempsB = tempsSansImperatif.length > 1 ? pick(tempsSansImperatif.filter(temps => temps !== tempsA)) : null;
-      const verbe = pick(verbesChoisis),
-        personne = pick(personnesChoisies.length ? personnesChoisies : [2]),
-        sujet = this.sujet(modele, personne);
-      out.transformer.push(
-        tempsB
-          ? { verbe: verbe, tempsDepart: tempsA, tempsArrivee: tempsB, sujet: sujet }
-          : {
-              verbe: verbe,
-              tempsDepart: tempsA,
-              tempsArrivee: tempsA,
-              sujet: sujet,
-              secondSujet: this.sujet(modele, pick([0, 1, 2, 3, 4, 5].filter(autre => autre !== personne))),
-            }
-      );
-    }
+    for (let i = 0; i < (modele.exercices.transformer || 0); i++)
+      out.transformer.push(this.phraseATransformer(modele, verbesChoisis, tempsChoisis, personnesChoisies, pick));
     for (let i = 0; i < (modele.exercices.identifier || 0); i++) {
       const temps = pick(tempsChoisis),
         verbe = pick(verbesPour(temps).length ? verbesPour(temps) : ["être"]),
@@ -486,7 +547,7 @@ const GenConjug = {
       out.identifier.push({
         verbe: verbe,
         temps: temps,
-        sujet: temps === "imperatif" ? { personne: personne, genre: "?", texte: "" } : this.sujet(modele, personne),
+        sujet: this.sujetDeLaQuestion(modele, temps, personne, ""),
       });
     }
     return out;
@@ -501,8 +562,10 @@ const GenConjug = {
     const corps = Conjug.avec(sujet.texte, forme.mot) + complement + ".";
     return marqueur ? `${marqueur} ${corps}` : this.cap(corps);
   },
+  /* une réponse du corrigé : la forme, et sa variante entre parenthèses (« ou … ») ; un tiret s'il n'y en a pas */
   rep(forme) {
-    return forme ? esc(forme.mot) + (forme.alt ? ` <span class="cgAlt">(ou ${esc(forme.alt)})</span>` : "") : "—";
+    if (!forme) return "—";
+    return esc(forme.mot) + (forme.alt ? ` <span class="cgAlt">(ou ${esc(forme.alt)})</span>` : "");
   },
   tag(temps) {
     return `<span class="cgTag" style="--c:${CJ_TEMPS[temps].couleur}">${esc(CJ_TEMPS[temps].nom)}</span>`;
@@ -514,17 +577,15 @@ const GenConjug = {
       .map(personne => {
         const sujet = {
             personne: personne,
-            genre: personne === 2 ? "m" : personne === 5 ? "m" : "?",
+            genre: [2, 5].includes(personne) ? "m" : "?",
             texte: question.temps === "imperatif" ? "" : ["je", "tu", "il", "nous", "vous", "ils"][personne],
           },
           forme = Conjug.forme(question.verbe, question.temps, sujet);
-        const pro =
-          question.temps === "imperatif"
-            ? ""
-            : personne === 0 && forme && /^[aeéèêiîoôuûh]/i.test(forme.mot)
-              ? "j'"
-              : ["je", "tu", "il / elle", "nous", "vous", "ils / elles"][personne];
-        return `<div class="conjugaisonTableauLigne"><span class="conjugaisonPronom">${pro}</span>${cor ? `<b class="conjugaisonReponse">${this.rep(forme)}</b>` : `<span class="conjugaisonLigne"></span>`}</div>`;
+        const pro = pronomDuTableau(question.temps, personne, forme);
+        const reponseHtml = cor
+          ? `<b class="conjugaisonReponse">${this.rep(forme)}</b>`
+          : `<span class="conjugaisonLigne"></span>`;
+        return `<div class="conjugaisonTableauLigne"><span class="conjugaisonPronom">${pro}</span>${reponseHtml}</div>`;
       })
       .join("")}</div>`;
   },
@@ -538,9 +599,17 @@ const GenConjug = {
         question.temps === "imperatif"
           ? this.cap(forme?.mot || "")
           : Conjug.avec(question.sujet.texte, forme?.mot || "");
+      const infinitifHtml = cor
+        ? `<b class="conjugaisonReponse">${esc(question.verbe)}</b>`
+        : `<span class="conjugaisonLigne" style="width:30mm"></span>`;
+      const tempsHtml = cor
+        ? `<b class="conjugaisonReponse">${CJ_TEMPS[question.temps].nom.toLowerCase()}</b>`
+        : `<span class="conjugaisonLigne" style="width:38mm"></span>`;
       blocs.push({
         h: 10,
-        html: `<div class="conjugaisonIdentification"><b class="conjugaisonVerbeAffiche">${esc(vuTexte)}</b><span>infinitif : ${cor ? `<b class="conjugaisonReponse">${esc(question.verbe)}</b>` : `<span class="conjugaisonLigne" style="width:30mm"></span>`}</span><span>temps : ${cor ? `<b class="conjugaisonReponse">${CJ_TEMPS[question.temps].nom.toLowerCase()}</b>` : `<span class="conjugaisonLigne" style="width:38mm"></span>`}</span></div>`,
+        html:
+          `<div class="conjugaisonIdentification"><b class="conjugaisonVerbeAffiche">${esc(vuTexte)}</b>` +
+          `<span>infinitif : ${infinitifHtml}</span><span>temps : ${tempsHtml}</span></div>`,
       });
     });
     return blocs;
@@ -611,9 +680,14 @@ const GenConjug = {
         const consigneHtml = question.secondSujet
           ? `Avec « ${esc(question.secondSujet.texte)} » :`
           : `${this.tag(question.tempsArrivee)}`;
+        const reponseHtml = cor
+          ? `<b class="conjugaisonReponse">${esc(apres)}</b>`
+          : `<span class="conjugaisonLigne conjugaisonLigneLarge"></span>`;
         blocs.push({
           h: 19,
-          html: `<div class="cgTr2"><div>${this.tag(question.tempsDepart)} ${esc(avant)}</div><div class="cgTr2B">→ ${consigneHtml} ${cor ? `<b class="conjugaisonReponse">${esc(apres)}</b>` : `<span class="conjugaisonLigne conjugaisonLigneLarge"></span>`}</div></div>`,
+          html:
+            `<div class="cgTr2"><div>${this.tag(question.tempsDepart)} ${esc(avant)}</div>` +
+            `<div class="cgTr2B">→ ${consigneHtml} ${reponseHtml}</div></div>`,
         });
       });
     }
@@ -644,8 +718,10 @@ const GenConjug = {
       )
     );
   },
-  CSS: `.cgC{display:flex;flex-direction:column;gap:1.2mm;font-size:13.5pt}.cgC.cursive{font-family:Marelle,Glacis Lecture,sans-serif;font-size:16pt}
-.cgC h2{font-size:13pt;font-family:Glacis Lecture,sans-serif;margin:3mm 0 1mm;display:flex;align-items:center;gap:2mm}.cgC h2 b{display:inline-block;width:6.5mm;height:6.5mm;border-radius:50%;background:#1d2733;color:#fff;text-align:center;line-height:6.5mm;font-size:11pt}
+  CSS:
+    `.cgC{display:flex;flex-direction:column;gap:1.2mm;font-size:13.5pt}.cgC.cursive{font-family:Marelle,Glacis Lecture,sans-serif;font-size:16pt}
+.cgC h2{font-size:13pt;font-family:Glacis Lecture,sans-serif;margin:3mm 0 1mm;display:flex;align-items:center;gap:2mm}` +
+    `.cgC h2 b{display:inline-block;width:6.5mm;height:6.5mm;border-radius:50%;background:#1d2733;color:#fff;text-align:center;line-height:6.5mm;font-size:11pt}
 .conjugaisonQuestion{display:flex;align-items:baseline;gap:2.5mm;min-height:8.5mm}.conjugaisonQuestion i,.cgTr2 i{color:#5a6470;font-style:normal;font-size:.85em}
 .cgTag{font-family:Glacis Lecture,sans-serif;font-size:8.5pt;font-weight:700;color:var(--c);border:1.2px solid var(--c);border-radius:1.5mm;padding:0 1.4mm;white-space:nowrap;flex:0 0 auto}
 .conjugaisonLigne{display:inline-block;width:34mm;border-bottom:1.3px dotted #1d2733;height:1em;vertical-align:baseline}
@@ -658,8 +734,16 @@ const GenConjug = {
   /** Dessine l'écran dans la zone donnée. */
   rendre(zone) {
     this.zone = zone;
-    zone.innerHTML = `<div class="editeurDisposition"><div class="card editeurFormulaire" id="cgForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cgInfo"></b><span style="flex:1"></span>
-      ${BarreSortie.de("cgTir", "Nouveau tirage")}${BarreSortie.corrige({ voir: "cgVoirC", imprimer: "cgImpC" }, "Conjugaison")}${BarreSortie.imprimer("cgImp", "Imprimer la fiche", "Conjugaison")}</div><div class="meZone a4Zone" id="cgZone"></div></div></div>`;
+    const sortiesHtml =
+      BarreSortie.de("cgTir", "Nouveau tirage") +
+      BarreSortie.corrige({ voir: "cgVoirC", imprimer: "cgImpC" }, "Conjugaison") +
+      BarreSortie.imprimer("cgImp", "Imprimer la fiche", "Conjugaison");
+    zone.innerHTML =
+      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="cgForm"></div>` +
+      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cgInfo"></b><span style="flex:1">` +
+      `</span>
+      ${sortiesHtml}</div>` +
+      `<div class="meZone a4Zone" id="cgZone"></div></div></div>`;
     $("#cgTir", zone).onclick = () => this.regler(() => {}, false, true);
     $("#cgImp", zone).onclick = () => A4.imprimer("Conjugaison", this.pages(this.modele(), false), { css: this.CSS });
     $("#cgImpC", zone).onclick = () =>
@@ -689,30 +773,30 @@ const GenConjug = {
       identifier: "Trouver l'infinitif et le temps",
     };
     // le formulaire en quatre étapes : verbes, temps, personnes et phrases, exercices
-    return `<h3>1. Les verbes <span class="small">(${modele.verbes.length})</span></h3>
-      <div class="editeurLigne"><button class="btn mini" data-pre="cp">Sélection CP</button><button class="btn mini" data-pre="prog">Verbes du cycle 2</button><button class="btn mini" data-pre="rien">Tout décocher</button></div>
-      <div class="conjugaisonGroupes">${CJ_GROUPES.map(
-        ([
-          groupe,
-          verbes,
-        ]) => `<div class="conjugaisonGroupe"><label class="caseACocher conjugaisonGroupeTitre"><input type="checkbox" data-groupe="${esc(groupe)}"${verbes.every(verbe => verbesChoisis.has(verbe)) ? " checked" : ""}> <b>${groupe}</b></label>
-        <div class="conjugaisonGroupeVerbes">${verbes.map(verbe => `<label class="pastilleChoix${verbesChoisis.has(verbe) ? " on" : ""}"><input type="checkbox" data-v="${verbe}"${verbesChoisis.has(verbe) ? " checked" : ""}>${verbe}</label>`).join("")}</div></div>`
-      ).join("")}</div>
+    return (
+      `<h3>1. Les verbes <span class="small">(${modele.verbes.length})</span></h3>
+      <div class="editeurLigne"><button class="btn mini" data-pre="cp">Sélection CP</button>` +
+      `<button class="btn mini" data-pre="prog">Verbes du cycle 2</button>` +
+      `<button class="btn mini" data-pre="rien">Tout décocher</button></div>
+      <div class="conjugaisonGroupes">${CJ_GROUPES.map(([groupe, verbes]) => groupeDeVerbesHtml(groupe, verbes, verbesChoisis)).join("")}</div>
       <h3>2. Les temps</h3>
       <div class="conjugaisonPastilles">${Object.entries(CJ_TEMPS)
         .map(
           ([cle, temps]) =>
-            `<label class="pastilleChoix${modele.temps.includes(cle) ? " on" : ""}" style="--c:${temps.couleur}"><input type="checkbox" data-temps="${cle}"${modele.temps.includes(cle) ? " checked" : ""}>${esc(temps.nom)}</label>`
+            `<label class="pastilleChoix${modele.temps.includes(cle) ? " on" : ""}" style="--c:${temps.couleur}">` +
+            `<input type="checkbox" data-temps="${cle}"${modele.temps.includes(cle) ? " checked" : ""}>${esc(temps.nom)}</label>`
         )
         .join("")}</div>
       <h3>3. Les personnes et les phrases</h3>
-      <div class="editeurLigne"><span>Personnes</span><div class="conjugaisonPastilles">${["je", "tu", "il / elle", "nous", "vous", "ils / elles"].map((pronom, personne) => `<label class="pastilleChoix${modele.personnes.includes(personne) ? " on" : ""}"><input type="checkbox" data-personne="${personne}"${modele.personnes.includes(personne) ? " checked" : ""}>${pronom}</label>`).join("")}</div></div>
+      <div class="editeurLigne"><span>Personnes</span><div class="conjugaisonPastilles">${personnesHtml(modele)}</div></div>
       <div class="editeurLigne"><span>Sujets</span>${A4.seg("sujets", modele.sujets, [
         ["mixte", "Pronoms et noms"],
         ["pronoms", "Pronoms"],
         ["pronoms-seuls", "Pronom + verbe seul"],
       ])}</div>
-      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="conjugaisonMarqueurs"${modele.marqueurs ? " checked" : ""}> Indicateur de temps (Hier, Demain…)</label></div>
+      <div class="editeurLigne"><span></span><label class="caseACocher">` +
+      `<input type="checkbox" id="conjugaisonMarqueurs"${modele.marqueurs ? " checked" : ""}> Indicateur de temps (Hier, Demain…)</label>` +
+      `</div>
       <div class="editeurLigne"><span>Écriture</span>${A4.seg("police", modele.police, [
         ["script", "Script"],
         ["cursive", "Cursive"],
@@ -721,9 +805,14 @@ const GenConjug = {
       ${Object.entries(exemples)
         .map(
           ([cle, temps]) =>
-            `<div class="editeurLigne"><span style="width:auto;flex:1">${temps}</span><div class="boutonsSegmentes"><button class="btn" data-exercice="${cle}" data-variation="-1">${svg("moins")}</button><b class="modeleNombreLignes">${modele.exercices[cle] || 0}</b><button class="btn" data-exercice="${cle}" data-variation="1">${svg("ajouter")}</button></div></div>`
+            `<div class="editeurLigne"><span style="width:auto;flex:1">${temps}</span>` +
+            `<div class="boutonsSegmentes">` +
+            `<button class="btn" data-exercice="${cle}" data-variation="-1">${svg("moins")}</button>` +
+            `<b class="modeleNombreLignes">${modele.exercices[cle] || 0}</b>` +
+            `<button class="btn" data-exercice="${cle}" data-variation="1">${svg("ajouter")}</button></div></div>`
         )
-        .join("")}`;
+        .join("")}`
+    );
   },
   /* les verbes, les groupes, les temps, les personnes */
   brancherVerbes(forme) {
@@ -834,10 +923,12 @@ const GenConjug = {
       pages = this.pages(modele, $("#cgVoirC", this.zone)?.checked);
     A4.apercu(zone, pages, { css: this.CSS });
     const nombreQuestions = Object.values(modele.exercices).reduce((somme, nombre) => somme + (nombre || 0), 0);
-    $("#cgInfo", this.zone).innerHTML =
-      !modele.verbes.length || !modele.temps.length
-        ? `<span class="meTrop">Choisissez au moins un verbe et un temps.</span>`
-        : `${modele.verbes.length} verbe${modele.verbes.length > 1 ? "s" : ""} · ${modele.temps.length} temps · ${nombreQuestions} question${nombreQuestions > 1 ? "s" : ""} · ${pages.length} page${pages.length > 1 ? "s" : ""}`;
+    if (!modele.verbes.length || !modele.temps.length)
+      $("#cgInfo", this.zone).innerHTML = `<span class="meTrop">Choisissez au moins un verbe et un temps.</span>`;
+    else
+      $("#cgInfo", this.zone).innerHTML =
+        `${modele.verbes.length} verbe${modele.verbes.length > 1 ? "s" : ""} · ${modele.temps.length} temps · ` +
+        `${nombreQuestions} question${nombreQuestions > 1 ? "s" : ""} · ${pages.length} page${pages.length > 1 ? "s" : ""}`;
   },
 };
 Preparer.declarerOutil("conjugaison", {

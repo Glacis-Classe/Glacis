@@ -1,0 +1,14 @@
+# Modules de src/coeur/ vérifiés par TypeScript en mode strict (jsconfig.strict.json) : aucune erreur permise.
+# Cliquet : un module listé ne sort plus de la liste. « node build/typage.mjs --ecrire » ajoute ceux qui deviennent
+# propres ; retirer une ligne à la main demande l'accord de Franck (docs/REGLES_DU_CODE.md § 7).
+src/coeur/construction.js
+src/coeur/monnaie-images.js
+src/coeur/noms-des-formats.js
+src/coeur/preferences.js
+src/coeur/version.js
+src/coeur/conversion-noms.js
+src/coeur/empreinte.js
+src/coeur/format-dossier.js
+src/coeur/stockage-format.js
+src/coeur/stockage.js
+src/coeur/sauvegardes.js

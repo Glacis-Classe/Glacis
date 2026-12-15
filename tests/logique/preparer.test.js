@@ -1,10 +1,19 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/preferences.js preparer/edt-grille.js preparer/edt-semaine.js preparer/conjugaison.js preparer/compteurs.js preparer/compteurs-formes.js preparer/structure-ecole.js
 // couvre: preparer/edt-grille.js preparer/edt-semaine.js preparer/conjugaison.js preparer/compteurs.js preparer/compteurs-formes.js preparer/structure-ecole.js
 /* Préparer : la logique sans écran. Axe du temps de la grille horaire (bornes communes, bandes des pauses,
    hauteur tenue, aller-retour minutes ↔ position), place des activités (voies du cours double, activités en même temps
    côte à côte, chevauchements), durées lisibles, tableau de conjugaison d'un verbe, couleur des paliers d'un compteur,
    structures d'école proposées (tous les élèves placés, contraintes tenues, messages). Activités et effectifs fictifs ;
    l'écran reste vérifié dans le navigateur (edt_*, preparer_*, outils_preparer*, fiches_preparation). */
+import "./page-glacis.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { FormesDesCompteurs } from "../../src/preparer/compteurs-formes.js";
+import { EdtSemaine } from "../../src/preparer/edt-semaine.js";
+import { GenConjug } from "../../src/preparer/conjugaison.js";
+import { GenCompteurs } from "../../src/preparer/compteurs.js";
+import { Structure } from "../../src/preparer/structure-ecole.js";
+import "../../src/preparer/structure-ecole-recherche.js";
+import { EdtGrille } from "../../src/preparer/edt-grille.js";
+
 const act = (debut, fin, x = {}) => ({ debut, fin, titre: "A", type: "francais", ...x });
 
 bloc("grille horaire : axe commun, bande de pause commune, hauteur tenue, minutes ↔ position", () => {

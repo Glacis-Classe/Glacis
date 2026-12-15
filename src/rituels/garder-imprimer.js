@@ -5,8 +5,7 @@
    Couche : fonctions (rituels/).
    Données : lit et écrit prefs.rituels.verrous (les séries gardées, par ritPrefs et ritRegler) ; les séries tirées ne vivent qu'en mémoire (RitMemo.mem).
    Accroches : aucune.
-   Pourquoi ainsi : boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+   Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { $, el, esc } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
@@ -14,20 +13,17 @@ import { Dialogue } from "../coeur/dialogues.js";
 import { ritPrefs, ritRegler } from "./rituels.js";
 import { RitPdf } from "./pdf.js";
 import { RitCommandes } from "./commandes.js";
-import { RitProgression } from "./progression.js";
 import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
 
 /** La mémoire des séries des rituels : la série tirée reste la même quand on change d'onglet ; « Garder » la verrouille, même après fermeture. */
 const RitMemo = {
   mem: {},
   /** La clé d'une série gardée : le rituel, le niveau, le palier et la source. */
   cle(id) {
-    return JSON.stringify([
-      id,
-      ritNiveau(),
-      ritPalier(),
-      typeof RitProgression !== "undefined" ? RitProgression.scope(id) : "",
-    ]);
+    // la portée (période, objectifs) vient de la progression, inscrite auprès de l'onglet (elle importe cette mémoire)
+    const progression = Rituels.inscrits.progression;
+    return JSON.stringify([id, ritNiveau(), ritPalier(), progression ? progression.scope(id) : ""]);
   },
   verrous() {
     return ritPrefs().verrous || {};

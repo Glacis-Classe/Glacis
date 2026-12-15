@@ -5,21 +5,22 @@
      écrit le nombre gardé (RitMemo) et les réglages du nombre (par ritRegler).
    Accroches : aucune.
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel.
-     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+     Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
 import { $, el, esc } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { Calendrier } from "../calendrier/calendrier.js";
 import { alea, ritPrefs, ritRegler } from "./rituels.js";
-import { RitFleur } from "./fleur-des-nombres.js";
+import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
-import { RitOrganisation } from "./organisation.js";
-import { Rituels } from "./problemes.js";
+import { RitSerie } from "./serie-de-cartes.js";
 import { RIT_QUESTIONS_NOMBRE } from "./progression-banque.js";
 import { RitProgression } from "./progression.js";
-import { nombreALaFrancaise, RitCartes, RitSerie } from "./rituels-multi-niveaux.js";
+import { RitCartes } from "./cartes-des-rituels.js";
+import { RitFleur } from "./fleur-des-nombres.js";
+import { RitOrganisation } from "./organisation.js";
 
 /** Les cartes du nombre du jour, par niveau (questions et réponses attendues). */
 const NB_CARTES = {

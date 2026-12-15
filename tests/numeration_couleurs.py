@@ -1,4 +1,4 @@
-"""Tableaux › Numération, couleurs gardées dans les paquets (20 novembre 2026) : 8 unités orange et 2
+"""Tableaux › Numération, couleurs gardées dans les paquets : 8 unités orange et 2
 rouges font une dizaine de 8 cases orange puis 2 rouges (ordre de lecture) ; « Casser » rend à chaque unité sa couleur et
 refaire le paquet redonne la même dizaine ; dix dizaines de couleurs font une centaine rayée (une dizaine par rangée),
 dix centaines un millier ; outil « Colorier » du dock (clic, zone tracée, couleur choisie pour une sélection, « D'origine ») ;

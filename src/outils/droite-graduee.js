@@ -61,6 +61,16 @@ const PAS_DROITE = [0.01, 0.1, 0.5, 1, 2, 5, 10, 25, 50, 100, 1000];
 /* la liste des pas, avec le pas réel s'il n'en fait pas partie (après un zoom depuis 25, 2 ou 0,5 : 2,5 ; 0,2 ; 0,05) */
 const listePas = pas =>
   PAS_DROITE.includes(pas) ? PAS_DROITE : [...PAS_DROITE, pas].sort((premier, second) => premier - second);
+/* la police des nombres rétrécit quand la droite a beaucoup de graduations */
+function taillePoliceDesNombres(graduations) {
+  if (graduations > 30) return 17;
+  return graduations > 20 ? 21 : 26;
+}
+/* la demi-hauteur d'un trait : plus long toutes les 5 graduations, plus long encore toutes les 10 (en nombre de pas) */
+function demiHauteurDuTrait(k) {
+  if (k % 10 === 0) return 22;
+  return k % 5 === 0 ? 16 : 10;
+}
 /** La droite graduée (outil) : pas, zoom, repères et bonds. */
 const Droite = {
   /** Les graduations dont le nombre a été montré ou caché d'un clic (numéro de graduation → vrai ou faux). */
@@ -169,11 +179,15 @@ const Droite = {
   },
   /* sur la feuille, en haut à gauche : le début (valeur touchable) et le pas (pas-à-pas) ; on agit sur l'objet (article 4) */
   valeursHtml(preferences) {
-    return `<div class="drVals" data-tour="droite.valeurs">
+    return (
+      `<div class="drVals" data-tour="droite.valeurs">
         <button type="button" class="valeur" id="droiteDebutValeur" title="Le début de la droite : toucher pour le changer">de <b>${nombreEcritEnFrancais(preferences.debut)}</b></button>
         <span class="pasApas drPas" title="Le pas entre deux graduations">pas
-          <button type="button" class="btnIc" id="droitePasMoins" aria-label="Pas plus petit" title="Pas plus petit">${svg("moins")}</button><b>${nombreEcritEnFrancais(preferences.pas)}</b><button type="button" class="btnIc" id="droitePasPlus" aria-label="Pas plus grand" title="Pas plus grand">${svg("ajouter")}</button></span>
-      </div>`;
+          <button type="button" class="btnIc" id="droitePasMoins" aria-label="Pas plus petit" title="Pas plus petit">${svg("moins")}</button>` +
+      `<b>${nombreEcritEnFrancais(preferences.pas)}</b>` +
+      `<button type="button" class="btnIc" id="droitePasPlus" aria-label="Pas plus grand" title="Pas plus grand">${svg("ajouter")}</button></span>
+      </div>`
+    );
   },
   /* changer le pas, d'où qu'on le change (tiroir, pas-à-pas) : le début est arrondi au nouveau pas */
   changerPas(pas, redessiner) {
@@ -233,14 +247,16 @@ const Droite = {
   /* le tiroir ⚙ : l'ancien chemin des réglages, tel qu'avant (article 0) */
   dessinerTiroir(zone) {
     const preferences = this.prefs();
-    zone.innerHTML = `<div class="grpNom">Début</div><input type="number" id="droiteDebut" value="${preferences.debut}" step="${preferences.pas}" aria-label="Début de la droite">
+    zone.innerHTML =
+      `<div class="grpNom">Début</div><input type="number" id="droiteDebut" value="${preferences.debut}" step="${preferences.pas}" aria-label="Début de la droite">
       <div class="grpNom">Pas</div><select id="droitePas" aria-label="Pas">${listePas(preferences.pas)
         .map(
           pas =>
             `<option value="${pas}"${pas === preferences.pas ? " selected" : ""}>${nombreEcritEnFrancais(pas)}</option>`
         )
         .join("")}</select>
-      <div class="grpNom">Graduations : <b id="droiteGraduationsNombre">${preferences.graduations}</b></div><input type="range" id="droiteGraduationsCurseur" min="5" max="40" value="${preferences.graduations}" aria-label="Nombre de graduations">
+      <div class="grpNom">Graduations : <b id="droiteGraduationsNombre">${preferences.graduations}</b></div>` +
+      `<input type="range" id="droiteGraduationsCurseur" min="5" max="40" value="${preferences.graduations}" aria-label="Nombre de graduations">
       <div class="grpNom">Nombres écrits</div><select id="droiteNombresEcrits" aria-label="Nombres écrits">${[
         ["tous", "tous"],
         ["5", "de 5 en 5"],
@@ -276,14 +292,20 @@ const Droite = {
       this.dessiner();
     };
   },
+  /* le bouton qui écrit (ou cache) le nombre sous le pion */
+  boutonVoirPion() {
+    return (
+      `<button type="button" class="btnIc${this.voirPion ? " on" : ""}" id="droiteVoirPion" aria-pressed="${this.voirPion}" ` +
+      `title="Écrire (ou cacher) le nombre de la graduation du pion" aria-label="Nombre du pion">` +
+      `${svg(this.voirPion ? "oeil" : "cache")}</button>`
+    );
+  },
   /* la capsule du bas : décaler ‹ ›, le nombre mystère (action principale), puis ce que le mode ajoute */
   capsuleHtml(preferences) {
     const bouton = (id, nom, icone, plus = "") =>
       `<button type="button" class="btnIc${plus}" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
     const extra = [
-      preferences.mode === "pion" || preferences.mode === "bonds"
-        ? `<button type="button" class="btnIc${this.voirPion ? " on" : ""}" id="droiteVoirPion" aria-pressed="${this.voirPion}" title="Écrire (ou cacher) le nombre de la graduation du pion" aria-label="Nombre du pion">${svg(this.voirPion ? "oeil" : "cache")}</button>`
-        : "",
+      preferences.mode === "pion" || preferences.mode === "bonds" ? this.boutonVoirPion() : "",
       preferences.mode === "etiq"
         ? bouton("drH", "Cacher cinq nombres au hasard : à remettre avec les étiquettes", "de")
         : "",
@@ -291,7 +313,8 @@ const Droite = {
     ].filter(Boolean);
     return (
       bouton("drG", "Décaler vers la gauche", "precedent") +
-      `<button type="button" class="btn actionPrincipale" id="droiteLancerMystere" title="Un point « ? » sur une graduation au hasard : quel est ce nombre ?">${svg("mystere")}Nombre mystère</button>` +
+      (`<button type="button" class="btn actionPrincipale" id="droiteLancerMystere" title="Un point « ? » sur ` +
+        `une graduation au hasard : quel est ce nombre ?">${svg("mystere")}Nombre mystère</button>`) +
       bouton("drDr", "Décaler vers la droite", "suivant") +
       extra.map(morceau => `<span class="filet"></span>${morceau}`).join("")
     );
@@ -422,41 +445,70 @@ const Droite = {
       if (k >= 0) this.points.splice(k, 1);
       else this.points.push({ i });
     } else if (preferences.mode === "bonds") {
-      if (this.depart == null) {
-        this.depart = i;
-        this.dessiner();
-        return this.pose();
-      }
-      if (i !== this.depart) {
-        const origine = this.depart;
-        this.bonds.push({ de: origine, arrivee: i });
-        this.depart = i;
-        this.dessiner();
-        return this.saut(origine, i, true);
-      }
+      if (this.depart == null || i !== this.depart) return this.clicDeBond(i);
     } else if (preferences.mode === "pion") {
       const origine = this.pion ?? 0;
       this.pion = i;
       this.dessiner();
       return this.saut(origine, i, false);
-    } else if (preferences.mode === "zoom") {
-      if (i >= preferences.graduations) return;
-      /* le pas suivant est le dixième du pas réel, à trois décimales au plus (jusqu'à 0,001) */
-      const suivant = Math.round((preferences.pas / 10) * 1e6) / 1e6,
-        possible = suivant >= 0.001 && Math.abs(suivant * 1000 - Math.round(suivant * 1000)) < 1e-6;
-      if (!possible) return toast("On ne peut pas zoomer plus.", "warn");
-      this.pile.push({ debut: preferences.debut, pas: preferences.pas, graduations: preferences.graduations });
-      const valeur = this.val(i);
-      this.regler(x => {
-        x.debut = valeur;
-        x.pas = suivant;
-        x.graduations = 10;
-        x.mode = "nombres";
-      });
-      this.vider();
-      return this.construire();
-    }
+    } else if (preferences.mode === "zoom") return this.zoomerSur(i, preferences);
     this.dessiner();
+  },
+  /* mode « bonds » : le premier clic pose le départ, les suivants font un bond depuis la dernière graduation */
+  clicDeBond(i) {
+    if (this.depart == null) {
+      this.depart = i;
+      this.dessiner();
+      return this.pose();
+    }
+    const origine = this.depart;
+    this.bonds.push({ de: origine, arrivee: i });
+    this.depart = i;
+    this.dessiner();
+    return this.saut(origine, i, true);
+  },
+  /* mode « zoom » : l'intervalle qui suit la graduation devient une droite de 10 graduations */
+  zoomerSur(i, preferences) {
+    if (i >= preferences.graduations) return;
+    /* le pas suivant est le dixième du pas réel, à trois décimales au plus (jusqu'à 0,001) */
+    const suivant = Math.round((preferences.pas / 10) * 1e6) / 1e6,
+      possible = suivant >= 0.001 && Math.abs(suivant * 1000 - Math.round(suivant * 1000)) < 1e-6;
+    if (!possible) return toast("On ne peut pas zoomer plus.", "warn");
+    this.pile.push({ debut: preferences.debut, pas: preferences.pas, graduations: preferences.graduations });
+    const valeur = this.val(i);
+    this.regler(x => {
+      x.debut = valeur;
+      x.pas = suivant;
+      x.graduations = 10;
+      x.mode = "nombres";
+    });
+    this.vider();
+    return this.construire();
+  },
+  /* une graduation : son trait, son nombre ou une case vide s'il est caché ; un rectangle invisible (drHit) élargit la
+     zone où l'on touche */
+  graduationHtml(i, x, dx, taillePolice, vise) {
+    const axeY = this.Y,
+      k = Math.round(this.val(i) / this.prefs().pas),
+      h = demiHauteurDuTrait(k);
+    let trace = `<g class="droiteGraduation" data-i="${i}"><line x1="${x}" y1="${axeY - h}" x2="${x}" y2="${axeY + h}" class="traitGraduation${k % 10 === 0 ? " traitFort" : ""}"/>`;
+    if (this.visible(i))
+      trace += `<text x="${x}" y="${axeY + 30 + taillePolice * 0.4}" class="droiteNombre" style="font-size:${taillePolice}px">${nombreEcritEnFrancais(this.val(i))}</text>`;
+    else if (this.bascules.get(i) === false || i === this.mystere)
+      trace += `<rect x="${x - taillePolice * 0.7}" y="${axeY + 26}" width="${taillePolice * 1.4}" height="${taillePolice * 1.2}" rx="4" class="drCache${vise ? " place" : ""}"/>`;
+    return trace + `<rect x="${x - dx / 2}" y="${axeY - 60}" width="${dx}" height="140" class="drHit"/></g>`;
+  },
+  /* un bond : un arc entre deux graduations, sa pointe de flèche et l'écart écrit au-dessus */
+  bondHtml(x1, x2, difference) {
+    const axeY = this.Y,
+      h = Math.min(95, 28 + Math.abs(x2 - x1) * 0.35),
+      milieu = (x1 + x2) / 2,
+      ecart = Math.round(difference * 1000) / 1000;
+    return (
+      `<path d="M${x1} ${axeY - 6}Q${milieu} ${axeY - 6 - h * 2} ${x2} ${axeY - 6}" class="droiteBond drArc" pathLength="1"/>` +
+      `<path d="M${x2} ${axeY - 6}l${x2 > x1 ? -11 : 11} -9M${x2} ${axeY - 6}l${x2 > x1 ? -2 : 2} -14" class="droiteBond drPte"/>
+        <text x="${milieu}" y="${axeY - 12 - h}" class="droiteBondTexte">${ecart > 0 ? "+" : "−"}${nombreEcritEnFrancais(Math.abs(ecart))}</text>`
+    );
   },
   /** Dessine la droite : graduations, nombres, bonds, points, mystère, unités, pion et réserve. */
   dessiner() {
@@ -468,33 +520,20 @@ const Droite = {
       dx = 900 / n,
       abscisse = i => 50 + i * dx,
       axeY = this.Y;
-    // la police des nombres rétrécit quand la droite a beaucoup de graduations
-    const taillePolice = n > 30 ? 17 : n > 20 ? 21 : 26,
+    const taillePolice = taillePoliceDesNombres(n),
       vise = preferences.mode === "etiq" || this.mystere != null;
     // l'axe avec sa flèche : il commence à la graduation 0, ou plus à gauche si la droite commence ailleurs
-    let trace = `<line x1="${preferences.debut === 0 ? abscisse(0) : 20}" y1="${axeY}" x2="985" y2="${axeY}" class="droiteLigne"/><path d="M985 ${axeY - 9}L998 ${axeY}L985 ${axeY + 9}" class="droiteFleche"/>`;
-    // chaque graduation : trait plus long toutes les 5, plus long et plus épais toutes les 10 (en nombre de pas) ; son nombre, ou une case vide si elle est cachée ; un rectangle invisible (drHit) élargit la zone où l'on touche
-    for (let i = 0; i <= n; i++) {
-      const k = Math.round(this.val(i) / preferences.pas),
-        h = k % 10 === 0 ? 22 : k % 5 === 0 ? 16 : 10;
-      trace += `<g class="droiteGraduation" data-i="${i}"><line x1="${abscisse(i)}" y1="${axeY - h}" x2="${abscisse(i)}" y2="${axeY + h}" class="traitGraduation${k % 10 === 0 ? " traitFort" : ""}"/>`;
-      if (this.visible(i))
-        trace += `<text x="${abscisse(i)}" y="${axeY + 30 + taillePolice * 0.4}" class="droiteNombre" style="font-size:${taillePolice}px">${nombreEcritEnFrancais(this.val(i))}</text>`;
-      else if (this.bascules.get(i) === false || i === this.mystere)
-        trace += `<rect x="${abscisse(i) - taillePolice * 0.7}" y="${axeY + 26}" width="${taillePolice * 1.4}" height="${taillePolice * 1.2}" rx="4" class="drCache${vise ? " place" : ""}"/>`;
-      trace += `<rect x="${abscisse(i) - dx / 2}" y="${axeY - 60}" width="${dx}" height="140" class="drHit"/></g>`;
-    }
+    let trace =
+      `<line x1="${preferences.debut === 0 ? abscisse(0) : 20}" y1="${axeY}" x2="985" y2="${axeY}" class="droiteLigne"/>` +
+      `<path d="M985 ${axeY - 9}L998 ${axeY}L985 ${axeY + 9}" class="droiteFleche"/>`;
+    // chaque graduation : trait plus long toutes les 5, plus long et plus épais toutes les 10 (en nombre de pas) ;
+    // son nombre, ou une case vide si elle est cachée ; un rectangle invisible (drHit) élargit la zone où l'on touche
+    for (let i = 0; i <= n; i++) trace += this.graduationHtml(i, abscisse(i), dx, taillePolice, vise);
     // les unités sous la droite, si elles sont demandées
     if (preferences.unites) trace += this.unites(preferences, abscisse, axeY);
     // chaque bond : un arc entre deux graduations, sa pointe de flèche et l'écart écrit au-dessus
     this.bonds.forEach(({ de: origine, arrivee: arrivee }) => {
-      const x1 = abscisse(origine),
-        x2 = abscisse(arrivee),
-        h = Math.min(95, 28 + Math.abs(x2 - x1) * 0.35),
-        milieu = (x1 + x2) / 2,
-        ecart = Math.round((this.val(arrivee) - this.val(origine)) * 1000) / 1000;
-      trace += `<path d="M${x1} ${axeY - 6}Q${milieu} ${axeY - 6 - h * 2} ${x2} ${axeY - 6}" class="droiteBond drArc" pathLength="1"/><path d="M${x2} ${axeY - 6}l${x2 > x1 ? -11 : 11} -9M${x2} ${axeY - 6}l${x2 > x1 ? -2 : 2} -14" class="droiteBond drPte"/>
-        <text x="${milieu}" y="${axeY - 12 - h}" class="droiteBondTexte">${ecart > 0 ? "+" : "−"}${nombreEcritEnFrancais(Math.abs(ecart))}</text>`;
+      trace += this.bondHtml(abscisse(origine), abscisse(arrivee), this.val(arrivee) - this.val(origine));
     });
     // le point de départ du prochain bond
     if (this.depart != null && preferences.mode === "bonds")
@@ -512,7 +551,7 @@ const Droite = {
     this.majReserve();
   },
 
-  /* ---------- les unités sous la droite, façon réglettes Cuisenaire (demande du 29 novembre 2026) ----------
+  /* ---------- les unités sous la droite, façon réglettes Cuisenaire ----------
      Pas entier de 1 à 10 : une réglette de la couleur du pas dans chaque intervalle, ses unités marquées (5 : jaune, cinq
      carreaux) ; pas plus petit que 1 (0,5 ; 0,1…) : des réglettes blanches d'une unité, qui couvrent plusieurs
      intervalles ; pas plus grand que 10 : des réglettes orange de dix, autant qu'il en faut par intervalle. Les unités
@@ -530,7 +569,9 @@ const Droite = {
       trace += `<rect x="${x + 1}" y="${y}" width="${Math.max(1, w - 2)}" height="${h}" rx="3" fill="${teinte}" stroke="#2b2b2e" stroke-opacity=".55" stroke-width="1.2" class="droiteUnite"/>`;
       if (coupes > 1 && w / coupes >= 4)
         for (let k = 1; k < coupes; k++)
-          trace += `<line x1="${x + (w * k) / coupes}" y1="${y + 3}" x2="${x + (w * k) / coupes}" y2="${y + h - 3}" stroke="${valeur === 7 ? "#ffffff" : "#2b2b2e"}" stroke-opacity=".45" stroke-width="1"/>`;
+          trace +=
+            `<line x1="${x + (w * k) / coupes}" y1="${y + 3}" x2="${x + (w * k) / coupes}" ` +
+            `y2="${y + h - 3}" stroke="${valeur === 7 ? "#ffffff" : "#2b2b2e"}" stroke-opacity=".45" stroke-width="1"/>`;
     };
     if (Number.isInteger(pas) && pas >= 1 && pas <= 10) for (let i = 0; i < n; i++) reglette(abscisse(i), dx, pas, pas);
     else if (pas < 1) {
@@ -549,8 +590,11 @@ const Droite = {
 
   /* ---------- le pion : une coccinelle dont la pointe touche la graduation (origine du dessin = la pointe) ---------- */
   dessinPion() {
-    return `<g class="drPionP"><g class="drPionS"><circle class="drPionHit" cx="0" cy="-34" r="32"/><path class="drPionPied" d="M0 0L-8-15H8Z"/>
-      <circle class="drPionCorps" cx="0" cy="-34" r="20" fill="#d23b3b" stroke="#7a1d1d"/><path class="drPionTete" d="M-15.8-46.3A20 20 0 0 1 15.8-46.3Q0-39-15.8-46.3Z"/><path class="drPionAile" d="M0-39V-14"/>
+    return (
+      `<g class="drPionP"><g class="drPionS"><circle class="drPionHit" cx="0" cy="-34" r="32"/><path class="drPionPied" d="M0 0L-8-15H8Z"/>
+      <circle class="drPionCorps" cx="0" cy="-34" r="20" fill="#d23b3b" stroke="#7a1d1d"/>` +
+      `<path class="drPionTete" d="M-15.8-46.3A20 20 0 0 1 15.8-46.3Q0-39-15.8-46.3Z"/>` +
+      `<path class="drPionAile" d="M0-39V-14"/>
       ${[
         [-9, -31],
         [9, -31],
@@ -561,7 +605,8 @@ const Droite = {
         .join(
           ""
         )}<circle class="drPionOeil" cx="-5.5" cy="-49" r="2"/><circle class="drPionOeil" cx="5.5" cy="-49" r="2"/></g>
-      <g class="drBulle"><rect class="drBulleF" x="-22" y="-94" width="44" height="30" rx="9"/><text class="drBulleT" x="0" y="-72"></text></g></g>`;
+      <g class="drBulle"><rect class="drBulleF" x="-22" y="-94" width="44" height="30" rx="9"/><text class="drBulleT" x="0" y="-72"></text></g></g>`
+    );
   },
   pionEl() {
     return $(".drPionP", this.corps);
@@ -875,7 +920,7 @@ const Droite = {
     this.dessiner();
     const nombreEl = $(`.droiteGraduation[data-i="${visee.i}"] .droiteNombre`, this.corps),
       preferences = this.prefs(),
-      taillePolice = preferences.graduations > 30 ? 17 : preferences.graduations > 20 ? 21 : 26;
+      taillePolice = taillePoliceDesNombres(preferences.graduations);
     Physique.aimanter(nombreEl, visee.svgX - this.X(visee.i), visee.svgY - (this.Y + 30 + taillePolice * 0.4));
     if (avant > 0 && !this.tuiles.length) this.vague();
     return true;

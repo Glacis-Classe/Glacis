@@ -1,6 +1,11 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/version.js coeur/mises-a-jour.js
+// couvre: coeur/page.js coeur/temps.js coeur/version.js coeur/empreinte.js coeur/mises-a-jour.js
 /* Numéros de version (coeur/mises-a-jour.js) : même ordre que build/numeros.py
-   et tauri/src-tauri/src/chemins.rs (le lanceur Python compare les trois listes triées). */
+   et tauri/src-tauri/src/chemins.rs (tests/logique.py compare les trois listes triées). */
+import "./page-vide.mjs";
+import { bloc, egal, exporterPourPython, vrai } from "./verifications.mjs";
+import { VERSION_APPLI } from "../../src/coeur/version.js";
+import { MiseAJour } from "../../src/coeur/mises-a-jour.js";
+
 const c = (a, b) => MiseAJour.comparer(a, b);
 bloc("nombre par nombre : 4.10 > 4.9", () => {
   egal(c("4.10", "4.9"), 1);
@@ -43,6 +48,7 @@ const LISTE = [
   "6.1.0-beta.1",
   "5.2.51",
 ];
-globalThis.EXPORT = {
+/* l'ordre et les libellés de Glacis, que tests/logique.py compare avec build/numeros.py */
+exporterPourPython({
   versions: { triees: [...LISTE].sort(c), libelles: Object.fromEntries(LISTE.map(v => [v, MiseAJour.libelle(v)])) },
-};
+});

@@ -30,7 +30,9 @@ import { Classe } from "../eleves/classe.js";
 import { Remplacant } from "./mode-remplacant.js";
 import { Rappels } from "../entete/rappels.js";
 
-/** L'édition « Remplaçant » : `EditionRemp.actif` dit si la page est cette édition ; `choisir()` traite le bouton « Je suis remplaçant·e » ; `accueil()` demande les prénoms ; `nouvelleClasse()` remet la classe à zéro ; `EDT` est la journée type du remplaçant. */
+/** L'édition « Remplaçant » : `EditionRemp.actif` dit si la page est cette édition ; `choisir()` traite le bouton «
+ *  Je suis remplaçant·e » ; `accueil()` demande les prénoms ; `nouvelleClasse()` remet la classe à zéro ; `EDT` est
+ *  la journée type du remplaçant. */
 const EditionRemp = {
   actif: EDITION === "remplacant",
   EDT: (() => {
@@ -62,8 +64,11 @@ const EditionRemp = {
     } catch {}
     const reponse = await Dialogue.ouvrir(
       `<h3>Bienvenue !</h3>
-      <p>Cette version de <b>Glacis</b> est faite pour les <b>remplacements</b> : elle ne contient aucune donnée de classe. Tout ce que vous tapez reste sur cet ordinateur (ou dans le dossier « Données » de la clé, si vous le choisissez dans Réglages).</p>
-      <label><b>Prénoms des élèves</b> (facultatif : pour le tirage au sort et les groupes)<br><textarea id="champPrenomsRemplacant" rows="7" style="width:100%" placeholder="Un prénom par ligne, ou séparés par des virgules">${esc(eleves().join("\n"))}</textarea></label>
+      <p>Cette version de <b>Glacis</b> est faite pour les <b>remplacements</b> : elle ne contient aucune ` +
+        `donnée de classe. Tout ce que vous tapez reste sur cet ordinateur (ou dans le dossier « Données » de la clé, ` +
+        `si vous le choisissez dans Réglages).</p>
+      <label><b>Prénoms des élèves</b> (facultatif : pour le tirage au sort et les groupes)<br>` +
+        `<textarea id="champPrenomsRemplacant" rows="7" style="width:100%" placeholder="Un prénom par ligne, ou séparés par des virgules">${esc(eleves().join("\n"))}</textarea></label>
       <p class="small">Le programme de la journée : onglet Accueil, bouton « ✎ Programme du jour ». Un cahier journal Word (.docx) peut y être importé.</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Plus tard</button><button class="btn actionPrincipale" data-ok>Commencer</button></div>`,
       (dialogue, fermer) => {
@@ -98,8 +103,11 @@ const EditionRemp = {
       `<h3>Je suis remplaçant·e</h3>
       <p>Cette page ne contient pas encore de classe.</p>
       <div class="edChoix">
-        <button class="btn" data-choix-fonctionnement="classe"><b>Je remplace dans cette classe</b><span>Mode remplaçant de la classe : la journée, la notice et les outils de l'enseignant·e.</span></button>
-        <button class="btn" data-choix-fonctionnement="remp"><b>J'utilise cette page pour mes remplacements</b><span>Version remplaçant, sans données de classe : vos prénoms, programmes et réglages restent à part, sur cet ordinateur ou dans le dossier de votre choix.</span></button>
+        <button class="btn" data-choix-fonctionnement="classe"><b>Je remplace dans cette classe</b>` +
+        `<span>Mode remplaçant de la classe : la journée, la notice et les outils de l'enseignant·e.</span></button>
+        <button class="btn" data-choix-fonctionnement="remp">` +
+        `<b>J'utilise cette page pour mes remplacements</b>` +
+        `<span>Version remplaçant, sans données de classe : vos prénoms, programmes et réglages restent à part, sur cet ordinateur ou dans le dossier de votre choix.</span></button>
       </div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
       (dialogue, fermer) => {

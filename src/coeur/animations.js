@@ -73,13 +73,11 @@ Crochets.sur("vue:affichee", (nomVue, avant) => {
 
 /* ---------- panneaux ---------- */
 Mouv.origine = function (panneau, id) {
-  const bouton =
-      id === "assistant"
-        ? $("#asPoignee")
-        : id === "outils"
-          ? $("#boPoignee")
-          : document.querySelector(`#side [data-act="${id}"]`),
-    rectPanneau = panneau.getBoundingClientRect();
+  // le bouton qui a ouvert le panneau : la poignée de l'assistant ou de la boîte à outils, sinon son bouton de la barre
+  let bouton = document.querySelector(`#side [data-act="${id}"]`);
+  if (id === "assistant") bouton = $("#asPoignee");
+  if (id === "outils") bouton = $("#boPoignee");
+  const rectPanneau = panneau.getBoundingClientRect();
   if (!bouton || !rectPanneau.width) return "50% 40%";
   const rectBouton = bouton.getBoundingClientRect();
   return `${rectBouton.left + rectBouton.width / 2 - rectPanneau.left}px ${rectBouton.top + rectBouton.height / 2 - rectPanneau.top}px`;

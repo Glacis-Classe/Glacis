@@ -1,4 +1,4 @@
-"""Atelier : annuler et rétablir (décision du 27 novembre 2026).
+"""Atelier : annuler et rétablir.
 - ↶ ↷ dans la barre, inactifs tant qu'il n'y a rien à annuler ou à rétablir ; Ctrl + Z, Ctrl + Y et Ctrl + Maj + Z ;
 - objets : deux éléments insérés s'annulent un à un et se rétablissent ; un élément glissé revient à sa place ;
   une page ajoutée disparaît ; un zoom n'est pas un changement ;

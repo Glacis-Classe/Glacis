@@ -57,7 +57,13 @@ function aideUnites({ chiffresDecimaux: decimales, rangs, ecrit }) {
   [...decimales].forEach((chiffre, place) => {
     if (+chiffre) parts.push(`${chiffre} ${accorder(+chiffre, NUM_DEC[place])}`);
   });
-  return `<div><b>${ecrit}</b> = ${parts.length ? (parts.length > 1 ? parts.slice(0, -1).join(", ") + " et " + parts.at(-1) : parts[0]) : "0"}</div>`;
+  return `<div><b>${ecrit}</b> = ${parts.length ? enumeration(parts) : "0"}</div>`;
+}
+
+/* « a, b et c » (un seul morceau : lui-même) */
+function enumeration(parts) {
+  if (parts.length === 1) return parts[0];
+  return parts.slice(0, -1).join(", ") + " et " + parts.at(-1);
 }
 
 /** « Décomposition » : 300 + 20 + 5 et, à partir du CE1, (3 × 100) + (2 × 10) + (5 × 1). */
@@ -100,35 +106,44 @@ function aideCombien({ n: entier, chiffresDecimaux: decimales, rangs }) {
     : `<div class="small">Un seul chiffre : il n'y a que des unités.</div>`;
 }
 
+/* le nombre en matériel de numération, ou pourquoi on ne peut pas le dessiner */
+function avecLeMateriel(entier, nombreDeDecimales) {
+  if (!nombreDeDecimales && entier > 0 && entier <= 9999) return flrMateriel(entier);
+  let raison = "Rien à dessiner pour zéro.";
+  if (entier > 9999) raison = "Trop grand pour le matériel (jusqu'à 9 999).";
+  if (nombreDeDecimales) raison = "Pas de matériel pour les nombres à virgule : voir la droite ou la monnaie.";
+  return `<span class="small">${raison}</span>`;
+}
+
+/* le nombre en billets et en pièces : jusqu'à 999 €, ou moins de 100 € avec des centimes */
+function avecDesEuros(entier, nombreDeDecimales, valeur, ecrit) {
+  if (!nombreDeDecimales && entier > 0 && entier <= 999)
+    return (
+      flrMonnaie(entier * 100, true) +
+      `<span class="small">${entier >= 100 ? "billets de 100 €, " : ""}billets de 10 € et pièces de 1 €</span>`
+    );
+  if (nombreDeDecimales && nombreDeDecimales <= 2 && valeur < 100 && valeur > 0)
+    return (
+      flrMonnaie(Math.round(valeur * 100), false) +
+      `<span class="small">${ecrit} € avec le moins de pièces et de billets</span>`
+    );
+  return `<span class="small">Monnaie : jusqu'à 999 € (ou moins de 100 € avec des centimes).</span>`;
+}
+
+/* le nombre avec les doigts (jusqu'à 10), un dé (jusqu'à 12) ou des bâtons (jusqu'à 20) */
+function avecLesDoigts(entier, nombreDeDecimales) {
+  if (!nombreDeDecimales && entier > 0 && entier <= 20)
+    return `<div class="flrRep">${entier <= 10 ? flrDoigts(entier) : ""}${entier <= 12 ? dessinDuDe(entier) : flrBatons(entier)}</div>`;
+  return `<span class="small">Doigts et dés : jusqu'à 20.</span>`;
+}
+
 /* représentations (mêmes dessins que la fleur des nombres) */
 function aideRepresentations({ n: entier, nombreDecimales: nombreDeDecimales, x: valeur, ecrit }, aides) {
   const reponses = [];
-  if (aides.has("materiel"))
-    reponses.push([
-      "Avec le matériel",
-      !nombreDeDecimales && entier > 0 && entier <= 9999
-        ? flrMateriel(entier)
-        : `<span class="small">${nombreDeDecimales ? "Pas de matériel pour les nombres à virgule : voir la droite ou la monnaie." : entier > 9999 ? "Trop grand pour le matériel (jusqu'à 9 999)." : "Rien à dessiner pour zéro."}</span>`,
-    ]);
-  if (aides.has("monnaie"))
-    reponses.push([
-      "Avec des euros",
-      !nombreDeDecimales && entier > 0 && entier <= 999
-        ? flrMonnaie(entier * 100, true) +
-          `<span class="small">${entier >= 100 ? "billets de 100 €, " : ""}billets de 10 € et pièces de 1 €</span>`
-        : nombreDeDecimales && nombreDeDecimales <= 2 && valeur < 100 && valeur > 0
-          ? flrMonnaie(Math.round(valeur * 100), false) +
-            `<span class="small">${ecrit} € avec le moins de pièces et de billets</span>`
-          : `<span class="small">Monnaie : jusqu'à 999 € (ou moins de 100 € avec des centimes).</span>`,
-    ]);
+  if (aides.has("materiel")) reponses.push(["Avec le matériel", avecLeMateriel(entier, nombreDeDecimales)]);
+  if (aides.has("monnaie")) reponses.push(["Avec des euros", avecDesEuros(entier, nombreDeDecimales, valeur, ecrit)]);
   if (aides.has("droite")) reponses.push(["Sur la droite graduée", flrDroite(valeur, nombreDeDecimales)]);
-  if (aides.has("doigts"))
-    reponses.push([
-      "Doigts et dés",
-      !nombreDeDecimales && entier > 0 && entier <= 20
-        ? `<div class="flrRep">${entier <= 10 ? flrDoigts(entier) : ""}${entier <= 12 ? dessinDuDe(entier) : flrBatons(entier)}</div>`
-        : `<span class="small">Doigts et dés : jusqu'à 20.</span>`,
-    ]);
+  if (aides.has("doigts")) reponses.push(["Doigts et dés", avecLesDoigts(entier, nombreDeDecimales)]);
   return reponses.length
     ? `<div class="nmReps">${reponses.map(([titre, dessin]) => `<div class="nmRep"><b>${esc(titre)}</b>${dessin}</div>`).join("")}</div>`
     : "";

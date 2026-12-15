@@ -16,7 +16,7 @@ if echo "$fichiers" | grep -qvE '^(docs/|[^/]*\.md$)'; then
     echo "Commit refusé : corriger ce que dit le bilan ci-dessus, puis refaire le commit."
     exit 1
   }
-elif [ -f build/verifier-documentation.py ]; then
+else
   "$python" build/verifier-documentation.py >/dev/null || {
     "$python" build/verifier-documentation.py
     echo "Commit refusé : la documentation n'est pas cohérente (lignes « ✗ » ci-dessus)."

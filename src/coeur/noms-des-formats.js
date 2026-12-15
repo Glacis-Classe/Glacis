@@ -4,9 +4,9 @@
      lu tel quel par l'outil de renommage des propriétés (build/renommer-proprietes.mjs).
    Données : aucune lue ni écrite : la table seule. Format décrit dans docs/reference/DONNEES.md § 5 bis.
    Accroches : aucune.
-   Pourquoi ainsi : une seule table pour le convertisseur (dans la page) et pour l'outil (dans build/), relue avant d'être appliquée.
+   Pourquoi ainsi : une seule table pour le convertisseur (dans la page) et pour l'outil (dans build/), relue.
      Une forme sans date « applique » est une proposition : le convertisseur l'ignore tant que le code n'emploie pas
-     encore ses nouveaux noms. Qui renomme une forme pose sa date dans le même envoi que le code renommé.
+     encore ses nouveaux noms. L'agent qui renomme une forme pose sa date dans le même envoi que le code renommé.
 
    Chaque forme dit :
    - description : ce qu'est l'objet ;

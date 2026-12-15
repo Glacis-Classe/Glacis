@@ -13,7 +13,8 @@ import { $ } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Themes } from "./themes-importes.js";
 
-/** Les thèmes d'origine, par identifiant. Un seul depuis le passage à Glacis (18 novembre 2026) : les thèmes de saison sont retirés ; les collègues importent leurs propres collections (themes-importes.js). */
+/** Les thèmes d'origine, par identifiant. Un seul depuis le passage à Glacis (18 novembre 2026) : les thèmes de
+ *  saison sont retirés ; les collègues importent leurs propres collections (themes-importes.js). */
 const THEMES = {
   glacis: {
     nom: "Glacis",
@@ -37,9 +38,12 @@ const FORMES = {
   flocon:
     '<path fill="none" stroke-width="2.2" stroke-linecap="round" d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 5l-2.5-2M12 5l2.5-2M12 19l-2.5 2M12 19l2.5 2"/>',
   fleur:
-    '<g stroke="none"><circle cx="12" cy="6" r="4"/><circle cx="17.7" cy="10.2" r="4"/><circle cx="15.5" cy="17" r="4"/><circle cx="8.5" cy="17" r="4"/><circle cx="6.3" cy="10.2" r="4"/></g><circle cx="12" cy="12" r="3" fill="#fff" stroke="none" opacity=".85"/>',
+    '<g stroke="none"><circle cx="12" cy="6" r="4"/><circle cx="17.7" cy="10.2" r="4"/>' +
+    '<circle cx="15.5" cy="17" r="4"/><circle cx="8.5" cy="17" r="4"/><circle cx="6.3" cy="10.2" r="4"/></g>' +
+    '<circle cx="12" cy="12" r="3" fill="#fff" stroke="none" opacity=".85"/>',
   soleil:
-    '<circle cx="12" cy="12" r="5" stroke="none"/><path fill="none" stroke-width="2" stroke-linecap="round" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
+    '<circle cx="12" cy="12" r="5" stroke="none"/>' +
+    '<path fill="none" stroke-width="2" stroke-linecap="round" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
 };
 const DECO_TOP = [
   [52, 24, 2.1, 10],
@@ -76,15 +80,23 @@ const DECO_START = [
   [92, 46, 3.5, 40],
   [4, 46, 3, -30],
 ];
+/* les décors de l'écran d'accueil laissent la place à la scène du thème (à droite, ou en bas à droite) */
+function decorsDeLAccueil(theme) {
+  if (!theme.scene) return DECO_START;
+  if (theme.scenePlace === "droite") return DECO_START.filter(([x]) => x < 42);
+  return DECO_START.filter(([x, y]) => !(x > 55 && y > 40));
+}
 /* forme : nom d'une forme d'origine, ou dessin SVG (thèmes importés) */
 function dessinerDeco(cont, positions, forme, opacite) {
   if (!cont) return;
   const dessins = (Array.isArray(forme) ? forme : [forme]).map(nomForme => FORMES[nomForme] || nomForme);
+  const tourne = rotation => (dessins.length > 1 ? rotation / 3 : rotation);
   cont.innerHTML = positions
-    .map(
-      ([x, y, taille, rotation], i) =>
-        `<svg viewBox="0 0 24 24" style="left:${x}%;top:${y}%;width:${taille}rem;height:${taille}rem;transform:translate(-50%,-50%) rotate(${dessins.length > 1 ? rotation / 3 : rotation}deg);opacity:${opacite}">${Themes.isoler(dessins[i % dessins.length])}</svg>`
-    )
+    .map(([x, y, taille, rotation], i) => {
+      const place = `left:${x}%;top:${y}%;width:${taille}rem;height:${taille}rem`;
+      const pose = `transform:translate(-50%,-50%) rotate(${tourne(rotation)}deg);opacity:${opacite}`;
+      return `<svg viewBox="0 0 24 24" style="${place};${pose}">${Themes.isoler(dessins[i % dessins.length])}</svg>`;
+    })
     .join(""); // identifiants propres à chaque copie
 }
 /** Retient le thème choisi : seul point d'écriture des sections « theme » et « themeAuto » des préférences.
@@ -120,16 +132,7 @@ function appliquerTheme() {
   dessinerDeco($("#decoTop"), DECO_TOP, dessins, riche ? 0.9 : 0.5);
   dessinerDeco($("#decoSide"), DECO_SIDE, dessins, 1);
   dessinerDeco($("#decoFond"), DECO_FOND, dessins, riche ? 0.4 : 0.26);
-  dessinerDeco(
-    $("#decoStart"),
-    theme.scenePlace === "droite" && theme.scene
-      ? DECO_START.filter(([x]) => x < 42)
-      : theme.scene
-        ? DECO_START.filter(([x, y]) => !(x > 55 && y > 40))
-        : DECO_START,
-    dessins,
-    riche ? 0.8 : 0.45
-  );
+  dessinerDeco($("#decoStart"), decorsDeLAccueil(theme), dessins, riche ? 0.8 : 0.45);
   document.body.classList.toggle("themeRiche", riche);
   if (typeof Themes !== "undefined") Themes.decor(theme);
 }

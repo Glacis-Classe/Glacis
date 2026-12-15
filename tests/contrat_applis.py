@@ -1,4 +1,4 @@
-"""Contrat d'appli (28 novembre 2026 ; décision du 27 novembre) : sur une COPIE du dépôt, la page se construit sans un dossier
+"""Contrat d'appli : sur une COPIE du dépôt, la page se construit sans un dossier
 d'appli (Explorer › Applis ne montre plus qu'une appli, qui s'ouvre) ; avec un dossier d'appli minimal ajouté, l'appli
 apparaît, s'ouvre et enregistre ses données par le pont, SANS UNE LIGNE modifiée dans le reste de src/ (empreinte de chaque
 fichier comparée à celle du dépôt) ; la construction refuse un module qui cite une appli, une fiche incomplète, une appli

@@ -1,7 +1,9 @@
 # Application de bureau « Glacis » (Tauri 2)
 
 La même page que dans le navigateur (`dist/Glacis.html`, édition Classe), affichée par une petite
-application Windows. Ce qu'elle apporte :
+application de bureau, pour **Windows** (installateur NSIS, moteur WebView2) et, depuis le 29 novembre 2026, pour
+**Linux** (paquet `.deb` pour Zorin OS, Ubuntu, Debian, Mint ; fichier **AppImage** pour toutes les distributions ;
+moteur WebKitGTK). Même code Rust pour les deux ; ce qui diffère est dit plus bas (« Linux »). Ce qu'elle apporte :
 
 - **dossier « Glacis » retenu** (fichier du profil de l'application) : choisi une fois, il est rebranché tout seul à chaque démarrage, même
   après un redémarrage du PC ou une mise à jour (plus d'autorisation à redonner). S'il est introuvable (synchronisation arrêtée,
@@ -33,6 +35,45 @@ Sur un PC Windows (Rust, Node et les outils de compilation C++ de Visual Studio 
 
 `package-lock.json` fixe la version et les empreintes de l'outil Tauri ; l'action fabrique par `npm ci --ignore-scripts`.
 
+Sur un ordinateur **Linux** (Ubuntu 22.04 ou plus récent ; paquets `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
+libxdo-dev libssl-dev patchelf file`, Rust et Node) :
+
+    python build/construire-appli.py
+    cd tauri && npm ci && npm run construire:linux      # = npx tauri build --bundles deb,appimage
+
+Résultat : `src-tauri/target/release/bundle/deb/Glacis_<version>_amd64.deb` (≈ 5 Mo : WebKitGTK vient du système) et
+`bundle/appimage/Glacis_<version>_amd64.AppImage` (≈ 80 Mo : WebKitGTK et GTK sont dedans).
+
+## Linux
+
+- **Installer** : double-clic sur le `.deb` (Logiciels de Zorin OS ou d'Ubuntu), ou `sudo apt install ./Glacis_….deb` ;
+  l'AppImage se rend exécutable (clic droit › Propriétés › « Autoriser l'exécution », ou `chmod +x`) puis se lance
+  telle quelle, de préférence rangée dans `~/Applications/` (sa mise à jour la remplace là où elle est).
+- **Dossier retenu** : `~/.config/fr.glacis-classe.glacis/dossier-glacis.txt` ; données du moteur (stockage de la page) :
+  `~/.local/share/fr.glacis-classe.glacis/`. La fenêtre de choix du dossier est celle de GTK.
+- **Commande `systeme`** : dit à la page le système (`linux`) et le format (`deb`, `appimage`, ou rien pour une
+  application lancée depuis `target/`) ; la page choisit alors le paquet de mise à jour (`AppliBureau.clesPlateforme`).
+- **Mise à jour** (`src-tauri/src/installation.rs`) : même vérification qu'avec Windows (signature, pas de retour en
+  arrière), plus le **format** : le nom de fichier signé doit être celui de l'installation (`chemins::format_signe` :
+  un installateur Windows n'est jamais installé sous Linux, ni un `.deb` à la place d'une AppImage). `.deb` : écrit dans
+  un dossier temporaire privé (droits 700 : personne d'autre ne peut le remplacer avant l'installation) et installé par
+  `pkexec /usr/bin/dpkg -i` (fenêtre du mot de passe d'administrateur) ; AppImage : nouveau fichier écrit à côté, rendu
+  exécutable, puis renommé par-dessus l'ancien ; ensuite Glacis se rouvre deux secondes après sa fermeture.
+- **Fenêtre vide** : le rendu « DMA-BUF » de WebKitGTK laisse la fenêtre vide sur bien des ordinateurs (pilote NVIDIA,
+  cartes Intel et AMD sous Zorin OS) ; `reglages_linux` (lib.rs) le coupe partout
+  (`WEBKIT_DISABLE_DMABUF_RENDERER=1`), sauf si la variable est déjà réglée à la main.
+- **Secours sans pilote graphique** (`src-tauri/src/rendu_linux.rs`) : sans aucun nœud de rendu dans `/dev/dri`
+  (`renderD128`…), aucun pilote graphique n'est chargé (cas de Secure Boot qui refuse le pilote NVIDIA) ; Glacis pose
+  alors `WEBKIT_DISABLE_COMPOSITING_MODE`, `WEBKIT_SKIA_ENABLE_CPU_RENDERING` et `LIBGL_ALWAYS_SOFTWARE` (sauf ceux
+  déjà réglés) pour tout dessiner par le processeur. Le choix est écrit sur la sortie d'erreur et dans
+  `~/.local/share/fr.glacis-classe.glacis/logs/rendu-linux.txt`. `GLACIS_RENDU=logiciel` ou `materiel` impose l'un ou
+  l'autre. Tests : `rustc --edition 2021 --test src/rendu_linux.rs -o /tmp/rendu && /tmp/rendu`. Mode d'emploi pour
+  l'enseignant (installer, mettre à jour, Secure Boot) : [`../docs/APPLICATION_LINUX.md`](../docs/APPLICATION_LINUX.md).
+- **Protocole des applis** : `appli://localhost/…` (et non `http://appli.localhost/` comme sous Windows ; la page choisit
+  l'adresse, `AppliBureau.urlAppli`).
+- La fenêtre sans barre de titre et ses pastilles fonctionnent comme sous Windows ; l'ombre (`shadow`) n'existe pas
+  sous Linux (sans effet).
+
 ## À savoir
 
 - `build/construire-appli.py` construit l'édition Classe, la copie dans `tauri/www/index.html` et reporte le
@@ -50,7 +91,7 @@ Sur un PC Windows (Rust, Node et les outils de compilation C++ de Visual Studio 
   dans `tauri.conf.json`, essayée dans Chromium par `tests/csp_serveur.py` (scénario `csp_application`).
 - **Tests de `lib.rs`** (lot 14, 26 novembre 2026) : `lib.rs` dépend de Tauri et ne se compile qu'avec lui (validation GitHub de
   l'application) ; ce qui n'en dépend pas est dans deux modules testés seuls : `chemins.rs` (dossier retenu, lecteur « E: »,
-  versions d'installateur : 8 tests) et `appli.rs` (types de fichiers servis aux applis, chemins qu'une appli ne peut pas
+  versions d'installateur, formats de paquet : 9 tests) et `appli.rs` (types de fichiers servis aux applis, chemins qu'une appli ne peut pas
   demander, nom des fenêtres de sites, adresses web permises : 7 tests). `tests/logique.py` les compile avec `rustc --test`
   et lance `rustfmt --check` ; en local : `cd src-tauri && cargo fmt && rustc --edition 2021 --test src/appli.rs -o /tmp/appli && /tmp/appli`.
   La mise en forme suit `src-tauri/rustfmt.toml` (largeur 120, comme Prettier et black).

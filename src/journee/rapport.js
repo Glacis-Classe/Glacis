@@ -36,6 +36,28 @@ import { EcranJournee, entreeBilan, STATUTS } from "./deroule.js";
 /* la ligne qui cite les documents dans le matériel d'un cahier journal préparé : « Documents : S12, Lect - Rév B D G » */
 const LIGNE_DOCUMENTS = /(?:^|\n)\s*documents?\s*:\s*([^\n]+)/i;
 
+/* le détail des activités qui ne sont pas toutes faites : en partie, pas faites, créneaux passés, non renseignées */
+function detailDesStatuts(compte) {
+  return [
+    ["½", "en partie"],
+    ["✕", "pas faites"],
+    ["↷", "créneaux passés"],
+    ["?", "non renseignées"],
+  ]
+    .filter(([signe]) => compte[signe])
+    .map(([signe, libelle]) => ` · ${libelle} : ${compte[signe]}`)
+    .join("");
+}
+
+/* la ligne « Plan suivi » d'un jour : sa source, le remplaçant, le nombre d'absents */
+function planSuivi(planLu, jour) {
+  const absents = jour.absents?.length;
+  let texte = `Plan suivi : ${planLu ? planLu.source : "emploi du temps type"}`;
+  if (jour.remplacant) texte += " · journée assurée par un·e remplaçant·e";
+  if (absents) texte += ` · ${absents} absent${absents > 1 ? "s" : ""}`;
+  return texte;
+}
+
 /** Les noms cités par la ligne « Documents : … » du matériel, sans les remarques entre parenthèses
  *  (« (capture à ajouter) ») ni l'extension. @param {string} materiel @returns {string[]} noms de recherche */
 function nomsCites(materiel) {
@@ -92,8 +114,7 @@ const Rapport = {
     while ((x = motif.exec(texte))) compte[x[1]]++;
     return texte.replace(
       /Activités faites : (\d+) sur (\d+)\./,
-      (cumul, element, position) =>
-        `Activités faites : ${element} sur ${position}${compte["½"] ? ` · en partie : ${compte["½"]}` : ""}${compte["✕"] ? ` · pas faites : ${compte["✕"]}` : ""}${compte["↷"] ? ` · créneaux passés : ${compte["↷"]}` : ""}${compte["?"] ? ` · non renseignées : ${compte["?"]}` : ""}.`
+      (cumul, element, position) => `Activités faites : ${element} sur ${position}${detailDesStatuts(compte)}.`
     );
   },
   /** Rédige le rapport de la semaine. */
@@ -120,12 +141,7 @@ const Rapport = {
       const j = (await Store.lireCle("jour:" + texteDeLaDate(date))) || {};
       const etatDeroule = j.deroule || { journal: [] };
       const planDuJourLu = planDuJour(date);
-      lignes.push(
-        `## ${majuscule(dateTexte(date))}`,
-        "",
-        `Plan suivi : ${planDuJourLu ? planDuJourLu.source : "emploi du temps type"}${j.remplacant ? " · journée assurée par un·e remplaçant·e" : ""}${j.absents?.length ? ` · ${j.absents.length} absent${j.absents.length > 1 ? "s" : ""}` : ""}`,
-        ""
-      );
+      lignes.push(`## ${majuscule(dateTexte(date))}`, "", planSuivi(planDuJourLu, j), "");
       lignes.push("| Prévu | Activité | Contenu prévu | Statut | Réel | Note |", "|---|---|---|---|---|---|");
       // une ligne de tableau par activité (les pauses sont sautées) ; le statut vient du bilan du jour
       plan.forEach((creneau, i) => {
@@ -142,7 +158,8 @@ const Rapport = {
             .replace(/\|/g, "/")
             .replace(/\n/g, " ");
         lignes.push(
-          `| ${plage(creneau)} | ${cell(creneau.titre)} | ${cell(creneau.contenu || creneau.detail)} | ${statutLigne ? statutLigne.icone + " " + statutLigne.nom : "? non renseignée"} | ${reel} | ${cell(note)} |`
+          `| ${plage(creneau)} | ${cell(creneau.titre)} | ${cell(creneau.contenu || creneau.detail)} ` +
+            `| ${statutLigne ? statutLigne.icone + " " + statutLigne.nom : "? non renseignée"} | ${reel} | ${cell(note)} |`
         );
         // une activité faite en partie, pas faite ou passée est reprise dans « À reprendre »
         if (e && ["partiel", "nonfait", "passe"].includes(e.statut))
@@ -196,13 +213,23 @@ const Rapport = {
     const texte = await this.texte(this.lundi);
     const bilan = Store.get("cj").bilans?.[texteDeLaDate(this.lundi)] || "";
     // le panneau : semaine avec flèches, texte du rapport, zone du bilan, boutons
-    corps.innerHTML = `<div class="panneauEnColonne">
+    corps.innerHTML =
+      `<div class="panneauEnColonne">
       <div class="enTeteNavigation"><button class="btn" data-saut-jours="-7">‹</button><b>Semaine du ${dateTexte(this.lundi)}</b><button class="btn" data-saut-jours="7">›</button></div>
       <div class="rpTxt">${mdVersHtml(texte)}</div>
       <label class="small">Mon bilan de la semaine (facultatif, ajouté au rapport) :</label>
       <textarea id="rpBilan" rows="2">${esc(bilan)}</textarea>
-      <div class="rangeeBoutonsBas"><span class="small">${Store.dir ? `Enregistré dans <b>${esc(this.nomFichier(this.lundi))}</b> : vous pouvez utiliser ce fichier pour préparer la suite.` : "Dossier non connecté : utilisez « Télécharger »."}</span><span style="flex:1"></span>
-        <button class="btn" id="boutonCopierRapportSemaine">Copier le texte</button><button class="btn" id="boutonTelechargerRapportSemaine">Télécharger</button><button class="btn actionPrincipale" id="boutonValiderRapportSemaine">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
+      <div class="rangeeBoutonsBas">` +
+      `<span class="small">${
+        Store.dir
+          ? `Enregistré dans <b>${esc(this.nomFichier(this.lundi))}</b> : vous ` +
+            `pouvez ` +
+            `utiliser ce fichier pour préparer la suite.`
+          : "Dossier non connecté : utilisez « Télécharger »."
+      }</span><span style="flex:1"></span>
+        <button class="btn" id="boutonCopierRapportSemaine">Copier le texte</button>` +
+      `<button class="btn" id="boutonTelechargerRapportSemaine">Télécharger</button>` +
+      `<button class="btn actionPrincipale" id="boutonValiderRapportSemaine">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
     // flèches : semaine précédente ou suivante (7 jours)
     corps.querySelectorAll("[data-saut-jours]").forEach(
       element =>
@@ -320,7 +347,9 @@ Actions.declarer({
       titre: `Écrire le rapport de la semaine du ${dateTexte(lundi)}`,
       bouton: "Écrire le rapport",
       raison:
-        "La semaine de classe est finie et son dernier jour a son bilan. Le rapport (activités faites, à reprendre, bilan de l’enseignant) sera rangé dans le dossier « rapports » ; il reste modifiable depuis « Rapport de la semaine ».",
+        "La semaine de classe est finie et son dernier jour a son bilan. Le rapport (activités faites, à reprendre," +
+        " bilan de l’enseignant) sera rangé dans le dossier « rapports » ; il reste" +
+        " modifiable depuis « Rapport de la semaine ».",
       gestes: [{ nom: "Voir le rapport", faire: () => Rapport.ouvrir(lundi) }],
     };
   },

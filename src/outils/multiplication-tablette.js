@@ -1,5 +1,5 @@
 /* Tablette : un mode de la Table de multiplication, pour voir une multiplication comme un rectangle de carrés
-   (2 décembre 2026, à la manière de Chocomultiples).
+.
    · Une tablette de carrés qu'on agrandit ou rétrécit en tirant ses poignées : celle de droite change les colonnes, celle du
      bas les rangées, celle du coin les deux. L'égalité suit : « 3 × 5 = 15 » et, dessous, « 3 rangées de 5 ».
    · Quatre apparences au choix : Chocolat, Cubes (une couleur par rangée, pour voir les groupes égaux), Jetons, Quadrillage.

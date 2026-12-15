@@ -36,6 +36,44 @@ function ecrireCaseXlsx(doc, cellule, texte) {
   noeudIs.append(noeudTexte);
   cellule.append(noeudIs);
 }
+/* une case de la colonne « Avec » de la feuille « Listes » (ligne numero) : écrite avec la valeur voulue, créée au
+   besoin, retirée si la liste est plus courte ; rend vrai si la feuille change */
+function ecrireCaseAvec(contexteXl, doc, donneesFeuille, numero, lettreCol, k) {
+  const voulu = contexteXl.avecListe[numero - 2] || "";
+  let ligne = [...donneesFeuille.getElementsByTagName("row")].find(ligneXml => +ligneXml.getAttribute("r") === numero);
+  if (!ligne) {
+    if (!voulu) return false;
+    ligne = doc.createElementNS(XL_NS, "row");
+    ligne.setAttribute("r", numero);
+    const ligneSuivante = [...donneesFeuille.getElementsByTagName("row")].find(
+      ligneXml => +ligneXml.getAttribute("r") > numero
+    );
+    donneesFeuille.insertBefore(ligne, ligneSuivante || null);
+  }
+  let cellule = [...ligne.getElementsByTagName("c")].find(
+    celluleXml => indexDeColonne(celluleXml.getAttribute("r")) === k
+  );
+  if (!voulu) {
+    if (cellule) {
+      ligne.removeChild(cellule);
+      return true;
+    }
+    return false;
+  }
+  if (!cellule) {
+    cellule = doc.createElementNS(XL_NS, "c");
+    cellule.setAttribute("r", lettreCol + numero);
+    const celluleSuivante = [...ligne.getElementsByTagName("c")].find(
+      celluleXml => indexDeColonne(celluleXml.getAttribute("r")) > k
+    );
+    ligne.insertBefore(cellule, celluleSuivante || null);
+  }
+  if (contexteXl.texte(cellule) !== voulu) {
+    ecrireCaseXlsx(doc, cellule, voulu);
+    return true;
+  }
+  return false;
+}
 /** Le fichier Excel de l'emploi du temps suit les niveaux de la classe : colonnes « Activité CE1 », « Détail CE1 »…
  *  pour chaque niveau en plus du premier, liste « Avec l'enseignant » ; les colonnes d'un niveau retiré sont mises de
  *  côté (« (non utilisé) … »), rien n'est effacé. */
@@ -76,11 +114,9 @@ const EdtNiveaux = {
     const texte = cellule => {
       const type = cellule.getAttribute("t"),
         valeur = cellule.getElementsByTagName("v")[0]?.textContent;
-      return type === "s"
-        ? (partages[+valeur] ?? "")
-        : type === "inlineStr"
-          ? [...cellule.getElementsByTagName("t")].map(noeud => noeud.textContent).join("")
-          : (valeur ?? "");
+      if (type === "s") return partages[+valeur] ?? "";
+      if (type === "inlineStr") return [...cellule.getElementsByTagName("t")].map(noeud => noeud.textContent).join("");
+      return valeur ?? "";
     };
     return {
       z: zip,
@@ -252,43 +288,8 @@ const EdtNiveaux = {
       donneesFeuille = doc.getElementsByTagName("sheetData")[0];
     // lignes 2 à 12 de la colonne « Avec » : une valeur de la liste par case, case créée au besoin, retirée si la liste est plus courte
     let change = false;
-    for (let numero = 2; numero <= 12; numero++) {
-      const voulu = contexteXl.avecListe[numero - 2] || "";
-      let row = [...donneesFeuille.getElementsByTagName("row")].find(
-        ligneXml => +ligneXml.getAttribute("r") === numero
-      );
-      if (!row) {
-        if (!voulu) continue;
-        row = doc.createElementNS(XL_NS, "row");
-        row.setAttribute("r", numero);
-        const ligneSuivante = [...donneesFeuille.getElementsByTagName("row")].find(
-          ligneXml => +ligneXml.getAttribute("r") > numero
-        );
-        donneesFeuille.insertBefore(row, ligneSuivante || null);
-      }
-      let cellule = [...row.getElementsByTagName("c")].find(
-        celluleXml => indexDeColonne(celluleXml.getAttribute("r")) === k
-      );
-      if (!voulu) {
-        if (cellule) {
-          row.removeChild(cellule);
-          change = true;
-        }
-        continue;
-      }
-      if (!cellule) {
-        cellule = doc.createElementNS(XL_NS, "c");
-        cellule.setAttribute("r", lettreCol + numero);
-        const celluleSuivante = [...row.getElementsByTagName("c")].find(
-          celluleXml => indexDeColonne(celluleXml.getAttribute("r")) > k
-        );
-        row.insertBefore(cellule, celluleSuivante || null);
-      }
-      if (contexteXl.texte(cellule) !== voulu) {
-        ecrireCaseXlsx(doc, cellule, voulu);
-        change = true;
-      }
-    }
+    for (let numero = 2; numero <= 12; numero++)
+      if (ecrireCaseAvec(contexteXl, doc, donneesFeuille, numero, lettreCol, k)) change = true;
     // la feuille n'est réécrite que si une case a vraiment changé
     if (change) contexteXl.modifs[chL] = contexteXl.S.serializeToString(doc);
   },
@@ -360,7 +361,11 @@ EdtXlsx.declarerPartie({
   lignesClasseur(e, niveaux) {
     const typesActivite = typesActivites(),
       extra = niveaux.slice(1);
-    const avec = x => (x === "tous" ? (niveaux.length === 2 ? "les deux" : "tous") : x || "");
+    /* la colonne « Avec » : « tous » s'écrit « les deux » quand la classe a deux niveaux */
+    const avec = x => {
+      if (x !== "tous") return x || "";
+      return niveaux.length === 2 ? "les deux" : "tous";
+    };
     /** Prépare une ligne de la feuille à partir d'un créneau. */
     const ligne = creneau => {
       const ligneObj = {
@@ -483,7 +488,9 @@ EdtXlsx.declarerPartie({
       fichierAncien?.size &&
       !(sig && sig.modif === fichierAncien.lastModified && sig.taille === fichierAncien.size) &&
       !(await Dialogue.confirmer(
-        `Le fichier « reglages/${EDT_XLSX} » a été modifié ${esc(this.quand(fichierAncien.lastModified))}, depuis le dernier import ou export. L'exporter le remplacera par l'emploi du temps de Glacis. Pour garder ses changements, utilisez d'abord « Importer depuis Excel… ».`,
+        `Le fichier « reglages/${EDT_XLSX} » a été modifié ${esc(this.quand(fichierAncien.lastModified))}, ` +
+          `depuis le dernier import ou export. L'exporter le remplacera par l'emploi du temps de Glacis. ` +
+          `Pour garder ses changements, utilisez d'abord « Importer depuis Excel… ».`,
         { ok: "Remplacer le fichier", danger: true }
       ))
     )

@@ -18,6 +18,15 @@ const CPT_FORMES = {
   fleur: { nom: "Fleur", max: 16, mat: true },
   gommettes: { nom: "Gommettes", max: 60, mat: true },
 };
+/* une ligne de la légende : la pastille du palier, ses crans (« 1 à 10 ») et son nom ; rien s'il n'a aucun cran */
+function trancheDuPalierHtml(palier, deb, fin, enCouleur) {
+  if (!(fin > deb)) return "";
+  return (
+    `<span><i style="background:${enCouleur ? palier.couleur : "#fff"}"></i>${deb + 1}${fin > deb + 1 ? ` à ${fin}` : ""}` +
+    `${palier.nom ? ` : ${esc(palier.nom)}` : ""}</span>`
+  );
+}
+
 /** Dessins des compteurs illustrés (chemin, escalier, fleur, gommettes) et couleur des paliers. */
 const FormesDesCompteurs = {
   /* couleur du cran k (1..n) selon les paliers (écrite ici, GenCompteurs.palier y renvoie ; ce module n'emploie pas compteurs.js, qui l'emploie) */
@@ -41,7 +50,8 @@ const FormesDesCompteurs = {
       /** Écrit le numéro d'un cran. */
       num(k, x, y, taillePolice) {
         return this.voirNum
-          ? `<text x="${x.toFixed(2)}" y="${(y + taillePolice * 0.36).toFixed(2)}" font-size="${taillePolice.toFixed(2)}" text-anchor="middle" font-family="Glacis Lecture" font-weight="700" fill="#3a4552">${k}</text>`
+          ? `<text x="${x.toFixed(2)}" y="${(y + taillePolice * 0.36).toFixed(2)}" font-size="${taillePolice.toFixed(2)}" ` +
+              `text-anchor="middle" font-family="Glacis Lecture" font-weight="700" fill="#3a4552">${k}</text>`
           : "";
       },
     };
@@ -89,7 +99,8 @@ const FormesDesCompteurs = {
       position.push([colonneSerpent * largeurCase + largeurCase / 2, i * hauteurCase + hauteurCase / 2 + 4]);
     }
     dessin.push(
-      `<path d="${position.map((point, i) => `${i ? "L" : "M"}${point[0]} ${point[1]}`).join("")}" fill="none" stroke="${contexte.coul ? "#eadfca" : "#e6e6e6"}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`
+      `<path d="${position.map((point, i) => `${i ? "L" : "M"}${point[0]} ${point[1]}`).join("")}" fill="none" ` +
+        `stroke="${contexte.coul ? "#eadfca" : "#e6e6e6"}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`
     );
     dessin.push(
       `<text x="${position[0][0]}" y="${position[0][1] - rayon - 1.6}" font-size="3.2" text-anchor="middle" font-family="Glacis Lecture" fill="#3a4552">Départ</text>`
@@ -116,12 +127,14 @@ const FormesDesCompteurs = {
       const x = (k - 1) * largeurCase,
         y = hauteurTotale - k * hauteurCase;
       dessin.push(
-        `<rect x="${x}" y="${this.deuxDecimales(y)}" width="${largeurCase}" height="${this.deuxDecimales(k * hauteurCase)}" fill="${contexte.fond(k)}" stroke="${contexte.trait}" stroke-width=".45"/>${contexte.num(k, x + largeurCase / 2, y - 2.6, 4.2)}`
+        `<rect x="${x}" y="${this.deuxDecimales(y)}" width="${largeurCase}" height="${this.deuxDecimales(k * hauteurCase)}" ` +
+          `fill="${contexte.fond(k)}" stroke="${contexte.trait}" stroke-width=".45"/>${contexte.num(k, x + largeurCase / 2, y - 2.6, 4.2)}`
       );
     }
     const finX = contexte.n * largeurCase + 1.5;
     dessin.push(
-      `<path d="M${finX} ${-1}v-12" stroke="${contexte.trait}" stroke-width=".7"/><path d="M${finX} ${-13}l7 2.6l-7 2.6z" fill="${contexte.coul ? "#e74c3c" : "#fff"}" stroke="${contexte.trait}" stroke-width=".45"/>`
+      `<path d="M${finX} ${-1}v-12" stroke="${contexte.trait}" stroke-width=".7"/>` +
+        `<path d="M${finX} ${-13}l7 2.6l-7 2.6z" fill="${contexte.coul ? "#e74c3c" : "#fff"}" stroke="${contexte.trait}" stroke-width=".45"/>`
     );
     return { boiteVue: [-2, -16, contexte.n * largeurCase + 11, hauteurTotale + 17], svg: dessin.join("") };
   },
@@ -140,7 +153,9 @@ const FormesDesCompteurs = {
         x = distance * Math.cos(angleRad),
         y = distance * Math.sin(angleRad);
       dessin.push(
-        `<ellipse cx="${this.deuxDecimales(x)}" cy="${this.deuxDecimales(y)}" rx="${longueurPetale * 0.62}" ry="${this.deuxDecimales(w)}" transform="rotate(${this.deuxDecimales(angle)} ${this.deuxDecimales(x)} ${this.deuxDecimales(y)})" fill="${contexte.fond(k)}" stroke="${contexte.trait}" stroke-width=".5"/>`
+        `<ellipse cx="${this.deuxDecimales(x)}" cy="${this.deuxDecimales(y)}" rx="${longueurPetale * 0.62}" ry="${this.deuxDecimales(w)}" ` +
+          `transform="rotate(${this.deuxDecimales(angle)} ${this.deuxDecimales(x)} ${this.deuxDecimales(y)})" ` +
+          `fill="${contexte.fond(k)}" stroke="${contexte.trait}" stroke-width=".5"/>`
       );
       dessin.push(
         contexte.num(
@@ -178,10 +193,7 @@ const FormesDesCompteurs = {
     return `<div class="cptLg">${modele.paliers
       .map(palier => {
         const fin = Math.round((palier.limite / 100) * n),
-          texte =
-            fin > deb
-              ? `<span><i style="background:${modele.couleur ? palier.couleur : "#fff"}"></i>${deb + 1}${fin > deb + 1 ? ` à ${fin}` : ""}${palier.nom ? ` : ${esc(palier.nom)}` : ""}</span>`
-              : "";
+          texte = trancheDuPalierHtml(palier, deb, fin, modele.couleur);
         deb = Math.max(deb, fin);
         return texte;
       })
@@ -192,7 +204,10 @@ const FormesDesCompteurs = {
     const contexte = this.ctx(modele),
       figure = this[modele.forme](modele, contexte, largeurBoite / hauteurBoite),
       boiteVue = figure.boiteVue;
-    return `<svg viewBox="${boiteVue.map(valeur => this.deuxDecimales(valeur)).join(" ")}" width="${this.deuxDecimales(largeurBoite)}mm" height="${this.deuxDecimales(hauteurBoite)}mm" preserveAspectRatio="xMidYMid meet" class="compteurDessinSvg">${figure.svg}</svg>`;
+    return (
+      `<svg viewBox="${boiteVue.map(valeur => this.deuxDecimales(valeur)).join(" ")}" width="${this.deuxDecimales(largeurBoite)}mm" ` +
+      `height="${this.deuxDecimales(hauteurBoite)}mm" preserveAspectRatio="xMidYMid meet" class="compteurDessinSvg">${figure.svg}</svg>`
+    );
   },
 };
 

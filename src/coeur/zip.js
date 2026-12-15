@@ -4,9 +4,9 @@
    Données : aucune ; rend un Blob.
    Accroches : aucune.
    Pourquoi ainsi : sans compression, l'écriture tient en une centaine de lignes et n'a besoin d'aucune bibliothèque ;
-     Word et Excel ouvrent ces fichiers ; employé par le cahier journal (journee/cahier-journal-word.js), l'Atelier
-     (atelier/atelier-word.js), l'emploi du temps (journee/edt-excel-export.js) et les fichiers Excel des résultats
-     (resultats/resultats-excel.js). */
+     Word et Excel ouvrent ces fichiers ; employé par l'emploi du temps (journee/edt-excel-export.js), les fichiers Excel des résultats
+     (resultats/resultats-excel.js) et, pour les .docx, par paquetWord (coeur/fichiers-word.js), par où passent le
+     cahier journal (journee/cahier-journal-word.js) et l'Atelier (atelier/atelier-word.js). */
 /** Le type d'un document Word (.docx), donné à l'archive quand l'appelant n'en dit pas d'autre. */
 const TYPE_WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

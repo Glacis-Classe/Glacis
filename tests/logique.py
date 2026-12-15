@@ -1,8 +1,10 @@
-"""Tests rapides de la logique, sans navigateur (22 novembre 2026) : quelques secondes.
-Lance tests/logique/lanceur.mjs (Node) sur tests/logique/*.test.js (modules de src/ chargés dans un bac à sable, sans
-page), puis vérifie que les numéros de version sont rangés et nommés de la même façon par Glacis
-(MiseAJour.comparer, MiseAJour.libelle) et par les outils de publication (build/numeros.py : cle, libelle).
-Même critère de réussite que les scénarios : « erreurs: aucune » en dernière ligne. Voir docs/TESTS.md § 1 quater."""
+"""Tests rapides de la logique, sans navigateur : quelques secondes.
+Lance le lanceur de tests de Node (node --test, rapport de tests/logique/rapport.mjs) sur tests/logique/*.test.js :
+chaque fichier importe les vrais modules de src/ (ESM), après l'environnement qu'il déclare (tests/logique/page-vide.mjs
+ou page-glacis.mjs), chacun dans son propre processus. Puis vérifie que les numéros de version sont rangés et nommés de
+la même façon par Glacis (MiseAJour.comparer, MiseAJour.libelle) et par les outils de publication (build/numeros.py :
+cle, libelle). Même critère de réussite que les scénarios : « erreurs: aucune » en dernière ligne. Voir docs/TESTS.md
+§ 1 quater."""
 
 import json, os, pathlib, shutil, subprocess, sys, tempfile
 
@@ -10,10 +12,21 @@ ICI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent / "build"))
 import numeros  # noqa: E402
 
+# la même commande que « npm run test:logique » (package.json) : un bloc a 10 secondes au plus. Un fichier finit quand
+# plus rien n'attend : un bloc qui laisse une minuterie (un avertissement reste 4,5 s à l'écran) la simule
+# (test.mock.timers), pour que la suite reste rapide.
+LANCEMENT_DES_TESTS = [
+    "node",
+    "--test",
+    "--test-timeout=10000",
+    "--test-reporter=./tests/logique/rapport.mjs",
+    "tests/logique/*.test.js",
+]
 with tempfile.TemporaryDirectory() as dossier_temp:
     export = pathlib.Path(dossier_temp) / "export.jsonl"
     lancement = subprocess.run(
-        ["node", str(ICI / "logique" / "lanceur.mjs")],
+        LANCEMENT_DES_TESTS,
+        cwd=ICI.parent,
         capture_output=True,
         text=True,
         env={**os.environ, "LOGIQUE_EXPORT": str(export)},
@@ -147,7 +160,7 @@ print(
 )
 
 # Modules standard : le retrait des import / export donne le même texte en Python (construction) et en
-# JavaScript (tests rapides, analyse), pour chaque module ; puis ESLint et l'exactitude des import (npm run verifier:code).
+# JavaScript (contrôles et analyse de build/), pour chaque module ; puis ESLint et l'exactitude des import (npm run verifier:code).
 sys.path.insert(0, str(ICI.parent / "build"))
 from modules_standard import sans_import_export  # noqa: E402
 import hashlib  # noqa: E402

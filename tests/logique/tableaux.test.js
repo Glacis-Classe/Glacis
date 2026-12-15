@@ -1,10 +1,20 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/preferences.js coeur/crochets.js coeur/vues.js tableaux/tableaux.js tableaux/tableaux-dessin.js tableaux/tableau-numeration.js tableaux/dizaines.js tableaux/geometrie.js tableaux/operations-posees.js tableaux/operations.js
 // couvre: tableaux/tableaux.js tableaux/tableaux-dessin.js tableaux/tableau-numeration.js tableaux/dizaines.js tableaux/geometrie.js tableaux/operations-posees.js tableaux/operations.js
 /* Tableaux (lot 9) : la logique sans écran. Contrôle d'un fichier de tableau avant de l'ouvrir, nombre de la Numération
    (chiffres par rang, bornes du niveau), gomme vectorielle (distance, traits et rectangles touchés), figures aux mesures
    précises de la Géométrie, résultats des opérations posées, nombre tapé dans « Poser », dessin des dizaines (un
    élément par jeton, représentation inconnue dessinée en boîte de dix). L'écran reste vérifié dans le navigateur
    (tableaux_*, geometrie_*, operations_tableaux, manipuler). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Store } from "../../src/coeur/stockage.js";
+import { Poser } from "../../src/tableaux/operations-posees.js";
+import { rangsActifs, reglagesNumeration, Tableau } from "../../src/tableaux/tableaux.js";
+import { dessinDiz } from "../../src/tableaux/dizaines.js";
+import { Geometrie } from "../../src/tableaux/geometrie.js";
+import "../../src/tableaux/tableau-numeration.js";
+import { nombreTape } from "../../src/tableaux/operations.js";
+import "../../src/tableaux/tableaux-dessin.js";
+
 const tableau = (maths, numeration) => {
   Store.mem.prefs = { tableau: { type: "maths", maths }, numeration };
 };

@@ -164,7 +164,15 @@ const Annuler = {
   bouton() {
     const bouton = (id, icone, actif, titre, nom) =>
       `<button class="btn tbHistoB" id="${id}" type="button"${actif ? "" : " disabled"} title="${esc(titre)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
-    return `<span class="tbHisto" role="group" aria-label="Annuler, rétablir">${bouton("ppAnnuler", "annuler", this.pile.length, this.titre(), "Annuler le dernier changement")}${bouton("ppRetablir", "retablir", this.refaire.length, this.titreR(), "Rétablir le dernier changement annulé")}</span>`;
+    const annulerHtml = bouton("ppAnnuler", "annuler", this.pile.length, this.titre(), "Annuler le dernier changement");
+    const retablirHtml = bouton(
+      "ppRetablir",
+      "retablir",
+      this.refaire.length,
+      this.titreR(),
+      "Rétablir le dernier changement annulé"
+    );
+    return `<span class="tbHisto" role="group" aria-label="Annuler, rétablir">${annulerHtml}${retablirHtml}</span>`;
   },
   /** Met à jour les boutons annuler et rétablir. */
   maj() {

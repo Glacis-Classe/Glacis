@@ -13,8 +13,8 @@
      périodes ; ne lit que la classe des Réglages.
    Accroches : ajoute ses membres à Resultats (declarerPartie) ; déclare l'action « Fin de période » de l'assistant
      (Actions.declarer : dans les cinq derniers jours avant des vacances).
-   Pourquoi ainsi : la fenêtre des réglages (reglerResultats) est coupée en gabarit, lecture, exemples et gestes ;
-     l'état qui change pendant qu'elle est ouverte (découpage, note, dates) tient dans un objet passé aux méthodes. */
+   Pourquoi ainsi : les gros gabarits (écran d'un élève, fenêtre du livret) sont coupés en petites méthodes qui rendent
+     chacune un morceau de HTML ; la fenêtre « Réglages des résultats » vit à part, dans reglages-resultats.js. */
 import { $, el, esc } from "../coeur/page.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
@@ -27,7 +27,7 @@ import { vue } from "../coeur/vues.js";
 import { RES_DISC } from "./programme-cp.js";
 import { anneeScolaire, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
-import { LSU_LIM, RES_COUL, RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
+import { LSU_LIM, Resultats } from "./resultats.js";
 import { Propositions } from "./propositions.js";
 
 const LSU_ACC = [
@@ -39,7 +39,7 @@ const LSU_ACC = [
   ["UPE2A", "Unité pédagogique pour élèves allophones arrivants"],
   ["RASED", "Aide du réseau d'aides spécialisées (RASED)"],
 ];
-/* découpage de l'année dans le livret, et périodes de l'appli (P1 à P5) qui le composent */
+/** Les découpages de l'année dans le livret (5 périodes, 3 trimestres, 2 semestres) et les périodes de l'appli (P1 à P5) qui composent chacun. */
 const LSU_DECOUPE = {
   5: { lettre: "P", n: "5 périodes", periodes: [[1], [2], [3], [4], [5]] },
   3: { lettre: "T", n: "3 trimestres", periodes: [[1, 2], [3], [4, 5]] },
@@ -60,8 +60,87 @@ const LSU_POS = {
   NE: "non évalué",
 };
 /* amorces et propositions : propositions.js */
-/* un champ d'une ligne de code (sigle, libellé, couleur, valeur, aperçu) dans la fenêtre des réglages */
-const rgChamp = (boite, code, classeCss) => $(`tr[data-v="${code}"] .${classeCss}`, boite);
+/** La pastille du compteur de bilans complets, dans la barre de l'onglet. */
+function compteurDuLivretHtml(compteurLivret) {
+  const complet = compteurLivret.ok === compteurLivret.n && compteurLivret.n;
+  const infoBulle =
+    "Pastille verte : bilan complet (appréciation générale et au moins trois disciplines positionnées). Orange : marqué « à finir ». Vide : pas fini.";
+  return `<span class="rsCpl${complet ? " ok" : ""}" title="${infoBulle}">${compteurLivret.txt}</span>`;
+}
+/** Le bouton « Livret (LSU) » : orangé, avec la liste de ce qui manque, tant que les informations sont incomplètes. */
+function boutonDuLivretHtml(manque) {
+  const infoBulle = manque.length
+    ? "À compléter : " + esc(manque.join(", "))
+    : "Les informations du livret sont complètes";
+  return `<button class="btn${manque.length ? " rsLsuA" : ""}" id="resultatsInfosLivret" title="${infoBulle}">${svg("livre")} Livret (LSU)</button>`;
+}
+/** Ce qu'attend le livret, en tête de sa fenêtre d'informations. */
+const PRESENTATION_DU_LIVRET =
+  "Ce qu'attend le livret scolaire unique pour recevoir les bilans de la classe. " +
+  "L'UAI, l'identifiant de la classe et les INE se trouvent dans ONDE : demandez-les à la direction. " +
+  "Ces données restent dans le dossier de la classe.";
+/** L'aide de la partie « Élèves » de la fenêtre du livret. */
+const AIDE_DES_ELEVES_DU_LIVRET =
+  "INE : 11 caractères (sur la fiche de l'élève dans ONDE). Accompagnements : ils figurent dans le livret.";
+/** Une personne de la fenêtre du livret (direction, enseignant) : civilité, nom, prénom (ids : les trois champs). */
+function personneLsuHtml([idCivilite, idNom, idPrenom], personne) {
+  const option = (valeur, affiche) =>
+    `<option value="${valeur}"${personne.civ === valeur ? " selected" : ""}>${affiche}</option>`;
+  const civilite = `<select id="${idCivilite}">${option("MME", "Mme")}${option("M", "M.")}</select>`;
+  const champNom = `<input id="${idNom}" value="${esc(personne.nom || "")}" placeholder="Nom">`,
+    champPrenom = `<input id="${idPrenom}" value="${esc(personne.prenom || "")}" placeholder="Prénom">`;
+  return `<div class="resultatsChampsTroisColonnes">${civilite}${champNom}${champPrenom}</div>`;
+}
+/** Une ligne d'élève de la fenêtre du livret : son INE et ses accompagnements (boutons à bascule). */
+function eleveLsuHtml(eleve, indice, livret) {
+  const infos = livret.eleves[eleve] || {};
+  const accompagnement = ([code, libelle]) =>
+    `<button class="btn mini${infos.acc?.includes(code) ? " on" : ""}" data-acc="${code}" title="${esc(libelle)}">${code}</button>`;
+  const ine = `<input class="lsIne" value="${esc(infos.ine || "")}" maxlength="11" placeholder="INE" style="text-transform:uppercase">`;
+  return `<tr data-k="${indice}"><th>${esc(eleve)}</th><td>${ine}</td>
+          <td class="rsAccB">${LSU_ACC.map(accompagnement).join("")}</td></tr>`;
+}
+/** Ce que la suppression des remarques laisse en place, rappelé dans la confirmation. */
+const GARDES_A_LA_SUPPRESSION =
+  "Les positionnements et les marques « à finir » sont gardés. Cette suppression ne peut pas être annulée.";
+/** Le panneau d'une proposition : son texte, ses raisons et les boutons pour s'en servir (aDuTexte : le champ est déjà rempli). */
+function propositionHtml(proposition, aDuTexte) {
+  const raisons = proposition.raisons.map(raison => `<li>${esc(raison)}</li>`).join("");
+  const utiliser = `<button class="btn mini actionPrincipale" data-action-proposition="mettre">${aDuTexte ? "Remplacer mon texte" : "Utiliser"}</button>`;
+  const ajouter = aDuTexte
+    ? `<button class="btn mini" data-action-proposition="ajout">Ajouter à la suite</button>`
+    : "";
+  const autre = `<button class="btn mini" data-action-proposition="autre">${svg("actualiser")} Autre formulation</button>`;
+  const fermer = `<button class="btn mini" data-action-proposition="x" title="Fermer">${svg("fermer")}</button>`;
+  return `<div class="rsPropH">${svg("ampoule")}<b>Proposition d'après les résultats</b><span style="flex:1"></span>${fermer}</div>
+        <p class="rsPropT">${esc(proposition.texte)}</p><ul class="rsPropR">${raisons}</ul>
+        <div class="rsPropB">${utiliser}${ajouter}${autre}<span class="small">À relire et à personnaliser.</span></div>`;
+}
+/** Le panneau qui remplace la proposition quand l'élève n'a encore aucun résultat (k : "g" pour l'appréciation générale). */
+function sansPropositionHtml(k) {
+  const precision = k === "g" ? "pour cette période" : "dans cette discipline pour cette période";
+  const fermer = `<button class="btn mini" data-action-proposition="x">${svg("fermer")}</button>`;
+  const conseil = "Évaluez d'abord dans « Saisie » : la proposition s'appuie sur la grille.";
+  return `<div class="rsPropH"><b>Pas encore de résultats ${precision}</b><span style="flex:1"></span>${fermer}</div><p class="small">${conseil}</p>`;
+}
+/** Les deux boutons « pour toute la page » de l'écran par discipline : proposer un brouillon partout, tout supprimer. */
+function boutonsTousPageHtml() {
+  const proposer = "Écrire un brouillon pour chaque élève dont le champ est encore vide, d'après ses résultats";
+  const supprimer = "Supprimer les remarques de tous les élèves sur cette page (une confirmation est demandée)";
+  return (
+    `<button class="btn mini rsPropTous" data-proposer-tous title="${proposer}">${svg("ampoule")} Proposer pour les champs vides</button>` +
+    `<button class="btn mini rsSupTous" data-supprimer-tous title="${supprimer}">${svg("corbeille")} Tout supprimer</button>`
+  );
+}
+/** Les deux boutons « pour tout l'élève » : proposer un brouillon partout, tout supprimer. */
+function boutonsTousEleveHtml() {
+  const proposer = "Écrire un brouillon dans chaque champ encore vide de cet élève, d'après ses résultats";
+  const supprimer = "Supprimer toutes les remarques de cet élève pour cette période (une confirmation est demandée)";
+  return (
+    `<button class="btn mini rsPropTous" data-proposer-tous title="${proposer}">${svg("ampoule")} Proposer pour les champs vides</button>` +
+    `<button class="btn mini rsSupTous" data-supprimer-tous title="${supprimer}">${svg("corbeille")} Tout supprimer</button>`
+  );
+}
 
 /** Une personne du livret (direction, enseignant), lue dans la fenêtre des informations : civilité, nom, prénom. */
 function personneDuLivret(fenetre, champCivilite, champNom, champPrenom) {
@@ -138,9 +217,11 @@ Resultats.declarerPartie({
       return { k: "mi", titre: `À finir${appreciation.rappel ? " : " + appreciation.rappel : ""}` };
     if (etatComplet.ok)
       return { k: "ok", titre: "Bilan complet : appréciation générale et au moins trois disciplines positionnées" };
+    const pluriel = etatComplet.n > 1 ? "s" : "",
+      generale = etatComplet.generale ? "écrite" : "à écrire";
     return {
       k: "",
-      titre: `Pas fini · appréciation générale : ${etatComplet.generale ? "écrite" : "à écrire"} · ${etatComplet.n} discipline${etatComplet.n > 1 ? "s" : ""} positionnée${etatComplet.n > 1 ? "s" : ""} (3 au moins)`,
+      titre: `Pas fini · appréciation générale : ${generale} · ${etatComplet.n} discipline${pluriel} positionnée${pluriel} (3 au moins)`,
     };
   },
   pastille(e, i, discs) {
@@ -188,8 +269,13 @@ Resultats.declarerPartie({
     const vacances = (calendrier.vacances || [])
       .filter(periode => !/pont|été/i.test(periode.nom))
       .sort((premier, second) => (premier.debut < second.debut ? -1 : 1));
+    // une période commence le lendemain des vacances qui la précèdent (la première : à la rentrée)
+    const debutDePeriode = numero => {
+      if (!numero) return calendrier.debut || "";
+      return vacances[numero - 1] ? j(vacances[numero - 1].fin, 1) : "";
+    };
     const periodesCal = [0, 1, 2, 3, 4].map(numero => ({
-      debut: numero ? (vacances[numero - 1] ? j(vacances[numero - 1].fin, 1) : "") : calendrier.debut || "",
+      debut: debutDePeriode(numero),
       fin: vacances[numero] ? j(vacances[numero].debut, -1) : calendrier.fin || "",
     }));
     return this.decoupe().periodes.map(groupe => ({
@@ -225,7 +311,11 @@ Resultats.declarerPartie({
       compteurLivret = this.compteur(i, discs),
       manque = this.lsuManque();
     // la barre du haut : périodes, « par élève / par discipline », compteur de bilans complets, bouton du livret
-    sousBarre.innerHTML = `<div class="ppSeg">${decoupage.periodes.map((_, indice) => `<button class="${i === indice + 1 ? "on" : ""}" data-periode-appreciation="${indice + 1}" title="${decoupage.n} : périodes P${decoupage.periodes[indice].join(", P")} de l'appli">${this.perNom(indice + 1)}</button>`).join("")}</div>
+    const periode = (_, indice) => {
+      const infoBulle = `${decoupage.n} : périodes P${decoupage.periodes[indice].join(", P")} de l'appli`;
+      return `<button class="${i === indice + 1 ? "on" : ""}" data-periode-appreciation="${indice + 1}" title="${infoBulle}">${this.perNom(indice + 1)}</button>`;
+    };
+    sousBarre.innerHTML = `<div class="ppSeg">${decoupage.periodes.map(periode).join("")}</div>
       <div class="ppSeg">${[
         ["eleve", "Par élève"],
         ["disc", "Par discipline"],
@@ -235,8 +325,8 @@ Resultats.declarerPartie({
             `<button class="${this.modeAppreciations === cle ? "on" : ""}" data-mode-appreciation="${cle}">${esc(libelle)}</button>`
         )
         .join("")}</div>
-      <span class="rsCpl${compteurLivret.ok === compteurLivret.n && compteurLivret.n ? " ok" : ""}" title="Pastille verte : bilan complet (appréciation générale et au moins trois disciplines positionnées). Orange : marqué « à finir ». Vide : pas fini.">${compteurLivret.txt}</span>
-      <span style="flex:1"></span><button class="btn${manque.length ? " rsLsuA" : ""}" id="resultatsInfosLivret" title="${manque.length ? "À compléter : " + esc(manque.join(", ")) : "Les informations du livret sont complètes"}">${svg("livre")} Livret (LSU)</button>`;
+      ${compteurDuLivretHtml(compteurLivret)}
+      <span style="flex:1"></span>${boutonDuLivretHtml(manque)}`;
     // brancher la barre : chaque choix redessine l'onglet
     sousBarre.querySelectorAll("[data-periode-appreciation]").forEach(
       bouton =>
@@ -268,9 +358,13 @@ Resultats.declarerPartie({
   /* une zone de texte avec son compteur et ses amorces */
   champ({ e, k, i, val: valeur = "", titreHtml = "", indication: aide = "" }) {
     const max = k === "g" ? LSU_LIM.generale : LSU_LIM.discipline;
+    const proposer = `<button class="btn mini rsProp" title="Écrire un brouillon d'après les résultats de l'élève (réussites, points à consolider, évolution)">${svg("ampoule")} Proposer</button>`,
+      amorces = `<select class="resultatsAmorceChoix" title="Insérer une amorce, à reprendre avec vos mots"><option value="">Amorces…</option>${this.amorcesHtml(k, e, i)}</select>`,
+      compteur = `<span class="rsCpt${valeur.length > max * 0.9 ? " haut" : ""}">${valeur.length} / ${max}</span>`,
+      supprimer = `<button class="btn mini rsSup" title="Supprimer cette remarque (Ctrl+Z dans la case la remet)" aria-label="Supprimer cette remarque">${svg("corbeille")}</button>`;
     return `<div class="rsApC${valeur.trim() ? "" : " vide"}" data-e="${esc(e)}" data-k="${k}">${titreHtml ? `<div class="rsApT">${titreHtml}</div>` : ""}
       <textarea maxlength="${max}" rows="${k === "g" ? 4 : 2}" placeholder="${esc(aide)}">${esc(valeur)}</textarea>
-      <div class="rsApO"><button class="btn mini rsProp" title="Écrire un brouillon d'après les résultats de l'élève (réussites, points à consolider, évolution)">${svg("ampoule")} Proposer</button><select class="resultatsAmorceChoix" title="Insérer une amorce, à reprendre avec vos mots"><option value="">Amorces…</option>${this.amorcesHtml(k, e, i)}</select><span style="flex:1"></span><span class="rsCpt${valeur.length > max * 0.9 ? " haut" : ""}">${valeur.length} / ${max}</span><button class="btn mini rsSup" title="Supprimer cette remarque (Ctrl+Z dans la case la remet)" aria-label="Supprimer cette remarque">${svg("corbeille")}</button></div></div>`;
+      <div class="rsApO">${proposer}${amorces}<span style="flex:1"></span>${compteur}${supprimer}</div></div>`;
   },
   /** Le sélecteur de positionnement d'une discipline (calculé ou choisi) pour un élève. */
   selPos(e, x, i) {
@@ -298,21 +392,27 @@ Resultats.declarerPartie({
       n = listeEleves.indexOf(e),
       acc = this.lsu().eleves[e]?.acc || [];
     // à gauche la liste des élèves (avec pastille d'avancement), à droite l'appréciation générale puis une section par discipline
-    zone.innerHTML = `<div class="resultatsAppreciations"><nav class="card rsApL">${listeEleves.map(eleve => `<button class="${eleve === e ? "on" : ""}" data-eleve-appreciation="${esc(eleve)}"><span>${esc(eleve)}</span>${this.pastille(eleve, i, discs)}</button>`).join("")}</nav>
-      <div class="card rsApE"><div class="rsApH"><button class="btn" data-ev="-1"${n <= 0 ? " disabled" : ""}>${svg("precedent")}</button><h2>${esc(e)}</h2><button class="btn" data-ev="1"${n >= listeEleves.length - 1 ? " disabled" : ""}>${svg("suivant")}</button>
-        <button class="btn mini rsFin${appreciation.rappel != null ? " on" : ""}" data-fin title="${appreciation.rappel != null ? "Retirer la marque : la pastille redevient verte (bilan complet) ou vide" : "Marquer cet élève « à finir » : la pastille passe à l'orange, avec un rappel"}">${appreciation.rappel != null ? `${svg("coche")} Retirer « à finir »` : "Marquer « à finir »"}</button>
-        ${appreciation.rappel != null ? `<button class="rsRappel" data-rap title="Modifier le rappel">${esc(appreciation.rappel || "À finir")}</button>` : ""}
-        <span class="rsAcc">${acc.map(code => `<b title="${esc(LSU_ACC.find(ligneLsu => ligneLsu[0] === code)?.[1] || code)}">${code}</b>`).join("")}</span><span style="flex:1"></span><span class="small">${this.perNom(i)} · d'après la grille (P${this.decoupe().periodes[i - 1].join(", P")})</span><button class="btn mini rsPropTous" data-proposer-tous title="Écrire un brouillon dans chaque champ encore vide de cet élève, d'après ses résultats">${svg("ampoule")} Proposer pour les champs vides</button><button class="btn mini rsSupTous" data-supprimer-tous title="Supprimer toutes les remarques de cet élève pour cette période (une confirmation est demandée)">${svg("corbeille")} Tout supprimer</button></div>
-        ${this.champ({ e, k: "g", i, val: appreciation.generale, titreHtml: "<b>Appréciation générale</b>", indication: "Progrès, attitude, réussites, conseils pour la suite…" })}
-        ${
-          discs
-            .map(discipline => {
-              const bilan = this.bilanDe(e, this.compsLsu(discipline.k, i));
-              return `<section class="rsApD" style="--dc:${discipline.couleur}"><div class="rsApT"><b>${esc(discipline.n)}</b><span class="small">${bilan ? `${bilan.n} évaluation${bilan.n > 1 ? "s" : ""} · réussite ${this.pct(bilan.pct)}` : "pas encore évalué"}</span><span style="flex:1"></span>${this.selPos(e, discipline, i)}</div>
-            ${this.champ({ e, k: discipline.k, i, val: appreciation.disciplines?.[discipline.k] || "", indication: `Appréciation en ${discipline.n.toLowerCase()} (facultative)` })}</section>`;
-            })
-            .join("") || `<p class="small">Aucune compétence pour cette période : ajoutez-en dans « Saisie ».</p>`
-        }
+    const liste = listeEleves
+      .map(
+        eleve =>
+          `<button class="${eleve === e ? "on" : ""}" data-eleve-appreciation="${esc(eleve)}"><span>${esc(eleve)}</span>${this.pastille(eleve, i, discs)}</button>`
+      )
+      .join("");
+    const generale = this.champ({
+      e,
+      k: "g",
+      i,
+      val: appreciation.generale,
+      titreHtml: "<b>Appréciation générale</b>",
+      indication: "Progrès, attitude, réussites, conseils pour la suite…",
+    });
+    const sections =
+      discs.map(discipline => this.sectionDisciplineHtml(e, discipline, i, appreciation)).join("") ||
+      `<p class="small">Aucune compétence pour cette période : ajoutez-en dans « Saisie ».</p>`;
+    zone.innerHTML = `<div class="resultatsAppreciations"><nav class="card rsApL">${liste}</nav>
+      <div class="card rsApE">${this.teteEleveHtml(listeEleves, n, i, appreciation, acc)}
+        ${generale}
+        ${sections}
       </div></div>`;
     // choisir un élève dans la liste
     zone.querySelectorAll("[data-eleve-appreciation]").forEach(
@@ -341,20 +441,79 @@ Resultats.declarerPartie({
         })
     );
   },
+  /** La tête de l'écran d'un élève : flèches, nom, marque « à finir » et son rappel, accompagnements, période, et les
+   *  boutons qui proposent ou suppriment toutes ses remarques. */
+  teteEleveHtml(listeEleves, n, i, appreciation, acc) {
+    const e = listeEleves[n],
+      aFinir = appreciation.rappel != null;
+    const fleches = [
+      `<button class="btn" data-ev="-1"${n <= 0 ? " disabled" : ""}>${svg("precedent")}</button><h2>${esc(e)}</h2>`,
+      `<button class="btn" data-ev="1"${n >= listeEleves.length - 1 ? " disabled" : ""}>${svg("suivant")}</button>`,
+    ].join("");
+    const titreFin = aFinir
+      ? "Retirer la marque : la pastille redevient verte (bilan complet) ou vide"
+      : "Marquer cet élève « à finir » : la pastille passe à l'orange, avec un rappel";
+    const marque = `<button class="btn mini rsFin${aFinir ? " on" : ""}" data-fin title="${titreFin}">${aFinir ? `${svg("coche")} Retirer « à finir »` : "Marquer « à finir »"}</button>`,
+      rappel = aFinir
+        ? `<button class="rsRappel" data-rap title="Modifier le rappel">${esc(appreciation.rappel || "À finir")}</button>`
+        : "";
+    const accompagnements = acc
+      .map(code => `<b title="${esc(LSU_ACC.find(ligneLsu => ligneLsu[0] === code)?.[1] || code)}">${code}</b>`)
+      .join("");
+    const periode = `<span class="small">${this.perNom(i)} · d'après la grille (P${this.decoupe().periodes[i - 1].join(", P")})</span>`;
+    return `<div class="rsApH">${fleches}
+        ${marque}
+        ${rappel}
+        <span class="rsAcc">${accompagnements}</span><span style="flex:1"></span>${periode}${boutonsTousEleveHtml()}</div>`;
+  },
+  /** Une discipline dans l'écran d'un élève : sa réussite, son positionnement et son appréciation. */
+  sectionDisciplineHtml(e, discipline, i, appreciation) {
+    const bilan = this.bilanDe(e, this.compsLsu(discipline.k, i)),
+      pluriel = bilan?.n > 1 ? "s" : "";
+    const reussite = bilan ? `${bilan.n} évaluation${pluriel} · réussite ${this.pct(bilan.pct)}` : "pas encore évalué";
+    const champ = this.champ({
+      e,
+      k: discipline.k,
+      i,
+      val: appreciation.disciplines?.[discipline.k] || "",
+      indication: `Appréciation en ${discipline.n.toLowerCase()} (facultative)`,
+    });
+    const entete = `<b>${esc(discipline.n)}</b><span class="small">${reussite}</span><span style="flex:1"></span>${this.selPos(e, discipline, i)}`;
+    return `<section class="rsApD" style="--dc:${discipline.couleur}"><div class="rsApT">${entete}</div>
+            ${champ}</section>`;
+  },
+  /** Une ligne de l'écran « Par discipline » : l'élève, sa pastille, son positionnement et son champ. */
+  ligneParDisciplineHtml(eleve, k, x, i, discs) {
+    const appreciation = this.appr(i, eleve),
+      generale = k === "g";
+    const pastille = `<button class="rsEtB" data-fe="${esc(eleve)}" title="Clic : marquer ou retirer « à finir »">${this.pastille(eleve, i, discs)}</button>`;
+    const entete = `<span>${esc(eleve)}</span>${pastille}${x ? this.selPos(eleve, x, i) : ""}`;
+    const champ = this.champ({
+      e: eleve,
+      k,
+      i,
+      val: generale ? appreciation?.generale || "" : appreciation?.disciplines?.[k] || "",
+      indication: generale ? "Appréciation générale" : `Appréciation en ${x.n.toLowerCase()}`,
+    });
+    return `<tr><th>${entete}</th><td>${champ}</td></tr>`;
+  },
   /** L'écran « Par discipline » : une discipline à la fois, tous les élèves. */
   apprParDisc(zone, i, discs) {
     const listeEleves = eleves();
     if (this.discA !== "g" && !discs.some(discipline => discipline.k === this.discA)) this.discA = "g";
     const k = this.discA,
       x = k === "g" ? null : this.discInfo(k);
-    zone.innerHTML = `<div class="card rsApK"><div class="ppSeg rsDiscs"><button class="${k === "g" ? "on" : ""}" data-discipline-appreciation="g">Appréciation générale</button>${discs.map(discipline => `<button class="${k === discipline.k ? "on" : ""}" data-discipline-appreciation="${discipline.k}"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}</button>`).join("")}</div>
-      <div class="rsApBar"><span class="small">${k === "g" ? "Appréciation générale" : esc(x.n)} · ${this.perNom(i)}</span><span style="flex:1"></span><button class="btn mini rsPropTous" data-proposer-tous title="Écrire un brouillon pour chaque élève dont le champ est encore vide, d'après ses résultats">${svg("ampoule")} Proposer pour les champs vides</button><button class="btn mini rsSupTous" data-supprimer-tous title="Supprimer les remarques de tous les élèves sur cette page (une confirmation est demandée)">${svg("corbeille")} Tout supprimer</button></div>
+    // dessiner : un onglet par discipline, la barre de la page, une ligne par élève
+    const ongletDiscipline = discipline =>
+      `<button class="${k === discipline.k ? "on" : ""}" data-discipline-appreciation="${discipline.k}"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}</button>`;
+    const onglets = `<button class="${k === "g" ? "on" : ""}" data-discipline-appreciation="g">Appréciation générale</button>${discs.map(ongletDiscipline).join("")}`;
+    const titrePage = k === "g" ? "Appréciation générale" : esc(x.n);
+    zone.innerHTML = `<div class="card rsApK"><div class="ppSeg rsDiscs">${onglets}</div>
+      <div class="rsApBar"><span class="small">${titrePage} · ${this.perNom(i)}</span><span style="flex:1"></span>${boutonsTousPageHtml()}</div>
       <table class="rsApTab"${x ? ` style="--dc:${x.couleur}"` : ""}><tbody>${listeEleves
-        .map(eleve => {
-          const appreciation = this.appr(i, eleve);
-          return `<tr><th><span>${esc(eleve)}</span><button class="rsEtB" data-fe="${esc(eleve)}" title="Clic : marquer ou retirer « à finir »">${this.pastille(eleve, i, discs)}</button>${x ? this.selPos(eleve, x, i) : ""}</th><td>${this.champ({ e: eleve, k, i, val: k === "g" ? appreciation?.generale || "" : appreciation?.disciplines?.[k] || "", indication: k === "g" ? "Appréciation générale" : `Appréciation en ${x.n.toLowerCase()}` })}</td></tr>`;
-        })
+        .map(eleve => this.ligneParDisciplineHtml(eleve, k, x, i, discs))
         .join("")}</tbody></table></div>`;
+    // brancher : changer de discipline, proposer ou supprimer pour toute la page, marquer « à finir »
     zone.querySelectorAll("[data-discipline-appreciation]").forEach(
       bouton =>
         (bouton.onclick = () => {
@@ -498,11 +657,7 @@ Resultats.declarerPartie({
       const panneau = el(
         "div",
         { class: "rsPropP" },
-        proposition
-          ? `<div class="rsPropH">${svg("ampoule")}<b>Proposition d'après les résultats</b><span style="flex:1"></span><button class="btn mini" data-action-proposition="x" title="Fermer">${svg("fermer")}</button></div>
-        <p class="rsPropT">${esc(proposition.texte)}</p><ul class="rsPropR">${proposition.raisons.map(raison => `<li>${esc(raison)}</li>`).join("")}</ul>
-        <div class="rsPropB"><button class="btn mini actionPrincipale" data-action-proposition="mettre">${zoneTexte.value.trim() ? "Remplacer mon texte" : "Utiliser"}</button>${zoneTexte.value.trim() ? `<button class="btn mini" data-action-proposition="ajout">Ajouter à la suite</button>` : ""}<button class="btn mini" data-action-proposition="autre">${svg("actualiser")} Autre formulation</button><span class="small">À relire et à personnaliser.</span></div>`
-          : `<div class="rsPropH"><b>Pas encore de résultats ${k === "g" ? "pour cette période" : "dans cette discipline pour cette période"}</b><span style="flex:1"></span><button class="btn mini" data-action-proposition="x">${svg("fermer")}</button></div><p class="small">Évaluez d'abord dans « Saisie » : la proposition s'appuie sur la grille.</p>`
+        proposition ? propositionHtml(proposition, !!zoneTexte.value.trim()) : sansPropositionHtml(k)
       );
       $(".rsApO", zoneChamp).before(panneau);
       panneau.querySelectorAll("[data-action-proposition]").forEach(
@@ -525,16 +680,21 @@ Resultats.declarerPartie({
     };
     montrer();
   },
+  /** Les champs [discipline ou « g », élève] de la liste qui ont une remarque (`avecRemarque`) ou qui n'en ont pas.
+   *  @param {Array} liste @param {number} i la période @param {boolean} avecRemarque */
+  champsSelonRemarque(liste, i, avecRemarque) {
+    const texteDuChamp = (cle, appreciation) =>
+      cle === "g" ? appreciation?.generale : appreciation?.disciplines?.[cle];
+    return liste.filter(([cle, entree]) => Boolean(texteDuChamp(cle, this.appr(i, entree))?.trim()) === avecRemarque);
+  },
   /* supprimer toutes les remarques de la page (liste [discipline ou "g", élève]), après confirmation ; positionnements et marques gardés */
   async supprimerRemarques(liste, i, quoi) {
-    const pleins = liste.filter(([cle, entree]) => {
-      const appreciation = this.appr(i, entree);
-      return (cle === "g" ? appreciation?.generale : appreciation?.disciplines?.[cle])?.trim();
-    });
+    const pleins = this.champsSelonRemarque(liste, i, true);
     if (!pleins.length) return toast("Il n'y a aucune remarque à supprimer sur cette page.");
+    const combien = pleins.length > 1 ? `les ${pleins.length} remarques` : "la remarque";
     if (
       !(await Dialogue.confirmer(
-        `Supprimer ${pleins.length > 1 ? `les ${pleins.length} remarques` : "la remarque"} ${quoi} (${this.perNom(i)}) ?<br><span class="small">Les positionnements et les marques « à finir » sont gardés. Cette suppression ne peut pas être annulée.</span>`,
+        `Supprimer ${combien} ${quoi} (${this.perNom(i)}) ?<br><span class="small">${GARDES_A_LA_SUPPRESSION}</span>`,
         { ok: "Supprimer", danger: true }
       ))
     )
@@ -550,14 +710,13 @@ Resultats.declarerPartie({
   },
   /* brouillons pour tous les champs encore vides d'une liste [discipline ou "g", élève] */
   async proposerVides(liste, i) {
-    const vides = liste.filter(([cle, entree]) => {
-      const appreciation = this.appr(i, entree);
-      return !(cle === "g" ? appreciation?.generale : appreciation?.disciplines?.[cle])?.trim();
-    });
+    const vides = this.champsSelonRemarque(liste, i, false);
     if (!vides.length) return toast("Tous les champs sont déjà remplis.");
+    const pluriel = vides.length > 1 ? "s" : "",
+      rassurer = "Les textes déjà écrits ne sont pas touchés. Relisez et personnalisez chaque proposition.";
     if (
       !(await Dialogue.confirmer(
-        `Écrire un brouillon dans ${vides.length} champ${vides.length > 1 ? "s" : ""} encore vide${vides.length > 1 ? "s" : ""}, d'après les résultats ?<br><span class="small">Les textes déjà écrits ne sont pas touchés. Relisez et personnalisez chaque proposition.</span>`,
+        `Écrire un brouillon dans ${vides.length} champ${pluriel} encore vide${pluriel}, d'après les résultats ?<br><span class="small">${rassurer}</span>`,
         { ok: "Proposer" }
       ))
     )
@@ -573,270 +732,14 @@ Resultats.declarerPartie({
     });
     this.ecrire(true);
     this.rendre();
+    if (!n) return toast("Pas encore de résultats pour proposer une appréciation.", "warn", 7000);
+    const plurielEcrits = n > 1 ? "s" : "",
+      sansResultats = n < vides.length ? ` (${vides.length - n} sans résultats)` : "";
     toast(
-      n
-        ? `${n} brouillon${n > 1 ? "s" : ""} écrit${n > 1 ? "s" : ""} d'après les résultats${n < vides.length ? ` (${vides.length - n} sans résultats)` : ""} : relisez-les et personnalisez-les.`
-        : "Pas encore de résultats pour proposer une appréciation.",
-      n ? undefined : "warn",
+      `${n} brouillon${plurielEcrits} écrit${plurielEcrits} d'après les résultats${sansResultats} : relisez-les et personnalisez-les.`,
+      undefined,
       7000
     );
-  },
-
-  /* ---------- ⚙ RÉGLAGES DES RÉSULTATS : notation, niveau, coefficients, note, périodes ---------- */
-  async reglerResultats() {
-    const donnees = this.donnees(),
-      livret = this.lsu(),
-      reglagesAvant = structuredClone(this.reg()),
-      codes = ["NA", "PA", "A", "D"],
-      etat = {
-        nombrePeriodes: livret.nombrePeriodes,
-        dates: livret.dates.length ? livret.dates.map(date => ({ ...date })) : this.datesCal(),
-        note: donnees.note || 0,
-      };
-    const reponse = await Dialogue.ouvrir(this.gabaritReglages(reglagesAvant, codes, etat), (boite, fermer) =>
-      this.brancherReglages(boite, fermer, codes, etat, livret)
-    );
-    if (!reponse) return;
-    if (
-      reponse.nombrePeriodes !== livret.nombrePeriodes &&
-      Object.keys(donnees.appr || {}).length &&
-      !(await Dialogue.confirmer(
-        `Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
-        { ok: "Changer" }
-      ))
-    ) {
-      reponse.nombrePeriodes = livret.nombrePeriodes;
-      reponse.dates = livret.dates;
-    }
-    const { note: n, nombrePeriodes: nombrePeriodes, dates: datesPeriodes, ...reg } = reponse;
-    donnees.reglages = reg;
-    donnees.note = n;
-    if (nombrePeriodes !== livret.nombrePeriodes || reg.calquer !== reglagesAvant.calquer) {
-      this.per = 0;
-      this.perA = 0;
-    }
-    livret.nombrePeriodes = nombrePeriodes;
-    livret.dates = datesPeriodes;
-    this.ecrire(true);
-    toast("Réglages des résultats enregistrés.");
-    this.rendre();
-  },
-  /* dates proposées par le calendrier pour un découpage en n périodes (le découpage enregistré n'est pas modifié) */
-  datesPour(livret, n) {
-    const ancienNb = livret.nombrePeriodes;
-    livret.nombrePeriodes = n;
-    const x = this.datesCal();
-    livret.nombrePeriodes = ancienNb;
-    return x;
-  },
-  /* une ligne de dates (début, fin) par période du découpage choisi */
-  periodesHtml(n, dates) {
-    return LSU_DECOUPE[n].periodes
-      .map(
-        (_, indice) =>
-          `<label class="resultatsChamp"><span>${LSU_DECOUPE[n].lettre}${indice + 1} <small>P${LSU_DECOUPE[n].periodes[indice].join(", P")} de l'appli</small></span><span class="rsDates"><input type="date" data-decoupage-debut="${indice}" value="${dates?.[indice]?.debut || ""}"> au <input type="date" data-decoupage-fin="${indice}" value="${dates?.[indice]?.fin || ""}"></span></label>`
-      )
-      .join("");
-  },
-  /* la pastille d'un code (sigle, libellé et couleur d'après les réglages x) */
-  chipX(code, x) {
-    return `<b class="resultatsPastille" style="${this.styleCode(x.couleurs[code] || RES_COUL[code])}" title="${esc(x.libelles[code] || RES_LIB[code])}">${esc(x.sigles[code] || code)}</b>`;
-  },
-  /* le contenu de la fenêtre des réglages : notation, niveau, coefficients, note, périodes du livret */
-  gabaritReglages(reglagesAvant, codes, etat) {
-    return `<h3 class="rsRegH">${svg("rouage")} Réglages des résultats</h3>
-      <fieldset class="resultatsGroupeChamps"><legend>Notation</legend>
-        <div class="rsModeles"><span class="small">Partir d'un modèle :</span>${RES_MODELES.map((modele, indice) => `<button class="btn mini" data-mod="${indice}" title="${esc(modele.aide)}">${esc(modele.nom)}</button>`).join("")}</div>
-        <p class="small">Chaque code a un sigle (ce qui s'affiche dans la grille), un libellé, une couleur et une valeur : la réussite d'un élève est la moyenne de ces valeurs.</p>
-        <table class="rsRegT"><thead><tr><th>Aperçu</th><th>Sigle</th><th>Libellé</th><th>Couleur</th><th>Valeur</th><th></th></tr></thead><tbody>
-        ${[...codes, "Abs"]
-          .map(
-            code => `<tr data-v="${code}"><td class="rgApe"></td><td><input class="rgSig" value="${esc(this.sig(code))}" maxlength="4"></td><td><input class="rgLib" value="${esc(this.lib(code))}" maxlength="40"></td>
-          <td><input class="rgCoul" type="color" value="${reglagesAvant.couleurs[code] || RES_COUL[code]}"></td>
-          <td>${code === "Abs" ? `<span class="small">non compté</span>` : `<input class="rgVal" type="number" min="0" max="100" step="1" value="${reglagesAvant.valeurs[code]}"> %`}</td>
-          <td>${code === "D" ? `<label class="rsChk"><input type="checkbox" id="resultatsReglagesAvecD"${reglagesAvant.avecD ? " checked" : ""}> utilisé</label>` : ""}</td></tr>`
-          )
-          .join("")}</tbody></table>
-        <p class="small">Clavier de la grille : 1 à 4, X (ou 0) pour absent, et l'initiale de chaque sigle quand elles sont toutes différentes.</p></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Niveau de l'élève</legend><p class="small">Le niveau (le positionnement du livret) découle de la réussite : il reste toujours cohérent avec le pourcentage affiché.</p>
-        <div class="rsSeuils"><label><span data-code-validation="PA"></span> à partir de <input id="resultatsSeuilPA" type="number" min="1" max="99" value="${reglagesAvant.seuils.PA}"> %</label>
-          <label><span data-code-validation="A"></span> à partir de <input id="resultatsSeuilA" type="number" min="1" max="99" value="${reglagesAvant.seuils.A}"> %</label>
-          <label id="resultatsSeuilDEtiquette"><span data-code-validation="D"></span> à partir de <input id="resultatsSeuilD" type="number" min="1" max="100" value="${reglagesAvant.seuils.D}"> %</label></div>
-        <div class="resultatsExemples" id="resultatsReglagesExemples"></div><p class="rsLsuM hidden" id="rgErr"></p></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Coefficients</legend><label class="rsChk"><input type="checkbox" id="resultatsReglagesCoefficients"${reglagesAvant.coef ? " checked" : ""}> Pondérer chaque compétence par un coefficient <span class="small">(1 par défaut ; il se règle dans la fenêtre de la compétence ou dans « Organiser »)</span></label></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Note</legend><div class="ppSeg" id="rgNote">${[
-        [0, "aucune"],
-        [10, "sur 10"],
-        [20, "sur 20"],
-      ]
-        .map(
-          ([code, libelle]) =>
-            `<button class="${etat.note === code ? "on" : ""}" data-n="${code}">${esc(libelle)}</button>`
-        )
-        .join("")}</div>
-        <p class="small">La réussite rapportée à 10 ou à 20 : un repère personnel ; le livret attend un positionnement.</p></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">Le même découpage que celui choisi par l'école dans le LSU ; dates proposées d'après le calendrier de l'appli.</p>
-        <div class="ppSeg" id="livretNombrePeriodes">${Object.entries(LSU_DECOUPE)
-          .sort((premier, second) => second[0] - premier[0])
-          .map(
-            ([cle, decoupe]) =>
-              `<button class="${+cle === etat.nombrePeriodes ? "on" : ""}" data-nombre-periodes="${cle}">${decoupe.n}</button>`
-          )
-          .join("")}</div>
-        <div id="livretPeriodesListe" class="rsPerD">${this.periodesHtml(etat.nombrePeriodes, etat.dates)}</div><button class="btn mini" id="livretDatesCalendrier">Dates d'après le calendrier</button>
-        <label class="rsChk" id="rgCalW"><input type="checkbox" id="resultatsReglagesCalquer"${reglagesAvant.calquer ? " checked" : ""}> Utiliser aussi ces périodes dans la Saisie et le Bilan <span class="small">(T1, T2… au lieu de P1 à P5)</span></label></fieldset>
-      <div class="boutonsDialogue"><button class="btn" data-def title="Le modèle « Livret scolaire (LSU) »">Valeurs par défaut</button><span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
-  },
-  /* valeurs lues dans la fenêtre : valeurs, seuils, options, libellés, sigles et couleurs différents des réglages d'origine */
-  lireReglages(boite, codes) {
-    const tous = [...codes, "Abs"];
-    return {
-      valeurs: Object.fromEntries(
-        codes.map(code => [code, Math.min(100, Math.max(0, +rgChamp(boite, code, "rgVal").value || 0))])
-      ),
-      seuils: {
-        PA: +$("#resultatsSeuilPA", boite).value,
-        A: +$("#resultatsSeuilA", boite).value,
-        D: +$("#resultatsSeuilD", boite).value,
-      },
-      avecD: $("#resultatsReglagesAvecD", boite).checked,
-      coef: $("#resultatsReglagesCoefficients", boite).checked,
-      calquer: $("#resultatsReglagesCalquer", boite).checked,
-      libelles: Object.fromEntries(
-        tous
-          .map(code => [code, rgChamp(boite, code, "rgLib").value.trim()])
-          .filter(([code, libelle]) => libelle && libelle !== RES_LIB[code])
-      ),
-      sigles: Object.fromEntries(
-        tous
-          .map(code => [code, rgChamp(boite, code, "rgSig").value.trim()])
-          .filter(([code, libelle]) => libelle && libelle !== code)
-      ),
-      couleurs: Object.fromEntries(
-        tous
-          .map(code => [code, rgChamp(boite, code, "rgCoul").value])
-          .filter(([code, competence]) => competence && competence.toLowerCase() !== RES_COUL[code].toLowerCase())
-      ),
-    };
-  },
-  /* message d'erreur des réglages saisis (sigles, seuils, valeurs) ; vide quand tout est cohérent */
-  erreurReglages(boite, codes, x) {
-    const tous = [...codes, "Abs"];
-    const sigles = tous.filter(code => code !== "D" || x.avecD).map(code => (x.sigles[code] || code).toUpperCase());
-    if (tous.some(code => !rgChamp(boite, code, "rgSig").value.trim()) || new Set(sigles).size !== sigles.length)
-      return "Chaque code doit avoir un sigle, différent des autres.";
-    const seuils = x.seuils;
-    if (!(seuils.PA > 0 && seuils.PA < seuils.A && (!x.avecD || seuils.A < seuils.D)))
-      return "Les seuils doivent monter : PA, puis A" + (x.avecD ? ", puis D." : ".");
-    const valeurs = x.valeurs;
-    if (!(valeurs.NA <= valeurs.PA && valeurs.PA <= valeurs.A && (!x.avecD || valeurs.A <= valeurs.D)))
-      return "Les valeurs doivent monter : NA, PA, A" + (x.avecD ? ", D." : ".");
-    return "";
-  },
-  /* aperçus, exemples de calcul et message d'erreur : refaits à chaque saisie dans la fenêtre */
-  exemplesReglages(boite, codes, etat) {
-    const tous = [...codes, "Abs"];
-    const x = this.lireReglages(boite, codes),
-      err = this.erreurReglages(boite, codes, x);
-    $("#resultatsSeuilDEtiquette", boite).classList.toggle("off", !x.avecD);
-    $(`tr[data-v="D"]`, boite).classList.toggle("off", !x.avecD);
-    tous.forEach(code => (rgChamp(boite, code, "rgApe").innerHTML = this.chipX(code, x)));
-    boite
-      .querySelectorAll("[data-code-validation]")
-      .forEach(puce => (puce.innerHTML = this.chipX(puce.dataset.codeValidation, x)));
-    $("#rgCalW", boite).classList.toggle("off", etat.nombrePeriodes === 5);
-    $("#resultatsReglagesCalquer", boite).disabled = etat.nombrePeriodes === 5;
-    const combinaisons = [
-      ["A"],
-      ["A", "PA"],
-      ["A", "A", "PA"],
-      ["A", "NA"],
-      ["PA", "PA", "NA"],
-      ...(x.avecD
-        ? [
-            ["D", "A"],
-            ["D", "D", "A"],
-          ]
-        : []),
-    ];
-    $("#resultatsReglagesExemples", boite).innerHTML =
-      `<span class="small">Exemples :</span>` +
-      combinaisons
-        .map(combinaison => {
-          const moyenne = combinaison.reduce((cumul, code) => cumul + x.valeurs[code], 0) / combinaison.length / 100;
-          return `<span class="rsExI">${combinaison.map(code => this.chipX(code, x)).join("+")} → <b>${Math.round(moyenne * 100)} %</b> → ${this.chipX(this.niveau(moyenne, x), x)}</span>`;
-        })
-        .join("");
-    $("#rgErr", boite).textContent = err;
-    $("#rgErr", boite).classList.toggle("hidden", !err);
-  },
-  /* gestes de la fenêtre des réglages : aperçus, modèles, note, découpage en périodes, validation */
-  brancherReglages(boite, fermer, codes, etat, livret) {
-    boite.classList.add("rsDlg", "rsLsuD", "rsRegD");
-    boite.addEventListener("keydown", evenement => {
-      if (evenement.key !== "Escape") evenement.stopPropagation();
-    });
-    const tous = [...codes, "Abs"];
-    const lire = () => this.lireReglages(boite, codes);
-    const exemples = () => this.exemplesReglages(boite, codes, etat);
-    boite.querySelectorAll("input").forEach(i => i.addEventListener("input", exemples));
-    exemples();
-    boite.querySelectorAll("[data-n]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          etat.note = +bouton.dataset.n;
-          boite.querySelectorAll("[data-n]").forEach(element => element.classList.toggle("on", element === bouton));
-        })
-    );
-    /** Relit les dates de période saisies dans la fenêtre des réglages. */
-    const lireDates = () => {
-      etat.dates = LSU_DECOUPE[etat.nombrePeriodes].periodes.map((_, indice) => ({
-        debut: $(`[data-decoupage-debut="${indice}"]`, boite)?.value || "",
-        fin: $(`[data-decoupage-fin="${indice}"]`, boite)?.value || "",
-      }));
-    };
-    boite.querySelectorAll("[data-nombre-periodes]").forEach(
-      bouton =>
-        (bouton.onclick = () => {
-          if (+bouton.dataset.nombrePeriodes === etat.nombrePeriodes) return;
-          etat.nombrePeriodes = +bouton.dataset.nombrePeriodes;
-          etat.dates = this.datesPour(livret, etat.nombrePeriodes);
-          boite
-            .querySelectorAll("[data-nombre-periodes]")
-            .forEach(element => element.classList.toggle("on", element === bouton));
-          $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nombrePeriodes, etat.dates);
-          exemples();
-        })
-    );
-    $("#livretDatesCalendrier", boite).onclick = () => {
-      etat.dates = this.datesPour(livret, etat.nombrePeriodes);
-      $("#livretPeriodesListe", boite).innerHTML = this.periodesHtml(etat.nombrePeriodes, etat.dates);
-    };
-    /** Applique un modèle de notation (sigles, libellés, couleurs, valeurs, seuils) aux champs de la fenêtre. */
-    const modele = modele => {
-      tous.forEach(code => {
-        rgChamp(boite, code, "rgSig").value = modele.sigles[code] || code;
-        rgChamp(boite, code, "rgLib").value = modele.libelles[code] || RES_LIB[code];
-        rgChamp(boite, code, "rgCoul").value = modele.couleurs[code] || RES_COUL[code];
-        if (code !== "Abs") rgChamp(boite, code, "rgVal").value = modele.valeurs[code];
-      });
-      $("#resultatsSeuilPA", boite).value = modele.seuils.PA;
-      $("#resultatsSeuilA", boite).value = modele.seuils.A;
-      $("#resultatsSeuilD", boite).value = modele.seuils.D;
-      $("#resultatsReglagesAvecD", boite).checked = modele.avecD;
-      exemples();
-    };
-    boite
-      .querySelectorAll("[data-mod]")
-      .forEach(bouton => (bouton.onclick = () => modele(RES_MODELES[+bouton.dataset.mod])));
-    $("[data-def]", boite).onclick = () => modele(RES_MODELES[0]);
-    $("[data-annuler]", boite).onclick = () => fermer(null);
-    $("[data-ok]", boite).onclick = () => {
-      const x = lire();
-      if (this.erreurReglages(boite, codes, x)) return exemples();
-      lireDates();
-      fermer({ ...x, note: etat.note, nombrePeriodes: etat.nombrePeriodes, dates: etat.dates });
-    };
   },
 
   /* ---------- INFORMATIONS DU LIVRET ---------- */
@@ -845,64 +748,16 @@ Resultats.declarerPartie({
     const livret = this.lsu(),
       listeEleves = eleves(),
       classe = livret.classe || Prefs.lire().classe || "";
-    const civ = (id, valeur) =>
-      `<select id="${id}"><option value="MME"${valeur === "MME" ? " selected" : ""}>Mme</option><option value="M"${valeur === "M" ? " selected" : ""}>M.</option></select>`;
-    // la fenêtre : ce qui manque, école et classe, direction, enseignant, périodes (en lecture seule), élèves (INE et accompagnements)
-    const manque = this.lsuManque();
-    const reponse = await Dialogue.ouvrir(
-      `<h3>${svg("livre")} Livret scolaire (LSU) : informations</h3>
-      <p class="small">Ce qu'attend le livret scolaire unique pour recevoir les bilans de la classe. L'UAI, l'identifiant de la classe et les INE se trouvent dans ONDE : demandez-les à la direction. Ces données restent dans le dossier de la classe.</p>
-      ${manque.length ? `<p class="rsLsuM">À compléter : ${esc(manque.join(", "))}.</p>` : `<p class="rsXlOk">Informations complètes</p>`}
-      <fieldset class="resultatsGroupeChamps"><legend>École et classe</legend><div class="resultatsChampsDeuxColonnes">
-        <label class="resultatsChamp"><span>École</span><input id="livretEcoleNom" value="${esc(livret.ecole || "")}" placeholder="Nom de l'école"></label>
-        <label class="resultatsChamp"><span>UAI (RNE) <small>7 chiffres et une lettre</small></span><input id="livretUai" value="${esc(livret.uai || "")}" maxlength="8" placeholder="0570000A" style="text-transform:uppercase"></label>
-        <label class="resultatsChamp"><span>Classe</span><input id="livretClasseNom" value="${esc(classe)}" placeholder="CP"></label>
-        <label class="resultatsChamp"><span>Identifiant de la classe <small>dans ONDE</small></span><input id="livretIdentifiantClasse" value="${esc(String(livret.idBe || ""))}" inputmode="numeric" placeholder="123456"></label></div></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Directeur ou directrice</legend><div class="resultatsChampsTroisColonnes">${civ("lsDc", livret.direction.civ)}<input id="lsDn" value="${esc(livret.direction.nom || "")}" placeholder="Nom"><input id="lsDp" value="${esc(livret.direction.prenom || "")}" placeholder="Prénom"></div></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Enseignant ou enseignante</legend><div class="resultatsChampsTroisColonnes">${civ("lsEc2", livret.enseignant.civ)}<input id="lsEn" value="${esc(livret.enseignant.nom || "")}" placeholder="Nom"><input id="lsEp" value="${esc(livret.enseignant.prenom || "")}" placeholder="Prénom"></div></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${esc(this.decoupe().n)}${livret.dates.length ? ` · du ${esc(this.dateFr(livret.dates[0].debut))} au ${esc(this.dateFr(livret.dates.at(-1).fin))}` : " · dates à régler"}. Le découpage et les dates se règlent dans les <b>Réglages des résultats</b> (le rouage, en haut à droite).</p></fieldset>
-      <fieldset class="resultatsGroupeChamps"><legend>Élèves</legend><p class="small">INE : 11 caractères (sur la fiche de l'élève dans ONDE). Accompagnements : ils figurent dans le livret.</p>
-        <table class="rsLsuE"><tbody>${listeEleves
-          .map((eleve, indice) => {
-            const x = livret.eleves[eleve] || {};
-            return `<tr data-k="${indice}"><th>${esc(eleve)}</th><td><input class="lsIne" value="${esc(x.ine || "")}" maxlength="11" placeholder="INE" style="text-transform:uppercase"></td>
-          <td class="rsAccB">${LSU_ACC.map(([code, libelle]) => `<button class="btn mini${x.acc?.includes(code) ? " on" : ""}" data-acc="${code}" title="${esc(libelle)}">${code}</button>`).join("")}</td></tr>`;
-          })
-          .join("")}</tbody></table></fieldset>
-      <div class="boutonsDialogue"><span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`,
-      (d, fermer) => {
-        d.classList.add("rsDlg", "rsLsuD");
-        // les touches tapées dans la fenêtre ne remontent pas aux raccourcis de la page, sauf Échap qui la ferme
-        d.addEventListener("keydown", evenement => {
-          if (evenement.key !== "Escape") evenement.stopPropagation();
-        });
-        d.querySelectorAll("[data-acc]").forEach(bouton => (bouton.onclick = () => bouton.classList.toggle("on")));
-        $("[data-annuler]", d).onclick = () => fermer(null);
-        // Enregistrer : relire tous les champs (UAI et INE en majuscules) et les rendre à l'appelant
-        $("[data-ok]", d).onclick = () => {
-          fermer({
-            ecole: $("#livretEcoleNom", d).value.trim(),
-            uai: $("#livretUai", d).value.trim().toUpperCase(),
-            classe: $("#livretClasseNom", d).value.trim(),
-            idBe: $("#livretIdentifiantClasse", d).value.trim(),
-            direction: personneDuLivret(d, "#lsDc", "#lsDn", "#lsDp"),
-            enseignant: personneDuLivret(d, "#lsEc2", "#lsEn", "#lsEp"),
-            eleves: Object.fromEntries(
-              listeEleves.map((eleve, indice) => {
-                const ligne = $(`tr[data-k="${indice}"]`, d);
-                return [
-                  eleve,
-                  {
-                    ine: $(".lsIne", ligne).value.trim().toUpperCase(),
-                    acc: [...ligne.querySelectorAll("[data-acc].on")].map(bouton => bouton.dataset.acc),
-                  },
-                ];
-              })
-            ),
-          });
-        };
-      }
-    );
+    const reponse = await Dialogue.ouvrir(this.fenetreLsuHtml(livret, listeEleves, classe), (d, fermer) => {
+      d.classList.add("rsDlg", "rsLsuD");
+      // les touches tapées dans la fenêtre ne remontent pas aux raccourcis de la page, sauf Échap qui la ferme
+      d.addEventListener("keydown", evenement => {
+        if (evenement.key !== "Escape") evenement.stopPropagation();
+      });
+      d.querySelectorAll("[data-acc]").forEach(bouton => (bouton.onclick = () => bouton.classList.toggle("on")));
+      $("[data-annuler]", d).onclick = () => fermer(null);
+      $("[data-ok]", d).onclick = () => fermer(this.lireLsu(d, listeEleves));
+    });
     if (!reponse) return;
     // fusionner : un élève qui n'est plus dans la liste garde ses informations
     Object.assign(livret, reponse, { eleves: { ...livret.eleves, ...reponse.eleves } });
@@ -910,16 +765,126 @@ Resultats.declarerPartie({
     // enregistrer, puis dire ce qui reste à compléter
     this.ecrire(true);
     const manques = this.lsuManque();
-    toast(
-      manques.length
-        ? `Informations du livret enregistrées. Reste à compléter : ${esc(manques.join(", "))}.`
-        : "Informations du livret complètes.",
-      manques.length ? "warn" : undefined,
-      7000
-    );
+    if (manques.length)
+      toast(`Informations du livret enregistrées. Reste à compléter : ${esc(manques.join(", "))}.`, "warn", 7000);
+    else toast("Informations du livret complètes.", undefined, 7000);
     this.rendre();
   },
+  /* Enregistrer : relire tous les champs de la fenêtre du livret (UAI et INE en majuscules) */
+  lireLsu(fenetre, listeEleves) {
+    // un élève : son INE et ses accompagnements, relus sur sa ligne
+    const eleveLu = (eleve, indice) => {
+      const ligne = $(`tr[data-k="${indice}"]`, fenetre);
+      return [
+        eleve,
+        {
+          ine: $(".lsIne", ligne).value.trim().toUpperCase(),
+          acc: [...ligne.querySelectorAll("[data-acc].on")].map(bouton => bouton.dataset.acc),
+        },
+      ];
+    };
+    return {
+      ecole: $("#livretEcoleNom", fenetre).value.trim(),
+      uai: $("#livretUai", fenetre).value.trim().toUpperCase(),
+      classe: $("#livretClasseNom", fenetre).value.trim(),
+      idBe: $("#livretIdentifiantClasse", fenetre).value.trim(),
+      direction: personneDuLivret(fenetre, "#lsDc", "#lsDn", "#lsDp"),
+      enseignant: personneDuLivret(fenetre, "#lsEc2", "#lsEn", "#lsEp"),
+      eleves: Object.fromEntries(listeEleves.map(eleveLu)),
+    };
+  },
+  /* la fenêtre du livret : ce qui manque, école et classe, direction, enseignant, périodes (en lecture seule), élèves */
+  fenetreLsuHtml(livret, listeEleves, classe) {
+    const manque = this.lsuManque();
+    const etat = manque.length
+      ? `<p class="rsLsuM">À compléter : ${esc(manque.join(", "))}.</p>`
+      : `<p class="rsXlOk">Informations complètes</p>`;
+    return `<h3>${svg("livre")} Livret scolaire (LSU) : informations</h3>
+      <p class="small">${PRESENTATION_DU_LIVRET}</p>
+      ${etat}
+      ${this.lsuEcoleHtml(livret, classe)}
+      <fieldset class="resultatsGroupeChamps"><legend>Directeur ou directrice</legend>${personneLsuHtml(["lsDc", "lsDn", "lsDp"], livret.direction)}</fieldset>
+      <fieldset class="resultatsGroupeChamps"><legend>Enseignant ou enseignante</legend>${personneLsuHtml(["lsEc2", "lsEn", "lsEp"], livret.enseignant)}</fieldset>
+      <fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${this.periodesLsuTexte(livret)}</p></fieldset>
+      <fieldset class="resultatsGroupeChamps"><legend>Élèves</legend><p class="small">${AIDE_DES_ELEVES_DU_LIVRET}</p>
+        <table class="rsLsuE"><tbody>${listeEleves.map((eleve, indice) => eleveLsuHtml(eleve, indice, livret)).join("")}</tbody></table></fieldset>
+      <div class="boutonsDialogue"><span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
+  },
+  /* fenêtre du livret, partie « École et classe » : école, UAI, classe, identifiant de la classe */
+  lsuEcoleHtml(livret, classe) {
+    const champ = (libelleHtml, champHtml) =>
+      `<label class="resultatsChamp"><span>${libelleHtml}</span>${champHtml}</label>`;
+    const majuscules = ` style="text-transform:uppercase"`,
+      identifiant = esc(String(livret.idBe || ""));
+    return `<fieldset class="resultatsGroupeChamps"><legend>École et classe</legend><div class="resultatsChampsDeuxColonnes">
+        ${champ("École", `<input id="livretEcoleNom" value="${esc(livret.ecole || "")}" placeholder="Nom de l'école">`)}
+        ${champ("UAI (RNE) <small>7 chiffres et une lettre</small>", `<input id="livretUai" value="${esc(livret.uai || "")}" maxlength="8" placeholder="0570000A"${majuscules}>`)}
+        ${champ("Classe", `<input id="livretClasseNom" value="${esc(classe)}" placeholder="CP">`)}
+        ${champ("Identifiant de la classe <small>dans ONDE</small>", `<input id="livretIdentifiantClasse" value="${identifiant}" inputmode="numeric" placeholder="123456">`)}</div></fieldset>`;
+  },
+  /* fenêtre du livret : le découpage et, s'il y en a, les dates de la première à la dernière période */
+  periodesLsuTexte(livret) {
+    const dates = livret.dates.length
+      ? ` · du ${esc(this.dateFr(livret.dates[0].debut))} au ${esc(this.dateFr(livret.dates.at(-1).fin))}`
+      : " · dates à régler";
+    return `${esc(this.decoupe().n)}${dates}. Le découpage et les dates se règlent dans les <b>Réglages des résultats</b> (le rouage, en haut à droite).`;
+  },
 });
+
+/** Fin de période : les lignes sur le livret (bilans complets sur le nombre d'élèves, informations du LSU qui manquent). */
+function lignesDuLivret(resultats, i) {
+  const lignes = [],
+    compte = resultats.compteur(i, resultats.discsLsu(i));
+  if (compte.n && compte.ok < compte.n) {
+    const pluriel = compte.ok > 1 ? "s" : "";
+    let aFinir = "";
+    if (compte.aFinir) aFinir = `, dont ${compte.aFinir} marqué${compte.aFinir > 1 ? "s" : ""} « à finir »`;
+    lignes.push(
+      `${compte.ok} bilan${pluriel} du livret complet${pluriel} sur ${compte.n} (${resultats.perNom(i)})${aFinir}.`
+    );
+  }
+  const manques = resultats.lsuManque();
+  if (manques.length) lignes.push(`Pour l’import dans le LSU, il manque : ${manques.join(", ")}.`);
+  return lignes;
+}
+/** Fin de période : le nombre de compétences de la période qui n'ont encore aucune évaluation. */
+function competencesSansEvaluation(donnees, periode) {
+  return donnees.competences.filter(
+    competence =>
+      (!competence.per?.length || competence.per.includes(periode)) &&
+      !Object.values(donnees.evals?.[competence.id] || {}).some(valeur => valeur?.code)
+  ).length;
+}
+/** Fin de période : la phrase sur les compétences jamais évaluées. */
+function ligneSansEvaluation(nombre) {
+  const pluriel = nombre > 1 ? "s" : "",
+    verbe = nombre > 1 ? "n’ont" : "n’a";
+  return `${nombre} compétence${pluriel} de la période ${verbe} encore aucune évaluation.`;
+}
+/** Fin de période : la date des vacances, et ce que feront ensuite les rituels de maths. */
+function phraseDesVacances(vacances) {
+  const nomDesVacances = vacances.nom.replace(/^Vacances/, "vacances");
+  return (
+    `Les ${nomDesVacances} commencent le ${dateTexte(dateDuTexte(vacances.debut))}. ` +
+    "Après, les rituels de maths proposeront d’eux-mêmes les objectifs de la période suivante."
+  );
+}
+/** Les gestes de la carte « Fin de période » : vers les appréciations (période du livret), vers la saisie (compétences non évaluées). */
+function gestesDeFinDePeriode(livret, nombreSansEval) {
+  const gestes = [];
+  if (livret) gestes.push({ nom: "Appréciations et livret", icone: "bulle", faire: ouvrirResultatsSur("appr") });
+  if (nombreSansEval)
+    gestes.push({ nom: "Saisir des évaluations", icone: "resultats", faire: ouvrirResultatsSur("saisie") });
+  return gestes;
+}
+/** Un geste de la carte « Fin de période » : ouvre l'onglet Résultats sur l'écran demandé. */
+const ouvrirResultatsSur = nomVue => async () => {
+  await Resultats.ouvrir();
+  if (vue === "res" && Resultats.vue !== nomVue) {
+    Resultats.choisirVue(nomVue);
+    Resultats.rendre();
+  }
+};
 
 /* ---------- Action de l'assistant (audit de l'assistant) : la fin de période ----------
    Un signal seulement (rien n'est écrit à la place de l'enseignant) : dans les cinq derniers jours de classe avant des
@@ -945,45 +910,20 @@ Actions.declarer({
     if (!avantVacances || avantVacances.n < 1 || avantVacances.n > 5) return null;
     const periode = resultats.periodeActuelle(),
       i = resultats.perLsuDe(periode),
-      livret = resultats.decoupe().periodes[i - 1]?.at(-1) === periode,
-      lignes = [];
-    if (livret) {
-      const k = resultats.compteur(i, resultats.discsLsu(i));
-      if (k.n && k.ok < k.n)
-        lignes.push(
-          `${k.ok} bilan${k.ok > 1 ? "s" : ""} du livret complet${k.ok > 1 ? "s" : ""} sur ${k.n} (${resultats.perNom(i)})${k.aFinir ? `, dont ${k.aFinir} marqué${k.aFinir > 1 ? "s" : ""} « à finir »` : ""}.`
-        );
-      const manques = resultats.lsuManque();
-      if (manques.length) lignes.push(`Pour l’import dans le LSU, il manque : ${manques.join(", ")}.`);
-    }
-    const nombreSansEval = donnees.competences.filter(
-      competence =>
-        (!competence.per?.length || competence.per.includes(periode)) &&
-        !Object.values(donnees.evals?.[competence.id] || {}).some(valeur => valeur?.code)
-    ).length;
-    if (nombreSansEval)
-      lignes.push(
-        `${nombreSansEval} compétence${nombreSansEval > 1 ? "s" : ""} de la période ${nombreSansEval > 1 ? "n’ont" : "n’a"} encore aucune évaluation.`
-      );
+      livret = resultats.decoupe().periodes[i - 1]?.at(-1) === periode;
+    // le livret n'est rappelé qu'à la dernière période de l'appli d'une période du livret
+    const lignes = livret ? lignesDuLivret(resultats, i) : [];
+    const nombreSansEval = competencesSansEvaluation(donnees, periode);
+    if (nombreSansEval) lignes.push(ligneSansEvaluation(nombreSansEval));
     if (!lignes.length) return null;
-    /** Ouvre l'onglet Résultats sur l'écran demandé. */
-    const ouvrir = nomVue => async () => {
-      await Resultats.ouvrir();
-      if (vue === "res" && Resultats.vue !== nomVue) {
-        Resultats.choisirVue(nomVue);
-        Resultats.rendre();
-      }
-    };
+    const pluriel = avantVacances.n > 1 ? "s" : "";
     return {
       cle: `fin-periode:${anneeScolaire(maintenant())}:P${periode}`,
-      titre: `Fin de la période ${periode} : ${avantVacances.n} jour${avantVacances.n > 1 ? "s" : ""} de classe avant les vacances`,
-      raison:
-        lignes.join(" ") +
-        ` Les ${avantVacances.vac.nom.replace(/^Vacances/, "vacances")} commencent le ${dateTexte(dateDuTexte(avantVacances.vac.debut))}. Après, les rituels de maths proposeront d’eux-mêmes les objectifs de la période suivante.`,
-      gestes: [
-        ...(livret ? [{ nom: "Appréciations et livret", icone: "bulle", faire: ouvrir("appr") }] : []),
-        ...(nombreSansEval ? [{ nom: "Saisir des évaluations", icone: "resultats", faire: ouvrir("saisie") }] : []),
-      ],
+      titre: `Fin de la période ${periode} : ${avantVacances.n} jour${pluriel} de classe avant les vacances`,
+      raison: lignes.join(" ") + " " + phraseDesVacances(avantVacances.vac),
+      gestes: gestesDeFinDePeriode(livret, nombreSansEval),
     };
   },
 });
+
+export { LSU_DECOUPE };

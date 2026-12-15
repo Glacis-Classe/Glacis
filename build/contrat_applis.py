@@ -1,4 +1,4 @@
-"""Contrat d'appli (décision du 27 novembre 2026).
+"""Contrat d'appli.
 
 Une appli livrée avec Glacis = un dossier de src/applis/integrees/<identifiant>/ avec sa fiche appli.json. Le cœur de
 Glacis ne la connaît que par le repérage des dossiers (applis_integrees() de build/construire.py) : l'ajouter ou la

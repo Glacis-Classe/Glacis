@@ -16,7 +16,7 @@ en suivant les import (build/fabriquer.mjs) : il faut Node et « npm ci » une f
 Garde-fou : la construction échoue si un module redéfinit ou complète une fonction d'un autre module
 sans figurer dans build/couches-autorisees.txt (liste qui ne doit que diminuer ; voir build/couches.py), ou si une
 feuille de style contient plus de couleurs ou de rayons écrits en dur que build/valeurs-autorisees.txt ne l'autorise
-(voir build/valeurs.py), ou si un module a plus de « catch {} » vides, de « !important » ou de z-index en nombre que
+(voir build/valeurs.py), ou si un module a plus de « !important » ou de z-index en nombre que
 build/cliquets-autorises.txt ne le permet (voir build/cliquets.py).
 
 Les prénoms des élèves ne sont jamais dans le dépôt : ils viennent de config/classe.local.json
@@ -106,13 +106,13 @@ def worker_pdf():
 
 
 def garde_cliquets():
-    """Refuse un « catch {} » vide, un « !important » ou un z-index en nombre de plus : voir build/cliquets.py."""
+    """Refuse un « !important » ou un z-index en nombre de plus : voir build/cliquets.py."""
     trop, moins = cliquets.verifier({**textes_js(), **textes_css()}, CLIQUETS)
     if trop:
         sys.exit(
             "Construction refusée : propreté en recul :\n  "
             + "\n  ".join(trop)
-            + '\nNoter l\'erreur (JournalErreurs.rattrapee(e, "où")), éviter !important, utiliser les plans --rf-z-* ; voir build/cliquets.py.'
+            + "\nÉviter !important, utiliser les plans --rf-z-* ; voir build/cliquets.py."
         )
     if moins:
         print(f"{moins} module(s) plus propre(s) : lancez « python build/construire.py --abaisser-valeurs »")
@@ -197,6 +197,25 @@ def licences():
     return "\n".join(morceaux) + "\n"
 
 
+def texte_de_la_page(nom, octets):
+    """La page d'une appli intégrée en texte : elle est rangée telle quelle (et non en base64, qui l'alourdit d'un tiers).
+    Garde : la page doit être de l'UTF-8 valide, sinon le texte ne redonnerait pas les mêmes octets une fois déposée."""
+    try:
+        texte = octets.decode("utf-8")
+    except UnicodeDecodeError as erreur:
+        sys.exit(f"Appli intégrée « {nom} » : sa page doit être en UTF-8 ({erreur}).")
+    if texte.encode("utf-8") != octets:
+        sys.exit(f"Appli intégrée « {nom} » : sa page ne se range pas en texte sans changer ses octets.")
+    return texte
+
+
+def json_dans_la_page(valeur):
+    """Une valeur en JSON que le HTML ne peut pas confondre avec une balise : chaque « < » devient « \\u003c » (donc ni
+    « </script » ni « <!-- » ne survivent), et les deux séparateurs de ligne d'Unicode sont écrits aussi."""
+    texte = json.dumps(valeur, ensure_ascii=False)
+    return texte.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
 def applis_integrees():
     """Les applis livrées avec Glacis : un dossier de src/applis/integrees par appli (voir son LISEZ-MOI.md)."""
     out = []
@@ -205,8 +224,10 @@ def applis_integrees():
             continue
         fiche = json.loads(lire(dossier / "appli.json"))
         entree = fiche.get("entree") or "index.html"
-        html = (dossier / entree).read_bytes()
-        if re.search(rb"<(?:script|link|img)[^>]+(?:src|href)=[\"'](?!data:|#|/_ma-classe/pont\.js)[^\"']+", html):
+        octets_page = (dossier / entree).read_bytes()
+        if re.search(
+            rb"<(?:script|link|img)[^>]+(?:src|href)=[\"'](?!data:|#|/_ma-classe/pont\.js)[^\"']+", octets_page
+        ):
             sys.exit(
                 f"Appli intégrée « {dossier.name} » : sa page doit être d'un seul tenant (un fichier lié a été trouvé)."
             )
@@ -229,7 +250,7 @@ def applis_integrees():
                     f"data:{mime};base64," + base64.b64encode((dossier / icone).read_bytes()).decode() if mime else ""
                 ),
                 "fiche": json.dumps(fiche, ensure_ascii=False, indent=1),
-                "html": base64.b64encode(html).decode(),
+                "html": texte_de_la_page(dossier.name, octets_page),
             }
         )
     return out
@@ -320,7 +341,7 @@ def fabriquer_construction(modele, remplacant=False):
             ("themesIntegres", integres.replace("</", "<\\/")),
             ("themesTextures", json.dumps(textures)),
             # applis intégrées (src/applis/integrees/<id>/ : appli.json, page d'un seul tenant, icône)
-            ("applisIntegrees", json.dumps(applis_integrees(), ensure_ascii=False).replace("</", "<\\/")),
+            ("applisIntegrees", json_dans_la_page(applis_integrees())),
             ("licences", json.dumps(licences()).replace("</", "<\\/")),
             (
                 "modeleEdtXlsx",

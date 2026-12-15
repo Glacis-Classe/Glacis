@@ -1,0 +1,78 @@
+/* =====================================================================
+   CANEVAS COMMUN DES APPLIS DE GLACIS — styles (20 novembre 2026)
+   © 2026 Franck VARAULT — licence GNU GPL version 3 ou ultérieure (SPDX : GPL-3.0-or-later).
+   Dans Glacis, l'en-tête de l'appli est dans la barre de menus de Glacis : l'appli ne montre que sa ligne d'options
+   (.cvLigne) et son contenu. Ouverte seule, elle montre elle-même ce même en-tête (.cvTete).
+   Mêmes valeurs que la charte de Glacis (docs/CHARTE_GRAPHIQUE.md) : papier crème, bleu d'encre, pilules, pastilles
+   à témoin, sélecteur segmenté dont le choix blanc glisse. Une appli peut changer --cv-accent.
+   ===================================================================== */
+:root{
+  --cv-accent:#2f4fa8; --cv-sel:#2f6fd6; --cv-papier:#fffdf7; --cv-texte:#1d2733; --cv-texte2:#5c6876;
+  --cv-piste:rgba(118,118,128,.13);
+  --cv-trait:color-mix(in srgb, var(--cv-accent) 14%, rgba(29,39,51,.10));
+  --cv-trait-fort:rgba(32,43,55,.18);
+  --cv-teinte:color-mix(in srgb, var(--cv-accent) 9%, #fff);
+  --cv-teinte2:color-mix(in srgb, var(--cv-accent) 16%, #fff);
+  --cv-ombre:0 0 0 1px color-mix(in srgb, var(--cv-accent) 8%, transparent), 0 .5rem 1.2rem -.8rem color-mix(in srgb, var(--cv-accent) 45%, transparent);
+}
+
+/* ---------- en-tête : seulement quand l'appli est ouverte seule ---------- */
+.cvTete{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;margin:.55rem .7rem 0;padding:.35rem .4rem .35rem .7rem}
+.cv-glacis .cvTete,.cv-cadre .cvTete{display:none}
+.cvMarque{display:flex;align-items:center;gap:.55rem;font-size:1.25rem;font-weight:700;white-space:nowrap}
+.cvMarque svg{width:1.9rem;height:1.9rem;flex:none}
+.cvActs{display:flex;align-items:center;gap:.3rem}
+.cvRond{width:2.4rem;height:2.4rem;flex:none;border-radius:50%;border:0;display:grid;place-items:center;background:var(--cv-teinte);color:var(--cv-accent);cursor:pointer}
+.cvRond:hover{background:var(--cv-teinte2)}
+.cvRond svg,.cvBtn svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cvCredit{margin-left:auto;font-size:.82rem;color:var(--cv-texte2);white-space:nowrap}
+
+/* ---------- ligne d'options : celle des Tableaux de Glacis ----------
+   à gauche, les options du mode affiché en groupes nommés ; à droite, les actions (toujours au même endroit) */
+.cvLigne{display:flex;align-items:center;gap:.5rem 1rem;margin:.45rem .6rem .4rem;padding:.3rem .5rem .3rem .9rem;min-height:2.75rem;
+  border-radius:99rem;background:var(--cv-papier);box-shadow:var(--cv-ombre)}
+.cvLigne:empty,.cvLigne.vide{display:none}
+.cvOpts{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1.15rem;flex:1 1 auto;min-width:0}
+.cvDroite{margin-left:auto;display:flex;align-items:center;gap:.4rem;flex:none}
+.cvG{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap}
+.cvNom{font-size:.95rem;font-weight:700;color:var(--cv-texte2)}
+
+/* sélecteur segmenté : piste grise, le choix en blanc qui glisse (Canevas.glisser) */
+.cvSeg{position:relative;display:inline-flex;align-items:center;gap:.1rem;padding:.2rem;border-radius:99rem;background:var(--cv-piste);width:max-content}
+.cvSeg > button{position:relative;z-index:1;min-height:2rem;padding:.1rem .85rem;border:0;border-radius:99rem;background:transparent;font:inherit;font-size:.98rem;font-weight:600;
+  color:color-mix(in srgb, var(--cv-texte) 74%, transparent);cursor:pointer;white-space:nowrap;transition:color .25s}
+.cvSeg > button.on{color:var(--cv-accent)}
+.cvSeg > .cvGlisse{position:absolute;top:.2rem;bottom:.2rem;left:.2rem;width:0;border-radius:99rem;background:#fff;box-shadow:0 .12rem .45rem rgba(0,0,0,.13);
+  transition:left .38s cubic-bezier(.3,1.25,.5,1),width .38s cubic-bezier(.3,1.25,.5,1)}
+.cvSeg.sans-glisse > .cvGlisse{transition:none}
+
+/* pastille à allumer (ce qu'on affiche) : pilule blanche, pleine d'accent une fois allumée, avec son témoin */
+.cvPast{display:inline-flex;align-items:center;gap:.4rem;min-height:2.2rem;padding:.15rem .85rem .15rem .55rem;border-radius:99rem;background:#fff;
+  box-shadow:inset 0 0 0 1px var(--cv-trait-fort);font-size:.98rem;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s}
+.cvPast:hover{background:var(--cv-teinte)}
+.cvPast > input{-webkit-appearance:none;appearance:none;flex:none;margin:0;width:.9rem;height:.9rem;border-radius:50%;border:2px solid currentColor;opacity:.75;cursor:pointer}
+.cvPast:has(> input:checked){background:var(--cv-accent);color:#fff;box-shadow:none;font-weight:600}
+.cvPast > input:checked{background:#fff;border-color:#fff;opacity:1;box-shadow:inset 0 0 0 2px var(--cv-accent)}
+.cvPast:has(> input:focus-visible){outline:3px solid var(--cv-sel);outline-offset:2px}
+.cvPast > input:focus-visible{outline:none}
+
+/* liste (choisir) et bouton (faire) */
+.cvSel{min-height:2.2rem;max-width:100%;padding:.1rem 2rem .1rem .85rem;border:0;border-radius:99rem;font:inherit;font-size:.98rem;color:inherit;cursor:pointer;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%235c6876' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .7rem center/.75rem;
+  box-shadow:inset 0 0 0 1px var(--cv-trait-fort);-webkit-appearance:none;appearance:none}
+.cvBtn{display:inline-flex;align-items:center;gap:.4rem;min-height:2.2rem;padding:.1rem .95rem;border:0;border-radius:99rem;background:var(--cv-teinte);
+  box-shadow:inset 0 0 0 1px var(--cv-trait);font:inherit;font-size:.98rem;font-weight:600;color:var(--cv-texte);cursor:pointer;white-space:nowrap}
+.cvBtn:hover{background:var(--cv-teinte2)}
+.cvBtn:disabled{opacity:.45;cursor:default}
+:is(.cvSeg > button,.cvSel,.cvBtn,.cvRond):focus-visible{outline:3px solid var(--cv-sel);outline-offset:2px}
+:is(.cvTete,.cvLigne,.cvG,.cvSeg,.cvPast,.cvSel,.cvBtn,.cvRond)[hidden]{display:none}
+
+/* ---------- panneau flottant (réglages, aide) : sous le bouton qui l'ouvre ---------- */
+.cvPanneau{position:fixed;z-index:60;top:.45rem;width:max-content;max-width:min(27rem, calc(100vw - 1rem));max-height:calc(100vh - 1rem);overflow:auto;padding:1rem 1.15rem;
+  border-radius:22px;color:var(--cv-texte);background:color-mix(in srgb, var(--cv-papier) 94%, transparent);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--cv-accent) 10%, transparent), 0 1.2rem 2.6rem -1rem color-mix(in srgb, var(--cv-accent) 45%, rgba(10,20,40,.2));transform-origin:20% 0}
+.cvPanneau h3{margin:0 0 .7rem;font-size:1.08rem}
+.cvPanneau p{margin:.4rem 0}
+.cvPanneau .cvLig{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:.55rem 0}
+.cvPanneau .cvNote{font-size:.85rem;color:var(--cv-texte2)}
+@media (prefers-reduced-motion:reduce){.cvSeg > .cvGlisse{transition:none}}

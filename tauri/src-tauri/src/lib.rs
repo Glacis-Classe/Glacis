@@ -1,17 +1,19 @@
-//! Glacis — application de bureau (Tauri 2).
+//! Glacis — application de bureau (Tauri 2) pour Windows et Linux (même code ; sous Linux, depuis le 29 novembre 2026,
+//! paquets .deb et AppImage, affichés par WebKitGTK au lieu de WebView2).
 //! La page (tauri/www/index.html, construite par build/construire-appli.py) est la même que dans le
 //! navigateur. Ce fichier ne fait que ce qu'une page ne peut pas faire seule :
 //!  · lire et écrire dans le dossier « Glacis » choisi une fois (son chemin est retenu par la page,
 //!    il n'y a donc plus d'autorisation à redonner à chaque démarrage) : lister, infos, lire, ecrire,
 //!    creer_dossier, supprimer — voir src/coeur/appli-bureau.js, qui les présente comme les dossiers
 //!    du navigateur ;
-//!  · choisir ce dossier (fenêtre de Windows) ;
+//!  · choisir ce dossier (fenêtre du système) ;
 //!  · plein écran de la fenêtre ;
 //!  · ouvrir un site dans une fenêtre de l'application, ou dans le navigateur ;
 //!  · se mettre à jour : la page lit appli/latest.json et télécharge l'installateur sur le site public
-//!    (par le réseau de Windows, comme le navigateur : proxy et certificats de l'école compris), puis
+//!    (par le réseau du système, comme le navigateur : proxy et certificats de l'école compris), puis
 //!    installer_paquet vérifie la signature (CLE_MAJ ; clé privée seulement dans le secret du dépôt public)
-//!    et lance l'installation.
+//!    et installe au format de cette application (src/installation.rs : installateur Windows, .deb ou AppImage) ;
+//!    systeme dit à la page quel paquet demander.
 //!  · donner à la page les licences de Tauri et des bibliothèques Rust (licences_rust : fichier écrit par
 //!    build/licences-rust.py avec cargo-about, lu dans Réglages › À propos › Licences des composants) ;
 //!  · servir les applis HTML du dossier « Glacis/Applis » à l'adresse appli:// (http://appli.localhost/ sous
@@ -25,6 +27,10 @@
 
 mod appli;
 mod chemins;
+mod ecriture;
+mod installation;
+#[cfg(target_os = "linux")]
+mod rendu_linux;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use minisign_verify::{PublicKey, Signature};
@@ -128,6 +134,8 @@ fn lire(app: AppHandle, chemin: String) -> Result<Response, String> {
 
 /// Écrit un fichier : le chemin est dans l'en-tête « chemin », les octets dans le corps.
 /// Écriture dans un fichier temporaire à côté, puis remplacement : un fichier n'est jamais à moitié écrit.
+/// Un remplacement refusé (fichier tenu un instant par un antivirus ou par Nuage) est réessayé trois fois
+/// (src/ecriture.rs) avant le secours : l'écriture directe dans le fichier.
 #[tauri::command]
 fn ecrire(app: AppHandle, request: Request<'_>) -> Result<(), String> {
     let brut = request
@@ -149,7 +157,7 @@ fn ecrire(app: AppHandle, request: Request<'_>) -> Result<(), String> {
         .unwrap_or_default();
     let tmp = p.with_file_name(format!(".{nom}.ecriture"));
     fs::write(&tmp, octets).map_err(texte)?;
-    if let Err(e) = fs::rename(&tmp, &p) {
+    if let Err(e) = ecriture::remplacer(&tmp, &p) {
         let _ = fs::remove_file(&tmp);
         fs::write(&p, octets).map_err(|e2| format!("{e} / {e2}"))?;
     }
@@ -185,7 +193,7 @@ fn supprimer(app: AppHandle, chemin: String, recursif: bool) -> Result<(), Strin
 }
 
 /// Le chemin du dossier « Glacis » est retenu dans un petit fichier du profil de l'application
-/// (%APPDATA%\\fr.glacis-classe.glacis\\dossier-glacis.txt) : il survit aux redémarrages et aux mises à jour.
+/// (%APPDATA%\\fr.glacis-classe.glacis\\dossier-glacis.txt ; ~/.config/fr.glacis-classe.glacis/ sous Linux) : il survit aux redémarrages et aux mises à jour.
 fn fichier_dossier(app: &AppHandle) -> Result<PathBuf, String> {
     let d = app.path().app_config_dir().map_err(texte)?;
     fs::create_dir_all(&d).map_err(texte)?;
@@ -199,7 +207,7 @@ fn dossier_retenu(app: AppHandle) -> Option<String> {
     (!c.is_empty()).then(|| c.to_string())
 }
 
-/// Fenêtre de Windows pour choisir le dossier « Glacis » (par exemple synchronisé par Nuage, ou sur une clé USB) ; le choix est retenu.
+/// Fenêtre du système (Windows, ou GTK sous Linux) pour choisir le dossier « Glacis » (souvent dans Nuage, ou sur une clé USB) ; le choix est retenu.
 #[tauri::command]
 async fn choisir_dossier(app: AppHandle) -> Result<Option<String>, String> {
     let a = app.clone();
@@ -377,11 +385,31 @@ fn entete(request: &Request<'_>, nom: &str) -> Result<String, String> {
     Ok(percent_decode_str(brut).decode_utf8().map_err(texte)?.into_owned())
 }
 
-/// Installe une nouvelle version téléchargée par la page : signature vérifiée (sinon refus), installateur écrit dans
-/// le dossier temporaire puis lancé en mode « passif » (barre de progression, pas de questions) avec relance de
-/// Glacis, comme le module de mise à jour de Tauri (/P /UPDATE /R) ; l'application se ferme aussitôt.
+/// Le système et la façon dont Glacis y est installé, pour que la page choisisse le bon paquet de mise à jour :
+/// nom (« windows », « linux »), architecture (« x86_64 »), format (« nsis », « deb », « appimage », ou rien : pas de mise à
+/// jour automatique, par exemple une application lancée depuis le dossier de fabrication).
+#[derive(Serialize)]
+struct Systeme {
+    nom: &'static str,
+    architecture: &'static str,
+    format: Option<&'static str>,
+}
+
 #[tauri::command]
-fn installer_paquet(app: AppHandle, request: Request<'_>) -> Result<(), String> {
+fn systeme() -> Systeme {
+    Systeme {
+        nom: std::env::consts::OS,
+        architecture: std::env::consts::ARCH,
+        format: installation::format_installe(),
+    }
+}
+
+/// Installe une nouvelle version téléchargée par la page : signature vérifiée (sinon refus), numéro et format lus
+/// dans le commentaire signé (pas de retour en arrière ; un paquet Windows n'est jamais installé sous Linux, ni un
+/// .deb à la place d'une AppImage), puis installation propre au format (src/installation.rs) ; Glacis se ferme et se
+/// rouvre. Sous Windows, rien ne change : installateur lancé en mode « passif » (/P /UPDATE /R).
+#[tauri::command]
+async fn installer_paquet(app: AppHandle, request: Request<'_>) -> Result<(), String> {
     let signature = entete(&request, "signature")?;
     let version = entete(&request, "version")?;
     // chiffres et points, et un suffixe d'essai (« 6.0.0-beta.3 ») : rien qui puisse sortir du dossier temporaire
@@ -405,19 +433,62 @@ fn installer_paquet(app: AppHandle, request: Request<'_>) -> Result<(), String> 
             app.package_info().version
         ));
     }
-    let p = std::env::temp_dir().join(format!("Glacis_{version}_x64-setup.exe"));
-    fs::write(&p, octets).map_err(texte)?;
-    std::process::Command::new(&p)
-        .args(["/P", "/UPDATE", "/R"])
-        .spawn()
-        .map_err(texte)?;
-    app.exit(0);
-    Ok(())
+    let format = installation::format_installe()
+        .ok_or("cette application ne se met pas à jour toute seule (lancée hors d'une installation)")?;
+    if chemins::format_signe(sig.trusted_comment()) != Some(format) {
+        return Err(format!(
+            "paquet prévu pour une autre installation que celle-ci ({format}) : non installé"
+        ));
+    }
+    installation::installer(&app, format, &version, octets).await
+}
+
+/// Linux : réglages du moteur d'affichage (WebKitGTK) à poser avant d'ouvrir la fenêtre ; rend le choix du rendu.
+/// Le rendu « DMA-BUF » de WebKitGTK laisse la fenêtre vide sur bien des ordinateurs (pilote NVIDIA, mais aussi
+/// cartes Intel et AMD sous Zorin OS) : il est coupé partout, sauf si la variable est déjà réglée à la main. Glacis
+/// s'affiche alors par l'ancien chemin de WebKitGTK, un peu moins rapide. Sans aucun pilote graphique chargé, tout
+/// est dessiné par le processeur (src/rendu_linux.rs).
+#[cfg(target_os = "linux")]
+fn reglages_linux() -> rendu_linux::ChoixDuRendu {
+    let deja_pose = |nom: &str| std::env::var_os(nom).is_some();
+    if !deja_pose("WEBKIT_DISABLE_DMABUF_RENDERER") {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+    let impose = std::env::var("GLACIS_RENDU").ok();
+    let noeuds = rendu_linux::noeuds_de_rendu(Path::new("/dev/dri"));
+    let choix = rendu_linux::choisir(impose.as_deref(), &noeuds);
+    for (nom, valeur) in rendu_linux::reglages_a_poser(&choix, deja_pose) {
+        std::env::set_var(nom, valeur);
+    }
+    eprintln!("Glacis : {}", choix.raison);
+    choix
+}
+
+/// Linux : écrit le choix du rendu dans le journal de l'application (rendu-linux.txt, dans
+/// ~/.local/share/fr.glacis-classe.glacis/logs/), pour comprendre une fenêtre vide sans terminal.
+#[cfg(target_os = "linux")]
+fn noter_le_rendu(app: &AppHandle, choix: &rendu_linux::ChoixDuRendu) {
+    let Ok(dossier) = app.path().app_log_dir() else {
+        return;
+    };
+    let secondes = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duree| duree.as_secs())
+        .unwrap_or(0);
+    let ligne = format!("démarrage (secondes depuis 1970 : {secondes}) : {}\n", choix.raison);
+    let _ = fs::create_dir_all(&dossier).and_then(|_| fs::write(dossier.join("rendu-linux.txt"), ligne));
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    let choix_du_rendu = reglages_linux();
     tauri::Builder::default()
+        .setup(move |_app| {
+            #[cfg(target_os = "linux")]
+            noter_le_rendu(_app.handle(), &choix_du_rendu);
+            Ok(())
+        })
         // une seule « Glacis » ouverte : un 2e lancement ramène la fenêtre déjà ouverte
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
@@ -445,6 +516,7 @@ pub fn run() {
             ouvrir_url,
             ouvrir_site,
             installer_paquet,
+            systeme,
             licences_rust
         ])
         .run(tauri::generate_context!())

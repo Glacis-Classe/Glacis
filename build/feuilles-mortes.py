@@ -1,4 +1,4 @@
-"""Déclarations mortes des feuilles de style.
+"""Déclarations mortes des feuilles de style (docs/LISIBILITE_DEBUTANT.md).
 
 Une déclaration est MORTE quand une autre règle, écrite plus loin dans l'ordre des feuilles (build/modules.txt),
 vise exactement le même sélecteur, dans le même contexte (@media…), et donne une valeur à la même propriété avec une

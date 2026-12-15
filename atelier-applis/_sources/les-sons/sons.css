@@ -1,0 +1,963 @@
+/* =====================================================================
+   LES SONS — styles de l'appli (charte de Glacis)
+   © 2026 Franck VARAULT — licence GNU GPL version 3 ou ultérieure
+   (SPDX : GPL-3.0-or-later). L'en-tête, la ligne d'options et les panneaux
+   viennent du canevas commun des applis de Glacis (_canevas/canevas.css).
+   Pourquoi ainsi : la feuille des activités est un conteneur (container-type) ; les tailles en cqh / cqw suivent la
+   place réelle, du portable d'élève au vidéoprojecteur, sans rien recalculer dans le script.
+   ===================================================================== */
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 400;
+  font-style: normal;
+  src: url(data:font/woff2;base64,@@LECTURE400@@) format("woff2");
+}
+@font-face {
+  font-family: "Glacis Lecture";
+  font-weight: 700;
+  font-style: normal;
+  src: url(data:font/woff2;base64,@@LECTURE700@@) format("woff2");
+}
+@font-face {
+  font-family: "Marelle";
+  font-weight: 400;
+  font-style: normal;
+  src: url(data:font/woff;base64,@@MARELLE@@) format("woff");
+}
+:root {
+  --accent: #2f4fa8;
+  --motif: #cfe3ff;
+  --soft: #e6edfb;
+  --bg: #f7f4ec;
+  --paper: #fffdf7;
+  --sel: #2f6fd6;
+  --encre: #22325f;
+  --gris: #6b7287;
+  --muet: #b4b7be;
+  --son: #2f6db5;
+  --son-pale: color-mix(in srgb, var(--son) 12%, #fff);
+  --juste: #2e9a62;
+  --juste-pale: #ddf3e6;
+  --faux: #e0604f;
+  --faux-pale: #fbe8eb;
+  --miel: #f3b64f;
+  --miel-pale: #fdf3dc;
+  --miel-fonce: #b97c00;
+  --t0: #2f6db5;
+  --t1: #d32f45;
+  --t2: #1e8e55;
+  --t3: #7b4bb7;
+  --r-xl: 28px;
+  --r-l: 20px;
+  --r-m: 14px;
+  --ombre: 0 0.7rem 1.8rem -0.6rem color-mix(in srgb, var(--accent) 28%, transparent);
+  --arete: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--encre);
+  font-size: 16px;
+  font-family: "Glacis Lecture", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(60vmax 42vmax at 6% -4%, rgba(255, 255, 255, 0.95), transparent 62%),
+    radial-gradient(55vmax 45vmax at 104% 106%, color-mix(in srgb, var(--motif) 90%, transparent), transparent 66%),
+    linear-gradient(160deg, var(--bg), var(--soft));
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
+.h {
+  color: var(--son);
+  font-weight: 700;
+}
+.m {
+  color: var(--muet);
+}
+
+/* ---------- structure ---------- */
+.app {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0.6rem 0.9rem;
+}
+.cadre {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 0.4rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, #fff 34%, transparent);
+  box-shadow: var(--ombre), var(--arete);
+}
+.consigne {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 4px;
+}
+.consigne .q {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.consigne .sq {
+  font-size: 16px;
+  color: var(--gris);
+  margin-top: 2px;
+}
+.pastilleSon button {
+  min-width: 3.4rem;
+  min-height: 2.9rem;
+  padding: 0.1rem 1rem;
+  border: 0;
+  border-radius: 99rem;
+  background: var(--son);
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0.3rem 0.8rem -0.4rem color-mix(in srgb, var(--son) 70%, transparent);
+}
+.pastilleSon.revision button {
+  background: var(--miel-fonce);
+  font-size: 1.15rem;
+}
+.table {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--r-l);
+  background: var(--paper);
+  overflow: hidden;
+  container-type: size;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent),
+    0 12px 26px -18px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  padding: 2.4cqh 2.2cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.5cqh;
+}
+.scene img {
+  display: block;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* ligne d'options : nom du son, flèches, bouton principal */
+.nomSon {
+  font-size: 1.35rem;
+  min-width: 2.2rem;
+  text-align: center;
+  color: var(--son);
+}
+.cvRond:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.cvBtn.principal {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: none;
+}
+.cvBtn.principal:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+}
+.serie {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 0.4rem;
+}
+.serie i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(118, 118, 128, 0.2);
+  cursor: pointer;
+  transition: background var(--anim, 0.3s);
+}
+.serie i.f {
+  background: var(--juste);
+}
+.serie i.cur {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--sel);
+}
+
+/* ---------- réponses : cachées jusqu'à « Voir » ou un clic sur l'élément ---------- */
+.it {
+  cursor: pointer;
+}
+.it .mot,
+.it .marque,
+.it .etiq,
+.it .motOu,
+.it .case > span,
+.it .r,
+.it .apres {
+  opacity: 0;
+  transition: opacity var(--anim, 0.3s);
+}
+.it.vu .mot,
+.it.vu .marque,
+.it.vu .etiq,
+.it.vu .motOu,
+.it.vu .case > span,
+.it.vu .r,
+.it.vu .apres {
+  opacity: 1;
+}
+.it.vu .avant,
+.it.vu .resultat .q {
+  display: none;
+}
+
+/* ---------- Le son ---------- */
+.ouverture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3cqh;
+}
+.ouverture .grand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  font-weight: 700;
+  color: var(--son);
+  line-height: 1;
+  font-size: min(34cqh, calc(150cqw / var(--n, 3)));
+}
+.ouverture.rev .grand {
+  color: var(--miel-fonce);
+  font-size: min(22cqh, calc(120cqw / var(--n, 3)));
+}
+.ouverture .variantes {
+  display: flex;
+  gap: 10cqw;
+  align-items: flex-end;
+  max-width: 100%;
+}
+.ouverture .variantes div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqh;
+}
+.ouverture .capitale {
+  font-size: min(11cqh, calc(70cqw / var(--n, 3)));
+}
+.ouverture .cursive {
+  font-family: "Marelle", cursive;
+  font-weight: 400;
+  font-size: min(20cqh, calc(80cqw / var(--n, 3)));
+  white-space: pre;
+}
+.ouverture small {
+  font-size: max(14px, 2.2cqh);
+  color: var(--gris);
+}
+.ouverture .chant {
+  font-size: max(17px, 3.6cqh);
+  font-weight: 700;
+}
+
+/* ---------- Je répète ---------- */
+.phrase {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  padding: 0 4cqw;
+}
+.phrase .oreille {
+  flex: none;
+  width: min(18cqh, 11cqw);
+  height: min(18cqh, 11cqw);
+  fill: none;
+  stroke: var(--son);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.phrase p {
+  margin: 0;
+  font-size: min(8.5cqh, 4.6cqw);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ---------- Je retiens ---------- */
+.regle {
+  display: flex;
+  flex-direction: column;
+  gap: 4cqh;
+}
+.regle p {
+  margin: 0;
+  padding: 2.2cqh 3cqw;
+  border-radius: var(--r-l);
+  background: var(--miel-pale);
+  box-shadow: inset 0 0 0 3px var(--miel);
+  font-size: max(18px, 4.2cqh);
+  font-weight: 700;
+  text-align: center;
+}
+.exemples {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2cqw;
+}
+.exemple {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2cqh;
+  padding: 3cqh 1cqw;
+  border-radius: var(--r-l);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--son-pale);
+}
+.exemple b {
+  font-size: min(9cqh, 5cqw);
+}
+.exemple > span {
+  font-size: min(6.5cqh, 3.6cqw);
+  color: var(--gris);
+}
+.exemple svg {
+  width: 4cqh;
+  height: 4cqh;
+  fill: none;
+  stroke: var(--muet);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- La lettre ---------- */
+.lettres {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.4cqh 1.4cqw;
+  padding: 0 2cqw;
+  --tuile: min(25cqh, 10.5cqw);
+}
+.lettres .it {
+  display: grid;
+  place-items: center;
+  width: var(--tuile);
+  height: var(--tuile);
+  border-radius: var(--r-m);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--cv-trait-fort);
+  font-size: calc(var(--tuile) * 0.6);
+  font-weight: 700;
+  cursor: default;
+}
+.act-lettres .bilan {
+  margin: 0;
+  text-align: center;
+  font-size: max(18px, 4.5cqh);
+  font-weight: 700;
+  color: var(--son);
+  opacity: 0;
+}
+.act-lettres:has(.vu) .bilan {
+  opacity: 1;
+}
+.lettres .it.vu.cible {
+  background: var(--son-pale);
+  color: var(--son);
+  box-shadow: inset 0 0 0 4px var(--son);
+}
+
+/* ---------- grilles de cartes (J'entends, Quel son, J'écris) ---------- */
+.grille {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes), 1fr);
+  grid-template-rows: repeat(var(--rangees), 1fr);
+  gap: 2cqh 1.6cqw;
+}
+.grille.avecChoix {
+  flex: 1 1 auto;
+}
+.carte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqh;
+  min-height: 0;
+  padding: 1.5cqh 1cqw;
+  border: 0;
+  border-radius: var(--r-l);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--cv-trait-fort);
+  transition:
+    background var(--anim, 0.3s),
+    box-shadow var(--anim, 0.3s);
+}
+.carte img {
+  width: auto;
+  height: min(52%, 22cqw);
+  max-width: 80%;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.carte .mot {
+  font-size: max(16px, min(6cqh, 3.2cqw));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.num {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gris);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.marque {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.marque svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.marque.oui {
+  background: var(--juste);
+}
+.marque.non {
+  background: var(--faux);
+}
+.carte.oui.vu {
+  background: var(--juste-pale);
+  box-shadow: inset 0 0 0 3px var(--juste);
+}
+.carte.non.vu {
+  background: var(--faux-pale);
+  box-shadow: inset 0 0 0 3px var(--faux);
+}
+.carte.ecrire .ardoise {
+  width: min(9cqh, 5cqw);
+  height: auto;
+  fill: #fff;
+  stroke: #8a6a4a;
+  stroke-width: 2.4;
+}
+.carte.ecrire .ardoise path {
+  fill: none;
+  stroke: var(--son);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.carte.ecrire.vu {
+  background: var(--juste-pale);
+  box-shadow: inset 0 0 0 3px var(--juste);
+}
+.carte.ecrire.vu .ardoise {
+  display: none;
+}
+.carte.ecrire .mot {
+  font-size: max(18px, min(8cqh, 4cqw));
+}
+/* Quel son : une couleur par son proposé */
+.carte .etiq {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  min-width: 44px;
+  padding: 0.1rem 0.7rem;
+  border-radius: 99rem;
+  color: #fff;
+  font-size: max(17px, 4cqh);
+  font-weight: 700;
+  text-align: center;
+}
+.act-tri .carte .mot {
+  align-self: flex-start;
+  margin-left: 0.6cqw;
+  font-size: max(15px, min(4.5cqh, 2.4cqw));
+}
+.t0 {
+  --t: var(--t0);
+}
+.t1 {
+  --t: var(--t1);
+}
+.t2 {
+  --t: var(--t2);
+}
+.t3 {
+  --t: var(--t3);
+}
+.carte .etiq {
+  background: var(--t);
+}
+.carte.vu:is(.t0, .t1, .t2, .t3) {
+  background: color-mix(in srgb, var(--t) 10%, #fff);
+  box-shadow: inset 0 0 0 3px var(--t);
+}
+.choixListe {
+  display: flex;
+  justify-content: center;
+  gap: 1.4cqw;
+}
+.choix {
+  min-width: 3.4rem;
+  padding: 0.2rem 1.2rem;
+  border-radius: 99rem;
+  background: color-mix(in srgb, var(--t) 10%, #fff);
+  box-shadow: inset 0 0 0 2.5px var(--t);
+  color: var(--t);
+  font-size: max(20px, 5cqh);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- Où est le son ? ---------- */
+.ou {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqh;
+}
+.ligneOu {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  padding: 1cqh 2cqw;
+  border: 0;
+  border-radius: var(--r-l);
+  background: transparent;
+  text-align: left;
+}
+.ligneOu:hover {
+  background: color-mix(in srgb, var(--son) 5%, transparent);
+}
+.ligneOu img {
+  width: min(20cqh, 12cqw);
+  height: min(20cqh, 12cqw);
+}
+.cases {
+  display: flex;
+  gap: 1.4cqw;
+}
+.case {
+  display: grid;
+  place-items: center;
+  width: min(17cqw, 26cqh);
+  height: min(18cqh, 10cqw);
+  border-radius: var(--r-m);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--cv-trait-fort);
+  font-size: min(9cqh, 4.6cqw);
+  font-weight: 700;
+  transition:
+    background var(--anim, 0.3s),
+    box-shadow var(--anim, 0.3s);
+}
+.ligneOu.vu .case.cible {
+  background: var(--son-pale);
+  box-shadow: inset 0 0 0 4px var(--son);
+}
+.ligneOu .case:not(.cible) > span {
+  color: var(--gris);
+}
+.motOu {
+  margin-left: auto;
+  font-size: max(16px, 4cqh);
+  color: var(--gris);
+}
+
+/* ---------- Pareil ou pas pareil ? ---------- */
+.paires {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqh;
+}
+.paire {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr auto;
+  align-items: center;
+  gap: 2cqw;
+  padding: 1cqh 2cqw 1cqh 4.5cqw;
+  border: 0;
+  border-radius: var(--r-l);
+  background: transparent;
+}
+.paire:hover {
+  background: color-mix(in srgb, var(--son) 5%, transparent);
+}
+.paire .num {
+  left: 4px;
+  top: 50%;
+  translate: 0 -50%;
+}
+.paire img {
+  width: min(20cqh, 11cqw);
+  height: min(20cqh, 11cqw);
+}
+.paire .mot {
+  font-size: min(9cqh, 4.6cqw);
+  font-weight: 700;
+  text-align: center;
+}
+.paire .mot .h {
+  color: var(--faux);
+}
+.paire .signe {
+  font-size: min(10cqh, 5cqw);
+  font-weight: 700;
+}
+.paire .avant {
+  color: var(--muet);
+}
+.paire .apres {
+  color: var(--faux);
+}
+.paire:not(.vu) .apres {
+  display: none;
+}
+
+/* ---------- Je fusionne ---------- */
+.fusions {
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqh;
+  align-items: flex-start;
+  padding-left: 5cqw;
+}
+.fusion {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  border: 0;
+  background: transparent;
+  padding: 0.4cqh 1cqw;
+  border-radius: var(--r-m);
+}
+.fusion .part {
+  display: grid;
+  place-items: center;
+  min-width: min(14cqh, 8cqw);
+  height: min(15cqh, 8cqw);
+  padding: 0 1.2cqw;
+  border-radius: var(--r-m);
+  background: #fff;
+  box-shadow: inset 0 0 0 2.5px var(--son);
+  font-size: min(9cqh, 5cqw);
+  font-weight: 700;
+}
+.fusion .part.cible {
+  background: var(--son-pale);
+}
+.fusion .plus {
+  font-size: min(7cqh, 4cqw);
+  font-weight: 700;
+  color: var(--gris);
+}
+.fusion .fleche {
+  width: min(12cqh, 7cqw);
+  height: auto;
+  margin: 0 1cqw;
+  fill: none;
+  stroke: var(--gris);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fusion .resultat {
+  display: grid;
+  place-items: center;
+  min-width: min(30cqh, 16cqw);
+  height: min(16cqh, 9cqw);
+  padding: 0 1.6cqw;
+  border-radius: var(--r-m);
+  box-shadow: inset 0 0 0 2.5px var(--muet);
+  font-size: min(10cqh, 5.4cqw);
+  font-weight: 700;
+}
+.fusion .resultat .q {
+  color: var(--muet);
+}
+.fusion.vu .resultat {
+  background: var(--juste-pale);
+  box-shadow: inset 0 0 0 3px var(--juste);
+}
+.fusion .resultat .r {
+  grid-area: 1/1;
+}
+.fusion:not(.vu) .resultat .r {
+  display: none;
+}
+
+/* ---------- Je lis des syllabes, des mots ---------- */
+.syllabes {
+  display: flex;
+  flex-direction: column;
+  gap: 2.6cqh;
+}
+.ligneSyl {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  padding: 2.2cqh 2.4cqw;
+  border-radius: var(--r-l);
+  background: var(--son-pale);
+}
+.etoiles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+  width: 18px;
+}
+.etoiles i {
+  width: 16px;
+  height: 16px;
+  background: var(--miel);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.jetons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 1cqh 2.4cqw;
+  flex: 1;
+  font-size: min(9.5cqh, 4.4cqw);
+  font-weight: 700;
+}
+.mots {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes), 1fr);
+  gap: 2.4cqh 3cqw;
+  padding: 0 4cqw;
+  font-size: min(9cqh, 4.4cqw);
+  font-weight: 700;
+}
+.mots .jeton::before {
+  content: "";
+  display: inline-block;
+  width: 0.28em;
+  height: 0.28em;
+  margin: 0 0.5em 0.12em 0;
+  border-radius: 50%;
+  background: var(--son);
+}
+.jeton {
+  transition:
+    opacity var(--anim, 0.25s),
+    transform var(--anim, 0.25s);
+  border-radius: 12px;
+  padding: 0 0.2em;
+}
+.scene.pas .jeton {
+  opacity: 0.18;
+}
+.scene.pas .jeton.courant {
+  opacity: 1;
+  background: #fff;
+  box-shadow: 0 0 0 4px var(--miel);
+  transform: scale(1.08);
+}
+
+/* ---------- Choisir un son ---------- */
+.scene.sons {
+  justify-content: flex-start;
+  gap: 2cqh;
+}
+.hautAccueil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.hautAccueil .reprendre {
+  min-height: 2.6rem;
+  padding: 0.1rem 1.2rem;
+  font-size: 1.05rem;
+}
+.hautAccueil .reprendre svg {
+  fill: currentColor;
+  stroke: none;
+}
+.maison {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cvRond.accueil.on {
+  background: var(--accent);
+  color: #fff;
+}
+.pastilleSon button.accueil {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 2.9rem;
+  cursor: default;
+}
+.pastilleSon button.accueil svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  overflow: auto;
+  padding: 4px;
+}
+.tuile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 104px;
+  padding: 12px 8px 10px;
+  border: 0;
+  border-radius: var(--r-l);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--son) 35%, transparent);
+  cursor: pointer;
+  transition: transform var(--anim, 0.2s);
+}
+.tuile:hover {
+  transform: translateY(-2px);
+}
+.tuile b {
+  font-size: 30px;
+  color: var(--son);
+  line-height: 1.1;
+}
+.tuile small {
+  font-size: 14px;
+  color: var(--gris);
+}
+.tuile.revision {
+  background: var(--miel-pale);
+  box-shadow: inset 0 0 0 2px var(--miel);
+}
+.tuile.revision b {
+  font-size: 19px;
+  color: var(--miel-fonce);
+}
+.tuile.affiche {
+  box-shadow: inset 0 0 0 4px var(--sel);
+}
+.tuile.faite {
+  background: color-mix(in srgb, var(--juste) 6%, #fff);
+}
+.etat {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 1px 9px;
+  border-radius: 99rem;
+}
+.etat.fait {
+  color: var(--juste);
+}
+.etat.encours {
+  background: #f39c3d;
+  color: #fff;
+}
+.etat.afaire {
+  background: var(--son);
+  color: #fff;
+}
+.recommencer {
+  font-size: 13px;
+  color: var(--gris);
+  text-decoration: underline;
+}
+.scene.vide .rien {
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+  color: var(--gris);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --anim: 0s;
+  }
+}
+
+/* ---------- couleur et mot repère de chaque son ---------- */
+.tuile {
+  border-top: 6px solid var(--son);
+}
+.tuile > img {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+}
+.ouverture .repere img {
+  width: min(13cqh, 8cqw);
+  height: min(13cqh, 8cqw);
+}
+.ouverture .repere b {
+  font-size: min(7cqh, 4cqw);
+}
+
+/* le graphème étudié : sa couleur, sur un fond léger de la même couleur (bien visible au vidéoprojecteur) */
+.h {
+  background: color-mix(in srgb, var(--son) 13%, transparent);
+  border-radius: 0.15em;
+}

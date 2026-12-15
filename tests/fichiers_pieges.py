@@ -1,7 +1,8 @@
 """Fichiers piégés (lot A de l'audit de sécurité, 13 novembre 2026) : un fichier envoyé par un collègue ne doit jamais
 exécuter de code dans Glacis. Dans les deux éditions, à 1366 × 768 :
 - Word (.docx) : couleur, surlignage, fusion de cellules et taille piégés n'injectent rien ; les vraies valeurs passent
-  (couleur hexadécimale, surlignage de Word, fusion, taille) ;
+  (couleur hexadécimale, surlignage de Word, fusion, taille) ; une balise cachée dans une entité XML reste du texte et
+  une entité qui se démultiplie n'est pas déployée ;
 - tableau (séance, .tableau.json) : image, largeur, dessin, type, nom de réglage, réglage piégés → fichier refusé,
   réglages du tableau inchangés ; une séance riche fabriquée par l'appli (textes avec < > " ', bulle, étiquette,
   image, flèche, modèle d'écriture, texte de la Lecture) est acceptée telle quelle et ses textes restent du texte ;
@@ -41,6 +42,26 @@ DOCX_SAIN = docx(
     '<w:p><w:r><w:rPr><w:highlight w:val="darkYellow"/></w:rPr><w:t>olive</w:t></w:r><w:r><w:rPr><w:color w:val="auto"/></w:rPr><w:t> auto</w:t></w:r></w:p>'
     '<w:tbl><w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>deux colonnes</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
 )
+
+
+def docx_avec_entites():
+    """Un petit Word dont le XML déclare des entités : l'une cache une balise piégée, l'autre se démultiplie
+    (8 niveaux de 10 : cent millions de « ha » si le lecteur les déployait)."""
+    entites = f'<!ENTITY piege "{PIEGE}"><!ENTITY a "haha">' + "".join(
+        f'<!ENTITY {chr(98 + i)} "{("&" + chr(97 + i) + ";") * 10}">' for i in range(8)
+    )
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w") as archive:
+        archive.writestr(
+            "word/document.xml",
+            f'<?xml version="1.0"?><!DOCTYPE w:document [{entites}]><w:document {ESPACE_DE_NOMS_WORD}><w:body>'
+            "<w:p><w:r><w:t>avant &piege; après</w:t></w:r></w:p><w:p><w:r><w:t>&i;</w:t></w:r></w:p></w:body></w:document>",
+        )
+    return base64.b64encode(tampon.getvalue()).decode()
+
+
+DOCX_ENTITES = docx_avec_entites()
+
 
 JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=="
 PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -140,6 +161,17 @@ async def controler_word_sans_injection(nom, page):
         and len(resultat["s"]) == 2
         and resultat["td"] == "2"
     ), f"{nom} Word sain : {resultat}"
+    # ----- Word aux entités XML : la balise cachée reste du texte, le déploiement massif est refusé, sans blocage
+    resultat = await page.evaluate(
+        """async b64 => { const debut = Date.now(), h = await docxHtml(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer);
+      const d = document.createElement('div'); d.innerHTML = h; document.body.append(d);
+      const out = {img:d.querySelectorAll('img').length, texte:d.textContent, longueur:h.length, duree:Date.now() - debut}; d.remove(); return out; }""",
+        DOCX_ENTITES,
+    )
+    assert resultat["img"] == 0 and await piege(page) == 0, f"{nom} Word aux entités piégé : {resultat}"
+    assert (
+        "avant" in resultat["texte"] and resultat["longueur"] < 10000 and resultat["duree"] < 5000
+    ), f"{nom} Word aux entités : {resultat}"
     await page.evaluate(
         """async b64 => { await FenDoc.ouvrir({type:'doc', nom:'piege.docx', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])}); }""",
         DOCX_PIEGE,

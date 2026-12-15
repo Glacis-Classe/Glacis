@@ -64,6 +64,154 @@ const CA_DEF = () => ({
   },
   reperes: [],
 });
+/* pour chaque sorte d'objet, la case qui dit si on écrit son nom (les repères ont toujours le leur) */
+const CASE_DES_NOMS = new Map([
+  ["zone", "nomsZones"],
+  ["fleuve", "nomsFleuves"],
+  ["relief", "nomsRelief"],
+  ["ville", "nomsVilles"],
+  ["capitale", "nomsCapitales"],
+  ["mer", "nomsMers"],
+]);
+
+/* les noms de cette sorte d'objet sont cochés dans les couches */
+function nomsCoches(type, couches) {
+  const cle = CASE_DES_NOMS.get(type);
+  return cle ? couches[cle] : true;
+}
+
+/* le fond d'une zone : couleur ou trame (noir et blanc) si les zones sont coloriées, sinon un fond clair */
+function remplissageDeZone(avecZones, enCouleur, colonne) {
+  if (!avecZones) return enCouleur ? "#fbfaf4" : "#fff";
+  return enCouleur ? CA_PAL[colonne] : urlTrame(colonne % 8);
+}
+
+/* les mers à nommer sur ce fond de carte */
+function mersDuFond(base, france, fond) {
+  if (france) return base.mers.france;
+  if (fond === "monde") return base.mers.monde;
+  return base.mers.europe;
+}
+
+/* la taille du nom des zones : plus petite sur les fonds chargés (départements, continent, Europe) */
+function tailleDuNomDesZones(fond) {
+  if (fond === "france-dep") return 2.2;
+  if (fond === "continent") return 2.3;
+  if (fond === "europe") return 2.4;
+  return 3.4;
+}
+
+/* le point d'une ville (plus gros pour Paris) ou le carré rouge d'une capitale */
+function pointDeVilleHtml(objet) {
+  if (objet.type === "capitale")
+    return (
+      `<rect x="${(objet.x - 0.9).toFixed(2)}" y="${(objet.y - 0.9).toFixed(2)}" width="1.8" height="1.8" ` +
+      `fill="#c23b3b" stroke="#fff" stroke-width=".25"/>`
+    );
+  return (
+    `<circle cx="${objet.x.toFixed(2)}" cy="${objet.y.toFixed(2)}" r="${objet.n === "Paris" ? 1.2 : 0.9}" ` +
+    `fill="#1d2733" stroke="#fff" stroke-width=".25"/>`
+  );
+}
+
+/* le nom d'une zone, écrit en son centre, détouré de blanc */
+function nomDeZoneHtml(objet, taille, nom) {
+  return (
+    `<text x="${objet.x.toFixed(2)}" y="${(objet.y + taille * 0.35).toFixed(2)}" font-size="${taille}" ` +
+    `text-anchor="middle" font-weight="700" fill="#1d2733" paint-order="stroke" stroke="#fff" ` +
+    `stroke-width="${taille * 0.22}" stroke-opacity=".75">${esc(nom)}</text>`
+  );
+}
+
+/* le numéro d'une zone dans un rond (plus petit pour les départements) */
+function numeroDeZoneHtml(objet, departements) {
+  return (
+    `<g><circle cx="${objet.x.toFixed(2)}" cy="${objet.y.toFixed(2)}" r="${departements ? 1.7 : 2.4}" ` +
+    `fill="#fff" stroke="#1d2733" stroke-width=".25"/>` +
+    `<text x="${objet.x.toFixed(2)}" y="${(objet.y + (departements ? 0.7 : 1)).toFixed(2)}" ` +
+    `font-size="${departements ? 2 : 2.8}" text-anchor="middle" font-weight="700">${objet.num}</text></g>`
+  );
+}
+
+/* le style du nom selon la sorte d'objet : taille, couleur, italique, graisse */
+const STYLES_DES_NOMS = new Map([
+  ["fleuve", [2.6, "#1f4fa8", "italic", 400]],
+  ["relief", [2.8, "#6b4a2b", "italic", 700]],
+  ["ville", [2.4, "#1d2733", "normal", 700]],
+  ["capitale", [2.2, "#8c2020", "normal", 700]],
+  ["mer", [3, "#2a6fb0", "italic", 400]],
+  ["repere", [2.5, "#7a3c0a", "normal", 700]],
+]);
+
+/* le nom d'un objet de la carte : villes, capitales et repères à droite du point ; les autres centrés */
+function texteDEtiquetteHtml(objet, enCouleur) {
+  const styleTexte = STYLES_DES_NOMS.get(objet.type);
+  let dx = 0;
+  if (objet.type === "ville" || objet.type === "capitale") dx = 1.4;
+  else if (objet.type === "repere") dx = 2;
+  const ancre = dx ? "start" : "middle";
+  return (
+    `<text x="${(objet.x + dx).toFixed(2)}" y="${(objet.y + (dx ? 0.8 : 1)).toFixed(2)}" font-size="${styleTexte[0]}" ` +
+    `text-anchor="${ancre}" fill="${enCouleur ? styleTexte[1] : "#1d2733"}" font-style="${styleTexte[2]}" ` +
+    `font-weight="${styleTexte[3]}" paint-order="stroke" stroke="#fff" stroke-width="${styleTexte[0] * 0.25}" ` +
+    `stroke-opacity=".8"${objet.type === "mer" ? ' letter-spacing=".4"' : ""}>${esc(objet.n)}</text>`
+  );
+}
+
+/* une ligne de la légende du corrigé : le numéro et le nom (et le code d'un département) */
+function numeroDeLaLegendeHtml(zone, departements) {
+  return `<span><b>${zone.num}</b> ${esc(zone.n)}${departements ? ` (${esc(zone.code)})` : ""}</span>`;
+}
+
+/* une case de couche, avec (si cleNom) sa case « nommer » */
+function caseDeCoucheHtml(couches, cle, nom, cleNom) {
+  let nommer = "";
+  if (cleNom) {
+    const etat = `${couches[cleNom] ? " checked" : ""}${couches[cle] ? "" : " disabled"}`;
+    nommer = `<label class="caseACocher small"><input type="checkbox" data-couche="${cleNom}"${etat}> nommer</label>`;
+  }
+  return (
+    `<div class="carteCouche"><label class="caseACocher">` +
+    `<input type="checkbox" data-couche="${cle}"${couches[cle] ? " checked" : ""}> ${esc(nom)}</label>${nommer}</div>`
+  );
+}
+
+/* le nom de la couche des zones selon le fond de carte */
+function nomDesZones(fond, france) {
+  if (fond === "monde") return "Continents en couleur";
+  if (!france) return "Pays en couleur";
+  return fond === "france-dep" ? "Départements en couleur" : "Régions en couleur";
+}
+
+/* la couche des villes (France) : la case, le niveau des villes et la case « nommer » */
+function coucheDesVillesHtml(couches) {
+  const inactif = couches.villes ? "" : " disabled";
+  return (
+    `<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="villes"` +
+    `${couches.villes ? " checked" : ""}> Villes</label>` +
+    `<select id="carteNiveauVilles" aria-label="Niveau des villes"${inactif}>` +
+    `<option value="1"${couches.villesNiv == 1 ? " selected" : ""}>Chefs-lieux de région</option>` +
+    `<option value="2"${couches.villesNiv == 2 ? " selected" : ""}>Grandes villes</option></select>` +
+    `<label class="caseACocher small"><input type="checkbox" data-couche="nomsVilles"` +
+    `${couches.nomsVilles ? " checked" : ""}${inactif}> nommer</label></div>`
+  );
+}
+
+/* la case « Zones numérotées » (cartes muettes et à étiquettes) */
+function caseDesNumerosHtml(modele) {
+  return (
+    `<div class="editeurLigne"><span></span><label class="caseACocher">` +
+    `<input type="checkbox" id="carteNumeros"${modele.numeros ? " checked" : ""}> Zones numérotées</label></div>`
+  );
+}
+
+/* la valeur d'un bouton de réglage : « true » et « false » deviennent des booléens */
+function valeurDuReglage(valeur) {
+  if (valeur === "true") return true;
+  if (valeur === "false") return false;
+  return valeur;
+}
+
 /** L'outil « Cartes » de Préparer : cartes de géographie légendées, muettes ou à étiquettes, et leur corrigé. */
 const Cartes = {
   /** Les réglages de la carte courante. */
@@ -330,7 +478,9 @@ const Cartes = {
     this.proj = proj;
     this.projBox = [largeurCarte, hauteurCarte];
     const dessin = [
-      `<svg viewBox="0 0 ${largeurCarte} ${hauteurCarte}" width="${largeurCarte}mm" height="${hauteurCarte}mm" class="carteDessinSvg" font-family="Glacis Lecture"><defs>${this.TRAMES}<clipPath id="caClip"><rect width="${largeurCarte}" height="${hauteurCarte}"/></clipPath></defs><g clip-path="url(#caClip)">`,
+      `<svg viewBox="0 0 ${largeurCarte} ${hauteurCarte}" width="${largeurCarte}mm" height="${hauteurCarte}mm" class="carteDessinSvg" font-family="Glacis Lecture">` +
+        `<defs>${this.TRAMES}<clipPath id="caClip"><rect width="${largeurCarte}" height="${hauteurCarte}"/></clipPath>` +
+        `</defs><g clip-path="url(#caClip)">`,
     ];
     dessin.push(`<rect width="${largeurCarte}" height="${hauteurCarte}" fill="${enCouleur ? "#e3f1fb" : "#fff"}"/>`);
     if (modele.fond === "monde")
@@ -344,13 +494,7 @@ const Cartes = {
     const colonnes = this.couleurs(couches.zones, path),
       items = [];
     couches.zones.forEach((zone, i) => {
-      const fill = !k.zones
-        ? enCouleur
-          ? "#fbfaf4"
-          : "#fff"
-        : enCouleur
-          ? CA_PAL[colonnes[i]]
-          : urlTrame(colonnes[i] % 8);
+      const fill = remplissageDeZone(k.zones, enCouleur, colonnes[i]);
       dessin.push(
         `<path d="${path(zone.geo)}" fill="${fill}" stroke="#3a4552" stroke-width="${modele.fond === "france-dep" ? 0.22 : 0.32}" stroke-linejoin="round"/>`
       );
@@ -433,7 +577,7 @@ const Cartes = {
           items.push({ type: "capitale", n: capitale[0], x: point[0], y: point[1] });
       });
     if (k.mers) {
-      const mers = france ? base.mers.france : modele.fond === "monde" ? base.mers.monde : base.mers.europe;
+      const mers = mersDuFond(base, france, modele.fond);
       mers.forEach(([mer, longitude, latitude]) => {
         const point = proj([longitude, latitude]);
         if (point && point[0] > 4 && point[0] < largeurCarte - 4 && point[1] > 4 && point[1] < hauteurCarte - 4)
@@ -449,33 +593,13 @@ const Cartes = {
   etiquettes(dessin, items, infos) {
     const { modele, k, coul: estEnCouleur, noms, numeros } = infos;
     // taille du nom des zones : plus petite sur les fonds chargés (départements, continent, Europe)
-    const fsZ =
-      modele.fond === "france-dep" ? 2.2 : modele.fond === "continent" ? 2.3 : modele.fond === "europe" ? 2.4 : 3.4;
+    const fsZ = tailleDuNomDesZones(modele.fond);
     const nomZ = zone => (modele.fond === "france-dep" && modele.nomsDep === "codes" ? zone.code : zone.n);
     // un objet de la carte à la fois : son repère (point, carré, étoile) puis son nom
     for (const objet of items) {
       // le nom n'est écrit que si la carte montre les noms et que les noms de cette couche sont cochés
-      const nom =
-        noms &&
-        (objet.type === "zone"
-          ? k.nomsZones
-          : objet.type === "fleuve"
-            ? k.nomsFleuves
-            : objet.type === "relief"
-              ? k.nomsRelief
-              : objet.type === "ville"
-                ? k.nomsVilles
-                : objet.type === "capitale"
-                  ? k.nomsCapitales
-                  : objet.type === "mer"
-                    ? k.nomsMers
-                    : true);
-      if (objet.type === "ville" || objet.type === "capitale")
-        dessin.push(
-          objet.type === "capitale"
-            ? `<rect x="${(objet.x - 0.9).toFixed(2)}" y="${(objet.y - 0.9).toFixed(2)}" width="1.8" height="1.8" fill="#c23b3b" stroke="#fff" stroke-width=".25"/>`
-            : `<circle cx="${objet.x.toFixed(2)}" cy="${objet.y.toFixed(2)}" r="${objet.n === "Paris" ? 1.2 : 0.9}" fill="#1d2733" stroke="#fff" stroke-width=".25"/>`
-        );
+      const nom = noms && nomsCoches(objet.type, k);
+      if (objet.type === "ville" || objet.type === "capitale") dessin.push(pointDeVilleHtml(objet));
       if (objet.type === "repere")
         dessin.push(
           `<path d="M${objet.x} ${objet.y - 2.2}l.65 1.4 1.55.15-1.15 1.05.35 1.55-1.4-.8-1.4.8.35-1.55-1.15-1.05 1.55-.15z" fill="#e0761e" stroke="#7a3c0a" stroke-width=".2"/>`
@@ -483,31 +607,12 @@ const Cartes = {
       // zone : nom au centre (si elle est assez grande, ou pour les départements) ; sans nom, un numéro dans un rond si la carte est numérotée
       if (objet.type === "zone") {
         if (nom && (objet.aire > 6 || modele.fond === "france-dep"))
-          dessin.push(
-            `<text x="${objet.x.toFixed(2)}" y="${(objet.y + fsZ * 0.35).toFixed(2)}" font-size="${fsZ}" text-anchor="middle" font-weight="700" fill="#1d2733" paint-order="stroke" stroke="#fff" stroke-width="${fsZ * 0.22}" stroke-opacity=".75">${esc(nomZ(objet))}</text>`
-          );
-        else if (!nom && numeros)
-          dessin.push(
-            `<g><circle cx="${objet.x.toFixed(2)}" cy="${objet.y.toFixed(2)}" r="${modele.fond === "france-dep" ? 1.7 : 2.4}" fill="#fff" stroke="#1d2733" stroke-width=".25"/><text x="${objet.x.toFixed(2)}" y="${(objet.y + (modele.fond === "france-dep" ? 0.7 : 1)).toFixed(2)}" font-size="${modele.fond === "france-dep" ? 2 : 2.8}" text-anchor="middle" font-weight="700">${objet.num}</text></g>`
-          );
+          dessin.push(nomDeZoneHtml(objet, fsZ, nomZ(objet)));
+        else if (!nom && numeros) dessin.push(numeroDeZoneHtml(objet, modele.fond === "france-dep"));
         continue;
       }
       if (!nom) continue;
-      // style du texte selon la sorte d'objet : taille, couleur, italique, graisse
-      const styleTexte = {
-        fleuve: [2.6, "#1f4fa8", "italic", 400],
-        relief: [2.8, "#6b4a2b", "italic", 700],
-        ville: [2.4, "#1d2733", "normal", 700],
-        capitale: [2.2, "#8c2020", "normal", 700],
-        mer: [3, "#2a6fb0", "italic", 400],
-        repere: [2.5, "#7a3c0a", "normal", 700],
-      }[objet.type];
-      // villes, capitales et repères : texte à droite du point ; les autres : texte centré
-      const dx = objet.type === "ville" || objet.type === "capitale" ? 1.4 : objet.type === "repere" ? 2 : 0,
-        anc = dx ? "start" : "middle";
-      dessin.push(
-        `<text x="${(objet.x + dx).toFixed(2)}" y="${(objet.y + (dx ? 0.8 : 1)).toFixed(2)}" font-size="${styleTexte[0]}" text-anchor="${anc}" fill="${estEnCouleur ? styleTexte[1] : "#1d2733"}" font-style="${styleTexte[2]}" font-weight="${styleTexte[3]}" paint-order="stroke" stroke="#fff" stroke-width="${styleTexte[0] * 0.25}" stroke-opacity=".8"${objet.type === "mer" ? ' letter-spacing=".4"' : ""}>${esc(objet.n)}</text>`
-      );
+      dessin.push(texteDEtiquetteHtml(objet, estEnCouleur));
     }
   },
   /* l'outre-mer en cartouches, à gauche de la carte de France (zl : les zones déjà numérotées) */
@@ -525,20 +630,22 @@ const Cartes = {
         ),
         trace = Geo.geoPath(projectionDrom),
         centre = trace.centroid(dom.geo);
+      let fondDuCartouche = "#fbfaf4";
+      if (k.zones) fondDuCartouche = estEnCouleur ? CA_PAL[i % CA_PAL.length] : urlTrame(i);
       dessin.push(
         `<rect x="1" y="${y}" width="${decalageX - 2}" height="${h}" fill="${estEnCouleur ? "#e3f1fb" : "#fff"}" stroke="#7d8793" stroke-width=".25"/>`
       );
-      dessin.push(
-        `<path d="${trace(dom.geo)}" fill="${k.zones ? (estEnCouleur ? CA_PAL[i % CA_PAL.length] : urlTrame(i)) : "#fbfaf4"}" stroke="#3a4552" stroke-width=".25"/>`
-      );
+      dessin.push(`<path d="${trace(dom.geo)}" fill="${fondDuCartouche}" stroke="#3a4552" stroke-width=".25"/>`);
       if (noms && k.nomsZones)
         dessin.push(
-          `<text x="${decalageX / 2}" y="${y + h - 1.4}" font-size="2.2" text-anchor="middle" font-weight="700">${esc(modele.fond === "france-dep" && modele.nomsDep === "codes" ? dom.code : dom.n)}</text>`
+          `<text x="${decalageX / 2}" y="${y + h - 1.4}" font-size="2.2" text-anchor="middle" font-weight="700">` +
+            `${esc(modele.fond === "france-dep" && modele.nomsDep === "codes" ? dom.code : dom.n)}</text>`
         );
       else if (!noms && numeros) {
         const numero = zonesLisibles.length + i + 1;
         dessin.push(
-          `<circle cx="${centre[0].toFixed(2)}" cy="${centre[1].toFixed(2)}" r="2" fill="#fff" stroke="#1d2733" stroke-width=".25"/><text x="${centre[0].toFixed(2)}" y="${(centre[1] + 0.8).toFixed(2)}" font-size="2.3" text-anchor="middle" font-weight="700">${numero}</text>`
+          `<circle cx="${centre[0].toFixed(2)}" cy="${centre[1].toFixed(2)}" r="2" fill="#fff" stroke="#1d2733" stroke-width=".25"/>` +
+            `<text x="${centre[0].toFixed(2)}" y="${(centre[1] + 0.8).toFixed(2)}" font-size="2.3" text-anchor="middle" font-weight="700">${numero}</text>`
         );
         items.push({ type: "zone", n: dom.n, code: dom.code, num: numero });
       } else if (noms) items.push({ type: "zone", n: dom.n, code: dom.code });
@@ -559,6 +666,14 @@ const Cartes = {
         (modele.mode === "muette" && modele.numeros ? 0 : 0),
     };
   },
+  /* l'en-tête de la page : différent pour le corrigé, pour la version avec prénom et pour le titre seul ; aucun sans
+     titre ni prénom */
+  enTeteDeCarte(modele, cor) {
+    if (!(modele.titre || modele.prenom)) return "";
+    if (cor) return A4.tete(esc(this.titre(modele)), "", true);
+    if (modele.prenom) return A4.tete(modele.titre ? esc(this.titre(modele)) : "");
+    return `<div class="ficheA4EnTete"><h1>${esc(this.titre(modele))}</h1></div>`;
+  },
   /** Construit les pages (carte, légende, corrigé). */
   pages(modele, cor) {
     // carte muette : sans noms, sauf sur le corrigé
@@ -566,14 +681,7 @@ const Cartes = {
       muette = modele.mode !== "legendee" && !cor;
     const rendu = this.carte(modele, largeurCarte, hauteurCarte, { noms: !muette, numeros: modele.numeros });
     // en-tête : différent pour le corrigé, pour la version avec prénom et pour le titre seul ; aucun sans titre ni prénom
-    const tete =
-      modele.titre || modele.prenom
-        ? cor
-          ? A4.tete(esc(this.titre(modele)), "", true)
-          : modele.prenom
-            ? A4.tete(modele.titre ? esc(this.titre(modele)) : "")
-            : `<div class="ficheA4EnTete"><h1>${esc(this.titre(modele))}</h1></div>`
-        : "";
+    const tete = this.enTeteDeCarte(modele, cor);
     const pages = [A4.page(`${tete}<div class="carteZone">${rendu.svg}</div>`, modele.orient, modele.taille)];
     // corrigé d'une carte muette numérotée : une page de plus donne le nom de chaque numéro
     if (cor && modele.numeros && modele.mode !== "legendee") {
@@ -583,7 +691,8 @@ const Cartes = {
       if (zonesNumerotees.length)
         pages.push(
           A4.page(
-            `${A4.tete(esc(this.titre(modele)) + " : les numéros", "", true)}<div class="caLeg">${zonesNumerotees.map(zonesNumerotee => `<span><b>${zonesNumerotee.num}</b> ${esc(zonesNumerotee.n)}${modele.fond === "france-dep" ? ` (${esc(zonesNumerotee.code)})` : ""}</span>`).join("")}</div>`,
+            `${A4.tete(esc(this.titre(modele)) + " : les numéros", "", true)}<div class="caLeg">` +
+              `${zonesNumerotees.map(zone => numeroDeLaLegendeHtml(zone, modele.fond === "france-dep")).join("")}</div>`,
             modele.orient,
             modele.taille
           )
@@ -591,22 +700,9 @@ const Cartes = {
     }
     // mode étiquettes : une page de noms à découper, sans doublon, par ordre alphabétique
     if (!cor && modele.mode === "etiquettes") {
-      const tous = this.carte(modele, largeurCarte, hauteurCarte, { noms: true, numeros: false }).items.filter(item => {
-        const k = modele.couches;
-        return item.type === "zone"
-          ? k.nomsZones
-          : item.type === "fleuve"
-            ? k.nomsFleuves
-            : item.type === "relief"
-              ? k.nomsRelief
-              : item.type === "ville"
-                ? k.nomsVilles
-                : item.type === "capitale"
-                  ? k.nomsCapitales
-                  : item.type === "mer"
-                    ? k.nomsMers
-                    : true;
-      });
+      const tous = this.carte(modele, largeurCarte, hauteurCarte, { noms: true, numeros: false }).items.filter(item =>
+        nomsCoches(item.type, modele.couches)
+      );
       const noms = [
         ...new Set(
           tous.map(tou =>
@@ -626,13 +722,19 @@ const Cartes = {
     }
     return pages;
   },
-  CSS: `.carteZone{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center}.carteDessinSvg{display:block}
+  CSS:
+    `.carteZone{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center}.carteDessinSvg{display:block}
 .caLeg{columns:3;column-gap:8mm;font-size:12pt;line-height:1.7}.caLeg span{display:block;break-inside:avoid}.caLeg b{display:inline-block;min-width:8mm}
-.carteEtiquettes{display:flex;flex-wrap:wrap;gap:0;border-top:.3mm dashed #8a929c;border-left:.3mm dashed #8a929c}.carteEtiquettes span{border-right:.3mm dashed #8a929c;border-bottom:.3mm dashed #8a929c;padding:2.5mm 4mm;font-size:12pt;font-weight:700}`,
+.carteEtiquettes{display:flex;flex-wrap:wrap;gap:0;border-top:.3mm dashed #8a929c;border-left:.3mm dashed ` +
+    `#8a929c}.carteEtiquettes span{border-right:.3mm dashed #8a929c;border-bottom:.3mm dashed ` +
+    `#8a929c;padding:2.5mm 4mm;font-size:12pt;font-weight:700}`,
   /** ----- écran ----- */
   rendre(zone) {
     this.zone = zone;
-    zone.innerHTML = `<div class="editeurDisposition"><div class="card editeurFormulaire" id="caForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="caInfo"></b><span style="flex:1"></span>
+    zone.innerHTML =
+      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="caForm"></div>` +
+      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="caInfo">` +
+      `</b><span style="flex:1"></span>
       ${BarreSortie.corrige({ voir: "caVoirC", imprimer: "caImpC" }, "Cartes")}${BarreSortie.imprimer("caImp", "Imprimer", "Cartes")}</div><div class="meZone a4Zone" id="caZone"></div></div></div>`;
     $("#caImp", zone).onclick = () => {
       const modele = this.modele();
@@ -667,13 +769,10 @@ const Cartes = {
   },
   /* le formulaire : le fond de carte, les couches, la page */
   htmlFormulaire(modele, k, france, base) {
-    // une case de couche, avec (si cleNom) sa case « noms » ; rien si la couche n'est pas disponible sur ce fond
-    const couche = (cle, nom, cleNom, dispo = true) =>
-      dispo
-        ? `<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="${cle}"${k[cle] ? " checked" : ""}> ${esc(nom)}</label>${cleNom ? `<label class="caseACocher small"><input type="checkbox" data-couche="${cleNom}"${k[cleNom] ? " checked" : ""}${k[cle] ? "" : " disabled"}> nommer</label>` : ""}</div>`
-        : "";
+    const couche = (cle, nom, cleNom, dispo = true) => (dispo ? caseDeCoucheHtml(k, cle, nom, cleNom) : "");
     // le formulaire en quatre étapes : fond de carte, ce qu'on voit, l'exercice, la feuille
-    return `<h3>1. Le fond de carte</h3>
+    return (
+      `<h3>1. Le fond de carte</h3>
       <div class="caFonds">${Object.entries(CA_FONDS)
         .map(
           ([valeur, texte]) =>
@@ -702,18 +801,20 @@ const Cartes = {
           : ""
       }
       <h3>2. Ce qu'on voit</h3>
-      ${couche("zones", modele.fond === "monde" ? "Continents en couleur" : france ? (modele.fond === "france-dep" ? "Départements en couleur" : "Régions en couleur") : "Pays en couleur", "nomsZones")}
+      ${couche("zones", nomDesZones(modele.fond, france), "nomsZones")}
       ${couche("relief", "Relief (massifs)", "nomsRelief", france)}${couche("fleuves", "Fleuves", "nomsFleuves", france)}
-      ${france ? `<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="villes"${k.villes ? " checked" : ""}> Villes</label><select id="carteNiveauVilles" aria-label="Niveau des villes"${k.villes ? "" : " disabled"}><option value="1"${k.villesNiv == 1 ? " selected" : ""}>Chefs-lieux de région</option><option value="2"${k.villesNiv == 2 ? " selected" : ""}>Grandes villes</option></select><label class="caseACocher small"><input type="checkbox" data-couche="nomsVilles"${k.nomsVilles ? " checked" : ""}${k.villes ? "" : " disabled"}> nommer</label></div>` : ""}
-      ${couche("capitales", "Capitales", "nomsCapitales", !france && modele.fond !== "monde")}${couche("mers", "Mers et océans", "nomsMers")}${couche("drom", "Outre-mer en cartouches", "", france)}
-      <div class="editeurLigne"><span>Repères</span><span class="small">${(modele.reperes || []).length} / 12</span>${(modele.reperes || []).length ? `<button class="btn mini" id="carteEffacerReperes">Effacer les repères</button>` : ""}</div>
+      ${france ? coucheDesVillesHtml(k) : ""}
+      ${couche("capitales", "Capitales", "nomsCapitales", !france && modele.fond !== "monde")}` +
+      `${couche("mers", "Mers et océans", "nomsMers")}${couche("drom", "Outre-mer en cartouches", "", france)}
+      <div class="editeurLigne"><span>Repères</span>` +
+      `<span class="small">${(modele.reperes || []).length} / 12</span>${(modele.reperes || []).length ? `<button class="btn mini" id="carteEffacerReperes">Effacer les repères</button>` : ""}</div>
       <h3>3. L'exercice</h3>
       <div class="editeurLigne"><span>Carte</span>${A4.seg("mode", modele.mode, [
         ["legendee", "Légendée"],
         ["muette", "Muette"],
         ["etiquettes", "À étiquettes"],
       ])}</div>
-      ${modele.mode !== "legendee" ? `<div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="carteNumeros"${modele.numeros ? " checked" : ""}> Zones numérotées</label></div>` : ""}
+      ${modele.mode !== "legendee" ? caseDesNumerosHtml(modele) : ""}
       <h3>4. La feuille</h3>
       <div class="editeurLigne"><span>Format</span>${A4.seg("taille", modele.taille, [
         ["A4", "A4"],
@@ -726,8 +827,12 @@ const Cartes = {
         [true, "Couleur"],
         [false, "Noir et blanc (trames)"],
       ])}</div>
-      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="carteTitre"${modele.titre ? " checked" : ""}> Titre</label><label class="caseACocher"><input type="checkbox" id="cartePrenom"${modele.prenom ? " checked" : ""}> Prénom et date</label></div>
-      <p class="small">Sources : Natural Earth (domaine public) ; fleuves et massifs : tracés simplifiés.</p>`;
+      <div class="editeurLigne"><span></span><label class="caseACocher">` +
+      `<input type="checkbox" id="carteTitre"${modele.titre ? " checked" : ""}> Titre</label>` +
+      `<label class="caseACocher">` +
+      `<input type="checkbox" id="cartePrenom"${modele.prenom ? " checked" : ""}> Prénom et date</label></div>
+      <p class="small">Sources : Natural Earth (domaine public) ; fleuves et massifs : tracés simplifiés.</p>`
+    );
   },
   /* les réglages de la carte */
   brancherFormulaire(formulaire) {
@@ -738,7 +843,7 @@ const Cartes = {
         (second.onclick = () =>
           this.regler(x => {
             const valeur = second.dataset.v;
-            x[second.dataset.k] = valeur === "true" ? true : valeur === "false" ? false : valeur;
+            x[second.dataset.k] = valeurDuReglage(valeur);
             // changer de fond efface les repères ; monde et Europe passent en paysage
             if (second.dataset.k === "fond") {
               x.reperes = [];

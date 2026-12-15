@@ -164,6 +164,87 @@ function afficherOngletEleves() {
 
 /* ---------- Groupes ---------- */
 const GROUPES_DEFAUT = { taille: 3, exclus: null, jamais: [] };
+/* la barre des groupes : un bouton par taille possible (2 à 6), la taille choisie allumée */
+function taillesHtml(tailleChoisie) {
+  const bouton = taille =>
+    `<button class="btn${tailleChoisie === taille ? " on" : ""}" data-t="${taille}">${taille}</button>`;
+  return [2, 3, 4, 5, 6].map(bouton).join("");
+}
+/* la barre des groupes, en cours double : « mélangés » ou « par niveau » */
+function melangesOuParNiveauHtml(parNiveau) {
+  const melanges = `<button class="btn${parNiveau ? "" : " on"}" data-groupes-par-niveau="0">mélangés</button>`,
+    niveaux = `<button class="btn${parNiveau ? " on" : ""}" data-groupes-par-niveau="1">par niveau</button>`;
+  return `<span class="boutonsSegmentes">${melanges}${niveaux}</span>`;
+}
+/** Le nombre de groupes pour un effectif : l'effectif divisé par la taille voulue, arrondi, un groupe au moins.
+ *  @param {number} effectif @param {number} taille @returns {number} */
+const nombreDeGroupes = (effectif, taille) => Math.max(1, Math.round(effectif / taille));
+/** Répartit des élèves au hasard en groupes de même taille (à un élève près).
+ *  @param {string[]} liste @param {number} nombre le nombre de groupes @returns {string[][]} */
+function repartirAuHasard(liste, nombre) {
+  const groupes = Array.from({ length: nombre }, () => []);
+  [...liste].sort(() => Math.random() - 0.5).forEach((eleve, rang) => groupes[rang % nombre].push(eleve));
+  return groupes;
+}
+/** Le nombre de couples « à ne jamais mettre ensemble » qui se retrouvent dans un même groupe.
+ *  @param {string[][]} groupes @param {Array<[string, string]>} jamais @returns {number} */
+function conflitsDesGroupes(groupes, jamais) {
+  return groupes.reduce(
+    (total, groupe) =>
+      total + jamais.filter(([premier, second]) => groupe.includes(premier) && groupe.includes(second)).length,
+    0
+  );
+}
+/** Les groupes du jour : au hasard, en évitant les couples à séparer (le meilleur de 400 essais au plus, on s'arrête
+ *  dès qu'il n'y a plus de conflit).
+ *  @param {string[]} liste les élèves présents et répartis au hasard @param {number} taille la taille voulue
+ *  @param {Array<[string, string]>} jamais les couples à séparer @returns {{groupes: string[][], conflits: number}} */
+function groupesSansConflit(liste, taille, jamais) {
+  const nombre = nombreDeGroupes(liste.length, taille);
+  let meilleur = null,
+    conflits = 1e9;
+  for (let essai = 0; essai < 400 && conflits > 0; essai++) {
+    const groupes = repartirAuHasard(liste, nombre),
+      nombreConflits = conflitsDesGroupes(groupes, jamais);
+    if (nombreConflits < conflits) {
+      conflits = nombreConflits;
+      meilleur = groupes;
+    }
+  }
+  return { groupes: meilleur || [], conflits };
+}
+/** Les groupes d'un seul niveau, faits niveau par niveau (un niveau sans élève n'a pas de groupe).
+ *  @param {string[]} liste les élèves présents @param {number} taille @param {string[]} niveaux
+ *  @param {function(string): string} niveauDeLEleve @returns {string[][]} */
+function groupesParNiveau(liste, taille, niveaux, niveauDeLEleve) {
+  const tous = [];
+  for (const niveau of niveaux) {
+    const elevesDuNiveau = liste.filter(eleve => niveauDeLEleve(eleve) === niveau);
+    if (!elevesDuNiveau.length) continue;
+    tous.push(...repartirAuHasard(elevesDuNiveau, nombreDeGroupes(elevesDuNiveau.length, taille)));
+  }
+  return tous;
+}
+/** Deux prénoms qui échangent leur place dans les groupes (modifiés en place) : `groupes` et « à placer » sont des listes,
+ *  l'index -1 désigne « à placer ».
+ *  @param {{groupes: string[][], aPlacer: string[]}} etat @param {{n: string, indexGroupe: number}} choisi le premier prénom
+ *  @param {string} autre le second prénom @param {number} indexAutre son groupe */
+function prenomsEchanges(etat, choisi, autre, indexAutre) {
+  const liste = rang => (rang < 0 ? etat.aPlacer : etat.groupes[rang]),
+    listeChoisi = liste(choisi.indexGroupe),
+    listeAutre = liste(indexAutre);
+  listeChoisi[listeChoisi.indexOf(choisi.n)] = autre;
+  listeAutre[listeAutre.indexOf(autre)] = choisi.n;
+}
+/** Un prénom déplacé dans un autre groupe (modifié en place), retiré de sa liste d'origine (l'index -1 : « à placer »).
+ *  @param {{groupes: string[][], aPlacer: string[]}} etat @param {{n: string, indexGroupe: number}} choisi @param {number} indexGroupe le groupe d'arrivée */
+function prenomDeplace(etat, choisi, indexGroupe) {
+  const origine = choisi.indexGroupe < 0 ? etat.aPlacer : etat.groupes[choisi.indexGroupe];
+  origine.splice(origine.indexOf(choisi.n), 1);
+  etat.groupes[indexGroupe].push(choisi.n);
+}
+/* le tiroir des règles : ce que veut dire « placé à la main » */
+const AIDE_PLACES_A_LA_MAIN = "Ils ne sont pas répartis au hasard : ils apparaissent dans « À placer ».";
 /** Les groupes de travail : taille, élèves exclus, élèves qui ne vont pas ensemble, groupes du jour. `Groupes.renommerEleve` suit un changement de prénom. */
 const Groupes = {
   eleveChoisi: null,
@@ -214,49 +295,16 @@ const Groupes = {
     const prefsGroupes = this.prefs(),
       abs = absents();
     const liste = eleves().filter(eleve => !abs.includes(eleve) && !prefsGroupes.exclus.includes(eleve));
+    const aPlacer = eleves().filter(eleve => !abs.includes(eleve) && prefsGroupes.exclus.includes(eleve));
     if (coursDouble() && prefsGroupes.parNiveau) {
       // groupes d'un seul niveau : on fait les groupes niveau par niveau
-      const tous = [];
-      for (const niveau of niveauxClasse()) {
-        const elevesDuNiveau = liste.filter(eleve => niveauDe(eleve) === niveau);
-        if (!elevesDuNiveau.length) continue;
-        const k = Math.max(1, Math.round(elevesDuNiveau.length / prefsGroupes.taille)),
-          groupes = Array.from({ length: k }, () => []);
-        [...elevesDuNiveau].sort(() => Math.random() - 0.5).forEach((eleve, i) => groupes[i % k].push(eleve));
-        tous.push(...groupes);
-      }
-      this.ecrire({
-        groupes: tous,
-        aPlacer: eleves().filter(eleve => !abs.includes(eleve) && prefsGroupes.exclus.includes(eleve)),
-      });
+      this.ecrire({ groupes: groupesParNiveau(liste, prefsGroupes.taille, niveauxClasse(), niveauDe), aPlacer });
       return;
     }
-    const k = Math.max(1, Math.round(liste.length / prefsGroupes.taille));
-    /** Le nombre de couples « à ne jamais mettre ensemble » qui se retrouvent dans un même groupe. */
-    const conflits = groupes =>
-      groupes.reduce(
-        (total, groupe) =>
-          total +
-          prefsGroupes.jamais.filter(([premier, second]) => groupe.includes(premier) && groupe.includes(second)).length,
-        0
-      );
-    let meilleur = null,
-      score = 1e9;
-    for (let essai = 0; essai < 400 && score > 0; essai++) {
-      const melange = [...liste].sort(() => Math.random() - 0.5);
-      const groupes = Array.from({ length: k }, () => []);
-      melange.forEach((eleve, i) => groupes[i % k].push(eleve));
-      const nombreConflits = conflits(groupes);
-      if (nombreConflits < score) {
-        score = nombreConflits;
-        meilleur = groupes;
-      }
-    }
-    this.ecrire({
-      groupes: meilleur || [],
-      aPlacer: eleves().filter(eleve => !abs.includes(eleve) && prefsGroupes.exclus.includes(eleve)),
-    });
-    if (score > 0) toast("Impossible de respecter toutes les règles « pas ensemble » : vérifiez les groupes.", "warn");
+    const { groupes, conflits } = groupesSansConflit(liste, prefsGroupes.taille, prefsGroupes.jamais);
+    this.ecrire({ groupes, aPlacer });
+    if (conflits > 0)
+      toast("Impossible de respecter toutes les règles « pas ensemble » : vérifiez les groupes.", "warn");
   },
   /** Dessine l'onglet Groupes : taille, mode, groupes du jour et bouton « Faire les groupes ». */
   rendre(zone) {
@@ -267,8 +315,8 @@ const Groupes = {
       e = this.etat();
     // la barre : taille des groupes, et « mélangés / par niveau » seulement s'il y a un cours double
     zone.innerHTML = `<div class="groupesEcran">
-      <div class="grBar" data-tour="groupes.barre"><span class="boutonsSegmentes">Groupes de ${[2, 3, 4, 5, 6].map(taille => `<button class="btn${prefsGroupes.taille === taille ? " on" : ""}" data-t="${taille}">${taille}</button>`).join("")}</span>
-        ${coursDouble() ? `<span class="boutonsSegmentes"><button class="btn${prefsGroupes.parNiveau ? "" : " on"}" data-groupes-par-niveau="0">mélangés</button><button class="btn${prefsGroupes.parNiveau ? " on" : ""}" data-groupes-par-niveau="1">par niveau</button></span>` : ""}</div>
+      <div class="grBar" data-tour="groupes.barre"><span class="boutonsSegmentes">Groupes de ${taillesHtml(prefsGroupes.taille)}</span>
+        ${coursDouble() ? melangesOuParNiveauHtml(prefsGroupes.parNiveau) : ""}</div>
       <div class="grRes" id="groupesResultatZone"></div></div>`;
     // le bouton « Faire les groupes » est posé dans la capsule du panneau
     Panneaux.capsule(
@@ -308,7 +356,8 @@ const Groupes = {
       e.groupes
         .map(
           (groupe, i) =>
-            `<div class="groupeCadre"><button class="groupeTitre" data-groupe-tirage="${i}">Groupe ${i + 1}</button><div class="groupeEleves">${groupe.map(eleve => chip(eleve, i)).join("")}</div></div>`
+            `<div class="groupeCadre"><button class="groupeTitre" data-groupe-tirage="${i}">Groupe ${i + 1}</button>` +
+            `<div class="groupeEleves">${groupe.map(eleve => chip(eleve, i)).join("")}</div></div>`
         )
         .join("") +
       (e.aPlacer?.length
@@ -333,12 +382,7 @@ const Groupes = {
       return this.rendre();
     }
     const e = structuredClone(this.etat());
-    const liste = i => (i < 0 ? e.aPlacer : e.groupes[i]);
-    const choisi = this.eleveChoisi,
-      listeChoisi = liste(choisi.indexGroupe),
-      listeCible = liste(indexGroupe);
-    listeChoisi[listeChoisi.indexOf(choisi.n)] = n;
-    listeCible[listeCible.indexOf(n)] = choisi.n;
+    prenomsEchanges(e, this.eleveChoisi, n, indexGroupe);
     this.eleveChoisi = null;
     this.ecrire(e);
     this.rendre();
@@ -347,9 +391,7 @@ const Groupes = {
   deplacer(indexGroupe) {
     if (!this.eleveChoisi) return;
     const e = structuredClone(this.etat());
-    const src = this.eleveChoisi.indexGroupe < 0 ? e.aPlacer : e.groupes[this.eleveChoisi.indexGroupe];
-    src.splice(src.indexOf(this.eleveChoisi.n), 1);
-    e.groupes[indexGroupe].push(this.eleveChoisi.n);
+    prenomDeplace(e, this.eleveChoisi, indexGroupe);
     this.eleveChoisi = null;
     this.ecrire(e);
     this.rendre();
@@ -368,7 +410,11 @@ const Groupes = {
   dessinerRegles(zoneRegles) {
     const prefsGroupes = this.prefs();
     // le tiroir : un bouton par élève pour le placer à la main, les paires à ne jamais mettre ensemble, et une ligne pour en ajouter
-    zoneRegles.innerHTML = `<div class="rg"><h3 class="grpNom">Élèves placés à la main</h3><p class="small" style="margin-top:0">Ils ne sont pas répartis au hasard : ils apparaissent dans « À placer ».</p>
+    const regle = ([premier, second], i) => {
+      const retirer = `<button type="button" class="btnIc" data-r="${i}" title="Retirer cette règle" aria-label="Retirer la règle ${esc(premier)} et ${esc(second)}">${svg("fermer")}</button>`;
+      return `<div class="ligne"><span>${esc(premier)} et ${esc(second)}</span>${retirer}</div>`;
+    };
+    zoneRegles.innerHTML = `<div class="rg"><h3 class="grpNom">Élèves placés à la main</h3><p class="small" style="margin-top:0">${AIDE_PLACES_A_LA_MAIN}</p>
           <div class="tags">${eleves()
             .map(
               eleve =>
@@ -376,7 +422,7 @@ const Groupes = {
             )
             .join("")}</div>
           <h3 class="grpNom" style="margin-top:1rem">Ne jamais mettre ensemble</h3>
-          ${prefsGroupes.jamais.map(([premier, second], i) => `<div class="ligne"><span>${esc(premier)} et ${esc(second)}</span><button type="button" class="btnIc" data-r="${i}" title="Retirer cette règle" aria-label="Retirer la règle ${esc(premier)} et ${esc(second)}">${svg("fermer")}</button></div>`).join("") || '<p class="small">Aucune règle.</p>'}
+          ${prefsGroupes.jamais.map(regle).join("") || '<p class="small">Aucune règle.</p>'}
           <div class="ligne"><select id="groupesRegleEleveA">${eleves()
             .map(eleve => `<option>${esc(eleve)}</option>`)
             .join("")}</select> et <select id="groupesRegleEleveB">${eleves()
@@ -422,5 +468,12 @@ export {
   choisirOngletEleves,
   monterEnTeteEleves,
   afficherOngletEleves,
+  nombreDeGroupes,
+  repartirAuHasard,
+  conflitsDesGroupes,
+  groupesSansConflit,
+  groupesParNiveau,
+  prenomsEchanges,
+  prenomDeplace,
   Groupes,
 };

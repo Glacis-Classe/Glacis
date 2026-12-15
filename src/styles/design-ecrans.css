@@ -61,7 +61,7 @@ body.editionRemp .sideTrait.t3 {
 /* fenêtre des sites */
 .sitesPop {
   position: fixed;
-  z-index: 520;
+  z-index: calc(var(--rf-z-incrustation) + 120);
   width: 23rem;
   max-height: 80vh;
   overflow: auto;

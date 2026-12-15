@@ -28,11 +28,18 @@ const Reinit = {
       if (!(await Code.exiger("Réinitialisation : code de protection"))) return;
     }
     const dossier = !!Store.dir;
+    const aideDuDossierHtml = dossier
+      ? "Efface aussi les réglages, le calendrier, l'appel, le cahier journal et les rapports du dossier. " +
+        "Une sauvegarde complète est faite juste avant (Réglages › Restaurer). Les documents et les sauvegardes sont gardés."
+      : "Aucun dossier connecté dans ce navigateur.";
     const portee = await Dialogue.ouvrir(
       `<h3>⚠ Réinitialiser Glacis</h3>
       <p class="small">Fonction de maintenance, pour remettre à zéro une copie de démonstration ou de test.</p>
-      <label class="caseACocher rsOpt"><input type="radio" name="rsP" value="nav" checked> <span><b>Ce navigateur seulement</b><br><span class="small">Efface les données gardées dans ce navigateur et oublie le dossier. Les fichiers du dossier « ${DOSSIER_NOM} » (Nuage, clé USB…) ne sont pas touchés.</span></span></label>
-      <label class="caseACocher rsOpt${dossier ? "" : " off"}"><input type="radio" name="rsP" value="tout"${dossier ? "" : " disabled"}> <span><b>Ce navigateur et le dossier « ${esc(Dossier.nom || "Glacis")} »</b><br><span class="small">${dossier ? "Efface aussi les réglages, le calendrier, l'appel, le cahier journal et les rapports du dossier. Une sauvegarde complète est faite juste avant (Réglages › Restaurer). Les documents et les sauvegardes sont gardés." : "Aucun dossier connecté dans ce navigateur."}</span></span></label>
+      <label class="caseACocher rsOpt"><input type="radio" name="rsP" value="nav" checked> <span><b>Ce navigateur seulement</b><br>` +
+        `<span class="small">Efface les données gardées dans ce navigateur et oublie le dossier. ` +
+        `Les fichiers du dossier « ${DOSSIER_NOM} » (Nuage, clé USB…) ne sont pas touchés.</span></span></label>
+      <label class="caseACocher rsOpt${dossier ? "" : " off"}"><input type="radio" name="rsP" value="tout"${dossier ? "" : " disabled"}> ` +
+        `<span><b>Ce navigateur et le dossier « ${esc(Dossier.nom || "Glacis")} »</b><br><span class="small">${aideDuDossierHtml}</span></span></label>
       <p>Pour confirmer, tapez <b>RÉINITIALISER</b> :</p><input type="text" id="champMotReinitialisation" autocomplete="off" spellcheck="false">
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale danger" data-ok disabled>Tout effacer</button></div>`,
       (dialogue, fermer) => {

@@ -24,6 +24,20 @@ s'inscrivent en se chargeant (vues, outils, tutoriels) ; la fabrication exige qu
 `build/modules.txt`, et une liste qui se voit à l'écran donne un **rang** à chacun (outils, sous-onglets de Préparer,
 actions de l'assistant) plutôt que de dépendre de l'ordre de chargement.
 
+## Noyau garanti et écrans évolutifs
+
+Tout Glacis n'a pas la même exigence de stabilité. Deux listes, pour savoir ce qu'on peut changer vite et ce qu'on
+change avec prudence :
+
+| Partie | Dossiers de `src/` | Engagement |
+|---|---|---|
+| **Noyau garanti** : Accueil, Tableaux, Rituels, Outils, Élèves, Calendrier, Documents, Préparer, Remplaçant, Lecture | `journee/` (la journée et l'Accueil), `tableaux/`, `rituels/`, `outils/`, `eleves/`, `calendrier/`, `documents/`, `preparer/`, `remplacant/`, `lecture/` | La **stabilité passe d'abord** : on y corrige sans changer ce que l'enseignant a appris, un fichier enregistré avec une version se relit avec la suivante, un changement de gestes ou de format s'annonce dans le `CHANGELOG.md` et se prouve par les scénarios avant d'être publié. |
+| **Écrans évolutifs** : Atelier, Résultats, Applis, Thèmes, Accompagnement | `atelier/`, `resultats/`, `applis/` (et les applis intégrées), `themes/`, `accompagnement/` (assistant, tutoriels, Réglages) | Ils **évoluent plus vite** : fonctions, présentations et contenus peuvent changer d'une version à l'autre, y compris leur disposition, tant que les données déjà enregistrées restent lisibles. |
+
+Le socle (`coeur/`, `demarrage/`) porte les deux parties.
+
+Ces listes sont aussi données aux contributeurs dans [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+
 ## Les données
 
 | Où | Quoi |
@@ -109,7 +123,7 @@ cette liste demande l'accord du responsable du projet.
 | `outils/numeration-noms.js`, `numeration-aides.js`, `numeration.js`, `numeration-materiel.js` | Le tableau de numération en quatre modules : les noms des rangs, les aides (HTML calculé, testé sans écran), la fenêtre et le mode Chiffres, le mode Matériel (ajouté à `Numeration` par `declarerPartie`) |
 | `outils/manipuler.js` et ses trois outils | `Manipuler.declarerOutil(id, objet, normaliser)` : la Balance des nombres, le Triangle des opérations et les Réglettes s'inscrivent à Manipuler ; Manipuler n'importe plus aucun d'eux (la boucle de quatre modules est défaite, lot 5) |
 | `outils/outils-permanents.js`, `remplacant/notice.js` | Données et fonctions d'aide (outils permanents ; mise en forme de la notice) ; la grille des outils et la notice sont dans `Outils` et `Remplacant` |
-| `tableaux/actions.js`, `resultats/appreciations.js`, `resultats/propositions.js`, `eleves/metiers-historique.js` | **Parties** : `declarerPartie` n'ajoute que des méthodes nouvelles à `Tableau`, `Resultats`, `Metiers` (une partie qui en redéfinirait une est refusée au chargement) |
+| `tableaux/actions.js`, `resultats/appreciations.js`, `resultats/reglages-resultats.js`, `resultats/propositions.js`, `eleves/metiers-historique.js` | **Parties** : `declarerPartie` n'ajoute que des méthodes nouvelles à `Tableau`, `Resultats`, `Metiers` (une partie qui en redéfinirait une est refusée au chargement) |
 | `remplacant/edition-remplacant.js` | plusieurs modules, seulement dans l'édition remplaçant |
 
 ## Points d'accroche
@@ -168,9 +182,27 @@ raccourcis clavier (`accompagnement/raccourcis.js`) y sont rangés ; dans `accom
 du moteur des tutoriels (`AideAssistant.declarerAssistant`) et déclare lui-même la source « actions » de la recherche, le
 moteur s'inscrit auprès de la démonstration (`Demonstration.declarerTutoriels`), la classe restreinte se lit au mode
 remplaçant (`Remplacant.restreint`). Le cliquet garde les **dix-huit dossiers** de `src/` hors de toute boucle de dossiers.
-Restent, à l'intérieur d'un dossier : la boucle propre des rituels (15 modules, lot 8), les élèves (4), les documents (3 :
+Restent, à l'intérieur d'un dossier : les élèves (4), les documents (3 :
 le panneau, la fenêtre d'un document, la présentation), les thèmes (2), les outils (2 : la boîte à outils et les outils de
 l'enseignant) et Lecture ↔ Fluence (2).
+
+**Les rituels sans boucle (décembre 2026).** La boucle propre des rituels (15 modules, lot 8 : tous appelaient
+`Rituels.rendre`, et l'onglet importait les rituels) est défaite. L'objet `Rituels` a son module, `rituels/onglet-rituels.js`,
+qui n'importe aucun rituel : ce qu'il appelle (les onglets, l'organisation et la progression à chaque rendu, l'arrêt des
+minuteurs avant de redessiner, l'oubli des tirages quand la période change) lui est inscrit en un seul endroit, la fin de
+`rituels/rituels-registre.js` (`Rituels.inscrire`, `inscrireArret`, `inscrireOubli`), qui inscrit de même auprès des problèmes
+leur tirage et leur manipulation (`Probleme.inscrire`). Flash Maths, Les présents et Mot et phrase du jour sont des parties de
+`Rituels` (`declarerPartie`) dans leurs fichiers ; la série et les cartes (`serie-de-cartes.js`, `cartes-des-rituels.js`) et
+les procédures de calcul (`procedures-calcul.js`, des données) aussi. Plus grande boucle : 4 modules (`PLAFOND_BOUCLE`).
+
+**Un seul lecteur Word (décembre 2026).** Les cinq modules qui lisent ou écrivent un `.docx` (la fenêtre des
+documents `documents/word-html.js`, la notice du remplaçant `remplacant/notice.js`, le cahier journal
+`journee/cahier-journal-word.js`, la sortie Word de l'Atelier `atelier/atelier-word.js`, l'extraction des textes de la
+Lecture `tableaux/lecture-extraire.js`) passent par `coeur/fichiers-word.js` : ouverture du fichier et de son corps
+(`ouvrirWord`, chacun garde son message d'erreur), liens des images (`liensWord`), attributs et enfants lus sans erreur sur
+un nœud absent (`attributWord`, `enfantWord`), enveloppe d'un `.docx` écrit (`paquetWord`) et téléchargement qui libère
+son adresse (`telechargerWord`). Chacun garde sa façon de rendre le texte, qui dépend de l'usage (HTML fidèle, notice en
+sections, journées d'un cahier journal, paragraphes de lecture).
 
 **Chacun chez soi (lot 4).** Aucun module n'écrit dans l'objet d'un autre : un fichier du dossier se déclare par
 `declarerDonnee(cle, chemin, defaut, {gros})` (`coeur/stockage.js`) ; des icônes par `declarerIcones` et
@@ -180,7 +212,7 @@ l'enseignant) et Lecture ↔ Fluence (2).
 `declarerProgrammes`. Un module qui remet un autre objet dans un état connu (visites, tutoriels, séances reprises)
 appelle sa méthode `retablir(etat)` ou une méthode nommée (`Rappels.editer`, `Resultats.choisirVue`,
 `Lecture.ouvrirFichierLibre`, `Tableau.choisirOutilBlanc`…). Une partie d'un objet écrite dans un autre fichier
-(`tableaux/actions.js` pour `Tableau`, `resultats/propositions.js` et `appreciations.js` pour `Resultats`,
+(`tableaux/actions.js` pour `Tableau`, `resultats/propositions.js`, `appreciations.js` et `reglages-resultats.js` pour `Resultats`,
 `eleves/metiers-historique.js` pour `Metiers`) se déclare par `declarerPartie`, qui refuse de remplacer un membre.
 
 **Un propriétaire par donnée (lot 4 b).** Chaque fichier du dossier n'est écrit (`Store.set`) que par son module
@@ -194,7 +226,7 @@ section partagée entre écrans passe par une fonction de son module : `ritRegle
 `retenirTheme`… Un élève renommé ou retiré : chaque propriétaire met ses propres fichiers à jour (`renommerEleve`,
 `retirerEleve` de `Metiers`, `Cantine`, `Tirage`, `Groupes`, `Appel`). Contrôle : `build/donnees.mjs --verifier`.
 
-**Actions de l'assistant :** `Actions.declarer({id, nom, quand, faire, annuler…})` (`coeur/actions.js`, 12 novembre 2026) : le module qui sait faire une tâche la déclare en fin de fichier ; l'assistant lit le registre (cartes, gestes, journal, modes) sans connaître les modules. Voir [`reference/API.md`](reference/API.md).
+**Actions de l'assistant :** `Actions.declarer({id, nom, quand, faire, annuler…})` (`coeur/actions.js`, 12 novembre 2026) : le module qui sait faire une tâche la déclare en fin de fichier ; l'assistant lit le registre (cartes, gestes, journal, modes) sans connaître les modules. Voir [`reference/API.md`](reference/API.md) et `AUDIT_ASSISTANT.md` § 8.
 
 **Classe de démonstration :** `Demonstration` (`accompagnement/demonstration.js`, 12 novembre 2026) n'échange pas les données de la page : elle ouvre une **seconde copie de la page** dans un cadre (`?classe-demo` → `DEMO`, préfixe `gldemo`, dossier en mémoire). Un module qui lit ou écrit hors de `Store` et de `MC + "…"` (clé du navigateur sans préfixe, réseau, application Windows) doit tenir compte de `DEMO`.
 
@@ -224,7 +256,7 @@ Les outils à manipuler (`outils/manipuler.js`, 17 novembre 2026 ; un essai les 
 
 ## Tutoriels ciblés de l’assistant
 
-`accompagnement/assistant-tutoriels.js` est le moteur ; les textes et les cibles du catalogue sont dans les cinq modules
+`accompagnement/assistant-tutoriels.js` est le moteur ; les textes et les cibles du catalogue sont dans les six modules
 `tutoriels-*.js` (lot 12), chargés juste après lui, dans l'ordre de la liste ; `assistant.js` possède le volet et le
 journal, `assistant-conseils.js` le contexte, la sonde, les conseils et le point du jour. Les parcours utilisent le moteur propriétaire `Tour` de
 `visites-guidees.js`, sans le redéfinir. Les accroches déjà déclarées de vue, panneaux, tableaux et

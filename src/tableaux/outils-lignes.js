@@ -41,6 +41,11 @@ const LG_PAL = {
   remplir: LIGNES_COUL,
 };
 const LG_TUILE = { surl: "lgSurl", regle: "lgRegle", remplir: "lgRemp", gomme: "lgGomme" };
+/* où commence un remplissage : au bord pour la marge (clé en « m »), sinon juste après le trait de marge */
+function debutDuRemplissage(cle, margeX) {
+  if (cle[0] === "m") return 0;
+  return margeX ? margeX + 1 : 0;
+}
 /** Les outils du tableau avec lignages (Surligneur, Règle, Remplir, Gomme) : le dock, la palette, le calque des marques et les gestes. */
 const OutilsLignes = {
   mode: null,
@@ -59,13 +64,32 @@ const OutilsLignes = {
   parCarreau() {
     return Tableau.prefs().lignes.remplirPar === "carreau";
   },
+  /* Remplir : le choix entre remplir seulement l'interligne cliqué ou tout le carreau */
+  choixDuRemplissageHtml() {
+    const choisi = this.parCarreau() ? "carreau" : "interligne";
+    return `<span class="lgPar">${[
+      ["interligne", "Interligne"],
+      ["carreau", "Carreau"],
+    ]
+      .map(
+        ([cle, libelle]) =>
+          `<button class="${choisi === cle ? "on" : ""}" ` +
+          `data-par="${cle}" ` +
+          `title="${cle === "carreau" ? "Remplir tout le carreau (4 interlignes)" : "Remplir seulement l'interligne cliqué"}">${esc(libelle)}</button>`
+      )
+      .join("")}</span>`;
+  },
   epaisseurs(geometrie) {
     return { surl: Math.max(8, geometrie.I * 1.05), regle: Math.max(2, Math.min(3.5, geometrie.hauteurLigne * 0.06)) };
   },
   /** Le dessin SVG d'une marque (trait, surlignage, souligné) sur les lignes d'écriture. */
   marque(trait, largeur, hauteur, epaisseur, id = "apercu") {
     const points = trait.points.map(([x, y]) => [x * largeur, y * hauteur]),
-      ligne = `<polyline points="${points.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ")}" fill="none" stroke="${trait.couleur}" stroke-width="${epaisseur[trait.outil]}" stroke-linecap="${trait.outil === "surl" ? "butt" : "round"}" stroke-linejoin="round"${trait.outil === "surl" ? ' style="mix-blend-mode:multiply"' : ""}/>`;
+      ligne =
+        `<polyline points="${points.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ")}" ` +
+        `fill="none" stroke="${trait.couleur}" stroke-width="${epaisseur[trait.outil]}" ` +
+        `stroke-linecap="${trait.outil === "surl" ? "butt" : "round"}" ` +
+        `stroke-linejoin="round"${trait.outil === "surl" ? ' style="mix-blend-mode:multiply"' : ""}/>`;
     if (!trait.effacements?.length) return ligne;
     const marge = epaisseur[trait.outil],
       listeX = points.map(point => point[0]),
@@ -138,20 +162,11 @@ const OutilsLignes = {
         pal
           .map(
             couleurProposee =>
-              `<button class="echantillonCouleur${couleurProposee === teinte ? " on" : ""}" data-ligne-couleur="${couleurProposee}" style="--sw:${couleurProposee}" title="Cette couleur" aria-label="Couleur"></button>`
+              `<button class="echantillonCouleur${couleurProposee === teinte ? " on" : ""}" ` +
+              `data-ligne-couleur="${couleurProposee}" style="--sw:${couleurProposee}" title="Cette couleur" ` +
+              `aria-label="Couleur"></button>`
           )
-          .join("") +
-          (this.mode === "remplir"
-            ? `<span class="lgPar">${[
-                ["interligne", "Interligne"],
-                ["carreau", "Carreau"],
-              ]
-                .map(
-                  ([cle, libelle]) =>
-                    `<button class="${(this.parCarreau() ? "carreau" : "interligne") === cle ? "on" : ""}" data-par="${cle}" title="${cle === "carreau" ? "Remplir tout le carreau (4 interlignes)" : "Remplir seulement l'interligne cliqué"}">${esc(libelle)}</button>`
-                )
-                .join("")}</span>`
-            : "")
+          .join("") + (this.mode === "remplir" ? this.choixDuRemplissageHtml() : "")
       );
     // la palette est centrée sur la tuile de l'outil
     conteneur.append(barre);
@@ -205,14 +220,17 @@ const OutilsLignes = {
       fond.clientHeight,
       zone
     );
-    return `<i class="${cls}" style="left:${zone.x}px;width:${zone.w}px;top:${zone.y}px;height:${zone.h}px"><svg width="100%" height="100%" viewBox="${zone.x} ${zone.y} ${zone.w} ${zone.h}" preserveAspectRatio="none">${dessinSvg}</svg></i>`;
+    return (
+      `<i class="${cls}" style="left:${zone.x}px;width:${zone.w}px;top:${zone.y}px;height:${zone.h}px">` +
+      `<svg width="100%" height="100%" viewBox="${zone.x} ${zone.y} ${zone.w} ${zone.h}" preserveAspectRatio="none">${dessinSvg}</svg></i>`
+    );
   },
   /** Les zones d'interlignes remplies de couleur. */
   zonesRemplis(etat, fond) {
     const { geometrie: geometrie, h, margeX: margeX } = this.bandes(etat, fond),
       largeur = fond.clientWidth;
     return Object.keys(etat.lignes.remplis || {}).map(cle => {
-      const x = cle[0] === "m" ? 0 : margeX ? margeX + 1 : 0;
+      const x = debutDuRemplissage(cle, margeX);
       return {
         cle: "r:" + cle,
         couleur: etat.lignes.remplis[cle],
@@ -282,7 +300,9 @@ const OutilsLignes = {
     const largeur = fond.clientWidth,
       hauteur = fond.clientHeight,
       epaisseur = this.epaisseurs(Tableau.geoLignes(etat, fond));
-    couche.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${largeur} ${hauteur}">${(etat.lignes.marques || []).map((marque, i) => this.marque(marque, largeur, hauteur, epaisseur, i)).join("")}</svg>`;
+    couche.innerHTML =
+      `<svg width="100%" height="100%" ` +
+      `viewBox="0 0 ${largeur} ${hauteur}">${(etat.lignes.marques || []).map((marque, i) => this.marque(marque, largeur, hauteur, epaisseur, i)).join("")}</svg>`;
   },
   /* distance d'un point à un segment (gomme) */
   dist(point, debut, fin) {

@@ -12,10 +12,11 @@ nombres en lettres pour l'horloge, le thermomètre, la numération et les rituel
 `tests/logique/outils.test.js`.
 
 Un seul fichier de tests rapides se lance en une fraction de seconde, avec `node` (le moteur JavaScript hors du
-navigateur, installé au guide de survie § 1 ; `.mjs` est un fichier JavaScript de ce genre) :
+navigateur, installé au guide de survie § 1) : `--test` lance son vérificateur de tests, `--test-reporter` lui fait
+écrire le rapport en français, une ligne par bloc (`tests/logique/rapport.mjs` ; `.mjs` est un fichier JavaScript) :
 
 ```
-node tests/logique/lanceur.mjs tests/logique/outils.test.js
+node --test --test-reporter=./tests/logique/rapport.mjs tests/logique/outils.test.js
 ```
 
 ## 1. Lire le module
@@ -47,7 +48,7 @@ Pour s'exercer, on fabrique soi-même un défaut, comme une faute de frappe : à
 `"quatre-vingt-"`, plus loin sur la ligne. Enregistrez, et lancez le test :
 
 ```
-node tests/logique/lanceur.mjs tests/logique/outils.test.js
+node --test --test-reporter=./tests/logique/rapport.mjs tests/logique/outils.test.js
 ```
 
 ## 3. Ajouter un cas au test
@@ -90,5 +91,5 @@ nombres et ce qu'ils doivent donner. Ajoutez, après la ligne `101: "cent-un",`,
    `git commit -m "Test : 180 en lettres"`. Pour annuler : `git restore tests/logique/outils.test.js`.
 
 **À retenir.** Lire le message du test (attendu, obtenu), lire le code qu'il désigne, corriger, relancer, et laisser
-un test de plus. Prochaines étapes de la formation : relire le travail d'un autre contributeur (palier 4), puis l'application
+un test de plus. Prochaines étapes de la formation : relire le travail d'un assistant (palier 4), puis l'application
 Windows (palier 5) ; ces leçons restent à écrire.

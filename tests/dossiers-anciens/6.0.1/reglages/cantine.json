@@ -1,0 +1,34 @@
+{
+  "habitudes": {
+    "lundi": [
+      "Bruno",
+      "Chloé",
+      "Emma",
+      "Farid",
+      "Hugo"
+    ],
+    "mardi": [
+      "Alice",
+      "Bruno",
+      "David",
+      "Emma",
+      "Gaëlle",
+      "Hugo"
+    ],
+    "jeudi": [
+      "Alice",
+      "Chloé",
+      "David",
+      "Farid",
+      "Gaëlle"
+    ],
+    "vendredi": [
+      "Bruno",
+      "Chloé",
+      "Emma",
+      "Farid",
+      "Hugo"
+    ]
+  },
+  "inscriptions": {}
+}

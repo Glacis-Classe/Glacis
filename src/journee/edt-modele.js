@@ -58,30 +58,49 @@ function appliquerCouleursTypes() {
   for (const [k, type] of Object.entries(Store.get("edt").types || {}))
     if (type.couleur) document.documentElement.style.setProperty("--c-" + k, type.couleur);
 }
+/* les mots qui trahissent une matière, essayés dans l'ordre : [mots, type, icône ou icône choisie d'après le nom] */
+const INDICES_DES_MATIERES = [
+  [
+    /recre|pause|midi|repas|cantine/,
+    "pause",
+    normal => (/midi|repas|meridien|cantine/.test(normal) ? "repas" : "soleil"),
+  ],
+  [/calcul|math|numer|nombre|geometr|mesure|probleme/, "maths", "nombres"],
+  [
+    /ecriture|dictee|copie|production|graphisme|orthographe|grammaire/,
+    "francais",
+    normal => (/dictee/.test(normal) ? "ardoise" : "crayon"),
+  ],
+  [
+    /lecture|lire|son |code|comprehension|vocabulaire|litterature|poesie|recit|album|fluence|phonolog/,
+    "francais",
+    "livre",
+  ],
+  [
+    /eps|sport|piscine|natation|motricite|gym|danse|athle/,
+    "eps",
+    normal => (/piscine|natation/.test(normal) ? "vague" : "ballon"),
+  ],
+  [/anglais|english|langue/, "anglais", "bulle"],
+  [/musique|musical|chant|chorale|rythme|ronde/, "musique", "note"],
+  [/art|dessin|peinture|plastique/, "arts", "palette"],
+  [
+    /science|espace|temps|monde|vivant|matiere|histoire|geographie/,
+    "qlm",
+    normal => (/science|vivant|matiere/.test(normal) ? "loupe" : "globe"),
+  ],
+  [/emc|conseil|morale|civique|vie de classe|bilan/, "emc", "coeur"],
+  [/accueil|rituel|appel|date/, "rituel", "calendrier"],
+  [/francais/, "francais", "livre"],
+];
 /** La matière et l'icône d'une activité, devinées d'après son nom (« Dictée » → français, ardoise).
  *  @param {string} titre @returns {{type: string, icone: string}} */
 function devinerType(titre) {
-  const normal = texteDeRecherche(titre);
-  if (/recre|pause|midi|repas|cantine/.test(normal))
-    return /midi|repas|meridien|cantine/.test(normal)
-      ? { type: "pause", icone: "repas" }
-      : { type: "pause", icone: "soleil" };
-  if (/calcul|math|numer|nombre|geometr|mesure|probleme/.test(normal)) return { type: "maths", icone: "nombres" };
-  if (/ecriture|dictee|copie|production|graphisme|orthographe|grammaire/.test(normal))
-    return { type: "francais", icone: /dictee/.test(normal) ? "ardoise" : "crayon" };
-  if (/lecture|lire|son |code|comprehension|vocabulaire|litterature|poesie|recit|album|fluence|phonolog/.test(normal))
-    return { type: "francais", icone: "livre" };
-  if (/eps|sport|piscine|natation|motricite|gym|danse|athle/.test(normal))
-    return { type: "eps", icone: /piscine|natation/.test(normal) ? "vague" : "ballon" };
-  if (/anglais|english|langue/.test(normal)) return { type: "anglais", icone: "bulle" };
-  if (/musique|musical|chant|chorale|rythme|ronde/.test(normal)) return { type: "musique", icone: "note" };
-  if (/art|dessin|peinture|plastique/.test(normal)) return { type: "arts", icone: "palette" };
-  if (/science|espace|temps|monde|vivant|matiere|histoire|geographie/.test(normal))
-    return { type: "qlm", icone: /science|vivant|matiere/.test(normal) ? "loupe" : "globe" };
-  if (/emc|conseil|morale|civique|vie de classe|bilan/.test(normal)) return { type: "emc", icone: "coeur" };
-  if (/accueil|rituel|appel|date/.test(normal)) return { type: "rituel", icone: "calendrier" };
-  if (/francais/.test(normal)) return { type: "francais", icone: "livre" };
-  return { type: "rituel", icone: "etoile" };
+  const normal = texteDeRecherche(titre),
+    indice = INDICES_DES_MATIERES.find(([mots]) => mots.test(normal));
+  if (!indice) return { type: "rituel", icone: "etoile" };
+  const [, type, icone] = indice;
+  return { type, icone: typeof icone === "function" ? icone(normal) : icone };
 }
 
 /** La matière d'une activité, pour compter le temps par matière : un rituel compté dans une matière (s.compte, colonne
@@ -241,7 +260,8 @@ function enMemeTemps(date, creneau) {
       minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(autre.fin)
   );
 }
-/** Les activités d'un niveau un jour donné (sa colonne dans une classe à plusieurs niveaux ; le premier niveau suit le fil principal). @param {Date} d @param {string} v le niveau @returns {object[]} */
+/** Les activités d'un niveau un jour donné (sa colonne dans une classe à plusieurs niveaux ; le premier niveau suit
+ *  le fil principal). @param {Date} d @param {string} v le niveau @returns {object[]} */
 function pisteNiveau(date, niveau) {
   const liste = planComplet(date) || [],
     niveaux = niveauxClasse();
@@ -294,7 +314,8 @@ function autresNiveaux(date, debut, fin) {
 /** Le seul point d'écriture de l'emploi du temps (ecrireEdt) et des jours préparés (ecrireCj, enregistrerCj). */
 const EdtDonnees = {
   /* « Annuler » de Préparer (preparer/annuler.js, inscrit par preparer/ma-journee.js) et le suivi de l'activité en cours
-     (journee/cahier-journal.js : memoriserActivite, realignerDeroule) s'inscrivent ici (ce module n'importe ni Préparer ni le cahier journal, qui l'importent). Dans la page construite, les deux sont inscrits
+     (journee/cahier-journal.js : memoriserActivite, realignerDeroule) s'inscrivent ici (ce module n'importe ni
+     Préparer ni le cahier journal, qui l'importent). Dans la page construite, les deux sont inscrits
      avant la première écriture. */
   historique: null,
   suivi: null,

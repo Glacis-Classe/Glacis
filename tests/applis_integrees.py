@@ -7,8 +7,10 @@ déposée dans « Applis/echecs » (remplacée quand sa version change, « donne
 """
 
 import asyncio
+import hashlib
+import json
 from playwright.async_api import async_playwright
-from commun import url, lancer, verifier
+from commun import url, lancer, verifier, RACINE
 from applis import FAUX_TAURI, demarrer, fichiers, noms
 
 
@@ -458,7 +460,31 @@ async def controler_garde_et_capture(navigateur, ctx, page, errs, evaluer):
         {"Applis/echecs/appli.json", "Applis/echecs/index.html", "Applis/echecs/icone.svg"} <= set(fichiers_deposes),
         f"appli intégrée déposée dans le dossier : {fichiers_deposes}",
     )
+    await controler_octets_deposes(page, evaluer)
     return page, evaluer, errs2
+
+
+async def controler_octets_deposes(page, evaluer):
+    """Chaque appli intégrée est rangée en texte dans la page de Glacis : une fois déposée dans « Applis/<dossier> », sa page
+    et son icône ont exactement les octets des fichiers de src/applis/integrees (empreinte SHA-256 comparée)."""
+    for dossier in sorted((RACINE / "src/applis/integrees").iterdir()):
+        if not dossier.is_dir() or dossier.name.startswith(("_", ".")):
+            continue
+        fiche = json.loads((dossier / "appli.json").read_text(encoding="utf-8"))
+        noms = [fiche.get("entree") or "index.html"] + ([fiche["icone"]] if fiche.get("icone") else [])
+        await evaluer(f"Applis.deposer(Applis.liste.find(a => a.id === {json.dumps(dossier.name)}))")
+        for nom in noms:
+            attendu = hashlib.sha256((dossier / nom).read_bytes()).hexdigest()
+            obtenu = await evaluer(
+                """async ([dossier, nom]) => {
+                    const cadre = await Store.sousDossier(['Applis', dossier], false);
+                    const octets = await (await (await cadre.getFileHandle(nom)).getFile()).arrayBuffer();
+                    const empreinte = await crypto.subtle.digest('SHA-256', octets);
+                    return [...new Uint8Array(empreinte)].map(o => o.toString(16).padStart(2, '0')).join('');
+                }""",
+                [dossier.name, nom],
+            )
+            verifier(obtenu == attendu, f"« {dossier.name}/{nom} » déposé : mêmes octets que le fichier source")
 
 
 async def controler_appli_deposee_dans_le_dossier(navigateur, page, errs, evaluer, errs2):

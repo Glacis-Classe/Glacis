@@ -6,7 +6,7 @@
 /* ---------- Panneaux flottants ---------- */
 .panel {
   position: fixed;
-  z-index: 50;
+  z-index: var(--rf-z-panneau);
   display: flex;
   flex-direction: column;
   overflow: hidden;

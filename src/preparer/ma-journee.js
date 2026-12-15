@@ -8,7 +8,8 @@
    EdtDonnees.ecrireEdt, un jour par CJ.enregistrerPlan, les cahiers journaux importés par EdtDonnees.enregistrerCj
    (champ imports) ; lit et écrit reglages/preferences.json, section « preparerBilanOuvert » (par Preparer.montrerBilan).
    Accroches : aucune.
-   Pourquoi ainsi : ces fonctions ne sont pas dans preparer.js, qui emploierait alors toute la grille horaire alors que la grille l'emploierait aussi (boucle de huit modules) ; l'écran de Préparer ne connaît plus que ses outils, et
+   Pourquoi ainsi : ces fonctions ne sont pas dans preparer.js, qui emploierait alors toute la grille horaire alors
+   que la grille l'emploierait aussi (boucle de huit modules) ; l'écran de Préparer ne connaît plus que ses outils, et
    « Ma journée » est l'un d'eux. */
 import { $, el, esc } from "../coeur/page.js";
 import { dateTexte, JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
@@ -58,25 +59,82 @@ const sourceJour = jourDate => {
     : { icone: svg("cahierJ"), txt: "Préparé", cls: "sourcePreparee" };
 };
 
+/* la journée de classe a commencé (ou est finie), hors aperçu */
+function classeCommencee(etat) {
+  return !etat.apercu && (etat.type === "apres" || (etat.type === "cours" && !etat.avant));
+}
+
+/* quand on prépare le jour de classe qui suit le dernier (moins d'une semaine après), le bilan de ce dernier jour */
+function bilanDuJourPrecedent(jourDate, auj, etat) {
+  const commence = Calendrier.estEcole(auj) && creneaux(auj)?.length && classeCommencee(etat);
+  const dernier = commence ? auj : Apres.dernierJourClasse(ajouterJours(auj, -1));
+  const suivant = dernier && prochainJourDeClasse(dernier);
+  const memeSemaine = (auj - dernier) / 864e5 < 8;
+  if (dernier && suivant && texteDeLaDate(suivant) === texteDeLaDate(jourDate) && memeSemaine) return dernier;
+  return null;
+}
+
+/* la barre repliable du bilan, au-dessus de la préparation du jour */
+function barreDuBilanHtml(dateBilan, auj, ouvert) {
+  const jour = memeJour(dateBilan, auj) ? "Aujourd'hui" : majuscule(dateTexte(dateBilan));
+  return (
+    `<div class="ppBilanBar"><b>Bilan · ${jour}</b><span class="small" id="ppBilanEtat"></span>` +
+    `<button class="btn" id="ppBilanToggle" aria-controls="apBilan" aria-expanded="${ouvert}">` +
+    `${ouvert ? "Masquer" : "Afficher"} le bilan</button></div>`
+  );
+}
+
+/* un jour sans classe : on peut passer au jour de classe d'avant ou d'après */
+function jourSansClasseHtml(jourDate) {
+  const libelle = Calendrier.defaut(jourDate)?.libelle;
+  return (
+    `<div class="journeeEntete"><h2>` +
+    `<button class="btn nav" data-jour-preparation="-1">‹</button> ${majuscule(dateTexte(jourDate))} ` +
+    `<button class="btn nav" data-jour-preparation="1">›</button></h2></div><p class="small">Pas de classe ce ` +
+    `jour-là${libelle ? " : " + esc(Calendrier.defaut(jourDate).libelle) : ""}.</p>`
+  );
+}
+
+/* sous le nom d'un jour : d'où vient son plan, ses étiquettes et, s'il suit l'emploi du temps, ses périodes */
+function sousLeJourHtml(jourDate, src, tags) {
+  const periodes =
+    src.cls === "sourceEmploiTemps"
+      ? periodesDu(jourDate)
+          .map(periode => EdtPeriodes.tag(periode))
+          .join(" ")
+      : "";
+  return (
+    `<span class="egSous"><span class="ppSrc ${src.cls}" title="${src.txt}">${src.icone}</span>` +
+    `${tags.map(texte => Calendrier.tagHtml(texte)).join(" ")}${periodes}</span>`
+  );
+}
+
 const PreparerJournee = {
   /* ----- la ligne sous les outils : les trois niveaux, les fiches, Annuler et le cahier journal Word ----- */
   sous(avecFiches) {
     const libelles = { jour: "Le jour", semaine: "La semaine", type: "Emploi du temps" },
       onglet = Preparer.onglet;
-    return `<div class="ppSeg" id="ppTabs">${Object.entries(libelles)
-      .map(
-        ([cle, valeur]) =>
-          `<button class="${onglet === cle ? "on" : ""}" data-onglet-journee="${cle}">${valeur}</button>`
-      )
-      .join("")}</div>
-        <button class="btn ppFiches${avecFiches ? " on" : ""}" id="ppFiches" data-onglet-journee="fiches" aria-pressed="${avecFiches}" title="Mes fiches de préparation : les écrire, les lier à une activité, les imprimer ou les enregistrer en PDF">${svg("fichePrep")}<span>Fiches de préparation</span></button>
+    return (
+      `<div class="ppSeg" id="ppTabs">${Object.entries(libelles)
+        .map(
+          ([cle, valeur]) =>
+            `<button class="${onglet === cle ? "on" : ""}" data-onglet-journee="${cle}">${valeur}</button>`
+        )
+        .join("")}</div>
+        <button class="btn ppFiches${avecFiches ? " on" : ""}" id="ppFiches" data-onglet-journee="fiches" aria-pressed="${avecFiches}" title="Mes ` +
+      `fiches de préparation : les écrire, les lier à une activité, les imprimer ou les enregistrer en ` +
+      `PDF">${svg("fichePrep")}<span>Fiches de préparation</span></button>
         <span class="ppRessort"></span>
         ${
           avecFiches
             ? `<span class="ppAct" id="journeeFichesPreparation"></span>`
-            : `${Annuler.bouton()}<button class="btn" id="ppWord" title="Créer le cahier journal Word de la semaine, déjà rempli (emploi du temps + ce qui est préparé)">${svg("word")}<span>Cahier journal Word</span></button>
-        <button class="btn" id="journeeImportBouton" title="Lire un cahier journal Word (.docx) écrit ailleurs">${svg("importer")}<span>Importer un .docx</span></button><input type="file" id="journeeImportFichier" accept=".docx" class="hidden">`
-        }`;
+            : `${Annuler.bouton()}` +
+              `<button class="btn" id="ppWord" title="Créer le cahier journal Word de la semaine, ` +
+              `déjà rempli (emploi du temps + ce qui est préparé)">${svg("word")}<span>Cahier journal Word</span></button>
+        <button class="btn" id="journeeImportBouton" title="Lire un cahier journal Word (.docx) écrit ailleurs">${svg("importer")}<span>Importer un .docx</span></button>` +
+              `<input type="file" id="journeeImportFichier" accept=".docx" class="hidden">`
+        }`
+    );
   },
   /* ----- l'outil dessiné dans sa zone z (v : l'écran de Préparer ; F : les fiches de préparation) ----- */
   rendre(zone, ecran, avecFiches) {
@@ -134,23 +192,10 @@ const PreparerJournee = {
   /* le jour dont on montre le bilan : celui du jour affiché s'il a commencé, sinon celui du dernier jour de classe quand
      on prépare le suivant */
   jourDuBilan(jourDate, auj) {
-    const etat = etatJournee(),
-      passe =
-        texteDeLaDate(jourDate) < texteDeLaDate(auj) ||
-        (memeJour(jourDate, auj) && !etat.apercu && (etat.type === "apres" || (etat.type === "cours" && !etat.avant)));
-    let dateBilan = passe && creneaux(jourDate)?.length ? jourDate : null;
-    if (!dateBilan) {
-      const commence =
-        Calendrier.estEcole(auj) &&
-        creneaux(auj)?.length &&
-        !etat.apercu &&
-        (etat.type === "apres" || (etat.type === "cours" && !etat.avant));
-      const der = commence ? auj : Apres.dernierJourClasse(ajouterJours(auj, -1)),
-        suivant = der && prochainJourDeClasse(der);
-      if (der && suivant && texteDeLaDate(suivant) === texteDeLaDate(jourDate) && (auj - der) / 864e5 < 8)
-        dateBilan = der;
-    }
-    return dateBilan;
+    const etat = etatJournee();
+    const passe = texteDeLaDate(jourDate) < texteDeLaDate(auj) || (memeJour(jourDate, auj) && classeCommencee(etat));
+    if (passe && creneaux(jourDate)?.length) return jourDate;
+    return bilanDuJourPrecedent(jourDate, auj, etat);
   },
   /** Dessine l'écran du jour (activités, bilan de la veille, préparation). */
   async rendreJour(zone) {
@@ -160,8 +205,16 @@ const PreparerJournee = {
     const donneesBilan = dateBilan ? await Apres.donneesJour(dateBilan) : null;
     if (!zone.isConnected) return;
     const ouvert = !!donneesBilan && !!Prefs.lire().preparerBilanOuvert;
-    zone.innerHTML = `<div class="ppJour">${donneesBilan ? `<div class="ppBilanBar"><b>Bilan · ${memeJour(dateBilan, auj) ? "Aujourd'hui" : majuscule(dateTexte(dateBilan))}</b><span class="small" id="ppBilanEtat"></span><button class="btn" id="ppBilanToggle" aria-controls="apBilan" aria-expanded="${ouvert}">${ouvert ? "Masquer" : "Afficher"} le bilan</button></div>` : ""}
-      <div class="journeeBlocs${ouvert ? " bilanOuvert" : " journeeSeule"}">${donneesBilan ? `<div class="card journeeBilan${ouvert ? "" : " hidden"}" id="apBilan">${Apres.htmlBilan(dateBilan, donneesBilan)}</div>` : ""}<div class="card journeePreparation" id="apPrep">${creneaux(jourDate)?.length ? Apres.htmlPrep(jourDate) : `<div class="journeeEntete"><h2><button class="btn nav" data-jour-preparation="-1">‹</button> ${majuscule(dateTexte(jourDate))} <button class="btn nav" data-jour-preparation="1">›</button></h2></div><p class="small">Pas de classe ce jour-là${Calendrier.defaut(jourDate)?.libelle ? " : " + esc(Calendrier.defaut(jourDate).libelle) : ""}.</p>`}</div></div></div>`;
+    const barre = donneesBilan ? barreDuBilanHtml(dateBilan, auj, ouvert) : "";
+    const classeBilan = ouvert ? "" : " hidden";
+    const bilan = donneesBilan
+      ? `<div class="card journeeBilan${classeBilan}" id="apBilan">${Apres.htmlBilan(dateBilan, donneesBilan)}</div>`
+      : "";
+    const preparation = creneaux(jourDate)?.length ? Apres.htmlPrep(jourDate) : jourSansClasseHtml(jourDate);
+    zone.innerHTML =
+      `<div class="ppJour">${barre}
+      <div class="journeeBlocs${ouvert ? " bilanOuvert" : " journeeSeule"}">${bilan}` +
+      `<div class="card journeePreparation" id="apPrep">${preparation}</div></div></div>`;
     if (donneesBilan) {
       $("#ppBilanEtat", zone).textContent = $("#apBilan .journeeEntete .small", zone).textContent;
       $("#ppBilanToggle", zone).onclick = () => this.basculerBilan(zone);
@@ -196,9 +249,18 @@ const PreparerJournee = {
   /* ----- Ma semaine : les jours côte à côte, en grille horaire (edt-grille.js) ; on y écrit le plan de chaque jour ----- */
   enteteSemaine(lundi) {
     const fin = ajouterJours(lundi, 4);
-    return `<div class="ppSemH"><h2><button class="btn nav" data-pas-semaine="-7" title="Semaine précédente">‹</button> Semaine du ${lundi.getDate() === 1 ? "1er" : lundi.getDate()}${lundi.getMonth() !== fin.getMonth() ? " " + MOIS[lundi.getMonth()] : ""} au ${fin.getDate() === 1 ? "1er" : fin.getDate()} ${MOIS[fin.getMonth()]} ${fin.getFullYear()} <button class="btn nav" data-pas-semaine="7" title="Semaine suivante">›</button>${semaineAB(lundi) ? `<span class="ehSemAB" title="Semaines A et B (Réglages › Emploi du temps)">Semaine ${semaineAB(lundi)}</span>` : ""}</h2>
+    return (
+      `<div class="ppSemH"><h2><button class="btn nav" data-pas-semaine="-7" title="Semaine ` +
+      `précédente">‹</button> Semaine ` +
+      `du ${lundi.getDate() === 1 ? "1er" : lundi.getDate()}${lundi.getMonth() !== fin.getMonth() ? " " + MOIS[lundi.getMonth()] : ""} ` +
+      `au ${fin.getDate() === 1 ? "1er" : fin.getDate()} ${MOIS[fin.getMonth()]} ${fin.getFullYear()} ` +
+      `<button class="btn nav" data-pas-semaine="7" title="Semaine ` +
+      `suivante">›</button>${semaineAB(lundi) ? `<span class="ehSemAB" title="Semaines A et B (Réglages › Emploi du temps)">Semaine ${semaineAB(lundi)}</span>` : ""}</h2>
         ${texteDeLaDate(lundi) !== texteDeLaDate(lundiDe(maintenant())) ? `<button class="btn mini" data-pas-semaine="0">Cette semaine</button>` : ""}<span style="flex:1"></span>${EdtChrono.bouton()}
-        <span class="small ppLeg"><span class="ppSrc sourceEmploiTemps">${svg("calendrier")}</span> emploi du temps · <span class="ppSrc sourcePreparee">${svg("cahierJ")}</span> préparé dans Glacis · <span class="ppSrc sourceWord">${svg("word")}</span> lu dans un cahier journal Word</span></div>`;
+        <span class="small ppLeg"><span class="ppSrc sourceEmploiTemps">${svg("calendrier")}</span> emploi du ` +
+      `temps · <span class="ppSrc sourcePreparee">${svg("cahierJ")}</span> préparé dans Glacis · ` +
+      `<span class="ppSrc sourceWord">${svg("word")}</span> lu dans un cahier journal Word</span></div>`
+    );
   },
   /* la colonne d'un jour de la semaine, pour la grille horaire */
   colonneJour(jourDate, numeroColonne) {
@@ -217,17 +279,12 @@ const PreparerJournee = {
       vide: `Pas de classe${Calendrier.defaut(jourDate)?.libelle ? " : " + esc(Calendrier.defaut(jourDate).libelle) : ""}.`,
       plan: planJour ? planComplet(jourDate) : [],
       outils: planJour
-        ? `<span class="egOut"><button class="btn mini" data-jour-preparation="${k}" title="Préparer ce jour (Le jour)" aria-label="Préparer ce jour">${svg("crayonEdit")}</button><button class="btn mini" data-jour-apercu="${k}" title="Voir cette journée comme en classe" aria-label="Voir en classe">${svg("oeil")}</button><button class="btn mini" data-jour-copie="${k}" title="Copier cette journée vers d'autres jours" aria-label="Copier cette journée">${svg("dupliquer")}</button><button class="btn mini" data-ajout="${numeroColonne}" title="Ajouter une activité après la dernière" aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`
+        ? `<span class="egOut"><button class="btn mini" data-jour-preparation="${k}" title="Préparer ce jour (Le jour)" aria-label="Préparer ce jour">${svg("crayonEdit")}</button>` +
+          `<button class="btn mini" data-jour-apercu="${k}" title="Voir cette journée comme en classe" aria-label="Voir en classe">${svg("oeil")}</button>` +
+          `<button class="btn mini" data-jour-copie="${k}" title="Copier cette journée vers d'autres jours" aria-label="Copier cette journée">${svg("dupliquer")}</button>` +
+          `<button class="btn mini" data-ajout="${numeroColonne}" title="Ajouter une activité après la dernière" aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`
         : "",
-      sous: planJour
-        ? `<span class="egSous"><span class="ppSrc ${src.cls}" title="${src.txt}">${src.icone}</span>${tags.map(texte => Calendrier.tagHtml(texte)).join(" ")}${
-            src.cls === "sourceEmploiTemps"
-              ? periodesDu(jourDate)
-                  .map(periode => EdtPeriodes.tag(periode))
-                  .join(" ")
-              : ""
-          }</span>`
-        : "",
+      sous: planJour ? sousLeJourHtml(jourDate, src, tags) : "",
       lire: () => planComplet(jourDate) || [],
       ecrire: Annuler.envelopper(
         (nouveauPlan, message) => {
@@ -289,10 +346,20 @@ const PreparerJournee = {
   },
   /* ----- Emploi du temps (le cadre qui se répète), en grille horaire (edt-grille.js) ----- */
   enteteType(e) {
-    return `<div class="ppSemH grilleSemaineEntete"><h2 title="Le cadre qui se répète chaque semaine : le changer ici change les jours pas encore préparés (les jours préparés gardent leur préparation). Une description ou un document joint ici revient chaque semaine.">Emploi du temps</h2>
-        <span class="small egAide" title="Clic : modifier · glisser : déplacer · lâcher sur une activité : échanger (sur son tiers droit : en même temps) · bord bas : durée · + : ajouter à la fin du jour">Glisser : déplacer · sur une activité : échanger</span>
-        <span style="flex:1"></span><span class="journeeExcel" id="journeeExcelExport">${e.exporte ? `<span class="small">Exporté ${esc(EdtXlsx.quand(e.exporte))}</span>` : ""}<button class="btn" id="edtImp" title="Imprimer ou enregistrer en PDF (A4 paysage) : affichage de classe ou version détaillée">${svg("imprimante")}<span>Imprimer</span></button>${EdtReglages.boutons()}</span></div>
-      ${EdtPeriodes.barre()}`;
+    return (
+      `<div class="ppSemH grilleSemaineEntete"><h2 title="Le cadre qui se répète chaque semaine : le ` +
+      `changer ici change les jours pas encore préparés (les jours préparés gardent leur préparation). Une ` +
+      `description ou un document joint ici revient chaque semaine.">Emploi du temps</h2>
+        <span class="small egAide" title="Clic : modifier · glisser : déplacer · lâcher sur une activité : ` +
+      `échanger (sur son tiers droit : en même temps) · bord bas : durée · + : ajouter à la fin du jour">Glisser : ` +
+      `déplacer · sur une activité : échanger</span>
+        <span style="flex:1"></span>` +
+      `<span class="journeeExcel" id="journeeExcelExport">${e.exporte ? `<span class="small">Exporté ${esc(EdtXlsx.quand(e.exporte))}</span>` : ""}` +
+      `<button class="btn" id="edtImp" title="Imprimer ` +
+      `ou enregistrer en PDF (A4 paysage) : affichage de classe ou version ` +
+      `détaillée">${svg("imprimante")}<span>Imprimer</span></button>${EdtReglages.boutons()}</span></div>
+      ${EdtPeriodes.barre()}`
+    );
   },
   /* la colonne d'un jour de l'emploi du temps (j : « lundi »…), pour la grille horaire */
   colonneType(e, j, numeroColonne, jourAujourdhui) {
@@ -303,7 +370,9 @@ const PreparerJournee = {
       attr: `data-j="${j}"`,
       auj: j === jourAujourdhui && Calendrier.estEcole(maintenant()),
       plan: e.jours?.[j] || [],
-      outils: `<span class="egOut"><button class="btn mini esCop" data-copie-type="${j}" title="Copier le ${j} vers d'autres jours" aria-label="Copier le ${j}">${svg("dupliquer")}</button><button class="btn mini" data-ajout="${numeroColonne}" title="Ajouter une activité après la dernière" aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`,
+      outils:
+        `<span class="egOut"><button class="btn mini esCop" data-copie-type="${j}" title="Copier le ${j} vers d'autres jours" aria-label="Copier le ${j}">${svg("dupliquer")}</button>` +
+        `<button class="btn mini" data-ajout="${numeroColonne}" title="Ajouter une activité après la dernière" aria-label="Ajouter une activité">${svg("ajouter")}</button></span>`,
       lire: () => Store.get("edt").jours?.[j] || [],
       ecrire: Annuler.envelopper(
         (nouveauPlan, message) => this.enregistrerType(j, nouveauPlan, message),

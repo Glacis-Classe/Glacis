@@ -1,6 +1,6 @@
 /* =====================================================================
    MODE TBI / ENI — pour un poste relié à un tableau blanc interactif ou à un écran numérique interactif
-   (réglage de CE poste, comme le mode léger ; demande du 17 novembre 2026).
+.
    · Le choix est gardé dans ce navigateur seulement : le PC de classe relié au TBI l'active, l'ordinateur de la
      maison qui partage le même dossier ne le voit pas.
    · Il n'apporte que des outils : écrire au stylet ou au doigt dans les Tableaux (tableaux/encre-tableaux.js) et

@@ -13,7 +13,8 @@
      et les boutons d'un menu ouvert en couche du dessus (popover, dialog).
    Style : coeur/etiquettes.css.
    =====================================================================
-   Le title réécrit par le code pendant le survol (un bouton à bascule) : l'étiquette suit. Sans observateur de mutations : pendant le survol, le bouton reçoit sa propre propriété « title » et sa propre méthode setAttribute, qui
+   Le title réécrit par le code pendant le survol (un bouton à bascule) : l'étiquette suit. Sans observateur de mutations :
+   pendant le survol, le bouton reçoit sa propre propriété « title » et sa propre méthode setAttribute, qui
    reprennent le nouveau texte ; elles sont retirées à la sortie.
    Couche : socle (coeur/). Emploie temps.js ; personne ne l'emploie : il s'installe au chargement.
    Données : aucune.
@@ -156,7 +157,7 @@ const Etiquettes = {
       document.addEventListener(
         typeGeste,
         evenement => {
-          if (typeGeste !== "keydown" || !["Shift", "Tab"].includes(evenement.key)) {
+          if (typeGeste !== "keydown" || !["Shift", "Tab"].includes(/** @type {KeyboardEvent} */ (evenement).key)) {
             clearTimeout(this._minuterie);
             this.bulle?.remove();
           }

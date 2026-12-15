@@ -1,8 +1,7 @@
 /* Numération, manipulation : « Faire un paquet » (10 éléments identiques deviennent 1 élément du rang supérieur) et
    « Casser » (l'inverse), avec leurs animations : les 10 éléments filent à leur place exacte dans le dessin du rang
-   supérieur, ou en sortent ; un paquet garde les couleurs de ses éléments, à leur place (voir l'en-tête de
-   manipulation.js pour les choix retenus).
-   Un paquet suit l'alignement de ses éléments (demande du 2 décembre 2026, maquette validée le même jour) : dix unités en rangée donnent une
+   supérieur, ou en sortent ; un paquet garde les couleurs de ses éléments, à leur place.
+   Un paquet suit l'alignement de ses éléments : dix unités en rangée donnent une
    dizaine couchée, en colonne une dizaine debout, à la place où elles étaient ; un tas sans direction nette garde le sens
    des réglages ; dix dizaines donnent la centaine dans le sens de la plupart d'entre elles. Le sens est gardé dans
    l'élément (sens : « h » ou « v ») et suivi par son dessin (Manip.styleDe) et par sa casse.
@@ -56,6 +55,115 @@ function directionDesCentres(centres) {
 }
 
 /** « Faire un paquet » et « Casser » (membres de Manip). */
+/* l'agrandissement qui écarte deux éléments d'au moins `besoin` sur un axe (sans limite s'ils sont au même niveau) */
+function agrandissementPour(distance, besoin) {
+  return distance > 1e-6 ? besoin / distance : Infinity;
+}
+
+/* plus petit agrandissement e tel que deux éléments voisins soient séparés d'au moins l'écart, en largeur ou en hauteur */
+function agrandissementMinimal(centres, tailleInf, ecart) {
+  let e = 1;
+  for (let i = 0; i < 10; i++)
+    for (let j = i + 1; j < 10; j++) {
+      const dx = Math.abs(centres[i][0] - centres[j][0]),
+        dy = Math.abs(centres[i][1] - centres[j][1]);
+      e = Math.max(
+        e,
+        Math.min(agrandissementPour(dx, tailleInf.w + ecart), agrandissementPour(dy, tailleInf.h + ecart))
+      );
+    }
+  return e;
+}
+
+/* la grille la plus carrée qui tient dans la zone (5, 10, 2 ou 1 colonnes) : son nombre de colonnes */
+function colonnesDeLaGrille(tailleInf, ecart, zone) {
+  let meilleur = null;
+  for (const colonnes of [5, 10, 2, 1]) {
+    const ligne = 10 / colonnes,
+      w = colonnes * tailleInf.w + (colonnes - 1) * ecart,
+      h = ligne * tailleInf.h + (ligne - 1) * ecart;
+    const note = (w > zone.w ? 10 : 0) + (h > zone.h ? 10 : 0) + Math.abs(Math.log(w / h));
+    if (!meilleur || note < meilleur.note - 1e-9) meilleur = { cols: colonnes, note };
+  }
+  return meilleur.cols;
+}
+
+/** Décrit les places des éléments d'un bloc (positions, tailles de case). */
+function placesDuDessin(largeurZone, hauteurZone, formeEssai, largeurCase, hauteurCase, plat) {
+  return {
+    pts: Array.from({ length: 10 }, (_, i) => formeEssai(i)).map(([x, y]) => [x / largeurZone, y / hauteurZone]),
+    largeurCase: largeurCase / largeurZone,
+    hauteurCase: hauteurCase / hauteurZone,
+    plat: !!plat,
+  };
+}
+
+/* la monnaie : pièces posées sur le billet, ou billets en pile, un peu décalés */
+function placesDeLaMonnaie(sup) {
+  if (sup === "d") return placesDuDessin(64, 34, i => [6.4 + (i % 5) * 12.8, 8.5 + Math.floor(i / 5) * 17], 12.8, 17); // pièces posées sur le billet
+  const decalage = sup === "c" ? 0 : 4; // billets en pile, un peu décalés
+  return placesDuDessin(
+    sup === "c" ? 74 : 86,
+    sup === "c" ? 40 : 54,
+    i => [decalage + 37 + (i - 4.5) * 1.2, decalage + 20 + (i - 4.5) * 0.8],
+    74,
+    40
+  );
+}
+
+/* deux constellations de 5, l'une sous l'autre (debout) ou côte à côte */
+function placesEnConstellation(vertical) {
+  return vertical
+    ? placesDuDessin(
+        34,
+        74,
+        i => {
+          const [x, y] = PATRON[5][i % 5];
+          return [2 + x, (i < 5 ? 2 : 42) + y];
+        },
+        10,
+        10
+      )
+    : placesDuDessin(
+        74,
+        34,
+        i => {
+          const [x, y] = PATRON[5][i % 5];
+          return [(i < 5 ? 2 : 42) + x, 2 + y];
+        },
+        10,
+        10
+      );
+}
+
+/* dix bûchettes serrées, debout ou couchées */
+function placesDesBuchettes(style) {
+  const pas = 2.45,
+    largeur = 9 * pas + 4.2;
+  return style.sens === "v"
+    ? placesDuDessin(largeur, 42, i => [2.1 + i * pas, 21], pas, 40)
+    : placesDuDessin(42, largeur, i => [21, 2.1 + i * pas], 40, pas);
+}
+
+/* le sens de la plupart des dizaines (plus de 5 debout : debout ; moins : couché ; autant : aucun) */
+function sensDeLaPlupart(debout) {
+  if (debout > 5) return "v";
+  if (debout < 5) return "h";
+  return null;
+}
+
+/* pourquoi le paquet ne se fait pas : des éléments différents, un rang sans paquet, ou pas exactement 10 éléments */
+function pourquoiPasDePaquetHtml(rangs, rang, decrit, comptes) {
+  if (rangs.length > 1) return `Un paquet se fait avec 10 éléments <b>identiques</b>. Ici, il y a ${decrit}.`;
+  if (!MANIP_SUP[rang]) return `On ne fait pas de paquet de ${RANGS[rang].nom} ici.`;
+  return `Il faut exactement <b>10 ${esc(RANGS[rang].nom)}</b> pour faire 1 ${RANGS[MANIP_SUP[rang]].sg}. Ici, il y en a ${comptes[rang]}.`;
+}
+
+/* une seule échelle pour les deux sens (sans agrandir) : la plus grande pour une dizaine, la plus petite sinon */
+function echelleUnique(sup, echelleX, echelleY) {
+  return sup === "d" ? Math.min(1, Math.max(echelleX, echelleY)) : Math.min(1, echelleX, echelleY);
+}
+
 Manip.declarerPartie({
   /** Casse un bloc en ses éléments (avec animation) dans la zone. */
   casser(bloc, zone) {
@@ -70,7 +178,7 @@ Manip.declarerPartie({
     this.apresOutil("casser");
     if (copie) this.animerCasse(copie, ids, bloc.rang, 0, this.styleDe(bloc));
   },
-  /* forme d'un paquet défait (17 novembre 2026) : les 10 éléments gardent exactement leurs places dans le dessin du paquet (places), et le
+  /* forme d'un paquet défait : les 10 éléments gardent exactement leurs places dans le dessin du paquet (places), et le
      dessin est agrandi juste assez pour qu'ils ne se touchent plus : barre couchée → ligne de 10, barre debout →
      colonne de 10, boîte de dix → 2 × 5, constellations, fagot, plaque → 10 rangées… Renvoie les coins des 10 éléments
      (en cases, depuis le coin du groupe) et la taille du groupe, pour un écart g (en cases) entre éléments voisins.
@@ -98,36 +206,15 @@ Manip.declarerPartie({
     if (!grille && !places.plat && !(style.repr === "monnaie" && sup !== "d")) {
       const centres = places.pts.map(([fracX, fracY]) => [fracX * tailleSup.w, fracY * tailleSup.h]);
       /* plus petit agrandissement e tel que deux éléments voisins soient séparés d'au moins g, en largeur ou en hauteur */
-      let e = 1;
-      for (let i = 0; i < 10; i++)
-        for (let j = i + 1; j < 10; j++) {
-          const dx = Math.abs(centres[i][0] - centres[j][0]),
-            dy = Math.abs(centres[i][1] - centres[j][1]);
-          e = Math.max(
-            e,
-            Math.min(
-              dx > 1e-6 ? (tailleInf.w + ecart) / dx : Infinity,
-              dy > 1e-6 ? (tailleInf.h + ecart) / dy : Infinity
-            )
-          );
-        }
+      const e = agrandissementMinimal(centres, tailleInf, ecart);
       const minX = Math.min(...centres.map(point => point[0])),
         minY = Math.min(...centres.map(point => point[1])),
         formeChoisie = groupe(centres.map(([x, y]) => [(x - minX) * e, (y - minY) * e]));
       return formeChoisie.w <= zone.w && formeChoisie.h <= zone.h ? formeChoisie : null;
     }
     if (!grille) return null;
-    let meilleur = null;
-    for (const colonnes of [5, 10, 2, 1]) {
-      const ligne = 10 / colonnes,
-        w = colonnes * tailleInf.w + (colonnes - 1) * ecart,
-        h = ligne * tailleInf.h + (ligne - 1) * ecart;
-      const note = (w > zone.w ? 10 : 0) + (h > zone.h ? 10 : 0) + Math.abs(Math.log(w / h));
-      if (!meilleur || note < meilleur.note - 1e-9) meilleur = { cols: colonnes, note };
-    }
-    return groupe(
-      dix(i => [(i % meilleur.cols) * (tailleInf.w + ecart), Math.floor(i / meilleur.cols) * (tailleInf.h + ecart)])
-    );
+    const colonnes = colonnesDeLaGrille(tailleInf, ecart, zone);
+    return groupe(dix(i => [(i % colonnes) * (tailleInf.w + ecart), Math.floor(i / colonnes) * (tailleInf.h + ecart)]));
   },
   /* où poser le groupe d'un paquet défait (taille F, en cases) : à la place de l'élément cassé si elle est libre, sinon
      à la place libre la plus proche (celle qui recouvre le moins les autres éléments), sans sortir de la zone ;
@@ -221,14 +308,7 @@ Manip.declarerPartie({
       const id = this.id(),
         x = couleurDe(i);
       ids.push(id);
-      const couleurPaquet =
-        inf === "u"
-          ? this.coulSure(x)
-            ? { numero: i, couleur: x }
-            : { numero: Number.isInteger(x) ? x : i }
-          : x != null
-            ? { couleurs: x }
-            : {};
+      const couleurPaquet = this.couleurDeLElement(inf, x, i);
       const sensGarde = inf === "d" && styleDuBloc !== style ? { sens: styleDuBloc.sens } : {};
       etat.items.push({
         id,
@@ -241,28 +321,18 @@ Manip.declarerPartie({
     });
     return ids;
   },
+  /* la couleur gardée pour le i-ème élément d'un paquet défait : une unité garde sa couleur ou son numéro */
+  couleurDeLElement(inf, x, i) {
+    if (inf === "u" && this.coulSure(x)) return { numero: i, couleur: x };
+    if (inf === "u") return { numero: Number.isInteger(x) ? x : i };
+    return x != null ? { couleurs: x } : {};
+  },
   /* ---------- animation du paquet et de la casse ---------- */
   /* places des 10 éléments du rang inférieur dans le dessin de l'élément sup (d, c, m) : centres en fractions de sa boîte,
      taille d'une place (largeurCase, hauteurCase, fractions) ; plat : la place n'a pas la forme de l'élément (plaques en couches du gros cube) */
   places(sup, style = styleBoites()) {
-    /** Décrit les places des éléments d'un bloc (positions, tailles de case). */
-    const places = (largeurZone, hauteurZone, formeEssai, largeurCase, hauteurCase, plat) => ({
-      pts: Array.from({ length: 10 }, (_, i) => formeEssai(i)).map(([x, y]) => [x / largeurZone, y / hauteurZone]),
-      largeurCase: largeurCase / largeurZone,
-      hauteurCase: hauteurCase / hauteurZone,
-      plat: !!plat,
-    });
-    if (style.repr === "monnaie") {
-      if (sup === "d") return places(64, 34, i => [6.4 + (i % 5) * 12.8, 8.5 + Math.floor(i / 5) * 17], 12.8, 17); // pièces posées sur le billet
-      const decalage = sup === "c" ? 0 : 4; // billets en pile, un peu décalés
-      return places(
-        sup === "c" ? 74 : 86,
-        sup === "c" ? 40 : 54,
-        i => [decalage + 37 + (i - 4.5) * 1.2, decalage + 20 + (i - 4.5) * 0.8],
-        74,
-        40
-      );
-    }
+    const places = placesDuDessin;
+    if (style.repr === "monnaie") return placesDeLaMonnaie(sup);
     const vertical = style.sens === "v";
     if (sup === "c") {
       const taille = this.dessin("d", style); // dix rangées de la plaque (dizaines debout : dix colonnes)
@@ -275,35 +345,8 @@ Manip.declarerPartie({
       return vertical ? places(14, 104, i => [6, 8 + i * 10], 10, 10) : places(104, 14, i => [6 + i * 10, 8], 10, 10);
     if (style.repr === "perles")
       return vertical ? places(12, 106, i => [6, 8 + i * 10], 10, 10) : places(106, 12, i => [8 + i * 10, 6], 10, 10);
-    if (style.repr === "buchettes") {
-      const pas = 2.45,
-        largeur = 9 * pas + 4.2;
-      return style.sens === "v"
-        ? places(largeur, 42, i => [2.1 + i * pas, 21], pas, 40)
-        : places(42, largeur, i => [21, 2.1 + i * pas], 40, pas);
-    }
-    if (style.repr === "constellation")
-      return vertical
-        ? places(
-            34,
-            74,
-            i => {
-              const [x, y] = PATRON[5][i % 5];
-              return [2 + x, (i < 5 ? 2 : 42) + y];
-            },
-            10,
-            10
-          )
-        : places(
-            74,
-            34,
-            i => {
-              const [x, y] = PATRON[5][i % 5];
-              return [(i < 5 ? 2 : 42) + x, 2 + y];
-            },
-            10,
-            10
-          );
+    if (style.repr === "buchettes") return placesDesBuchettes(style);
+    if (style.repr === "constellation") return placesEnConstellation(vertical);
     /* boîte de dix (et jetons, carrés, cœurs…) : 2 rangées de 5, ou 2 colonnes de 5 debout */
     return vertical
       ? places(22, 52, i => [6 + Math.floor(i / 5) * 10, 6 + (i % 5) * 10], 10, 10)
@@ -333,9 +376,7 @@ Manip.declarerPartie({
       centreY = rectZone.top + fracY * rectZone.height,
       echelleX = (places.largeurCase * rectZone.width) / rectPiece.width,
       echelleY = (places.hauteurCase * rectZone.height) / rectPiece.height;
-    const echelle = places.plat
-      ? [echelleX, echelleY]
-      : Array(2).fill(sup === "d" ? Math.min(1, Math.max(echelleX, echelleY)) : Math.min(1, echelleX, echelleY));
+    const echelle = places.plat ? [echelleX, echelleY] : Array(2).fill(echelleUnique(sup, echelleX, echelleY));
     return {
       dx: centreX - (rectPiece.left + rectPiece.width / 2),
       dy: centreY - (rectPiece.top + rectPiece.height / 2),
@@ -526,7 +567,7 @@ Manip.declarerPartie({
     if (sup === "c") {
       if (!selection.some(bloc => this.styleDe(bloc, style) !== style)) return null;
       const debout = selection.filter(bloc => this.styleDe(bloc, style).sens === "v").length;
-      return debout > 5 ? "v" : debout < 5 ? "h" : null;
+      return sensDeLaPlupart(debout);
     }
     if (sup !== "d" || !direction) return null;
     const suitLAxe = sens => {
@@ -626,12 +667,7 @@ Manip.declarerPartie({
       .filter(cle => comptes[cle])
       .map(cle => `${comptes[cle]} ${comptes[cle] > 1 ? RANGS[cle].nom : RANGS[cle].sg}`)
       .join(" et ");
-    const messageHtml =
-      rangs.length > 1
-        ? `Un paquet se fait avec 10 éléments <b>identiques</b>. Ici, il y a ${decrit}.`
-        : !MANIP_SUP[rang]
-          ? `On ne fait pas de paquet de ${RANGS[rang].nom} ici.`
-          : `Il faut exactement <b>10 ${esc(RANGS[rang].nom)}</b> pour faire 1 ${RANGS[MANIP_SUP[rang]].sg}. Ici, il y en a ${comptes[rang]}.`;
+    const messageHtml = pourquoiPasDePaquetHtml(rangs, rang, decrit, comptes);
     /* un tracé = un essai : on revient au déplacement des éléments (sauf si les Réglages gardent l'outil) */
     fin();
     this.attention($("#tbFond .tableauNumerationZone") || zone, messageHtml);
@@ -642,7 +678,11 @@ Manip.declarerPartie({
     const alerte = el(
       "div",
       { class: "manipulationAnnonce" },
-      `<div class="mnpAP"><svg viewBox="0 0 60 54"><path d="M30 3L57 50H3z" fill="#f2b705" stroke="#1d2733" stroke-width="3" stroke-linejoin="round"/><path d="M30 18v16" stroke="#1d2733" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="42" r="3.2" fill="#1d2733"/></svg></div><div><b>Attention !</b><p>${messageHtml}</p></div>`
+      `<div class="mnpAP"><svg viewBox="0 0 60 54">` +
+        `<path d="M30 3L57 50H3z" fill="#f2b705" stroke="#1d2733" stroke-width="3" stroke-linejoin="round"/>` +
+        `<path d="M30 18v16" stroke="#1d2733" stroke-width="5" stroke-linecap="round"/>` +
+        `<circle cx="30" cy="42" r="3.2" fill="#1d2733"/></svg></div><div>` +
+        `<b>Attention !</b><p>${messageHtml}</p></div>`
     );
     alerte.onclick = () => alerte.remove();
     zone.append(alerte);

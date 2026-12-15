@@ -47,7 +47,8 @@ const wgCultHash = texte => {
 const wgCultNiv = () => Math.max(0, NIVEAUX.indexOf(ritNiveau())); // 0 GS … 5 CM2
 const wgCultCycle = () => {
   const i = wgCultNiv();
-  return i <= 1 ? 0 : i <= 3 ? 1 : 2;
+  if (i <= 1) return 0;
+  return i <= 3 ? 1 : 2;
 }; // GS-CP, CE1-CE2, CM1-CM2
 /* typographie française : pas de retour à la ligne après « ni avant », :, ?, ! */
 const wgCultTypo = texte =>
@@ -110,6 +111,29 @@ const WgCulture = {
 };
 
 /* ----- Ce jour-là ----- */
+/* depuis combien d'années (rien pour un fait sans année) */
+function ilYaCombienHtml(fait, n) {
+  if (!fait?.annee) return "";
+  if (n === 0) return "C'était cette année !";
+  return `Il y a <b>${nombreALaFrancaise(n)}</b> an${n > 1 ? "s" : ""}`;
+}
+
+/* le calcul des années (et le siècle, en chiffres romains, au cycle 3) */
+function calculDesAnsHtml(annee, fait, n, cycle, siecle) {
+  const siecleHtml = cycle === 2 ? ` · ${wgCultRomain(siecle)}<sup>e</sup> siècle` : "";
+  return `<span class="wgCjCalc">${annee} − ${fait.annee} = ${n}${siecleHtml}</span>`;
+}
+
+/* le domaine du fait, ou « Votre fait » pour un fait écrit par l'enseignant */
+function domaineDuFait(fait) {
+  return fait.perso ? "Votre fait" : esc(CULTURE_DOMAINES[fait.dom] || "");
+}
+
+/* « 2 / 3 » quand la date a plusieurs faits */
+function rangDuFaitHtml(i, liste) {
+  return liste.length > 1 ? `<span class="wgCjN">${i + 1} / ${liste.length}</span>` : "";
+}
+
 /** Le widget « Ce jour-là » de l'Accueil. */
 const WidgetCeJour = {
   cle: "",
@@ -172,6 +196,17 @@ const WidgetCeJour = {
     });
     return carte;
   },
+  /* le fait du jour : sa date, son texte, depuis combien d'années (et le calcul), son domaine, son rang */
+  faitHtml(fait, date, i, liste, cycle, ilya, calc) {
+    return `<div class="wgCjFait">
+          <p class="wgCjTx"><span class="wgCjDate">${this.jourTexte(date, fait.annee)},</span> ${wgCultTypo(fait.texte)}</p>
+          <div class="wgCjPied">${fait.annee ? this.boutonDesAnsHtml(cycle, ilya, calc) : ""}
+            <span class="wgCjDom${fait.perso ? " perso" : ""}">${domaineDuFait(fait)}</span>${rangDuFaitHtml(i, liste)}</div></div>`;
+  },
+  /* le bouton « Il y a … ans » : un clic montre le calcul (pas avant le CE1) */
+  boutonDesAnsHtml(cycle, ilya, calc) {
+    return `<button type="button" class="wgCjAns${this.calc ? " vu" : ""}"${cycle > 0 ? ` title="Un clic : le calcul"` : " disabled"}>${svg("horloge")}<span>${ilya}</span>${calc}</button>`;
+  },
   /** Met à jour la carte du widget. */
   maj(force) {
     const carte = Widgets.types.cejour._el;
@@ -189,24 +224,19 @@ const WidgetCeJour = {
     const annee = date.getFullYear(),
       n = fait?.annee ? annee - fait.annee : 0,
       siecle = fait?.annee ? Math.floor((fait.annee - 1) / 100) + 1 : 0;
-    const ilya = !fait?.annee
-      ? ""
-      : n === 0
-        ? "C'était cette année !"
-        : `Il y a <b>${nombreALaFrancaise(n)}</b> an${n > 1 ? "s" : ""}`;
-    const calc =
-      this.calc && fait?.annee
-        ? `<span class="wgCjCalc">${annee} − ${fait.annee} = ${n}${cycle === 2 ? ` · ${wgCultRomain(siecle)}<sup>e</sup> siècle` : ""}</span>`
-        : "";
+    const ilya = ilYaCombienHtml(fait, n);
+    const calc = this.calc && fait?.annee ? calculDesAnsHtml(annee, fait, n, cycle, siecle) : "";
     carte.innerHTML = `<div class="wgLTete">${svg("calendrier")}<b>Ce jour-là</b>${wgCultBadge()}
         ${liste.length > 1 ? `<button type="button" class="wgPetitB wgCjAutre" title="Un autre fait de cette date">${svg("de")}<span>Autre</span></button>` : ""}
-        ${restreint ? "" : `<button type="button" class="wgPetitB wgLEcrire" title="Écrire votre propre fait pour cette date (commencez par l'année : « 1907 : … »)">${svg("crayon")}<span>Mon fait</span></button>`}</div>
+        ${
+          restreint
+            ? ""
+            : `<button type="button" class="wgPetitB wgLEcrire" title="Écrire votre propre fait ` +
+              `pour cette date (commencez par l'année : « 1907 : … »)">${svg("crayon")}<span>Mon fait</span></button>`
+        }</div>
       <div class="wgLCorps">${
         fait
-          ? `<div class="wgCjFait">
-          <p class="wgCjTx"><span class="wgCjDate">${this.jourTexte(date, fait.annee)},</span> ${wgCultTypo(fait.texte)}</p>
-          <div class="wgCjPied">${fait.annee ? `<button type="button" class="wgCjAns${this.calc ? " vu" : ""}"${cycle > 0 ? ` title="Un clic : le calcul"` : " disabled"}>${svg("horloge")}<span>${ilya}</span>${calc}</button>` : ""}
-            <span class="wgCjDom${fait.perso ? " perso" : ""}">${fait.perso ? "Votre fait" : esc(CULTURE_DOMAINES[fait.dom] || "")}</span>${liste.length > 1 ? `<span class="wgCjN">${i + 1} / ${liste.length}</span>` : ""}</div></div>`
+          ? this.faitHtml(fait, date, i, liste, cycle, ilya, calc)
           : `<div class="wgVide"><span>Rien de noté pour cette date : ✎ pour écrire votre fait.</span></div>`
       }
         ${journee ? `<div class="wgCjJour">${svg("globe")}<span>Aujourd'hui : ${esc(journee)}</span></div>` : ""}</div>`;
@@ -267,6 +297,25 @@ const WG_CA_EUROPE = [
 ];
 const WG_CA_CAPITALES = { UKR: "Kyiv (Kiev)", MDA: "Chișinău" };
 const WG_CA_VOISINS = ["BEL", "LUX", "DEU", "CHE", "ITA", "ESP", "GBR"];
+/* les lieux que la carte montre par leur forme (les autres par un point ou un tracé) */
+const ZONES_DE_LA_CARTE = new Set(["continent", "region", "dep", "pays", "relief"]);
+/* ce que la carte doit faire tenir : la France métropolitaine, le Grand Est, ou tous les départements */
+function cadreDuFond(fond, departements) {
+  if (fond === "france")
+    return {
+      type: "MultiPoint",
+      coordinates: [
+        [-6.5, 41.2],
+        [11.5, 41.2],
+        [-6.5, 52.4],
+        [11.5, 52.4],
+      ],
+    };
+  if (fond === "grandest")
+    return { type: "FeatureCollection", features: departements.filter(x => x.properties.r === "GES") };
+  return { type: "FeatureCollection", features: departements };
+}
+
 /** La carte du monde des widgets : pays, capitales, voisins de la France. */
 const WgCarte = {
   _g: {},
@@ -468,20 +517,7 @@ const WgCarte = {
         .feature(donnees.europe, donnees.europe.objects.countries)
         .features.filter(feature => feature.properties.i !== "FRA")
         .map(rem);
-      resultat.cadre =
-        fond === "france"
-          ? {
-              type: "MultiPoint",
-              coordinates: [
-                [-6.5, 41.2],
-                [11.5, 41.2],
-                [-6.5, 52.4],
-                [11.5, 52.4],
-              ],
-            }
-          : fond === "grandest"
-            ? { type: "FeatureCollection", features: resultat.deps.filter(x => x.properties.r === "GES") }
-            : { type: "FeatureCollection", features: resultat.deps };
+      resultat.cadre = cadreDuFond(fond, resultat.deps);
     }
     return (this._g[fond] = resultat);
   },
@@ -555,6 +591,12 @@ const WgCarte = {
         x: lieu[0],
         y: lieu[1] - rayon * 2.8,
       };
+    const outils = { donnees, couchesGeo, path, proj, rayon, projeter, zone, point, largeurCarte };
+    if (ZONES_DE_LA_CARTE.has(cible.type)) return this.marqueDUneZone(cible, outils);
+    return this.marqueDUnLieu(cible, outils);
+  },
+  /* un continent, une région, un département, un pays ou un relief : sa forme */
+  marqueDUneZone(cible, { couchesGeo, path, zone, largeurCarte, donnees }) {
     if (cible.type === "continent") return zone(couchesGeo.continents[cible.k]);
     if (cible.type === "region") return zone(couchesGeo.regions[cible.region]);
     if (cible.type === "dep") return zone(couchesGeo.deps.find(departement => departement.properties.c === cible.code));
@@ -571,6 +613,23 @@ const WgCarte = {
       }
       return zoneCarte;
     }
+    if (cible.type === "relief") {
+      const points = donnees.reliefFr[cible.n];
+      if (!points) return null;
+      return zone(GeoDonnees.remettre({ type: "Polygon", coordinates: [[...points, points[0]]] }));
+    }
+    return null;
+  },
+  /* une capitale : son point, sur son pays légèrement teinté */
+  marqueDUneCapitale(cible, { donnees, couchesGeo, path, projeter, point }) {
+    const capitale = donnees.capitales[cible.i],
+      pays = (couchesGeo.pays || []).find(forme => forme.properties.i === cible.i),
+      repere = capitale && point(projeter(capitale[1], capitale[2]));
+    if (repere && pays) repere.svg = `<path class="wgCaCible leger" d="${path(pays) || ""}"/>` + repere.svg;
+    return repere;
+  },
+  /* un océan, une mer, une ville, une capitale ou un fleuve : son point ou son tracé */
+  marqueDUnLieu(cible, { donnees, couchesGeo, path, proj, rayon, projeter, point, largeurCarte }) {
     if (cible.type === "ocean") {
       const points = donnees.mers.monde
         .filter(mer => mer[0] === cible.n)
@@ -587,13 +646,8 @@ const WgCarte = {
       const ville = donnees.villesFr.find(ligne => ligne[0] === cible.n);
       return ville && point(projeter(ville[1], ville[2]));
     }
-    if (cible.type === "capitale") {
-      const capitale = donnees.capitales[cible.i],
-        pays = (couchesGeo.pays || []).find(forme => forme.properties.i === cible.i),
-        repere = capitale && point(projeter(capitale[1], capitale[2]));
-      if (repere && pays) repere.svg = `<path class="wgCaCible leger" d="${path(pays) || ""}"/>` + repere.svg;
-      return repere;
-    }
+    if (cible.type === "capitale")
+      return this.marqueDUneCapitale(cible, { donnees, couchesGeo, path, projeter, point });
     if (cible.type === "fleuve") {
       const points = donnees.fleuvesFr[cible.n];
       if (!points) return null;
@@ -605,14 +659,35 @@ const WgCarte = {
         y: mid[1] - rayon * 2,
       };
     }
-    if (cible.type === "relief") {
-      const points = donnees.reliefFr[cible.n];
-      if (!points) return null;
-      return zone(GeoDonnees.remettre({ type: "Polygon", coordinates: [[...points, points[0]]] }));
-    }
     return null;
   },
 };
+/* la précision sous le nom du lieu : le pays d'une capitale, le numéro d'un département */
+function detailDuLieu(cible) {
+  if (cible.type === "capitale") return `capitale : ${esc(cible.pays)}`;
+  if (cible.type === "dep") return `département ${esc(cible.code)}`;
+  return "";
+}
+
+/* la réponse : le nom du lieu et sa précision */
+function nomDuLieuHtml(cible, detail) {
+  return `${esc(cible.n)}${detail ? `<small>${detail}</small>` : ""}`;
+}
+
+/* où écrire le nom du lieu : près de sa marque sans sortir de la carte, sinon au milieu */
+function placeDuNom(marque, largeurCarte, hauteurCarte, taillePolice) {
+  if (!marque) return [largeurCarte / 2, hauteurCarte / 2];
+  return [
+    Math.min(Math.max(marque.x, largeurCarte * 0.12), largeurCarte * 0.88),
+    Math.min(Math.max(marque.y, taillePolice * 1.2), hauteurCarte - taillePolice * 0.4),
+  ];
+}
+
+/* la boîte de la carte a changé de taille de plus de 6 pixels : il faut redessiner */
+function tailleChangee(rect, dimensions) {
+  return Math.abs(rect.width - dimensions[0]) > 6 || Math.abs(rect.height - dimensions[1]) > 6;
+}
+
 /** Le widget Carte de l'Accueil. */
 const WidgetCarte = {
   cle: "",
@@ -643,6 +718,13 @@ const WidgetCarte = {
     });
     return carte;
   },
+  /* la question, la réponse (cachée ou montrée) et le bouton « Montrer » ou « Cacher » */
+  ecrireLaQuestion(carte, cib) {
+    const detail = detailDuLieu(cib);
+    $(".wgCaTexte", carte).innerHTML = `<span class="wgCaQ">${esc(cib.q)}…</span>
+      <span class="wgCaRep${this.estReponseMontree ? " vu" : ""}" aria-live="polite">${this.estReponseMontree ? nomDuLieuHtml(cib, detail) : "?"}</span>
+      <button type="button" class="wgPetitB wgCaMontrer">${svg(this.estReponseMontree ? "masque" : "oeil")}<span>${this.estReponseMontree ? "Cacher" : "Montrer"}</span></button>`;
+  },
   /** Met à jour la carte du widget. */
   maj(force) {
     const carte = Widgets.types.carte._el;
@@ -663,7 +745,7 @@ const WidgetCarte = {
     }
     const boite = $(".wgCaBoite", carte),
       reste = boite?.getBoundingClientRect(),
-      change = !!reste && (Math.abs(reste.width - this.dim[0]) > 6 || Math.abs(reste.height - this.dim[1]) > 6);
+      change = !!reste && tailleChangee(reste, this.dim);
     const cle = JSON.stringify([id, this.estReponseMontree]);
     if (!force && cle === this.cle && !change) return;
     this.cle = cle;
@@ -673,15 +755,7 @@ const WidgetCarte = {
         <button type="button" class="wgPetitB wgCaAutre" title="Un autre lieu">${svg("de")}<span>Autre</span></button></div>
       <div class="wgCaCorps"><div class="wgCaBoite" role="button" tabindex="0" title="Un clic : le nom du lieu"></div><div class="wgCaTexte"></div></div>`;
     else $(".wgNiv", carte).textContent = ritNiveau();
-    const detail =
-      cib.type === "capitale"
-        ? `capitale : ${esc(cib.pays)}`
-        : cib.type === "dep"
-          ? `département ${esc(cib.code)}`
-          : "";
-    $(".wgCaTexte", carte).innerHTML = `<span class="wgCaQ">${esc(cib.q)}…</span>
-      <span class="wgCaRep${this.estReponseMontree ? " vu" : ""}" aria-live="polite">${this.estReponseMontree ? `${esc(cib.n)}${detail ? `<small>${detail}</small>` : ""}` : "?"}</span>
-      <button type="button" class="wgPetitB wgCaMontrer">${svg(this.estReponseMontree ? "masque" : "oeil")}<span>${this.estReponseMontree ? "Cacher" : "Montrer"}</span></button>`;
+    this.ecrireLaQuestion(carte, cib);
     const zoneBoite = $(".wgCaBoite", carte),
       rectBoite = zoneBoite.getBoundingClientRect(),
       largeurCarte = Math.max(160, Math.round(rectBoite.width)),
@@ -690,12 +764,7 @@ const WidgetCarte = {
     const fond = WgCarte.fond(cib.fond, largeurCarte, hauteurCarte),
       marque = WgCarte.marque(cib, largeurCarte, hauteurCarte, fond),
       taillePolice = Math.max(13, Math.min(largeurCarte, hauteurCarte * 1.6) / 22);
-    const positionX = marque
-        ? Math.min(Math.max(marque.x, largeurCarte * 0.12), largeurCarte * 0.88)
-        : largeurCarte / 2,
-      positionY = marque
-        ? Math.min(Math.max(marque.y, taillePolice * 1.2), hauteurCarte - taillePolice * 0.4)
-        : hauteurCarte / 2;
+    const [positionX, positionY] = placeDuNom(marque, largeurCarte, hauteurCarte, taillePolice);
     zoneBoite.innerHTML = `<svg viewBox="0 0 ${largeurCarte} ${hauteurCarte}" width="${largeurCarte}" height="${hauteurCarte}" role="img" aria-label="Carte : ${esc(cib.q.toLowerCase())}">
       <g>${fond.svg}${marque?.svg || ""}
       ${this.estReponseMontree ? `<text class="wgCaNom" x="${positionX}" y="${positionY}" font-size="${taillePolice}" text-anchor="middle">${esc(cib.n)}</text>` : ""}</g></svg>`;
@@ -725,6 +794,18 @@ const WG_OE_IC = {
   photographie: "photo",
   tapisserie: "etoile",
 };
+/* les boutons d'image d'une œuvre visuelle : voir et retirer son image, ou en associer une */
+function boutonsDImageHtml(image, restreint) {
+  if (image)
+    return `<button type="button" class="wgPetitB wgOeVoir" title="Afficher votre image en grand">${svg("loupe")}<span>Voir l'image</span></button>
+        ${restreint ? "" : `<button type="button" class="wgPetitB wgOeRetirer" title="Ne plus associer cette image à l'œuvre" aria-label="Retirer l'image">${svg("fermer")}</button>`}`;
+  if (restreint) return "";
+  return (
+    `<button type="button" class="wgPetitB wgOeJoindre" title="Associer à cette œuvre une image de ` +
+    `votre choix (rangée dans le dossier de la classe)">${svg("image")}<span>Mon image</span></button>`
+  );
+}
+
 /** Le widget Œuvre de l'Accueil. */
 const WidgetOeuvre = {
   cle: "",
@@ -836,21 +917,18 @@ const WidgetOeuvre = {
     }
     const questions = [objet.questions[cycle], CULTURE_QTYPES[objet.k]?.[cycle]].filter(Boolean),
       vis = this.visuelle(objet);
-    const bImg = !vis
-      ? ""
-      : image
-        ? `<button type="button" class="wgPetitB wgOeVoir" title="Afficher votre image en grand">${svg("loupe")}<span>Voir l'image</span></button>
-        ${restreint ? "" : `<button type="button" class="wgPetitB wgOeRetirer" title="Ne plus associer cette image à l'œuvre" aria-label="Retirer l'image">${svg("fermer")}</button>`}`
-        : restreint
-          ? ""
-          : `<button type="button" class="wgPetitB wgOeJoindre" title="Associer à cette œuvre une image de votre choix (rangée dans le dossier de la classe)">${svg("image")}<span>Mon image</span></button>`;
+    const bImg = vis ? boutonsDImageHtml(image, restreint) : "";
     carte.innerHTML = `<div class="wgLTete">${svg("palette")}<b>Œuvre du jour</b>${wgCultBadge()}
         <button type="button" class="wgPetitB wgOeAutre" title="Une autre œuvre">${svg("de")}<span>Autre</span></button>${bImg}</div>
       <div class="wgOeCorps">
         <div class="wgOeVis${image ? " img" : ""}" data-genre-oeuvre="${objet.k}">${svg(WG_OE_IC[objet.k] || "palette")}<span>${esc(CULTURE_TYPES[objet.k] || "")}</span></div>
         <div class="wgOeTx"><div class="wgOeTitre">${wgCultTypo(objet.titre)}</div>
           <div class="wgOeAut">${esc(objet.artiste)}<span class="wgOeDate">${esc(objet.date)}</span>${objet.lieu ? `<span class="wgOeLieuC">${esc(objet.lieu)}</span>` : ""}</div>
-          ${objet.lieu ? `<div class="wgOeLieu" title="${esc(objet.lieu)}">${svg("globe")}<span>${esc(objet.lieu)}</span></div>` : `<div class="wgOeLieu">${svg("son")}<span>À écouter avec votre lecteur de musique</span></div>`}
+          ${
+            objet.lieu
+              ? `<div class="wgOeLieu" title="${esc(objet.lieu)}">${svg("globe")}<span>${esc(objet.lieu)}</span></div>`
+              : `<div class="wgOeLieu">${svg("son")}<span>À ` + `écouter avec votre lecteur de musique</span></div>`
+          }
           <ol class="wgOeQ">${questions.map(question => `<li>${wgCultTypo(question)}</li>`).join("")}</ol></div></div>`;
     if (image) this.vignette(objet, carte);
   },

@@ -1,4 +1,4 @@
-/* SÉANCES LIÉES ET PIÈCES JOINTES (lot D de l'audit, demandes du 12 novembre 2026)
+/* SÉANCES LIÉES ET PIÈCES JOINTES
    · Une séance enregistrée d'un tableau (Documents › tableaux, PagesTab) ou des rituels (Documents › rituels, RitSeances)
      se joint à une activité comme un document : « Joindre › Séance » dans Préparer (le jour, l'emploi du temps).
      Elle est rangée dans la liste des pièces jointes de l'activité (s.ress) : {type:"seance", outil:"tableau"|"rituels",
@@ -18,7 +18,7 @@ import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { TYPES_TAB } from "../tableaux/tableaux.js";
 import { PagesTab } from "../tableaux/pages-enregistrees.js";
-import { Rituels } from "../rituels/problemes.js";
+import { Rituels } from "../rituels/onglet-rituels.js";
 import { RitSeances } from "../rituels/seances.js";
 
 /** Les séances enregistrées (tableaux, rituels) qu'on joint à une activité : liste, choisir, ouvrir, icone. */
@@ -58,7 +58,8 @@ const SeancesLiees = {
     if (!seances.length) {
       await Dialogue.ouvrir(
         `<h3>Lier une séance : ${esc(creneau.titre)}</h3><p>Aucune séance enregistrée pour l'instant.</p>
-      <p class="small">Préparez un tableau ou les rituels, puis enregistrez-les avec l'icône d'enregistrement de la barre de menus (menu « Séances ») : ils pourront ensuite être liés à une activité.</p>
+      <p class="small">Préparez un tableau ou les rituels, puis enregistrez-les avec l'icône d'enregistrement ` +
+          `de la barre de menus (menu « Séances ») : ils pourront ensuite être liés à une activité.</p>
       <div class="boutonsDialogue"><button class="btn actionPrincipale" data-annuler>OK</button></div>`,
         (dialogue, fermer) => {
           $("[data-annuler]", dialogue).onclick = () => fermer(null);
@@ -66,11 +67,25 @@ const SeancesLiees = {
       );
       return null;
     }
+    // les séances rangées par groupe ; un clic en choisit une
     const groupes = [...new Set(seances.map(seance => seance.groupe))];
     const k = await Dialogue.ouvrir(
       `<h3>Lier une séance : ${esc(creneau.titre)}</h3>
       <p class="small">Sur l'Accueil, « En ce moment » et le widget « Journée » l'ouvriront d'un clic, telle qu'elle a été préparée.</p>
-      <div class="slListe">${groupes.map(groupe => `<div class="slGroupe"><h4>${esc(groupe)}</h4>${seances.map((seance, i) => (seance.groupe !== groupe ? "" : `<button type="button" class="slChoix" data-numero-seance="${i}"><i style="--c:${esc(seance.couleur || "var(--rf-sel)")}">${this.icone(seance)}</i><span>${esc(seance.nom)}</span></button>`)).join("")}</div>`).join("")}</div>
+      <div class="slListe">${groupes
+        .map(
+          groupe =>
+            `<div class="slGroupe"><h4>${esc(groupe)}</h4>${seances
+              .map((seance, i) =>
+                seance.groupe !== groupe
+                  ? ""
+                  : `<button type="button" class="slChoix" data-numero-seance="${i}">` +
+                    `<i style="--c:${esc(seance.couleur || "var(--rf-sel)")}">${this.icone(seance)}</i>` +
+                    `<span>${esc(seance.nom)}</span></button>`
+              )
+              .join("")}</div>`
+        )
+        .join("")}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = () => fermer(null);

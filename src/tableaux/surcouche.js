@@ -1,4 +1,5 @@
-/* Surcouche d'écriture (mode TBI/ENI, 17 novembre 2026).
+/* Surcouche d'écriture (mode TBI/ENI, 17 novembre 2026) : un mode d'écriture par-dessus
+   les autres rituels ou applications, activable rapidement.
    · En mode TBI seulement (coeur/mode-tbi.js) : une pastille ronde en bas à gauche, à portée de main au tableau, et le
      stylo de la barre de menus (#chipEncre). Sur les Tableaux, la pastille s'efface (« Écrire » est au début du dock)
      et le stylo de la barre prend « Écrire » dans le dock (l'encre y est gardée avec le tableau : tableaux/encre-tableaux.js).
@@ -26,6 +27,13 @@ import { Presentation } from "../documents/presentation.js";
 import { Tableau } from "./tableaux.js";
 import { EncreTab } from "./encre-tableaux.js";
 
+/* Ctrl+Z : −1 (annuler) ; Ctrl+Maj+Z ou Ctrl+Y : +1 (rétablir) ; une autre touche : 0 */
+function sensDuRaccourci(evenement) {
+  const k = evenement.key?.toLowerCase();
+  if (k === "z") return evenement.shiftKey ? 1 : -1;
+  if (k === "y") return 1;
+  return 0;
+}
 /** La surcouche d'écriture du mode TBI : une feuille transparente sur tout l'écran, une encre par écran, gardée en mémoire. */
 const Surcouche = {
   ouverte: false,
@@ -171,7 +179,9 @@ const Surcouche = {
       historique = this.pile(),
       outil = this.outil;
     const boutonOutil = (id, nom, dessin, actif, titre) =>
-      `<button type="button" class="dockOutil${actif ? " on" : ""}" data-surcouche-outil="${id}" title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span class="dockLibelle">${esc(nom)}</span></button>`;
+      `<button type="button" class="dockOutil${actif ? " on" : ""}" data-surcouche-outil="${id}" ` +
+      `title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span ` +
+      `class="dockLibelle">${esc(nom)}</span></button>`;
     const boutonAction = (id, icone, titre, attr = "") =>
       `<button type="button" class="dockBouton surcoucheBouton" data-surcouche-outil="${id}" title="${esc(titre)}" aria-label="${esc(titre)}"${attr}>${svg(icone)}</button>`;
     barre.dataset.place = this.place();
@@ -217,21 +227,23 @@ const Surcouche = {
         })
     );
     if (focus) $(`[data-surcouche-outil="${focus}"]`, barre)?.focus({ preventScroll: true });
-    if (outil) {
-      const tuile = $(`[data-surcouche-outil="${outil}"]`, barre),
-        palette = el(
-          "div",
-          {
-            class: "dkMenu enPal",
-            role: "group",
-            "aria-label": outil === "gomme" ? "Taille de la gomme" : "Stylo ou surligneur, couleur et épaisseur",
-          },
-          Encre.htmlPalette(outil, false)
-        );
-      barre.append(palette);
-      Encre.placerPalette(palette, tuile);
-      Encre.brancherPalette(palette, () => this.majBarre());
-    }
+    if (outil) this.ouvrirLaPalette(barre, outil);
+  },
+  /* la palette de l'outil pris (stylo ou surligneur, couleur et épaisseur ; taille de la gomme), sous son bouton */
+  ouvrirLaPalette(barre, outil) {
+    const tuile = $(`[data-surcouche-outil="${outil}"]`, barre),
+      palette = el(
+        "div",
+        {
+          class: "dkMenu enPal",
+          role: "group",
+          "aria-label": outil === "gomme" ? "Taille de la gomme" : "Stylo ou surligneur, couleur et épaisseur",
+        },
+        Encre.htmlPalette(outil, false)
+      );
+    barre.append(palette);
+    Encre.placerPalette(palette, tuile);
+    Encre.brancherPalette(palette, () => this.majBarre());
   },
   /** Fait l'action d'un bouton de la barre (outil, annuler, rétablir, vider, place, fermer). */
   action(action) {
@@ -332,8 +344,7 @@ const Surcouche = {
           evenement.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")
         )
           return;
-        const k = evenement.key?.toLowerCase(),
-          sens = k === "z" ? (evenement.shiftKey ? 1 : -1) : k === "y" ? 1 : 0;
+        const sens = sensDuRaccourci(evenement);
         if (!sens) return;
         evenement.preventDefault();
         evenement.stopPropagation();

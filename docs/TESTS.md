@@ -21,7 +21,7 @@ python tests/tout.py                                   # « Tout est bon. » att
 - **Un seul test** : `CHROME=… timeout 110 python3 -u tests/numeration.py > LOG 2>&1 ; grep -n "ERR\|Traceback\|erreurs" LOG`.
 - **Critère de réussite** (celui de `tout.py`) : code de sortie 0, pas de `Traceback`, pas de `ERR`, et la sortie contient
   `erreurs: aucune`.
-- **Outils qui coupent une commande au bout de 120 s** : lancer la suite en arrière-plan
+- **Outils qui coupent une commande au bout de 120 s** (assistants) : lancer la suite en arrière-plan
   (`cd tests && CHROME=… timeout 1700 python3 tout.py > LOG 2>&1; echo FIN >> LOG`) et attendre `FIN`.
 - Captures et journaux : le dossier `sorties` de `tests/` (ignoré par Git).
 - `ARRET_AU_PREMIER_ECHEC=1` : `tout.py` s'arrête au premier scénario en échec (réglage de la validation GitHub) ; sans
@@ -29,7 +29,7 @@ python tests/tout.py                                   # « Tout est bon. » att
 
 ## 1 bis. Tests ciblés et suite en parallèle (`tests/cibles.py`)
 
-Décision du **21 novembre 2026** : pendant le travail, on ne lance que les scénarios concernés par les
+Règle depuis le **21 novembre 2026** : pendant le travail, on ne lance que les scénarios concernés par les
 changements ; la **suite complète** reste obligatoire **avant chaque publication** (essai ou stable).
 
 ```bash
@@ -118,17 +118,29 @@ cause était dans Glacis (le panneau de Préparer).
 
 ## 1 quater. Tests rapides de la logique, sans navigateur (`tests/logique.py`)
 
-22 novembre 2026. **Une seconde** au lieu de minutes : les calculs se vérifient sans
-ouvrir Glacis. `python3 tests/logique.py` (dans la suite et dans le socle des tests ciblés).
+**Deux secondes** au lieu de minutes : les calculs se vérifient sans ouvrir Glacis. `python3 tests/logique.py` (dans
+la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:logique`.
 
-- **Écrire un test** : un fichier `tests/logique/<sujet>.test.js` qui commence par `// modules: coeur/page.js coeur/temps.js …` (les
-  modules de `src/` nécessaires, mis bout à bout dans l'ordre de `build/modules.txt`, une seule portée : le bac à sable
-  ne passe pas par esbuild, ce qui permet de neutraliser un module absent),
-  puis des blocs : `bloc("ce qui est vérifié", () => { egal(obtenu, attendu, "message"); vrai(condition, "message"); })`.
-- **Le bac à sable** (`tests/logique/lanceur.mjs`, Node) n'a pas de page : `document` répond « rien », `localStorage`
-  est en mémoire, `Store` est une mémoire simple (`Store.mem`), les registres auxquels les modules s'inscrivent en se
-  chargeant (`CHEMINS`, `DEFAUTS`, `Cadence`, `Crochets`) sont vides, l'heure est figée au jeudi 5 novembre 2026 (`location.search = "?t=…"`). Une fonction d'un module non chargé se remplace dans le test (exemple :
-  `niveauxClasse` dans `edt-import.test.js`).
+- **Les vrais modules** (depuis le 14 décembre 2026) : chaque fichier
+  `tests/logique/<sujet>.test.js` est un module JavaScript standard lancé par le lanceur de tests de Node
+  (`node --test`, un processus par fichier). Il importe les modules de `src/` qu'il vérifie, comme le fait la page :
+  même portée, mêmes `import`, aucun nom « neutralisé ». Un nom qui manque est une erreur.
+- **Écrire un test** : d'abord l'environnement (`import "./page-vide.mjs";`), puis les mots des tests
+  (`import { bloc, egal, vrai } from "./verifications.mjs";`), puis les modules
+  (`import { Calendrier } from "../../src/calendrier/calendrier.js";`), et des blocs :
+  `bloc("ce qui est vérifié", () => { egal(obtenu, attendu, "message"); vrai(condition, "message"); })`. Une fonction
+  vérifiée seule peut être importée même si aucun autre module ne l'emploie : `build/imports.mjs` compte les `import`
+  des tests et laisse le nom dans l'`export` de son module. Un module importé sans nom (`import "../../src/…";`) est
+  chargé pour ce qu'il inscrit en se chargeant (types de widgets, tutoriels). La ligne `// couvre: …` en tête dit ce
+  que le fichier vérifie (`tests/couverture.py`).
+- **L'environnement, déclaré par chaque test** : `tests/logique/page-vide.mjs` donne ce que le navigateur fournit et que
+  Node n'a pas, pour une page sans aucun élément : `localStorage` en mémoire, `location.search = "?t=2026-11-05T10:20"`
+  (l'heure de Glacis figée au jeudi 5 novembre 2026, 10 h 20, comme les scénarios), `navigator` en français,
+  `document` dont `querySelector` rend `null`, `Element` et `HTMLElement` vides, `matchMedia`,
+  `requestAnimationFrame`. `tests/logique/page-glacis.mjs` y ajoute un élément inerte pour les seuls identifiants
+  que des modules emploient en se chargeant ou pour un avertissement (`vueRituels`, `date`, `toasts`), chacun vérifié
+  dans `src/index.html`. Les données viennent du vrai `Store` (`Store.mem.eleves = { liste: […] }`) : on ne remplace
+  plus une fonction d'un autre module dans le test ; un message se lit par l'accroche `Crochets.sur("message", …)`.
 - **Mise en forme** (depuis le lot 1, 25 novembre 2026) : `tests/logique.py` lance aussi `prettier --check` sur `src/` ;
   un fichier non mis en forme fait échouer la suite (« lancer `npm run forme`, seul, dans son propre envoi »). Sans
   `npm install`, la vérification est sautée avec un message ; la validation GitHub (`main`) installe toujours les outils.
@@ -138,23 +150,21 @@ ouvrir Glacis. `python3 tests/logique.py` (dans la suite et dans le socle des te
   (`rustfmt --check`), les tests Rust de `chemins.rs` et `appli.rs` (compilés avec `rustc --test` dans un dossier temporaire) et
   l'en-tête de chaque script (ce qu'il fait ou vérifie). `lib.rs` lui-même n'est compilé que par la validation GitHub de l'application.
 - **Modules standard** (depuis le lot 2) : le retrait des `import` / `export` donne le même texte en Python
-  (construction) et en JavaScript (tests rapides) pour chaque module ; puis `npm run verifier:code` (ESLint, exactitude
-  des `import` / `export`, dépendances et, depuis le lot 4 b, un seul propriétaire par donnée : `build/donnees.mjs` ; depuis le lot 5, la forme du code des dossiers de `build/dossiers-faits.txt` : fonctions de 80 lignes au plus, modules de 1 000 lignes de code au plus, en-tête, JSDoc des exports : `build/forme-code.mjs`). Le lanceur charge chaque module sans ses `import` / `export`, comme la page.
+  (construction) et en JavaScript (contrôles et analyse de `build/`) pour chaque module ; puis `npm run verifier:code` (ESLint, exactitude
+  des `import` / `export`, dépendances et, depuis le lot 4 b, un seul propriétaire par donnée : `build/donnees.mjs` ; depuis le lot 5, la forme du code des dossiers de `build/dossiers-faits.txt` : fonctions de 80 lignes au plus, modules de 1 000 lignes de code au plus, en-tête, JSDoc des exports : `build/forme-code.mjs`).
 - **Exemption des parties d'un même objet** (26 novembre 2026) : `tests/logique.py` bâtit deux dépôts minuscules
   (`node build/dependances.mjs --verifier --racine DOSSIER`) ; une partie de `Atelier` qui écrit un membre est acceptée,
   la même chose pour un autre objet est refusée (`OBJETS_A_ETAT_PARTAGE`).
-- **Contrôle croisé** : un test peut confier des valeurs à `globalThis.EXPORT` ; `tests/logique.py` les compare aux
-  outils Python. Aujourd'hui : ordre et libellés des numéros de version, Glacis (`MiseAJour.comparer`, `libelle`) contre
+- **Contrôle croisé** : un test peut confier des valeurs à `exporterPourPython({ … })` (`verifications.mjs`) ;
+  `tests/logique.py` les compare aux outils Python. Aujourd'hui : ordre et libellés des numéros de version, Glacis (`MiseAJour.comparer`, `libelle`) contre
   `build/numeros.py` (`cle`, `libelle`), qui sert à la publication.
-- **Ce qu'un module demande à d'autres en se chargeant** (`Actions.declarer`, `PREFS_DEFAUT`…) : pendant le chargement
-  des modules seulement, un nom manquant est remplacé par un objet neutre et le tout est relancé
-  (`LOGIQUE_DETAIL=1` affiche ces noms). Dans le fichier de test, ou à l'appel d'une fonction, un nom manquant reste une
-  erreur : charger le module, ou remplacer la fonction dans le test.
-  De même, un élément de la page cherché pendant le chargement (pour y brancher un geste) est neutre ; ensuite, il
-  n'existe pas. Un bloc peut être asynchrone (`async () => { await … }`) : il échoue s'il n'est pas fini en 10 s.
+- **Blocs** : ceux d'un fichier s'exécutent l'un après l'autre, dans l'ordre où ils sont écrits (le code écrit entre deux
+  blocs, hors d'un bloc, s'exécute avant le premier). Un bloc peut être asynchrone (`async () => { await … }`) : il
+  échoue s'il n'est pas fini en 10 s (`--test-timeout`). Un fichier qui ne se charge pas compte comme un échec.
 - **Couvert au 26 novembre 2026** (153 blocs, une seconde) :
   - `coeur/nombres-en-lettres.js` (0 à 999 relié par des traits d'union, mille, millions, féminin, négatifs), `outils/numeration-noms.js`, `outils/numeration-aides.js` (lire, unités, décomposer, « combien de… », niveaux), `outils/droite-graduee.js` (`nbFr`), `outils/horloge.js` (phrase de l'heure), `outils/conversion.js` (zéros significatifs) : `tests/logique/outils.test.js` (lot 5) ;
-  - `coeur/page.js` (`esc`, `imageIntegree`), `coeur/temps.js` (heures, dates), `coeur/mises-a-jour.js` (numéros) ;
+  - `coeur/page.js` (`esc`, `imageIntegree` ; gabarit ``html`…` `` qui échappe seul, textes pièges, adresses en
+    `javascript:`, imbrication et listes : `tests/logique/page.test.js`), `coeur/temps.js` (heures, dates), `coeur/mises-a-jour.js` (numéros) ;
   - `calendrier/calendrier.js` (année scolaire, zone B, semaine de 4 jours, fériés, rang du jour, jours avant les vacances,
     jour modifié) ; `journee/edt-excel.js` (heures Excel, plages, casse, cases et grille) ;
   - `resultats/` (positionnement et seuils, bilan, coefficients, note, périodes, trimestres et semestres du livret,
@@ -196,7 +206,7 @@ ouvrir Glacis. `python3 tests/logique.py` (dans la suite et dans le socle des te
   - socle et accompagnement (lot 12, `tests/logique/socle.test.js`) : dessins du Flash Maths rangés dans
     `outils/fleur-dessins.js` (dé, deux dés au-delà de 6, doigts, bâtons par cinq), blocs du matériel de numération
     (`outils/numeration-dessin.js` : paquets, tailles, couleurs du rang), raccourcis clavier (`accompagnement/raccourcis.js` :
-    touche d'origine, l'autre touche, lettre échangée, aucune touche, retour), catalogue des tutoriels en cinq modules
+    touche d'origine, l'autre touche, lettre échangée, aucune touche, retour), catalogue des tutoriels en six modules
     (ordre, identifiants uniques, sept gestes à essayer, moteur inscrit auprès de la démonstration).
   - `lecture/syllabes.js` (lot 6 : mots découpés en syllabes écrites ou orales, lettres muettes entre parenthèses, mots
     irréguliers, « -ent » après « ils », corrections de l'enseignant, élision, texte entier ; comparé à l'ancien code sur
@@ -204,8 +214,22 @@ ouvrir Glacis. `python3 tests/logique.py` (dans la suite et dans le socle des te
   - `atelier/` (lot 6 : texte mis en forme, imagier, outils et égalités de la banque, opération posée de `+ − × ÷` et
     mesures du contenu, calage sur la grille ; comparé à l'ancien code sur 17 328 opérations et 36 569 autres cas, 0 écart ;
     tout l'écran se teste dans le navigateur par `tests/atelier.py`).
-- **Ligne `// couvre:`** (facultative) : les modules que le test vérifie vraiment (à défaut,
-  ceux de `// modules:` sauf `coeur/edition.js`). Un scénario peut déclarer de même `# couvre: …` (voir `tests/atelier.py`).
+  - tests de logique pure (14 décembre 2026, huit fichiers, ≈ 130 blocs, sans navigateur) : `tests/logique/resultats-notation.test.js`
+    (sigles, positionnement selon les seuils, bilan d'un élève avec coefficients, contrôle des réglages saisis),
+    `resultats-livret.test.js` (données du livret, bilan complet, pastilles, propositions d'appréciations et leurs raisons),
+    `resultats-excel.test.js` (classeur écrit puis relu, case modifiée, code ou élève inconnu, feuille Compétences,
+    appréciations coupées à la longueur permise), `eleves-appel-classe.test.js` (bascule absent / présent, absence prévue,
+    correction, statistiques et fichiers .csv, liste de la classe, tirage à graine fixe), `eleves-groupes-metiers.test.js`
+    (groupes au hasard à graine fixe, conflits, échanges, métiers et leur historique), `edt-horaires.test.js` (grilles
+    officielles, volume horaire par domaine, cours doubles, semaines A / B, écart à la cible), `edt-excel-lecture.test.js`
+    (lecture d'un classeur d'emploi du temps : jours, variantes, types, chevauchements, rapprochement avec l'existant),
+    `calendrier-dates.test.js` (fins de mois, année bissextile, lundi, étiquettes, vacances, autre année). Cas limites : classe vide,
+    élève absent ou parti, note manquante, semaine à quatre jours, demi-journée. Les fonctions de calcul sorties de l'affichage
+    pour cela sont dans `eleves/eleves-et-appel.js`, `eleves/classe.js`, `eleves/panneau-eleves.js`, `eleves/metiers-historique.js`,
+    `resultats/appreciations.js`, `resultats/reglages-resultats.js`, `preparer/edt-semaine.js` ; le code qui s'affiche
+    n'a pas changé (17 scénarios ciblés verts).
+- **Ligne `// couvre:`** : les modules que le test vérifie vraiment, (seule la première ligne
+  est lue par `tests/couverture.py`). Un scénario peut déclarer de même `# couvre: …` (voir `tests/atelier.py`).
   À étendre au fil de la restructuration : un module de calcul restructuré reçoit d'abord son fichier de test.
 
 ## 1 quinquies. Captures de référence (`tests/captures.py`)
@@ -226,11 +250,14 @@ pixels changés. Pendant la restructuration (étape 4), chaque lot se compare à
 `tests/dossier-temoin/` est un dossier de classe fictif (classe de démonstration, fichiers créés à la première ouverture,
 métiers de la semaine) écrit par le code du 24 novembre. Glacis l'ouvre (heure arrêtée, hasard rejoué), chaque donnée
 doit valoir son fichier, puis chaque donnée est réécrite et chaque fichier doit rester identique octet pour octet.
-`--refaire` le régénère : seulement quand un format change volontairement (la différence se relit dans Git).
+`--refaire` le régénère : seulement quand un format change volontairement (la différence se relit dans Git). Depuis le
+14 décembre 2026, il contient aussi `reglages/format.json` (numéro du format, `reference/DONNEES.md` § 5 ter, ajouté à la
+main sans refaire le reste). Les **anciens formats** ont leurs propres témoins, écrits par les pages publiées 6.0.0 et
+6.0.1 (`tests/dossiers-anciens/`, jamais refaits) : `tests/format_dossier.py` les migre et les compare.
 
 ## 1 sexies. Mesure de performance (`tests/performance.py`)
 
-24 novembre 2026. Méthode : Chromium sans interface,
+24 novembre 2026. Méthode de `AUDIT_OPTIMISATION.md` : Chromium sans interface,
 1920 × 1080, classe de démonstration, processeur normal puis ralenti × 4, médiane de 5 prises. Mesures : page prête,
 Accueil affiché, tas JavaScript, travail au repos sur 10 s, ouverture d'un tableau, poids de la page.
 `--reference` note le résultat dans `tests/performance-reference.json` ; `--comparer` échoue si une mesure dépasse la
@@ -264,7 +291,8 @@ du moment).
 
 ## 1 nonies. L'inventaire des fonctions : aucune fonction perdue (`tests/inventaire.py`, lot H0 de l'harmonisation)
 
-**Pourquoi.** Décision du 27 novembre 2026. Une maquette faite de mémoire perdait déjà des fonctions de la Numération et de la Droite
+**Pourquoi.** Règle du 27 novembre 2026 : « il ne faut pas que les décisions de design soient des régressions
+en terme de fonctionnalités ». Une maquette faite de mémoire perdait déjà des fonctions de la Numération et de la Droite
 graduée ; l'inventaire part donc de la page elle-même.
 
 **Comment.** `tests/inventaire_donnees.py` décrit chaque écran (comment l'ouvrir, où relever ses commandes, comment lire
@@ -273,7 +301,7 @@ zone tracée ; « prep » pour la mise en place). Le scénario rejoue chaque fon
 d'une fonction à l'autre ; hasard rejouable ; impression et PDF observés sans imprimante ni fenêtre d'enregistrement) et
 compare l'état obtenu à `tests/inventaire-reference.json`. Il refuse :
 
-- une fonction de la référence **absente** de l'inventaire (sauf dans `RETIREES`, avec la décision) ;
+- une fonction de la référence **absente** de l'inventaire (sauf dans `RETIREES`, avec une décision écrite) ;
 - un **effet changé** (l'écart est affiché clé par clé) ou un geste qui ne trouve plus sa commande ;
 - une fonction **sans effet visible** (état identique avant et après : elle ne serait pas vérifiée) ;
 - une **commande visible qu'aucune fonction ne couvre**, sur l'écran et ses vues (palettes, modes) : oubli ou commande
@@ -281,7 +309,7 @@ compare l'état obtenu à `tests/inventaire-reference.json`. Il refuse :
 
 **Pendant un lot d'harmonisation.** On change le **geste** d'une fonction (son nouveau chemin : c'est la table de
 correspondance) et, s'il le faut, la façon de **lire** l'état ; jamais la **valeur** attendue. La référence ne se relève
-(`--relever`) qu'avant un lot, sur `essai`, ou après une décision écrite dans le message du commit. Chaque lot ajoute
+(`--relever`) qu'avant un lot, sur `essai`, ou après une décision écrite. Chaque lot ajoute
 l'inventaire des écrans qu'il touche **avant** de les toucher, et vide la liste `A_INVENTORIER` qui les concerne.
 
 **Lot H1 (fenêtres).** L'inventaire passe à 159 fonctions : Élèves (tirage, groupes, métiers : 23), Explorer (14) et Réglages
@@ -354,6 +382,79 @@ réécrire le geste pour retrouver la même valeur, jamais la valeur.
 
 **Durée.** Environ 5 minutes pour les 109 fonctions du lot H0 (trois fonctions à la fois). Contrôle fait au lot H0 : deux
 passages de suite identiques ; une fonction retirée, une commande sans fonction et une valeur faussée sont bien refusées.
+
+**Tirages rejouables et parties (14 décembre 2026).** Le démarrage de Glacis tire
+un identifiant au hasard pour chaque créneau des données de départ : un créneau de plus ou de moins décalait tous les
+tirages qui suivent (111 « effets changés » le 13 décembre au soir, sans qu'aucune fonction tirée ait changé). Chaque
+page remet donc le hasard à sa graine juste après le démarrage (`window.__resemer()`, dans `demarrer`), puis à une
+autre graine juste avant le geste de la fonction (`resemer`, `GRAINE_DU_GESTE` : avec la même graine, « Nouveau
+tirage » refaisait le tirage de l'ouverture). Un tirage ne dépend plus que de l'écran et de la fonction, même quand
+l'ouverture tire plus ou moins de nombres selon la charge (identifiants du matériel de la Numération). Les valeurs
+tirées de la référence (séries des rituels, heures, groupes, métiers, multiplications…) ont été relevées une fois,
+relues fonction par fonction (aucune autre valeur n'a bougé), sur un code identique à `essai` `006fca5`. Une fonction
+qui échoue est rejouée une seconde fois, seule (`rejouer_et_juger`), et la sortie le dit (« réussie à la relance »). L'horloge simulée de Playwright (`clock.set_system_time`) n'est pas employée : elle
+faisait partir les minuteurs de la page trop tôt (messages retirés avant d'être lus, chronomètre en avance).
+`python3 tests/inventaire.py --partie k/n` ne rejoue qu'une partie des écrans (répartis en n parties de même poids, un
+écran pèse son nombre de fonctions) ; `tests/cibles.py` lance l'inventaire en quatre parties en même temps (`PARTIES`),
+chacune comptée, relancée et gardée en cas d'échec comme un scénario. Mesure sur 4 processeurs : 81 minutes pour les
+quatre parties ensemble. `--relever` et `--ajouter` refusent `--partie` (les parties s'écraseraient la référence). Un changement
+de `tests/inventaire_*.py` ou de `tests/inventaire-reference.json` ne lance plus que le scénario `inventaire` (avant :
+toute la suite).
+
+## 1 decies. Scénarios sous WebKit (`--moteur webkit`, 14 décembre 2026)
+
+Sous Linux, Glacis tourne dans WebKitGTK, pas dans Chromium (WebView2 sous Windows). Le WebKit de Playwright en est le moteur
+le plus proche disponible dans un test. Chromium reste le moteur par défaut de tout le reste.
+
+```
+python -m playwright install --with-deps webkit          # une fois (Ubuntu 24.04 ; dans le conteneur : python -m playwright install webkit)
+python3 tests/cibles.py --moteur webkit                  # le jeu ci-dessous (JEU_WEBKIT de tests/cibles.py), 2 à 3 en parallèle
+python3 tests/cibles.py --moteur webkit chargement outils   # ces scénarios-là sous WebKit
+MOTEUR=webkit python3 tests/chargement.py                # un scénario seul (la variable MOTEUR est lue par tests/commun.py)
+```
+
+`commun.lancer` choisit alors `playwright.webkit` (sans l'option `--allow-file-access-from-files`, propre à Chromium) ;
+`CHROME` est ignoré. Les scénarios n'ont pas été modifiés. **Pas plus de 2 à 3 scénarios en parallèle** : sous 4 processus
+sur 4 processeurs, `balance_minuteur_problemes`, `mode_leger` et `rituels_organisation` dépassent leurs délais, puis passent seuls.
+
+**Le jeu (29 scénarios, `JEU_WEBKIT`), tous réussis sous WebKit 27.2 (Playwright 1.66) :**
+
+| Domaine de la fiche | Scénarios |
+|---|---|
+| Premier lancement | `chargement`, `lot2a_chargement` |
+| Accueil et journée | `accueil_widgets`, `journee` |
+| Fenêtres et menus (`z-index`) | `fenetres`, `refonte_navigation`, `onglets`, `dock_lanceur` |
+| `backdrop-filter` et `color-mix` | `ergonomie_lot_b` (verre), `mode_leger` (sans flou), `themes_moteur` (thèmes) |
+| Tableaux | `numeration`, `tableaux_traces`, `geometrie_instruments`, `tableau_nombres`, `reglettes` |
+| Rituels | `rituels_progression`, `rituels_commandes`, `rituels_organisation` |
+| Outils | `outils`, `manipuler`, `balance_minuteur_problemes` |
+| Élèves et résultats | `metiers_images`, `metiers_historique`, `resultats` |
+| PDF et Word | `documents_pdf`, `documents_word` |
+| Applis (dont les sons) | `applis_integrees` |
+| `popover` (widget Notes) | `rappels_notes` |
+
+**Ce que ce jeu ne couvre pas encore, et pourquoi** (ces scénarios échouent sous WebKit ; chaque cas est dans
+la section « Scénarios sous WebKit » des dettes connues) :
+
+- **Le dossier de la classe** : les scénarios l'imitent par `navigator.storage.getDirectory()` (système de fichiers privé de
+  l'origine), qui échoue dans le WebKit de Playwright sous Linux (« The operation failed for an unknown transient reason »).
+  Tombent avec lui : `donnees_dossier`, `tableaux_dock`, `rituels_seances`, `rituels_menu`, `ergonomie_lot_a`,
+  `harmonisation_jour`, `seances_notes_assistant`, `edt_grille`, `reinitialisation`, `mises_a_jour`, `appli_bureau`.
+  Dans l'application Linux, le dossier passe par Tauri, pas par ce système de fichiers : à imiter autrement (faux `__TAURI__`).
+- **Le PDF imprimé** : `Page.pdf` n'existe que pour Chromium (`tableau_impression`).
+- **Le presse-papiers** : la permission `clipboard-write` n'existe pas sous WebKit (`journal_contact`).
+- **Des écarts de moteur à confirmer sur un vrai poste Linux** : `presentation_pdf` (Échap n'arrive pas à la page en plein
+  écran), `ergonomie_lot_c` (champ numérique de 46 px au lieu de 44), `lignes` (la page d'un PDF n'est pas posée),
+  `etape1_allegement` (« Script error. » au lieu du message), `csp_page` (violation `connect-src` non notée).
+- **Des écarts du banc** : `geometrie_audio_blanc` (la souris de Playwright est arrondie à l'entier : 501 au lieu de 500 à 1920 px),
+  `depart_robuste` (l'IndexedDB muet injecté n'est pas pris en compte), `rituels_organisation` et `balance_minuteur_problemes`
+  sous trop de charge.
+
+**Dans la publication** : le job « Tests de l'appli » (`.github/workflows/publier.yml`, dépôt public Glacis) installe seulement
+Chromium. Pour y ajouter ce jeu : `python -m playwright install --with-deps webkit` à côté de celui de Chromium, puis une
+seconde commande, `python tests/cibles.py --moteur webkit --jobs 2`, après `--publication` (environ 12 minutes de plus : 29 scénarios en 11,4 min à 2 en parallèle sur 4 processeurs, tous du premier coup ;
+le runner ubuntu-24.04 a 4 processeurs). Le jeu n'a été joué que dans le conteneur de travail (Ubuntu 24.04, Playwright
+1.66) : **aucun lancement sur GitHub Actions n'a été fait** par cette fiche.
 
 ## 2. Écrire un test
 

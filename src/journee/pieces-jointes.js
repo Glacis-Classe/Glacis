@@ -11,6 +11,25 @@ import { svg } from "../coeur/icones.js";
 import { SeancesLiees } from "./seances-liees.js";
 import { RESS_IC, Visu } from "./visualisation.js";
 
+/* l'icône d'une pièce jointe : celle de la séance, à sa couleur, ou celle de la nature du document */
+function iconeDeLaPieceHtml(ressource) {
+  if (ressource.type === "seance")
+    return `<i style="--c:${esc(ressource.couleur || "var(--rf-sel)")}">${SeancesLiees.icone(ressource)}</i>`;
+  return `<i>${RESS_IC[ressource.type] || RESS_IC.doc}</i>`;
+}
+
+/* les natures des documents joints, en mots */
+const NATURES_DES_PIECES = new Map([
+  ["site", "Site web"],
+  ["consignes", "Consignes"],
+  ["fiche", "Fiche de préparation"],
+]);
+/* la nature d'une pièce jointe, en mots (« Document » par défaut) */
+function natureDeLaPiece(ressource) {
+  if (ressource.type === "seance") return ressource.outil === "rituels" ? "Séance des rituels" : "Séance du tableau";
+  return NATURES_DES_PIECES.get(ressource.type) ?? "Document";
+}
+
 /** Le bouton des pièces jointes d'une activité et sa liste en surimpression. */
 const PiecesJointes = {
   bouton(items) {
@@ -54,11 +73,11 @@ const PiecesJointes = {
     // une ligne par document ou séance joint : icône, titre, nature (et activité d'origine)
     fenetre.innerHTML = items
       .map(
-        (
-          { ressource: ressource, de: origine },
-          indice
-        ) => `<button type="button" role="menuitem" class="choixPieceJointe t-${ressource.type}" data-numero-ressource="${indice}">${ressource.type === "seance" ? `<i style="--c:${esc(ressource.couleur || "var(--rf-sel)")}">${SeancesLiees.icone(ressource)}</i>` : `<i>${RESS_IC[ressource.type] || RESS_IC.doc}</i>`}
-      <span><b>${esc(Visu.libelle(ressource))}</b><small>${ressource.type === "seance" ? (ressource.outil === "rituels" ? "Séance des rituels" : "Séance du tableau") : ressource.type === "site" ? "Site web" : ressource.type === "consignes" ? "Consignes" : ressource.type === "fiche" ? "Fiche de préparation" : "Document"}${origine ? ` · ${esc(origine.titre)}` : ""}</small></span></button>`
+        ({ ressource: ressource, de: origine }, indice) =>
+          `<button type="button" role="menuitem" class="choixPieceJointe t-${ressource.type}" ` +
+          `data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
+      <span><b>${esc(Visu.libelle(ressource))}</b>` +
+          `<small>${natureDeLaPiece(ressource)}${origine ? ` · ${esc(origine.titre)}` : ""}</small></span></button>`
       )
       .join("");
     // choisir une ligne ferme le menu et ouvre la ressource

@@ -6,8 +6,7 @@
    Données : ne lit ni n'écrit rien (la liste des graphèmes étudiés de la classe est dans lecture/graphemes-etudies.js).
    Accroches : aucune ; employé par lecture/graphemes-etudies.js et tableaux/lecture-syllabaire.js.
    Pourquoi ainsi : un syllabaire de classe ne doit jamais faire lire une syllabe que les élèves ne savent pas encore
-     décoder ; les règles sont écrites ici, à côté des listes, et pas cachées dans l'interface (maquette validée,
-     docs/maquettes/2026-12-03/). */
+     décoder ; les règles sont écrites ici, à côté des listes, et pas cachées dans l'interface. */
 
 /** Les graphèmes qui ouvrent une syllabe (une consonne ou un digramme qui se lit comme une consonne). */
 const ATTAQUES = [
@@ -137,19 +136,23 @@ function voyelleSansFinale(voyelle) {
  *  règles cochés @returns {string} la raison, en mots d'enseignant */
 function raisonDIllisibilite(syllabe, coches) {
   const { attaque = "", voyelle, finale = "" } = syllabe;
+  return raisonDeLAttaque(attaque, voyelle, coches) || (finale ? raisonDeLaFinale(voyelle, coches) : "");
+}
+/* une attaque qui change de son devant la voyelle (c, g doux) ou qui ne s'écrit pas devant elle (gu, qu) */
+function raisonDeLAttaque(attaque, voyelle, coches) {
   const derniere = attaque.slice(-1);
-  if (
-    (derniere === "c" || derniere === "g") &&
-    attaque !== "gu" &&
-    VOYELLES_DOUCES.test(voyelle) &&
-    !coches.has("c-doux")
-  )
+  const devientDoux = (derniere === "c" || derniere === "g") && attaque !== "gu" && VOYELLES_DOUCES.test(voyelle);
+  if (devientDoux && !coches.has("c-doux"))
     return `« ${derniere} » devant « ${voyelle[0]} » se lit [${derniere === "c" ? "s" : "j"}]`;
   if (attaque === "gu" && !VOYELLES_DOUCES.test(voyelle)) return "« gu » ne s'écrit que devant e, i, y";
   if (attaque === "qu" && voyelle.startsWith("u")) return "« qu » ne s'écrit pas devant « u »";
-  if (finale && voyelle === "e" && !coches.has("e-ferme")) return "« e » suivi d'une consonne se lit [è]";
-  if (finale && voyelle === "é") return "« é » ne se ferme pas par une consonne (on écrit « è »)";
-  if (finale && voyelleSansFinale(voyelle)) return `« ${voyelle} » ne se ferme pas par une consonne`;
+  return "";
+}
+/* une voyelle qui ne se ferme pas par une consonne finale comme on l'a appris */
+function raisonDeLaFinale(voyelle, coches) {
+  if (voyelle === "e" && !coches.has("e-ferme")) return "« e » suivi d'une consonne se lit [è]";
+  if (voyelle === "é") return "« é » ne se ferme pas par une consonne (on écrit « è »)";
+  if (voyelleSansFinale(voyelle)) return `« ${voyelle} » ne se ferme pas par une consonne`;
   return "";
 }
 

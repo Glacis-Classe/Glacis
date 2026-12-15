@@ -23,16 +23,16 @@ import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temp
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { ajouterJours, Calendrier, VueCal } from "../calendrier/calendrier.js";
-import { RitMemo } from "../rituels/garder-imprimer.js";
-import { ritCarteCalcul, RitProgression } from "../rituels/progression.js";
-import { RitCalcul } from "../rituels/rituel-calcul.js";
-import { RitNombre } from "../rituels/rituel-nombre.js";
 import {
   nombreALaFrancaise,
   ritCouleurLigne,
   ritCouleurQuestion,
   ritNiveau,
 } from "../rituels/rituels-multi-niveaux.js";
+import { RitMemo } from "../rituels/garder-imprimer.js";
+import { ritCarteCalcul, RitProgression } from "../rituels/progression.js";
+import { RitNombre } from "../rituels/rituel-nombre.js";
+import { RitCalcul } from "../rituels/rituel-calcul.js";
 import { declarerGroupesWidgets, Widgets } from "./widgets.js";
 
 const WG_NIV_GROUPES = { rituels: "Rituels de tous niveaux", organisation: "Organisation de la classe" };
@@ -81,9 +81,22 @@ const WidgetNombre = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     const garde = !!RitMemo.verrou("nombre");
-    carte.innerHTML = `<div class="wgNbTete"><b>Nombre du jour</b>${wgNivBadge()}${garde ? "" : `<button type="button" class="wgPetitB wgNbAutre" title="Tirer un autre nombre (le même que dans l'onglet Rituels)">${svg("de")}<span>Autre nombre</span></button>`}</div>
+    carte.innerHTML = `<div class="wgNbTete"><b>Nombre du jour</b>${wgNivBadge()}${
+      garde
+        ? ""
+        : `<button type="button" class="wgPetitB wgNbAutre" title="Tirer ` +
+          `un autre nombre (le même que dans l'onglet Rituels)">${svg("de")}<span>Autre nombre</span></button>`
+    }</div>
       <div class="wgNbCorps"><div class="wgNbN">${nombreALaFrancaise(n)}</div>
-      <div class="wgNbQ lignes">${cartes.map((carte, i) => `<button type="button" class="carteQuestion${this.vus.has(i) ? " vu" : ""}" data-question="${i}" style="--lg:${ritCouleurQuestion(carte.num || i + 1)}" title="Question ${carte.num || i + 1} : un clic montre la réponse">${carte.question}<b>${this.vus.has(i) ? carte.reponse : "?"}</b></button>`).join("")}</div></div>`;
+      <div class="wgNbQ lignes">${cartes
+        .map(
+          (carte, i) =>
+            `<button type="button" class="carteQuestion${this.vus.has(i) ? " vu" : ""}" data-question="${i}" ` +
+            `style="--lg:${ritCouleurQuestion(carte.num || i + 1)}" title="Question ${carte.num || i + 1} ` +
+            `: un clic montre la ` +
+            `réponse">${carte.question}<b>${this.vus.has(i) ? carte.reponse : "?"}</b></button>`
+        )
+        .join("")}</div></div>`;
   },
 };
 Widgets.declarer("nombre", {
@@ -134,14 +147,28 @@ const WidgetCalcul = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     if (!calcul) {
-      carte.innerHTML = `<div class="wgNbTete"><b>Calcul mental</b>${wgNivBadge()}</div><div class="wgVide"><span>Aucun calcul pour l'instant : choisissez un objectif dans Rituels › Calcul.</span></div>`;
+      carte.innerHTML =
+        `<div class="wgNbTete"><b>Calcul mental</b>${wgNivBadge()}</div><div class="wgVide">` +
+        `<span>Aucun calcul pour l'instant : choisissez un objectif dans Rituels › Calcul.</span></div>`;
       return;
     }
     const cartes = calcul.cartes.map(carte => ritCarteCalcul(carte)),
       tout = this.vus.size === cartes.length;
     carte.innerHTML = `<div class="wgNbTete"><b>Calcul mental</b><span class="wgCmObj" title="Objectif de l'onglet Rituels">${esc(calcul.nom)}</span>${wgNivBadge()}</div>
-      <div class="wgCmG lignes">${cartes.map((carte, i) => `<button type="button" class="carteQuestion${this.vus.has(i) ? " vu" : ""}" data-question="${i}" style="--lg:${ritCouleurLigne(i, RitCalcul.colonnes(cartes.length))}" title="Calcul ${i + 1} : un clic montre la réponse">${this.vus.has(i) ? carte.reponse : carte.question}</button>`).join("")}</div>
-      <div class="wgCmB">${RitMemo.verrou("calcul") ? "" : `<button type="button" class="wgPetitB wgCmNouv" title="Une autre série (la même que dans l'onglet Rituels)">${svg("de")}<span>Nouvelle série</span></button>`}
+      <div class="wgCmG lignes">${cartes
+        .map(
+          (carte, i) =>
+            `<button type="button" class="carteQuestion${this.vus.has(i) ? " vu" : ""}" data-question="${i}" ` +
+            `style="--lg:${ritCouleurLigne(i, RitCalcul.colonnes(cartes.length))}" title="Calcul ${i + 1} ` +
+            `: un clic montre la réponse">${this.vus.has(i) ? carte.reponse : carte.question}</button>`
+        )
+        .join("")}</div>
+      <div class="wgCmB">${
+        RitMemo.verrou("calcul")
+          ? ""
+          : `<button type="button" class="wgPetitB wgCmNouv" title="Une ` +
+            `autre série (la même que dans l'onglet Rituels)">${svg("de")}<span>Nouvelle série</span></button>`
+      }
         <button type="button" class="wgPetitB wgCmTout">${svg(tout ? "masque" : "oeil")}<span>${tout ? "Cacher les réponses" : "Tout montrer"}</span></button></div>`;
   },
 };
@@ -163,6 +190,30 @@ const wgListe = texte =>
     .split("\n")
     .map(ligne => ligne.trim())
     .filter(Boolean);
+/* une liste du widget, une ligne par élément ; vide, la phrase qui dit quoi faire */
+function listeOuVideHtml(liste, balise, classe, phraseSiVide) {
+  if (!liste.length) return `<div class="wgVide"><span>${phraseSiVide}</span></div>`;
+  return `<${balise} class="${classe}">${liste.map(ligne => `<li>${esc(ligne)}</li>`).join("")}</${balise}>`;
+}
+
+/* quand a lieu un événement, en mots : aujourd'hui, demain, ou « Lun. 3 févr. » */
+function quandEnMots(date, auj) {
+  if (texteDeLaDate(date) === texteDeLaDate(auj)) return "Aujourd'hui";
+  if (texteDeLaDate(date) === texteDeLaDate(ajouterJours(auj, 1))) return "Demain";
+  return `${majuscule(JOURS[date.getDay()]).slice(0, 3)}. ${date.getDate()} ${WG_MOIS_COURTS[date.getMonth()]}`;
+}
+
+/* les jours d'école avant les vacances, ou le nom des vacances quand elles sont là */
+function avantLesVacancesHtml(avantVacances) {
+  if (!avantVacances) return "";
+  if (!avantVacances.n) return `<div class="wgAgVac">${esc(avantVacances.vac.nom)}</div>`;
+  return (
+    `<div class="wgAgVac">Encore <b>${avantVacances.n}</b> jour${avantVacances.n > 1 ? "s" : ""} ` +
+    `d'école avant ` +
+    `les ${esc(avantVacances.vac.nom.replace(/^Vacances /, "vacances "))}</div>`
+  );
+}
+
 /** Écrit une clé de la section « accueil » des préférences (par Widgets.ecrireAccueil). @param {string} cle
  *  @param {function(*): *} f la nouvelle valeur, d'après l'ancienne */
 const wgEcrireAccueil = (cle, fonction) => {
@@ -267,7 +318,7 @@ const WidgetDevoirs = {
         <span>pour ${esc(JOURS[jourChoisi.getDay()])} ${jourChoisi.getDate()} ${MOIS[jourChoisi.getMonth()]}</span>
         <button type="button" class="wgDevAp" title="Jour de classe suivant" aria-label="Jour de classe suivant">›</button></span>
         <button type="button" class="wgPetitB wgLEcrire" title="Écrire les devoirs de ce jour (une ligne par devoir)">${svg("crayon")}<span>Écrire</span></button></div>
-      <div class="wgLCorps">${liste.length ? `<ul class="listeWidget">${liste.map(ligne => `<li>${esc(ligne)}</li>`).join("")}</ul>` : `<div class="wgVide"><span>Pas de devoirs notés pour ce jour.</span></div>`}</div>`;
+      <div class="wgLCorps">${listeOuVideHtml(liste, "ul", "listeWidget", "Pas de devoirs notés pour ce jour.")}</div>`;
   },
 };
 Widgets.declarer("devoirs", {
@@ -319,8 +370,10 @@ const WidgetJaiFini = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     const liste = wgListe(texte);
-    carte.innerHTML = `<div class="wgLTete">${svg("coche")}<b>J'ai fini ? Je peux…</b>${restreint ? "" : `<button type="button" class="wgPetitB wgLEcrire" title="Écrire la liste (une ligne par activité)">${svg("crayon")}<span>Écrire</span></button>`}</div>
-      <div class="wgLCorps">${liste.length ? `<ol class="listeWidget wgLNum">${liste.map(ligne => `<li>${esc(ligne)}</li>`).join("")}</ol>` : `<div class="wgVide"><span>Liste vide : ✎ pour l'écrire.</span></div>`}</div>`;
+    carte.innerHTML =
+      `<div class="wgLTete">${svg("coche")}<b>J'ai fini ? Je ` +
+      `peux…</b>${restreint ? "" : `<button type="button" class="wgPetitB wgLEcrire" title="Écrire la liste (une ligne par activité)">${svg("crayon")}<span>Écrire</span></button>`}</div>
+      <div class="wgLCorps">${listeOuVideHtml(liste, "ol", "listeWidget wgLNum", "Liste vide : ✎ pour l'écrire.")}</div>`;
   },
 };
 Widgets.declarer("jaifini", {
@@ -375,20 +428,20 @@ const WidgetAgenda = {
     ]);
     if (!force && cle === this.cle) return;
     this.cle = cle;
-    /** Dit en mots quand a lieu un événement. */
-    const quand = date =>
-      texteDeLaDate(date) === texteDeLaDate(auj)
-        ? "Aujourd'hui"
-        : texteDeLaDate(date) === texteDeLaDate(ajouterJours(auj, 1))
-          ? "Demain"
-          : `${majuscule(JOURS[date.getDay()]).slice(0, 3)}. ${date.getDate()} ${WG_MOIS_COURTS[date.getMonth()]}`;
+    const quand = date => quandEnMots(date, auj);
     carte.innerHTML = `<div class="wgLTete">${svg("calendrier")}<b>Agenda de la classe</b></div>
       ${
         evenements.length
-          ? `<ul class="wgAgL">${evenements.map(evenement => `<li><span class="wgAgD">${quand(evenement.date)}</span><span class="wgAgT">${evenement.tags.map(texte => Calendrier.tagHtml(texte)).join("")}</span></li>`).join("")}</ul>`
+          ? `<ul class="wgAgL">${evenements
+              .map(
+                evenement =>
+                  `<li><span class="wgAgD">${quand(evenement.date)}</span>` +
+                  `<span class="wgAgT">${evenement.tags.map(texte => Calendrier.tagHtml(texte)).join("")}</span></li>`
+              )
+              .join("")}</ul>`
           : `<div class="wgVide"><span>Aucun événement à venir : ajoutez-en dans le calendrier.</span></div>`
       }
-      ${avantVacances ? `<div class="wgAgVac">${avantVacances.n ? `Encore <b>${avantVacances.n}</b> jour${avantVacances.n > 1 ? "s" : ""} d'école avant les ${esc(avantVacances.vac.nom.replace(/^Vacances /, "vacances "))}` : `${esc(avantVacances.vac.nom)}`}</div>` : ""}`;
+      ${avantLesVacancesHtml(avantVacances)}`;
   },
 };
 Widgets.declarer("agenda", {

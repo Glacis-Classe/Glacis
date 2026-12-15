@@ -24,6 +24,15 @@ import { SeancesLiees } from "../journee/seances-liees.js";
 import { iconeDeRessource, RESS_IC, Visu } from "../journee/visualisation.js";
 import { FichesPrep } from "./fiches-preparation.js";
 
+/* une pièce jointe : « Voir » (icône et nom) et « Retirer » */
+function pieceJointeHtml(ressource, indice) {
+  return (
+    `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">` +
+    `${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" ` +
+    `data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`
+  );
+}
+
 /** Les pièces jointes d'une activité (consignes, document, site, séance, fiche) : les joindre, les retirer, les montrer
  *  (pastilles) ; une liste de créneaux se lit et s'écrit par deux fonctions (lire, ecrire). */
 const Ressources = {
@@ -82,7 +91,9 @@ const Ressources = {
   /* un site joint : son adresse et le nom de son bouton (null : abandon) */
   async demanderSite(creneau) {
     const resultat = await Dialogue.ouvrir(
-      `<h3>Site web : ${esc(creneau.titre)}</h3><label>Adresse <input type="url" id="ressourceAdresse" placeholder="https://…" style="width:100%"></label><label>Nom du bouton (facultatif) <input type="text" id="ressourceNom" style="width:100%"></label>
+      `<h3>Site web : ${esc(creneau.titre)}</h3>` +
+        `<label>Adresse <input type="url" id="ressourceAdresse" placeholder="https://…" style="width:100%"></label>` +
+        `<label>Nom du bouton (facultatif) <input type="text" id="ressourceNom" style="width:100%"></label>
       <p class="small">Le site s'ouvrira dans sa propre fenêtre du navigateur (la plupart des sites refusent d'être affichés à l'intérieur d'une autre page).</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Joindre</button></div>`,
       (dialogue, fermer) => {
@@ -164,7 +175,14 @@ const Ressources = {
   /* pastilles compactes (colonnes de la semaine, emploi du temps) */
   puces(creneau) {
     return creneau.ressources?.length
-      ? `<span class="rsPuces">${creneau.ressources.map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}</span>`
+      ? `<span class="rsPuces">${creneau.ressources
+          .map(
+            (ressource, indice) =>
+              `<span class="rsChip t-${ressource.type}">` +
+              `<button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button>` +
+              `<button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`
+          )
+          .join("")}</span>`
       : "";
   },
   /** Branche les puces de ressources d'une activité. */
@@ -214,9 +232,21 @@ const Ressources = {
     });
     racine.querySelector(".jxRess")?.setAttribute("data-tour", "prep.ressources"); // repère des tutoriels : la première activité
   },
+  /* les pastilles des documents joints d'une activité et le bouton pour en joindre */
   html(creneau) {
-    return `<span class="jxRess">${(creneau.ressources || []).map((ressource, indice) => `<span class="rsChip t-${ressource.type}"><button class="ressourceVoir" data-ressource-voir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="ressourceEnlever" data-ressource-enlever="${indice}" title="Retirer">${svg("fermer")}</button></span>`).join("")}
-    <span class="rsAdd"><span class="small">Documents joints :</span><button class="btn mini" data-ressource-joindre="consignes" title="Des consignes, affichées en grand sur l'Accueil">${RESS_IC.consignes} Consignes</button><button class="btn mini" data-ressource-joindre="doc" title="Un PDF, un document Word ou une image">${RESS_IC.doc} Document</button><button class="btn mini" data-ressource-joindre="site" title="Un site web (il s'ouvrira dans sa propre fenêtre)">${RESS_IC.site} Site</button><button class="btn mini" data-ressource-joindre="seance" title="Une séance enregistrée d'un tableau ou des rituels : elle s'ouvrira d'un clic depuis l'Accueil">${svg("tableau")} Séance</button><button class="btn mini" data-ressource-joindre="fiche" title="Une fiche de préparation : « En ce moment » et « Consignes » la liront pendant l'activité">${svg("fichePrep")} Fiche</button></span></span>`;
+    return (
+      `<span class="jxRess">${(creneau.ressources || []).map(pieceJointeHtml).join("")}
+    <span class="rsAdd"><span class="small">Documents joints :</span>` +
+      `<button class="btn mini" data-ressource-joindre="consignes" title="Des consignes, affichées en grand sur ` +
+      `l'Accueil">${RESS_IC.consignes} Consignes</button>` +
+      `<button class="btn mini" data-ressource-joindre="doc" title="Un PDF, un document Word ou une ` +
+      `image">${RESS_IC.doc} Document</button><button class="btn mini" data-ressource-joindre="site" title="Un site ` +
+      `web (il s'ouvrira dans sa propre fenêtre)">${RESS_IC.site} Site</button>` +
+      `<button class="btn mini" data-ressource-joindre="seance" title="Une séance enregistrée d'un tableau ou des ` +
+      `rituels : elle s'ouvrira d'un clic depuis l'Accueil">${svg("tableau")} Séance</button>` +
+      `<button class="btn mini" data-ressource-joindre="fiche" title="Une fiche de préparation : « En ce moment » et ` +
+      `« Consignes » la liront pendant l'activité">${svg("fichePrep")} Fiche</button></span></span>`
+    );
   },
 };
 

@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "annee": "2026-2027",
+  "zone": "B",
+  "debut": "2026-09-01",
+  "fin": "2027-07-02",
+  "joursClasse": [
+    1,
+    2,
+    4,
+    5
+  ],
+  "vacances": [
+    {
+      "nom": "Vacances de la Toussaint",
+      "debut": "2026-10-17",
+      "fin": "2026-11-01"
+    },
+    {
+      "nom": "Vacances de Noël",
+      "debut": "2026-12-19",
+      "fin": "2027-01-03"
+    },
+    {
+      "nom": "Vacances d'hiver",
+      "debut": "2027-02-20",
+      "fin": "2027-03-07"
+    },
+    {
+      "nom": "Vacances de printemps",
+      "debut": "2027-04-17",
+      "fin": "2027-05-02"
+    },
+    {
+      "nom": "Pont de l'Ascension",
+      "debut": "2027-05-07",
+      "fin": "2027-05-07"
+    },
+    {
+      "nom": "Vacances d'été",
+      "debut": "2027-07-03",
+      "fin": "2027-08-31"
+    }
+  ],
+  "feries": {
+    "2026-11-01": "Toussaint",
+    "2026-11-11": "Armistice",
+    "2026-12-25": "Noël",
+    "2026-12-26": "Saint-Étienne",
+    "2027-01-01": "Jour de l'an",
+    "2027-03-26": "Vendredi saint",
+    "2027-03-29": "Lundi de Pâques",
+    "2027-05-01": "Fête du Travail",
+    "2027-05-06": "Ascension",
+    "2027-05-08": "Victoire 1945",
+    "2027-05-17": "Lundi de Pentecôte",
+    "2027-07-14": "Fête nationale",
+    "2027-08-15": "Assomption"
+  },
+  "types": [
+    {
+      "id": "piscine",
+      "nom": "Piscine",
+      "icone": "vague",
+      "couleur": "#1688b8"
+    },
+    {
+      "id": "sortie",
+      "nom": "Sortie",
+      "icone": "bus",
+      "couleur": "#2a8f51"
+    },
+    {
+      "id": "anniversaire",
+      "nom": "Anniversaire",
+      "icone": "gateau",
+      "couleur": "#d1497b"
+    },
+    {
+      "id": "spectacle",
+      "nom": "Spectacle",
+      "icone": "masque",
+      "couleur": "#7048c2"
+    },
+    {
+      "id": "fete",
+      "nom": "Fête",
+      "icone": "baudruche",
+      "couleur": "#e0761e"
+    },
+    {
+      "id": "intervenant",
+      "nom": "Intervenant",
+      "icone": "personne",
+      "couleur": "#0b8f8f"
+    },
+    {
+      "id": "bibliotheque",
+      "nom": "Bibliothèque",
+      "icone": "livre",
+      "couleur": "#2f6fd6"
+    },
+    {
+      "id": "sport",
+      "nom": "Rencontre sportive",
+      "icone": "coupe",
+      "couleur": "#b07a14"
+    },
+    {
+      "id": "evaluation",
+      "nom": "Évaluation",
+      "icone": "evaluation",
+      "couleur": "#a8323a"
+    },
+    {
+      "id": "photo",
+      "nom": "Photo de classe",
+      "icone": "photo",
+      "couleur": "#4a5563"
+    },
+    {
+      "id": "reunion",
+      "nom": "Réunion",
+      "icone": "groupe",
+      "couleur": "#56687b"
+    },
+    {
+      "id": "autre",
+      "nom": "Autre",
+      "icone": "etoile",
+      "couleur": "#8a6d3b"
+    }
+  ],
+  "jours": {}
+}

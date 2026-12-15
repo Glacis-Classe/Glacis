@@ -1,0 +1,122 @@
+/* Fichiers Word (.docx) : ce que tous les modules qui lisent ou écrivent un document Word ont en commun.
+   · W_NS, enfantsCorps : l'espace de noms de Word et les blocs du corps d'un document ;
+   · ouvrirWord : ouvre le fichier, lit word/document.xml et en rend l'arbre et le corps (w:body) ;
+   · liensWord : les liens du document (images…), par leur identifiant ;
+   · attributWord, enfantWord : un attribut Word (w:val…) et le premier enfant d'un nom donné, sans erreur sur un
+     nœud absent ;
+   · paquetWord : l'enveloppe d'un .docx à écrire (types, liens, styles, images) ;
+   · telechargerWord : propose le fichier écrit au téléchargement, puis libère son adresse.
+   Couche : socle (coeur/). Emploie la lecture et l'écriture des zip (xlsx-lecture.js : lireZip ; zip.js : Zip) et
+     la page (el).
+   Données : aucune ; des octets en entrée, un arbre XML ou un fichier (Blob) en sortie.
+   Accroches : aucune. Employé par la fenêtre des documents (documents/word-html.js), la notice du remplaçant
+     (remplacant/notice.js), le cahier journal (journee/cahier-journal-word.js), la sortie Word de l'Atelier
+     (atelier/atelier-word.js) et l'extraction des textes de lecture (tableaux/lecture-extraire.js).
+   Pourquoi ainsi : ces cinq modules répétaient chacun l'ouverture du fichier, la lecture des attributs ou l'enveloppe ;
+     chacun garde ici son message d'erreur et sa façon de lire le texte (titres, listes, tableaux, images), qui
+     diffèrent selon l'usage. La lecture d'un attribut cherche l'espace de noms de Word puis le nom « w:… » écrit tel
+     quel. Le DOMParser du navigateur ne va chercher aucun fichier extérieur nommé dans le document. */
+import { el } from "./page.js";
+import { lireZip } from "./xlsx-lecture.js";
+import { Zip } from "./zip.js";
+
+const TYPES_OFFICE = "http://schemas.openxmlformats.org/package/2006";
+const LIENS_OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+/** Word (.docx) : l'espace de noms de word/document.xml, et les blocs du corps d'un document (paragraphes, tableaux),
+   en entrant dans les contrôles de contenu (« sdt »). Rangés ici (avant : dans
+   xlsx-lecture.js) : le cahier journal, la notice du remplaçant, la visualisation et la lecture s'en servent. */
+const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+/** Les paragraphes et tableaux du corps d'un document Word, dans l'ordre. @param {Element} body @returns {Element[]} */
+function enfantsCorps(body) {
+  const out = [];
+  for (const enfant of body.children) {
+    if (enfant.localName === "sdt") {
+      const contenu = [...enfant.children].find(enfant => enfant.localName === "sdtContent");
+      if (contenu) out.push(...enfantsCorps(contenu));
+    } else out.push(enfant);
+  }
+  return out;
+}
+
+/** Ouvre un document Word : son zip, l'arbre de word/document.xml et son corps (w:body, absent d'un document abîmé).
+ *  @param {ArrayBuffer} octets le fichier .docx
+ *  @param {string} [messageIllisible] le message de l'erreur quand le fichier n'a pas de texte
+ *  @returns {Promise<{zip: object, arbre: Document, corps: (Element|undefined)}>} */
+async function ouvrirWord(octets, messageIllisible = "document Word illisible") {
+  const zip = await lireZip(octets),
+    xml = await zip.texte("word/document.xml");
+  if (!xml) throw new Error(messageIllisible);
+  const arbre = new DOMParser().parseFromString(xml, "application/xml");
+  return { zip, arbre, corps: arbre.getElementsByTagNameNS(W_NS, "body")[0] };
+}
+
+/** Les liens du document (word/_rels/document.xml.rels) : identifiant → chemin (une image, par exemple).
+ *  @param {object} zip le fichier ouvert par ouvrirWord @returns {Promise<Object<string, string>>} */
+async function liensWord(zip) {
+  /** @type {Object<string, string>} */
+  const liens = {};
+  const xml = await zip.texte("word/_rels/document.xml.rels");
+  if (!xml) return liens;
+  for (const relation of new DOMParser().parseFromString(xml, "application/xml").getElementsByTagName("Relationship"))
+    liens[relation.getAttribute("Id")] = relation.getAttribute("Target");
+  return liens;
+}
+
+/** Un attribut Word (« val », « type »…) d'un nœud, ou null si le nœud manque.
+ *  @param {Element|null|undefined} noeud @param {string} nom le nom sans « w: » @returns {string|null} */
+function attributWord(noeud, nom) {
+  if (!noeud) return null;
+  return noeud.getAttributeNS(W_NS, nom) ?? noeud.getAttribute("w:" + nom);
+}
+
+/** Le premier enfant direct d'un nœud Word qui porte ce nom local (« rPr », « b »…) ; null si le nœud manque.
+ *  @param {Element|null|undefined} noeud @param {string} nomLocal @returns {Element|null|undefined} */
+function enfantWord(noeud, nomLocal) {
+  if (!noeud) return null;
+  return [...noeud.children].find(enfant => enfant.localName === nomLocal);
+}
+
+/** L'enveloppe d'un document Word à écrire : types des parties, lien vers le document et vers ses styles, images.
+ *  @param {{documentXml: string, stylesXml: string, liensXml?: string, images?: Object<string, Uint8Array>}} parties
+ *    liensXml : les liens des images (<Relationship…/>) ; images : leur chemin dans le zip → octets (au format PNG)
+ *  @returns {Blob} le fichier .docx */
+function paquetWord({ documentXml, stylesXml, liensXml = "", images = null }) {
+  const entete = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`,
+    typeDuDocument = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+    typeDesStyles = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml";
+  const typePng = images ? `<Default Extension="png" ContentType="image/png"/>` : "";
+  return Zip.creer({
+    "[Content_Types].xml":
+      entete +
+      `<Types xmlns="${TYPES_OFFICE}/content-types">` +
+      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+      `<Default Extension="xml" ContentType="application/xml"/>${typePng}` +
+      `<Override PartName="/word/document.xml" ContentType="${typeDuDocument}"/>` +
+      `<Override PartName="/word/styles.xml" ContentType="${typeDesStyles}"/></Types>`,
+    "_rels/.rels":
+      entete +
+      `<Relationships xmlns="${TYPES_OFFICE}/relationships">` +
+      `<Relationship Id="rId1" Type="${LIENS_OFFICE}/officeDocument" Target="word/document.xml"/></Relationships>`,
+    "word/_rels/document.xml.rels":
+      entete +
+      `<Relationships xmlns="${TYPES_OFFICE}/relationships">` +
+      `<Relationship Id="rId1" Type="${LIENS_OFFICE}/styles" Target="styles.xml"/>${liensXml}</Relationships>`,
+    "word/document.xml": documentXml,
+    "word/styles.xml": stylesXml,
+    ...images,
+  });
+}
+
+/** Propose un fichier au téléchargement sous ce nom, puis libère son adresse après 5 s.
+ *  @param {Blob} fichier @param {string} nom */
+function telechargerWord(fichier, nom) {
+  const adresse = URL.createObjectURL(fichier),
+    lien = el("a", { href: adresse, download: nom });
+  document.body.append(lien);
+  lien.click();
+  lien.remove();
+  setTimeout(() => URL.revokeObjectURL(adresse), 5000);
+}
+
+export { W_NS, enfantsCorps, ouvrirWord, liensWord, attributWord, enfantWord, paquetWord, telechargerWord };

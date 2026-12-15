@@ -20,6 +20,31 @@ const FLECHES = {
 const FLECHE_COUL = ["#2f6fd6", "#d23b3b", "#2a8f51", "#e0761e", "#1d2733"],
   FLECHE_TRAIT = [3, 6, 10];
 /** Les flèches du tableau blanc (membres de Tableau). */
+/* le nom d'une épaisseur de flèche, pour son infobulle */
+function nomDeLEpaisseur(epaisseur) {
+  if (epaisseur === 3) return "fine";
+  if (epaisseur === 6) return "moyenne";
+  return "épaisse";
+}
+
+/* la pointe : un triangle dont le sommet est au bout du trait, ses deux côtés longs de n, ouverts de k de part et d'autre */
+function pointeSvg(point, angle, n, k) {
+  return (
+    `<path class="tbFlechePointe" d="M${point[0]} ${point[1]}` +
+    `L${point[0] - n * Math.cos(angle - k)} ${point[1] - n * Math.sin(angle - k)}` +
+    `L${point[0] - n * Math.cos(angle + k)} ${point[1] - n * Math.sin(angle + k)}Z"/>`
+  );
+}
+
+/* la poignée qui règle la courbure (flèche courbe) ou déplace le coude (flèche coudée) */
+function poigneeDAjustementSvg(geometrie, forme) {
+  if (!geometrie.prise || forme === "simple" || forme === "double") return "";
+  return (
+    `<rect class="tbFlecheAjuste" data-ajuste="1" x="-6" y="-6" width="12" height="12" rx="2" transform="translate(${geometrie.prise[0]} ${geometrie.prise[1]}) rotate(45)">` +
+    `<title>${forme === "courbe" ? "Régler la courbure" : "Déplacer le coude"}</title></rect>`
+  );
+}
+
 Tableau.declarerPartie({
   /* ---------- flèches, comme dans un traitement de texte (10 novembre 2026) ----------
      « Flèches » prend l'outil et ouvre sa palette (forme, couleur, épaisseur) au-dessus : on trace la flèche en faisant glisser
@@ -27,7 +52,9 @@ Tableau.declarerPartie({
      Sélectionnée, elle montre ses deux poignées d'extrémité (chacune bouge seule) et, si elle est courbe ou coudée, une poignée
      jaune qui règle la courbure ou la place du coude ; on la déplace en la prenant par son trait. Flèches sélectionnées (outil
      posé), la même palette s'ouvre au-dessus de « Flèches » et ses choix s'appliquent à elles, comme la mise en forme d'un
-     traitement de texte. La flèche est redessinée sur place pendant le geste : aucune empreinte de la forme de départ ne reste. Élément : {kind:"fleche", forme, couleur, trait, x, y, dx, dy, courbure?, coude?} (fractions du tableau). */
+     traitement de texte. La flèche est redessinée sur place pendant le geste : aucune empreinte de la forme de départ
+     ne reste. Élément : {kind:"fleche", forme, couleur, trait, x, y, dx, dy, courbure?, coude?} (fractions du
+     tableau). */
   styleFleche(etat = this.prefs()) {
     const style = etat.blanc?.styleFleche || {};
     return {
@@ -74,11 +101,24 @@ Tableau.declarerPartie({
         Object.entries(FLECHES)
           .map(
             ([cle, x]) =>
-              `<button type="button" class="${style.forme === cle ? "on" : ""}" data-ff="${cle}" aria-pressed="${style.forme === cle}" title="Flèche ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[x.icone]}</svg>${esc(x.nom)}</button>`
+              `<button type="button" class="${style.forme === cle ? "on" : ""}" data-ff="${cle}" aria-pressed="${style.forme === cle}" title="Flèche ${x.nom.toLowerCase()}">` +
+              (`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ` +
+                `stroke-linecap="round" stroke-linejoin="round">${ICONES[x.icone]}</svg>${esc(x.nom)}</button>`)
           )
           .join("") +
-          `<span class="dkMenuSep"></span>${FLECHE_COUL.map(teinte => `<button type="button" class="echantillonCouleur${style.couleur === teinte ? " on" : ""}" data-fleche-couleur="${teinte}" style="--sw:${teinte}" title="Couleur de la flèche" aria-label="Couleur ${teinte}"></button>`).join("")}` +
-          `<span class="dkMenuSep"></span>${FLECHE_TRAIT.map(epaisseur => `<button type="button" class="tbFlEp${style.trait === epaisseur ? " on" : ""}" data-fleche-epaisseur="${epaisseur}" title="Épaisseur ${epaisseur === 3 ? "fine" : epaisseur === 6 ? "moyenne" : "épaisse"}" aria-label="Épaisseur ${epaisseur}"><i style="height:${epaisseur}px"></i></button>`).join("")}`
+          `<span class="dkMenuSep"></span>${FLECHE_COUL.map(
+            teinte =>
+              `<button type="button" class="echantillonCouleur${style.couleur === teinte ? " on" : ""}" data-fleche-couleur="${teinte}" style="--sw:${teinte}" title="Couleur ` +
+              `de la flèche" aria-label="Couleur ${teinte}"></button>`
+          ).join("")}` +
+          `<span class="dkMenuSep"></span>${FLECHE_TRAIT.map(
+            epaisseur =>
+              `<button type="button" class="tbFlEp${style.trait === epaisseur ? " on" : ""}" ` +
+              `data-fleche-epaisseur="${epaisseur}" ` +
+              `title="Épaisseur ${nomDeLEpaisseur(epaisseur)}" ` +
+              `aria-label="Épaisseur ${epaisseur}">` +
+              `<i style="height:${epaisseur}px"></i></button>`
+          ).join("")}`
       );
     conteneur.append(menu);
     menu.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + "px";
@@ -178,8 +218,7 @@ Tableau.declarerPartie({
       k = 0.46,
       recul = n * Math.cos(k) * 0.8,
       double = e.forme === "double";
-    const pointe = (point, angle) =>
-      `<path class="tbFlechePointe" d="M${point[0]} ${point[1]}L${point[0] - n * Math.cos(angle - k)} ${point[1] - n * Math.sin(angle - k)}L${point[0] - n * Math.cos(angle + k)} ${point[1] - n * Math.sin(angle + k)}Z"/>`;
+    const pointe = (point, angle) => pointeSvg(point, angle, n, k);
     const reculer = (point, angle) => [point[0] - recul * Math.cos(angle), point[1] - recul * Math.sin(angle)],
       arrondi = nombre => +nombre.toFixed(2);
     let pts,
@@ -264,12 +303,16 @@ Tableau.declarerPartie({
     const poignees =
       selection && !element.classList.contains("apercu")
         ? `<circle class="tbFlecheBout" data-bout="debut" r="8"/><circle class="tbFlecheBout" data-bout="fin" cx="${geometrie.dx}" cy="${geometrie.dy}" r="8"/>` +
-          (geometrie.prise && e.forme !== "simple" && e.forme !== "double"
-            ? `<rect class="tbFlecheAjuste" data-ajuste="1" x="-6" y="-6" width="12" height="12" rx="2" transform="translate(${geometrie.prise[0]} ${geometrie.prise[1]}) rotate(45)"><title>${e.forme === "courbe" ? "Régler la courbure" : "Déplacer le coude"}</title></rect>`
-            : "")
+          poigneeDAjustementSvg(geometrie, e.forme)
         : "";
     const provisoire = el("div");
-    provisoire.innerHTML = `<svg class="tbFleche" width="${w}" height="${h}" viewBox="${gauche} ${haut} ${w} ${h}" style="left:${gauche}px;top:${haut}px" fill="none" stroke="${teinte}" stroke-width="${geometrie.epaisseur}" stroke-linecap="butt" stroke-linejoin="round"><path class="tbFlecheZone" d="${geometrie.zone}" stroke-width="${geometrie.epaisseur + 16}"/><path class="tbFlecheTrait" d="${geometrie.trait}"/><g fill="${teinte}" stroke-width="1">${geometrie.pointes}</g>${poignees}</svg>`;
+    provisoire.innerHTML =
+      `<svg class="tbFleche" width="${w}" height="${h}" viewBox="${gauche} ${haut} ${w} ${h}" ` +
+      `style="left:${gauche}px;top:${haut}px" fill="none" stroke="${teinte}" stroke-width="${geometrie.epaisseur}" ` +
+      `stroke-linecap="butt" stroke-linejoin="round">` +
+      `<path class="tbFlecheZone" d="${geometrie.zone}" stroke-width="${geometrie.epaisseur + 16}"/>` +
+      `<path class="tbFlecheTrait" d="${geometrie.trait}"/>` +
+      `<g fill="${teinte}" stroke-width="1">${geometrie.pointes}</g>${poignees}</svg>`;
     const dessin = provisoire.firstElementChild;
     const avant = element.querySelector(":scope > svg.tbFleche");
     avant ? avant.replaceWith(dessin) : element.prepend(dessin);

@@ -33,12 +33,22 @@ import { SeancesLiees } from "./seances-liees.js";
 /** les pictogrammes des documents joints : dessinés, comme le reste de l'appli (11 novembre 2026 : plus d'émojis) */
 const RESS_IC = { consignes: svg("liste"), doc: svg("fichier"), site: svg("globe") };
 /** pictogramme d'une pièce jointe ; une séance liée prend celui du tableau ou des rituels (journee/seances-liees.js) */
-const iconeDeRessource = ressource =>
-  ressource.type === "seance"
-    ? SeancesLiees.icone(ressource)
-    : ressource.type === "fiche"
-      ? svg("fichePrep")
-      : RESS_IC[ressource.type] || RESS_IC.doc;
+const iconeDeRessource = ressource => {
+  if (ressource.type === "seance") return SeancesLiees.icone(ressource);
+  if (ressource.type === "fiche") return svg("fichePrep");
+  return RESS_IC[ressource.type] || RESS_IC.doc;
+};
+/* le facteur de zoom d'un appui sur « + » (1,25) ou « − » (0,8), entre 0,4 et 3 ; « 0 » revient à 1 */
+function zoomApres(zoom, sens) {
+  if (!sens) return 1;
+  return Math.max(0.4, Math.min(3, zoom * (sens > 0 ? 1.25 : 0.8)));
+}
+/* la pastille d'une activité menée en même temps : « ∥ » en parallèle, sinon son niveau */
+function pastilleDOrigineHtml(origine) {
+  if (!origine) return "";
+  const marque = origine.parallele ? "∥" : esc(origine.niveau || "");
+  return `<span class="pastilleNiveau${origine.parallele ? " pastilleParallele" : ""}">${marque}</span> `;
+}
 /** La visualisation d'une pièce jointe : ouvrir (consignes et documents en fenêtre, site dans sa fenêtre, séance, fiche), libelle, fichier. */
 const Visu = {
   /* les fiches de préparation (preparer/fiches-preparation.js) s'inscrivent ici : titre d'une fiche jointe, l'ouvrir en
@@ -74,15 +84,12 @@ const Visu = {
   },
   /** Donne le libellé d'une ressource. */
   libelle(ressource) {
-    return ressource.type === "fiche"
-      ? this.fiches.trouver(ressource.id)?.titre || ressource.nom || "Fiche de préparation"
-      : ressource.type === "consignes"
-        ? ressource.titre || "Consignes"
-        : ressource.type === "site"
-          ? ressource.nom || ressource.url
-          : ressource.type === "seance"
-            ? ressource.nom || "Séance"
-            : (ressource.nom || "Document").replace(/\.[^.]+$/, "");
+    if (ressource.type === "fiche")
+      return this.fiches.trouver(ressource.id)?.titre || ressource.nom || "Fiche de préparation";
+    if (ressource.type === "consignes") return ressource.titre || "Consignes";
+    if (ressource.type === "site") return ressource.nom || ressource.url;
+    if (ressource.type === "seance") return ressource.nom || "Séance";
+    return (ressource.nom || "Document").replace(/\.[^.]+$/, "");
   },
   /* ouvrir une ressource (r) d'une activité (s) */
   /* consignes et documents joints s'ouvrent en fenêtre (FenDoc, fenetres.js) ; un site garde sa propre fenêtre du navigateur */
@@ -111,14 +118,23 @@ const Visu = {
   barre() {
     const ressource = this.item,
       barre = $("#vzBar");
-    barre.innerHTML = `<span class="titreVisualisation">${RESS_IC[ressource.type] || RESS_IC.doc} <b>${esc(this.libelle(ressource))}</b>${ressource.activite ? ` <span class="small">· ${esc(ressource.activite)}</span>` : ""}</span><span style="flex:1"></span>
-      ${ressource.type === "doc" ? `<button class="btn" data-zoom="-1" title="Plus petit">${svg("zoomMoins")}</button><button class="btn" data-zoom="0" title="Toute la largeur">Largeur</button><button class="btn" data-zoom="1" title="Plus grand">${svg("zoomPlus")}</button>` : ""}
-      <button class="btn" id="boutonRetourAccueil">${svg("precedent")} Accueil</button><button class="btn" id="boutonFermerVisualisation" title="Fermer la visualisation">${svg("fermer")} Fermer</button>`;
+    barre.innerHTML =
+      `<span class="titreVisualisation">${RESS_IC[ressource.type] || RESS_IC.doc} ` +
+      `<b>${esc(this.libelle(ressource))}</b>${ressource.activite ? ` <span class="small">· ${esc(ressource.activite)}</span>` : ""}</span><span style="flex:1"></span>
+      ${
+        ressource.type === "doc"
+          ? `<button class="btn" data-zoom="-1" title="Plus petit">${svg("zoomMoins")}</button>` +
+            `<button class="btn" data-zoom="0" title="Toute la largeur">Largeur</button>` +
+            `<button class="btn" data-zoom="1" title="Plus grand">${svg("zoomPlus")}</button>`
+          : ""
+      }
+      <button class="btn" id="boutonRetourAccueil">${svg("precedent")} Accueil</button>` +
+      `<button class="btn" id="boutonFermerVisualisation" title="Fermer la visualisation">${svg("fermer")} Fermer</button>`;
     barre.querySelectorAll("[data-zoom]").forEach(
       element =>
         (element.onclick = () => {
           const k = +element.dataset.zoom;
-          this.z = k ? Math.max(0.4, Math.min(3, this.z * (k > 0 ? 1.25 : 0.8))) : 1;
+          this.z = zoomApres(this.z, k);
           this.rendre(true);
         })
     );
@@ -133,9 +149,20 @@ const Visu = {
     this.barre();
     if (ressource.type === "consignes") {
       const etapes = etapesConsigne(ressource.texte);
-      zone.innerHTML = `<div class="visualisationAutonomie"><ol class="etapesAutonomie">${etapes.map(etape => `<li><span class="pictoEtapeAutonomie">${svg(pictoConsigne(etape))}</span><span>${esc(etape)}</span></li>`).join("") || `<li class="vide">Pas de consigne écrite.</li>`}</ol></div>`;
+      zone.innerHTML =
+        `<div class="visualisationAutonomie">` +
+        `<ol class="etapesAutonomie">${
+          etapes
+            .map(
+              etape =>
+                `<li><span class="pictoEtapeAutonomie">${svg(pictoConsigne(etape))}</span>` +
+                `<span>${esc(etape)}</span></li>`
+            )
+            .join("") || `<li class="vide">Pas de consigne écrite.</li>`
+        }</ol></div>`;
       return;
     }
+    // un document : PDF, Word ou image, lu dans le dossier de la classe
     if (!zoom) zone.innerHTML = `<div class="docMsg">Ouverture…</div>`;
     try {
       const fichier = ressource.fichier instanceof Blob ? ressource.fichier : await this.fichier(ressource.chemin);
@@ -228,7 +255,11 @@ Crochets.sur("journee:rendu", () => {
     items
       .map(
         ({ ressource: ressource, de: origine }, indice) =>
-          `<button class="btn boutonRessourceMaintenant t-${ressource.type}" data-numero-ressource="${indice}" title="${origine ? `${esc(origine.titre)} (en même temps) : ` : ""}${ressource.type === "site" ? "Ouvrir le site dans sa fenêtre" : "Ouvrir dans une fenêtre"}">${origine ? `<span class="pastilleNiveau${origine.parallele ? " pastilleParallele" : ""}">${origine.parallele ? "∥" : esc(origine.niveau || "")}</span> ` : ""}${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button>`
+          `<button class="btn boutonRessourceMaintenant t-${ressource.type}" ` +
+          `data-numero-ressource="${indice}" ` +
+          `title="${origine ? `${esc(origine.titre)} (en même temps) : ` : ""}` +
+          `${ressource.type === "site" ? "Ouvrir le site dans sa fenêtre" : "Ouvrir dans une fenêtre"}">` +
+          `${pastilleDOrigineHtml(origine)}${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button>`
       )
       .join("")
   );

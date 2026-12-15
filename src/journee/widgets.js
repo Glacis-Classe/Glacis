@@ -28,6 +28,7 @@ const WG_COLS = 4,
   WG_LIGNES = 4;
 const WG_TAILLES = { petit: "Petit", moyen: "Moyen", grand: "Grand" };
 const WG_GROUPES = { journee: "La journée", classe: "Outils de la classe" };
+/** La disposition de l'Accueil la première fois : « Maintenant », « Ensuite » et « La journée ». */
 const WG_DEFAUT = [
   { type: "maintenant", x: 1, y: 1, taille: "grand" },
   { type: "ensuite", x: 1, y: 4, taille: "moyen" },
@@ -291,9 +292,19 @@ const Widgets = {
       });
       // le voile : nom, boutons de taille (s'il y en a plusieurs), bouton Retirer
       const tailles = Object.keys(definition.tailles);
+      const taillesHtml =
+        tailles.length > 1
+          ? `<div class="wgTailles" role="group" aria-label="Taille">${tailles
+              .map(
+                taille =>
+                  `<button type="button" data-taille="${taille}"` +
+                  `${taille === widget.dataset.taille ? ' class="on" aria-pressed="true"' : ""}>${WG_TAILLES[taille]}</button>`
+              )
+              .join("")}</div>`
+          : "";
       voile.innerHTML = `<button type="button" class="wgRetirer" title="Retirer « ${esc(definition.nom)} » de l'accueil" aria-label="Retirer ${esc(definition.nom)}">${svg("moins")}</button>
         <div class="wgNom">${svg(definition.icone)}<span>${esc(definition.nom)}</span></div>
-        ${tailles.length > 1 ? `<div class="wgTailles" role="group" aria-label="Taille">${tailles.map(taille => `<button type="button" data-taille="${taille}"${taille === widget.dataset.taille ? ' class="on" aria-pressed="true"' : ""}>${WG_TAILLES[taille]}</button>`).join("")}</div>` : ""}
+        ${taillesHtml}
         <div class="wgMsg" aria-live="polite"></div>`;
       // gestes : retirer, changer de taille, glisser pour déplacer
       $(".wgRetirer", voile).onclick = () => this.retirer(widget.dataset.typeWidget);
@@ -507,16 +518,26 @@ const Widgets = {
               .map(type => {
                 const definition = this.types[type],
                   estPresent = presents.has(type);
-                return `<div class="elementGalerieWidgets${estPresent ? " la" : ""}" data-type-galerie="${type}"><span class="wgGIc">${svg(definition.icone)}</span><div class="wgGTx"><b>${esc(definition.nom)}</b><span>${esc(definition.description)}</span>
+                return (
+                  `<div class="elementGalerieWidgets${estPresent ? " la" : ""}" data-type-galerie="${type}">` +
+                  `<span class="wgGIc">${svg(definition.icone)}</span><div class="wgGTx"><b>${esc(definition.nom)}</b>` +
+                  `<span>${esc(definition.description)}</span>
           <small>${Object.keys(definition.tailles)
             .map(cle => WG_TAILLES[cle])
             .join(" · ")}</small></div>
-          ${estPresent ? `<span class="wgGLa">${svg("coche")} Sur l'accueil</span>` : `<button type="button" class="btn actionPrincipale" data-ajout="${type}">${svg("ajouter")}<span>Ajouter</span></button>`}</div>`;
+          ${
+            estPresent
+              ? `<span class="wgGLa">${svg("coche")} Sur l'accueil</span>`
+              : `<button type="button" class="btn actionPrincipale" ` +
+                `data-ajout="${type}">${svg("ajouter")}<span>Ajouter</span></button>`
+          }</div>`
+                );
               })
               .join("")}</div>`
         )
         .join("")}
       <p class="wgGalMsg" aria-live="polite"></p>`;
+    // « Ajouter » pose le widget ; sans place libre, un message le dit
     barre.querySelectorAll("[data-ajout]").forEach(
       element =>
         (element.onclick = () => {
@@ -581,4 +602,4 @@ function declarerGroupesWidgets(groupes) {
    (les métiers appellent Widgets.dessiner sans importer ce module) */
 Crochets.sur("metiers:change", () => Widgets.dessiner());
 
-export { Widgets, declarerGroupesWidgets };
+export { WG_DEFAUT, Widgets, declarerGroupesWidgets };

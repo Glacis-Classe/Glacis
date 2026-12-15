@@ -1,5 +1,25 @@
-// modules: coeur/edition.js coeur/construction.js coeur/page.js coeur/temps.js coeur/preferences.js calendrier/calendrier.js eleves/eleves-et-appel.js eleves/tirage.js eleves/appel.js eleves/metiers.js journee/rapport.js
+// couvre: coeur/construction.js coeur/page.js coeur/temps.js coeur/preferences.js calendrier/calendrier.js eleves/eleves-et-appel.js eleves/tirage.js eleves/appel.js eleves/metiers.js journee/rapport.js
 /* Élèves (eleves/) : inscriptions, niveaux, tirage au sort équitable, métiers de la semaine. Prénoms fictifs. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { DEFAUTS, Store } from "../../src/coeur/stockage.js";
+import { CAL_DEFAUT, Calendrier, lundiDe } from "../../src/calendrier/calendrier.js";
+import {
+  absents,
+  coursDouble,
+  demiCourante,
+  duNiveau,
+  elevesEntre,
+  inscription,
+  inscritLe,
+  inscritsAuj,
+  niveauDe,
+  niveauxClasse,
+  nomClasse,
+} from "../../src/eleves/eleves-et-appel.js";
+import { Tirage } from "../../src/eleves/tirage.js";
+import { Metiers } from "../../src/eleves/metiers.js";
+
 Store.mem.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaëlle", "Hugo"];
 const classe = (x = {}) => {

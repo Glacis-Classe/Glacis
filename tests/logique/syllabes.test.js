@@ -1,7 +1,11 @@
-// modules: lecture/syllabes-donnees.js lecture/syllabes.js
+// couvre: lecture/syllabes-donnees.js lecture/syllabes.js
 /* Syllabes (lecture/syllabes.js) : découpage en syllabes écrites ou orales, lettres muettes, corrections de l'enseignant.
    Résultats figés le 25 novembre 2026, au lot 6 de la restructuration : l'objet est passé de une fonction de 537 lignes à des
    méthodes courtes sans rien changer (67 199 comparaisons ancien / nouveau sur 12 886 mots du dépôt, 0 écart). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Syllabes } from "../../src/lecture/syllabes.js";
+
 const note = (m, prev = [], oral = false, cor = {}) => Syllabes.versNotation(Syllabes.mot(m, prev, oral, cor));
 bloc("syllabes écrites : un mot découpé comme à l'école, lettres muettes entre parenthèses", () => {
   const attendu = {

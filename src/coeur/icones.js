@@ -23,7 +23,8 @@ const ICONES = {
 
   /* ----- Navigation et accès rapides ----- */
   applis:
-    '<rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/>',
+    '<rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/>' +
+    '<rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/>',
   magasin:
     '<path d="M5.2 8.5h13.6l-1.1 11a1.8 1.8 0 0 1-1.8 1.6H8.1a1.8 1.8 0 0 1-1.8-1.6z"/><path d="M9 11V7.2a3 3 0 0 1 6 0V11"/>',
   maison: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -33,7 +34,8 @@ const ICONES = {
   outils:
     '<path d="M14.7 6.3a4 4 0 0 0-5.4 5l-6 6a1.6 1.6 0 0 0 2.3 2.3l6-6a4 4 0 0 0 5-5.4l-2.4 2.4-2.2-.4-.4-2.2z"/><path d="M15 15l4.5 4.5M13.5 16.5l3-3"/>',
   eleves:
-    '<circle cx="12" cy="7" r="3"/><path d="M6.5 20v-1.5a5.5 5.5 0 0 1 11 0V20"/><circle cx="5" cy="10" r="2.2"/><path d="M1.5 19v-1a3.6 3.6 0 0 1 5-3.3"/><circle cx="19" cy="10" r="2.2"/><path d="M22.5 19v-1a3.6 3.6 0 0 0-5-3.3"/>',
+    '<circle cx="12" cy="7" r="3"/><path d="M6.5 20v-1.5a5.5 5.5 0 0 1 11 0V20"/><circle cx="5" cy="10" r="2.2"/>' +
+    '<path d="M1.5 19v-1a3.6 3.6 0 0 1 5-3.3"/><circle cx="19" cy="10" r="2.2"/><path d="M22.5 19v-1a3.6 3.6 0 0 0-5-3.3"/>',
   cahierJ:
     '<path d="M6 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1.5 1.5 0 0 1-1.5-1.5v-14A1.5 1.5 0 0 1 6 3.5z"/><path d="M8.5 3.5v17"/><path d="M11.5 8.5h4.5M11.5 12h4.5"/>',
   resultats:
@@ -56,12 +58,17 @@ const ICONES = {
   ardoise: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 9h6M7 12.5h9M12 17v3M8.5 21h7"/>',
   lignages: '<path d="M4 4v16M7 6h14M7 10h14M7 14h14M7 18h14"/>',
   grille:
-    '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>',
+    '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/>' +
+    '<rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>',
   operations: '<path d="M3 7h7M6.5 3.5v7M15 4l6 6M21 4l-6 6M3 17h7M15 15h6M15 19h6"/>',
   livre:
     '<path d="M2.5 5.5c3-1.6 6.3-1.6 9.5.8v13.5c-3.2-2.3-6.5-2.3-9.5-.8z"/><path d="M21.5 5.5c-3-1.6-6.3-1.6-9.5.8v13.5c3.2-2.3 6.5-2.3 9.5-.8z"/>',
   /* la dame des échecs (onglet du tableau d'échecs) : couronne à cinq pointes perlées, corps évasé, socle */
-  dame: '<circle cx="4" cy="6.2" r="1.3"/><circle cx="8.1" cy="4.4" r="1.3"/><circle cx="12" cy="3.6" r="1.3"/><circle cx="15.9" cy="4.4" r="1.3"/><circle cx="20" cy="6.2" r="1.3"/><path d="M4.6 7.5 7 15.5h10l2.4-8-4 4.2-1.3-5.8L12 12l-2.1-6.1-1.3 5.8z"/><path d="M7 15.5 6.2 18h11.6l-.8-2.5M5.5 21h13l-.7-3H6.2z"/>',
+  dame:
+    '<circle cx="4" cy="6.2" r="1.3"/><circle cx="8.1" cy="4.4" r="1.3"/><circle cx="12" cy="3.6" r="1.3"/>' +
+    '<circle cx="15.9" cy="4.4" r="1.3"/><circle cx="20" cy="6.2" r="1.3"/>' +
+    '<path d="M4.6 7.5 7 15.5h10l2.4-8-4 4.2-1.3-5.8L12 12l-2.1-6.1-1.3 5.8z"/>' +
+    '<path d="M7 15.5 6.2 18h11.6l-.8-2.5M5.5 21h13l-.7-3H6.2z"/>',
   echecs: '<path d="M7 20h12M8 17h10l-1-6-5-3-3 2-3-2 4-5h6l3 5-2 3M12 5h.01"/>',
   calculMental: '<path d="M4 7h8M8 3v8M4 18h8M17 4v6M15 7h4M16 16h5M16 20h5"/>',
   flashMaths: '<path d="M9 3h6M9 21h6M7 7l-2-2M17 7l2-2M9 10h6l-2 4h-2zM10 17h4"/>',
@@ -85,9 +92,14 @@ const ICONES = {
   carteGeo: '<path d="M3 6.5l5.5-2.5 7 2.5 5.5-2.5v13.5l-5.5 2.5-7-2.5L3 20z"/><path d="M8.5 4v13.5M15.5 6.5V20"/>',
   jauge: '<path d="M4 6h16v12H4zM7 9h4v6H7zM14 9v6M17 9v6"/>',
   planClasse:
-    '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6.5" width="5" height="3.2" rx=".6"/><rect x="13" y="6.5" width="5" height="3.2" rx=".6"/><rect x="6" y="13" width="5" height="3.2" rx=".6"/><rect x="13" y="13" width="5" height="3.2" rx=".6"/>',
+    '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6.5" width="5" height="3.2" rx=".6"/>' +
+    '<rect x="13" y="6.5" width="5" height="3.2" rx=".6"/><rect x="6" y="13" width="5" height="3.2" rx=".6"/>' +
+    '<rect x="13" y="13" width="5" height="3.2" rx=".6"/>',
   ecole: '<path d="M3 10l9-7 9 7v11H3zM9 21v-6h6v6M6 11h2M16 11h2"/>',
-  de: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/>',
+  de:
+    '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/>' +
+    '<circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>' +
+    '<circle cx="8" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/>',
   groupe:
     '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c3 0 5.5 2 5.5 5.7"/>',
   distrib:
@@ -113,7 +125,8 @@ const ICONES = {
   /* outils « vivants » (17 novembre 2026) : pion de la droite graduée, puzzle et fenêtre en croix du tableau des nombres
      (l'étiquette est plus bas : un premier dessin en double, jamais affiché, a été retiré le 24 novembre 2026) */
   pionDroite:
-    '<path d="M12 3.5a4.6 4.6 0 0 1 4.6 4.6c0 3.2-4.6 7.4-4.6 7.4s-4.6-4.2-4.6-7.4A4.6 4.6 0 0 1 12 3.5z"/><circle cx="12" cy="8.1" r="1.5" fill="currentColor"/><path d="M3 20h18M7.5 18v4M12 18v4M16.5 18v4"/>',
+    '<path d="M12 3.5a4.6 4.6 0 0 1 4.6 4.6c0 3.2-4.6 7.4-4.6 7.4s-4.6-4.2-4.6-7.4A4.6 4.6 0 0 1 12 3.5z"/>' +
+    '<circle cx="12" cy="8.1" r="1.5" fill="currentColor"/><path d="M3 20h18M7.5 18v4M12 18v4M16.5 18v4"/>',
   puzzle: '<path d="M4 4h6a2 2 0 1 1 4 0h6v6a2 2 0 1 0 0 4v6h-6a2 2 0 1 0-4 0H4v-6a2 2 0 1 1 0-4z"/>',
   croix: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
   balance:
@@ -142,7 +155,9 @@ const ICONES = {
   bulle: '<path d="M3 4h18v12H9l-5 5v-5H3zM7 8h10M7 12h6"/>',
   note: '<path d="M9 18V5.5l11-2.5v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/>',
   palette:
-    '<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.1-1.1 1.6-2.1-.6-1.2.1-2.4 1.6-2.4H18a3 3 0 0 0 3-3c0-5.8-4-10.5-9-10.5z"/><circle cx="7.5" cy="11.5" r="1.3" fill="currentColor"/><circle cx="10" cy="7.3" r="1.3" fill="currentColor"/><circle cx="15" cy="7.3" r="1.3" fill="currentColor"/>',
+    '<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.1-1.1 1.6-2.1-.6-1.2.1-2.4 1.6-2.4H18a3 3 0 0 0 3-3c0-5.8-4-10.5-9-10.5z"/>' +
+    '<circle cx="7.5" cy="11.5" r="1.3" fill="currentColor"/><circle cx="10" cy="7.3" r="1.3" fill="currentColor"/>' +
+    '<circle cx="15" cy="7.3" r="1.3" fill="currentColor"/>',
   coeur: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
   contenance: '<path d="M8 3h8M9 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L15 8V3M7 14h10"/>',
   drapeau: '<path d="M5 21V4M5 4h11l-2.5 4 2.5 4H5"/>',
@@ -152,11 +167,14 @@ const ICONES = {
   image:
     '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
   casesCachees:
-    '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2" fill="currentColor"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>',
+    '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2" fill="currentColor"/>' +
+    '<rect x="3.5" y="13.5" width="7" height="7" rx="1.2" fill="currentColor"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>',
   bande: '<rect x="2.5" y="7" width="19" height="10" rx="1.5"/><path d="M8.8 7v10M15.2 7v10"/>',
   regle: '<rect x="2.5" y="8" width="19" height="8" rx="1.2"/><path d="M6 8v3M9.5 8v4.5M13 8v3M16.5 8v4.5"/>',
   etiquette: '<path d="M3 11.5V4.5A1.5 1.5 0 0 1 4.5 3h7l9.5 9.5-8.5 8.5z"/><circle cx="7.6" cy="7.6" r="1.5"/>',
-  main: '<path d="M8 13.5V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6M14 10.5V6a1.5 1.5 0 0 1 3 0v6M17 10.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.8a7 7 0 0 1-5.7-2.9l-2.9-4a1.5 1.5 0 0 1 2.4-1.8L8 15"/>',
+  main:
+    '<path d="M8 13.5V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6M14 10.5V6a1.5 1.5 0 0 1 3 0v6M17 10.5a1.5 1.5 0 0 1 3' +
+    ' 0V14a7 7 0 0 1-7 7h-.8a7 7 0 0 1-5.7-2.9l-2.9-4a1.5 1.5 0 0 1 2.4-1.8L8 15"/>',
   carte: '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
   cible:
     '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
@@ -172,9 +190,13 @@ const ICONES = {
   projecteur: '<path d="M3 6.5 9 9v6l-6 2.5z"/><path d="M9 10.2 14 8M9 13.8 14 16"/><circle cx="17.5" cy="12" r="4"/>',
   /* outils de la Numération (dock) : faire un paquet (10 éléments entourés), casser un paquet, sélectionner plusieurs éléments */
   paquet:
-    '<rect x="7" y="7.5" width="4" height="4" rx=".8"/><rect x="13" y="7.5" width="4" height="4" rx=".8"/><rect x="7" y="13" width="4" height="4" rx=".8"/><rect x="13" y="13" width="4" height="4" rx=".8"/><path d="M12 2.8c5.1 0 9.2 3.9 9.2 8.9s-4.1 9.4-9.2 9.4-9.2-4.4-9.2-9.4S6.9 2.8 12 2.8Z" stroke-dasharray="2.6 2.2"/>',
+    '<rect x="7" y="7.5" width="4" height="4" rx=".8"/><rect x="13" y="7.5" width="4" height="4" rx=".8"/>' +
+    '<rect x="7" y="13" width="4" height="4" rx=".8"/><rect x="13" y="13" width="4" height="4" rx=".8"/>' +
+    '<path d="M12 2.8c5.1 0 9.2 3.9 9.2 8.9s-4.1 9.4-9.2 9.4-9.2-4.4-9.2-9.4S6.9 2.8 12 2.8Z" stroke-dasharray="2.6 2.2"/>',
   casser:
-    '<rect x="2.8" y="3" width="5.2" height="18" rx="1"/><path d="M2.8 7.5h5.2M2.8 12h5.2M2.8 16.5h5.2"/><path d="M10.2 12h3.4M12.2 10l1.8 2-1.8 2"/><rect x="16.2" y="3.2" width="4.6" height="4.6" rx=".8"/><rect x="16.2" y="9.7" width="4.6" height="4.6" rx=".8"/><rect x="16.2" y="16.2" width="4.6" height="4.6" rx=".8"/>',
+    '<rect x="2.8" y="3" width="5.2" height="18" rx="1"/><path d="M2.8 7.5h5.2M2.8 12h5.2M2.8 16.5h5.2"/>' +
+    '<path d="M10.2 12h3.4M12.2 10l1.8 2-1.8 2"/><rect x="16.2" y="3.2" width="4.6" height="4.6" rx=".8"/>' +
+    '<rect x="16.2" y="9.7" width="4.6" height="4.6" rx=".8"/><rect x="16.2" y="16.2" width="4.6" height="4.6" rx=".8"/>',
   pinceau:
     '<path d="M14.5 3.5l6 6-8.2 8.2-6-6z"/><path d="M6.3 11.7 4 14c-1.6 1.6-1 4.4-3 6 3.2 1.4 6.4.4 8-1.2l2.3-2.3"/><path d="M12 9l3 3"/>',
   selection:
@@ -189,9 +211,12 @@ const ICONES = {
   representation: '<path d="M3 5h18v5H3zM3 14h8v5H3zM14 14h7v5h-7z"/>',
   correction: '<path d="M4 12l5 5L20 6"/>',
   oeilBarre:
-    '<path d="M4 4l16 16"/><path d="M9.6 6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.7M14.5 18.1a9 9 0 0 1-2.5.4C6 18.500 2.500 12 2.500 12a16 16 0 0 1 3.900-4.400"/><path d="M10 10.200a2.800 2.800 0 0 0 3.800 3.800"/>',
+    '<path d="M4 4l16 16"/>' +
+    '<path d="M9.6 6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.7M14.5 18.1a9 9 0 0 1-2.5.4C6 18.500 2.500 12 2.500 12a16 16 0 0 1 3.900-4.400"/>' +
+    '<path d="M10 10.200a2.800 2.800 0 0 0 3.800 3.800"/>',
   boiteOutils:
-    '<path d="M3.5 12h17v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 15.2h17M11 14.2v2.6h2v-2.6"/><path d="M6.1 12 4.9 5.3l2.9-.5 1.2 7.2M5.5 8.2l1.3-.2"/><path d="M14.7 12l1.6-7 2.6.6-1.5 6.4"/>',
+    '<path d="M3.5 12h17v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 15.2h17M11 14.2v2.6h2v-2.6"/>' +
+    '<path d="M6.1 12 4.9 5.3l2.9-.5 1.2 7.2M5.5 8.2l1.3-.2"/><path d="M14.7 12l1.6-7 2.6.6-1.5 6.4"/>',
   oeil: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   /* ----- Commandes communes ----- */
   ajouter: '<path d="M12 4v16M4 12h16"/>',
@@ -227,14 +252,18 @@ const ICONES = {
   stop: '<path d="M5 5h14v14H5z"/>',
   fichier: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>',
   rouage:
-    '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.85 1.85M7.35 16.65L5.5 18.5M18.5 18.5l-1.85-1.85M7.35 7.35L5.5 5.5"/><circle cx="12" cy="12" r="6.6"/>',
+    '<circle cx="12" cy="12" r="3.2"/>' +
+    '<path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.85 1.85M7.35 16.65L5.5 18.5M18.5 18.5l-1.85-1.85M7.35 7.35L5.5 5.5"/>' +
+    '<circle cx="12" cy="12" r="6.6"/>',
   message:
     '<path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M7.5 9h9M7.5 12.5h6"/>',
   lien: '<path d="M9 15l6-6M9 16l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M15 8l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
   /* ----- Compatibilité : autres clés existantes ----- */
   baudruche:
     '<path d="M12 2.5c3 0 5.5 2.9 5.5 6.5S15 15.5 12 15.5 6.5 12.6 6.5 9 9 2.5 12 2.5z"/><path d="M12 15.5l-1 1.6h2zM12 17.1c0 2.2-2 2.2-1.4 4.4"/>',
-  bus: '<rect x="4" y="3.5" width="16" height="14" rx="2.5"/><path d="M4 11h16M8 21v-3.5M16 21v-3.5"/><circle cx="8" cy="14.3" r="1" fill="currentColor"/><circle cx="16" cy="14.3" r="1" fill="currentColor"/>',
+  bus:
+    '<rect x="4" y="3.5" width="16" height="14" rx="2.5"/><path d="M4 11h16M8 21v-3.5M16 21v-3.5"/>' +
+    '<circle cx="8" cy="14.3" r="1" fill="currentColor"/><circle cx="16" cy="14.3" r="1" fill="currentColor"/>',
   coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   coupe:
     '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.5 4M17 6h2.5a2.5 2.5 0 0 1-2.5 4M12 14v3M9 17h6v4H9z"/>',
@@ -246,17 +275,20 @@ const ICONES = {
   fraction:
     '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 12l7.8 4.5"/><path d="M12 12V3a9 9 0 0 1 7.8 13.5z" fill="currentColor" opacity=".35"/>',
   gateau:
-    '<path d="M4 21h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16.5c1.5 1 2.5 1 4 0s2.5-1 4 0 2.5 1 4 0 2.5-1 4 0M12 12V8.5"/><path d="M12 3.5c1 1.2 1 2.4 0 3.2-1-.8-1-2 0-3.2z" fill="currentColor"/>',
+    '<path d="M4 21h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16.5c1.5 1 2.5 1 4 0s2.5-1 4 0 2.5 1 4 0 2.5-1 4 0M12 12V8.5"/>' +
+    '<path d="M12 3.5c1 1.2 1 2.4 0 3.2-1-.8-1-2 0-3.2z" fill="currentColor"/>',
   imprimante: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   masque:
-    '<path d="M3 5c3 1.5 6 1.5 9 0v6a4.5 4.5 0 0 1-9 0z"/><path d="M12 9c3 1.5 6 1.5 9 0v6a4.5 4.5 0 0 1-9 0"/><path d="M5.5 9.5h1.5M8.5 9.5H10M6 13c.8.8 2.2.8 3 0M14.5 13.5h1.5M17.5 13.5H19M15 17.5c.8-.8 2.2-.8 3 0"/>',
+    '<path d="M3 5c3 1.5 6 1.5 9 0v6a4.5 4.5 0 0 1-9 0z"/><path d="M12 9c3 1.5 6 1.5 9 0v6a4.5 4.5 0 0 1-9 0"/>' +
+    '<path d="M5.5 9.5h1.5M8.5 9.5H10M6 13c.8.8 2.2.8 3 0M14.5 13.5h1.5M17.5 13.5H19M15 17.5c.8-.8 2.2-.8 3 0"/>',
   nombres: '<path d="M4 7h8M8 3v8M4 18h8M17 4v6M15 7h4M16 16h5M16 20h5"/>',
   ouvert: '<rect x="5.5" y="11" width="13" height="9" rx="2.2"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 6.7-1.4"/>',
   personne: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c0-4 3.1-7 7-7s7 3 7 7"/>',
   photo:
     '<path d="M4 7.5h3l1.5-2.5h7L17 7.5h3a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/>',
   vague:
-    '<path d="M2 15.5c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 20c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><circle cx="16" cy="5.5" r="2.2"/><path d="M5 12l4.5-4.5 3.5 3"/>',
+    '<path d="M2 15.5c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 20c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/>' +
+    '<circle cx="16" cy="5.5" r="2.2"/><path d="M5 12l4.5-4.5 3.5 3"/>',
   /* ----- autres pictogrammes du logiciel (hors planche) ----- */
   presenter:
     '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/><path d="M10.5 7.8v4.6l4-2.3z" fill="currentColor"/>',
@@ -282,6 +314,7 @@ const ICONES = {
 };
 /* une clé inconnue ne tombe plus silencieusement sur l'étoile : icône vide, signalée une fois dans la console */
 const IC_INCONNUES = new Set();
+/** Le dessin d'un pictogramme (le contenu de son <svg>) ; une clé inconnue donne un dessin vide. */
 const icone = nom =>
   ICONES[nom] ?? (IC_INCONNUES.has(nom) || (IC_INCONNUES.add(nom), console.warn("icône inconnue :", nom)), "");
 /** Le SVG d'un pictogramme. @param {string} nom @param {string} [cls] classe CSS (« ic » par défaut) @returns {string} du HTML */
@@ -301,4 +334,4 @@ function declarerIcones(liste) {
   Object.assign(ICONES, liste);
 }
 
-export { ICONES, svg, hydraterIcones, declarerIcones };
+export { ICONES, icone, svg, hydraterIcones, declarerIcones };

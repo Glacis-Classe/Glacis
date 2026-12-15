@@ -10,19 +10,54 @@ import { vue } from "../coeur/vues.js";
 import { TexteRiche } from "./texte-riche.js";
 import { Atelier } from "./atelier.js";
 
+/* quand un bouton du ruban est grisé : [les boutons concernés, quand ils sont grisés] ; la première règle qui
+   concerne le bouton s'applique (les autres boutons ne sont jamais grisés quand un élément est choisi) */
+const BOUTONS_GRISES = [
+  [k => ["police", "gras", "italique", "souligne"].includes(k), (e, etat) => !etat.estTexte && !etat.avecMots],
+  [k => ["surlignage", "lh", "num", "al-justifie"].includes(k), (e, etat) => !etat.estTexte],
+  [k => ["pt", "plus", "moins"].includes(k), (e, etat) => !etat.estTexte && e.taille === undefined],
+  [k => k === "couleur", (e, etat) => !etat.estTexte && !etat.avecMots && e.couleur === undefined],
+  [k => k.startsWith("al-"), (e, etat) => !etat.estTexte && !etat.tab],
+  [k => k === "fond" || k.startsWith("po-"), (e, etat) => !etat.estCases],
+  [k => /^[lc][+-]$/.test(k), (e, etat) => !etat.tab],
+];
+
+/* les fonds ou alignements des cases ({ "rangée,colonne": valeur }) après l'ajout (plus) ou le retrait de la ligne
+   (axe 0) ou de la colonne (axe 1) n° i : les numéros suivants se décalent ; rien s'il ne reste aucune case */
+function casesDecalees(table, axe, i, plus) {
+  if (!table) return table;
+  const resultat = {};
+  for (const [k, valeur] of Object.entries(table)) {
+    const x = k.split(",").map(Number);
+    if (!plus && x[axe] === i) continue;
+    if (x[axe] >= i) x[axe] += plus ? 1 : -1;
+    resultat[x.join()] = valeur;
+  }
+  return Object.keys(resultat).length ? resultat : undefined;
+}
+
 Atelier.declarerPartie({
   /* ---------- l'écran ---------- */
   monter() {
     if (Atelier.monte) return;
     Atelier.monte = true;
-    $("#vAtelier").innerHTML = `<div class="atBarre">
+    // l'écran : la barre du haut, le ruban, le volet « Insérer », la page et ses vignettes, le volet des réglages
+    $("#vAtelier").innerHTML =
+      `<div class="atBarre">
         <span class="boutonsSegmentes" id="atFormats" role="group" aria-label="Format de la fiche"></span>
-        <button type="button" class="btn" id="atGrille" title="Socle en grille : tout se cale sur des carreaux de 8 mm (au demi-carreau près) ; la grille ne s'imprime pas">${svg("grille")} Grille</button>
-        <input class="atNom champBrut" id="atelierNomFiche" aria-label="Nom de la fiche" placeholder="Nom de la fiche"><button type="button" class="btn" id="atEnreg" title="Garder cette fiche dans « Mes fiches » : elle reste modifiable">${svg("enregistrer")} Enregistrer</button><span class="atEtat" id="atEtat"></span>
+        <button type="button" class="btn" id="atGrille" title="Socle en grille : tout se cale sur des ` +
+      `carreaux de 8 mm (au demi-carreau près) ; la grille ne s'imprime pas">${svg("grille")} Grille</button>
+        <input class="atNom champBrut" id="atelierNomFiche" aria-label="Nom de la fiche" placeholder="Nom de la fiche">` +
+      `<button type="button" class="btn" id="atEnreg" title="Garder cette fiche dans « Mes fiches » : elle reste modifiable">${svg("enregistrer")} Enregistrer</button>` +
+      `<span class="atEtat" id="atEtat"></span>
         <button type="button" class="btn" id="atFiches" title="Mes fiches enregistrées et la banque de fiches">${svg("dossier")} Fiches</button>
         <span class="atEspace"></span>
-        <span class="atHisto" role="group" aria-label="Annuler, rétablir"><button type="button" class="btnIc" id="atAnnuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>${svg("annuler")}</button><button type="button" class="btnIc" id="atRetablir" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled>${svg("retablir")}</button></span>
-        <button type="button" class="btnIc" id="atelierZoomMoins" title="Réduire" aria-label="Réduire">${svg("zoomMoins")}</button><span class="atZoom" id="atelierZoomValeur">100 %</span><button type="button" class="btnIc" id="atelierZoomPlus" title="Agrandir" aria-label="Agrandir">${svg("zoomPlus")}</button>
+        <span class="atHisto" role="group" aria-label="Annuler, rétablir">` +
+      `<button type="button" class="btnIc" id="atAnnuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>${svg("annuler")}</button>` +
+      `<button type="button" class="btnIc" id="atRetablir" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled>${svg("retablir")}</button></span>
+        <button type="button" class="btnIc" id="atelierZoomMoins" title="Réduire" aria-label="Réduire">${svg("zoomMoins")}</button>` +
+      `<span class="atZoom" id="atelierZoomValeur">100 %</span>` +
+      `<button type="button" class="btnIc" id="atelierZoomPlus" title="Agrandir" aria-label="Agrandir">${svg("zoomPlus")}</button>
         <button type="button" class="btnIc" id="atAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>
         <button type="button" class="btn actionPrincipale" id="atImprimer">${svg("imprimer")} Imprimer · PDF</button></div>
       ${Atelier.rubanHtml()}
@@ -30,10 +65,15 @@ Atelier.declarerPartie({
         <div class="atVolet"><h3>Insérer</h3><div class="atBoite" id="atBoite"></div><h3>Petites icônes</h3><div class="atIcos" id="atIcos"></div>
           <input type="file" id="atFichier" accept="image/*" hidden></div>
         <div class="atMilieu"><div class="atScene" id="atScene"><div class="atCale" id="atCale"><div class="atelierPage" id="atPage"></div></div></div>
-          <div class="atPages"><div class="atVigs" id="atVigs"></div><button type="button" class="btnIc" id="atPgPlus" title="Ajouter une page après celle-ci" aria-label="Ajouter une page">${svg("ajouter")}</button><span class="atEspace"></span>
-            <button type="button" class="btnIc" id="atelierPageAvancer" title="Avancer cette page" aria-label="Avancer cette page">${svg("precedent")}</button><button type="button" class="btnIc" id="atelierPageReculer" title="Reculer cette page" aria-label="Reculer cette page">${svg("suivant")}</button>
-            <button type="button" class="btnIc" id="atPgDup" title="Dupliquer cette page" aria-label="Dupliquer cette page">${svg("dupliquer")}</button><button type="button" class="btn" id="atPgSup" title="Supprimer cette page">Supprimer</button></div></div>
+          <div class="atPages"><div class="atVigs" id="atVigs"></div>` +
+      `<button type="button" class="btnIc" id="atPgPlus" title="Ajouter une page après celle-ci" aria-label="Ajouter une page">${svg("ajouter")}</button>` +
+      `<span class="atEspace"></span>
+            <button type="button" class="btnIc" id="atelierPageAvancer" title="Avancer cette page" aria-label="Avancer cette page">${svg("precedent")}</button>` +
+      `<button type="button" class="btnIc" id="atelierPageReculer" title="Reculer cette page" aria-label="Reculer cette page">${svg("suivant")}</button>
+            <button type="button" class="btnIc" id="atPgDup" title="Dupliquer cette page" aria-label="Dupliquer cette page">${svg("dupliquer")}</button>` +
+      `<button type="button" class="btn" id="atPgSup" title="Supprimer cette page">Supprimer</button></div></div>
         <div class="atVolet" id="atProps"></div></div>`;
+    // puis les tuiles à insérer et les gestes de chaque partie
     Atelier.remplirPalettes();
     Atelier.brancherBarre();
     Atelier.brancherGestes();
@@ -48,7 +88,8 @@ Atelier.declarerPartie({
       .filter(([cle]) => cle !== "icone")
       .map(
         ([cle, typeInfo]) =>
-          `<button type="button" class="atTuile" data-t="${cle}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${Atelier.APERCU[cle]}</svg>${esc(typeInfo.nom)}</button>`
+          `<button type="button" class="atTuile" data-t="${cle}">` +
+          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${Atelier.APERCU[cle]}</svg>${esc(typeInfo.nom)}</button>`
       )
       .join("");
     Atelier.dansAtelier("#atIcos").innerHTML = Object.keys(Atelier.ICO)
@@ -264,7 +305,7 @@ Atelier.declarerPartie({
     Atelier.garder();
   },
 
-  /* ---------- le ruban (21 novembre 2026, demande : les réglages présentés comme dans un traitement de texte) :
+  /* ---------- le ruban :
      Police, Paragraphe, Cases (tableau, opération) et Objet, au-dessus de la page ; un bouton n'ôte pas la sélection
      du texte en cours d'écriture : il met en forme les lettres choisies (ou le mot du curseur), sinon tout le texte ---------- */
   TAILLES: [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 60, 72],
@@ -311,21 +352,35 @@ Atelier.declarerPartie({
     colonneRetirer: '<rect x="4" y="3.5" width="10" height="17" rx="1.5"/><path d="M9 3.5v17M17 12h4"/>',
     interligne: '<path d="M11 6h9M11 12h9M11 18h9M5.5 4.5v15M3.5 6.5l2-2 2 2M3.5 17.5l2 2 2-2"/>',
     "po-case":
-      '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/><rect x="9.2" y="9.5" width="5.6" height="5" fill="currentColor" stroke="none"/>',
+      '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/>' +
+      '<path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/>' +
+      '<rect x="9.2" y="9.5" width="5.6" height="5" fill="currentColor" stroke="none"/>',
     "po-ligne":
-      '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/><rect x="3.5" y="9.5" width="17" height="5" fill="currentColor" stroke="none"/>',
+      '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/>' +
+      '<path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/>' +
+      '<rect x="3.5" y="9.5" width="17" height="5" fill="currentColor" stroke="none"/>',
     "po-colonne":
-      '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/><rect x="9.2" y="4.5" width="5.6" height="15" fill="currentColor" stroke="none"/>',
+      '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/>' +
+      '<path d="M3.5 9.5h17M3.5 14.5h17M9.2 4.5v15M14.8 4.5v15"/>' +
+      '<rect x="9.2" y="4.5" width="5.6" height="15" fill="currentColor" stroke="none"/>',
   },
 
   iconeRuban: k =>
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${Atelier.RI[k]}</svg>`,
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ` +
+    `stroke-linejoin="round" aria-hidden="true">${Atelier.RI[k]}</svg>`,
 
   boutonRuban: (reglage, titre, corps, classe = "") =>
     `<button type="button" class="atelierReglageBouton${classe}" data-r="${reglage}" title="${esc(titre)}" aria-label="${esc(titre)}">${corps}</button>`,
 
-  duo: (reglage, titre, corps) =>
-    `<span class="atDuo">${Atelier.boutonRuban(reglage, titre, corps + `<i class="atBarreC" data-v="${reglage}"></i>`)}<button type="button" class="atelierReglageBouton atelierReglageFleche" data-p="${reglage}" title="${esc(titre)} : choisir" aria-label="${esc(titre)} : choisir" aria-haspopup="true">${Atelier.iconeRuban("fleche")}</button></span>`,
+  /** Un bouton du ruban et sa flèche qui ouvre le choix (couleur, surlignage, fond). */
+  duo: (reglage, titre, corps) => {
+    const bouton = Atelier.boutonRuban(reglage, titre, corps + `<i class="atBarreC" data-v="${reglage}"></i>`);
+    const fleche =
+      `<button type="button" class="atelierReglageBouton atelierReglageFleche" data-p="${reglage}" ` +
+      `title="${esc(titre)} : choisir" aria-label="${esc(titre)} : choisir" aria-haspopup="true">` +
+      `${Atelier.iconeRuban("fleche")}</button>`;
+    return `<span class="atDuo">${bouton}${fleche}</span>`;
+  },
 
   groupe: (nom, corps, plus = "") =>
     `<div class="atelierReglageGroupe"${plus}><div class="atGrL">${corps}</div><span class="atGrT">${esc(nom)}</span></div>`,
@@ -336,14 +391,16 @@ Atelier.declarerPartie({
     ${Atelier.groupe(
       "Police",
       `<select data-r="police" aria-label="Police" title="Police"><option value="lecture">Script</option><option value="cursive">Cursive</option><option value="capitales">CAPITALES</option></select>
-      <span class="atTaille">${Atelier.boutonRuban("moins", "Plus petit", "A<small>−</small>")}<input type="number" data-r="pt" min="6" max="96" step="1" aria-label="Taille en points" title="Taille en points">${Atelier.boutonRuban("plus", "Plus grand", "A<small>+</small>")}</span>
-      ${Atelier.boutonRuban("gras", "Gras (Ctrl + B)", "<b>G</b>")}${Atelier.boutonRuban("italique", "Italique (Ctrl + I)", "<i>I</i>")}${Atelier.boutonRuban("souligne", "Souligné (Ctrl + U)", "<u>S</u>")}
+      <span class="atTaille">${Atelier.boutonRuban("moins", "Plus petit", "A<small>−</small>")}<input type="number" data-r="pt" min="6" max="96" step="1" aria-label="Taille ` +
+        `en points" title="Taille en points">${Atelier.boutonRuban("plus", "Plus grand", "A<small>+</small>")}</span>
+      ${Atelier.boutonsDeStyle()}
       ${Atelier.duo("couleur", "Couleur du texte", '<span class="atelierLettreCouleur">A</span>')}${Atelier.duo("surlignage", "Surligner", Atelier.iconeRuban("surligne"))}`
     )}
     ${Atelier.groupe(
       "Paragraphe",
-      `${["gauche", "centre", "droite", "justifie"].map(alignement => Atelier.boutonRuban("al-" + alignement, { gauche: "Aligner à gauche", centre: "Centrer", droite: "Aligner à droite", justifie: "Justifier" }[alignement], Atelier.iconeRuban(alignement))).join("")}
-      <span class="atIcR" title="Interligne">${Atelier.iconeRuban("interligne")}</span><select data-r="lh" aria-label="Interligne" title="Interligne">${Atelier.INTERLIGNES.map(([valeur, libelle]) => `<option value="${valeur}">${esc(libelle)}</option>`).join("")}</select>
+      `${Atelier.boutonsDAlignement()}
+      <span class="atIcR" title="Interligne">${Atelier.iconeRuban("interligne")}</span>` +
+        `<select data-r="lh" aria-label="Interligne" title="Interligne">${Atelier.optionsDInterligne()}</select>
       <label class="atNumR" title="Numéro de la consigne (0 : sans numéro)">N°<input type="number" data-r="num" min="0" max="20" step="1" aria-label="Numéro de la consigne"></label>`
     )}
     ${Atelier.groupe(
@@ -354,13 +411,38 @@ Atelier.declarerPartie({
         ["colonne", "Toute sa colonne"],
       ]
         .map(([valeur, libelle]) => Atelier.boutonRuban("po-" + valeur, libelle, Atelier.iconeRuban("po-" + valeur)))
-        .join(
-          ""
-        )}${Atelier.duo("fond", "Couleur de fond", Atelier.iconeRuban("fond"))}<span class="atGrIn" data-grille-atelier="tab">${Atelier.boutonRuban("l+", "Insérer une ligne", Atelier.iconeRuban("ligneAjouter"))}${Atelier.boutonRuban("l-", "Supprimer la ligne", Atelier.iconeRuban("ligneRetirer"))}${Atelier.boutonRuban("c+", "Insérer une colonne", Atelier.iconeRuban("colonneAjouter"))}${Atelier.boutonRuban("c-", "Supprimer la colonne", Atelier.iconeRuban("colonneRetirer"))}</span>`,
+        .join("")}${Atelier.duo("fond", "Couleur de fond", Atelier.iconeRuban("fond"))}` +
+        `<span class="atGrIn" data-grille-atelier="tab">${Atelier.boutonsDuTableau()}</span>`,
       ' data-grille-atelier="cases"'
     )}
-    ${Atelier.groupe("Objet", `${Atelier.boutonRuban("dup", "Dupliquer", svg("dupliquer"))}${Atelier.boutonRuban("devant", "Mettre devant", svg("haut"))}${Atelier.boutonRuban("suppr", "Supprimer", svg("corbeille"))}`)}</div>`;
+    ${Atelier.groupe("Objet", Atelier.boutonsDeLObjet())}</div>`;
   },
+  /** Ruban : gras, italique, souligné. */
+  boutonsDeStyle: () =>
+    Atelier.boutonRuban("gras", "Gras (Ctrl + B)", "<b>G</b>") +
+    Atelier.boutonRuban("italique", "Italique (Ctrl + I)", "<i>I</i>") +
+    Atelier.boutonRuban("souligne", "Souligné (Ctrl + U)", "<u>S</u>"),
+  /** Ruban : les quatre alignements du paragraphe. */
+  boutonsDAlignement() {
+    const titres = { gauche: "Aligner à gauche", centre: "Centrer", droite: "Aligner à droite", justifie: "Justifier" };
+    return Object.entries(titres)
+      .map(([alignement, titre]) => Atelier.boutonRuban("al-" + alignement, titre, Atelier.iconeRuban(alignement)))
+      .join("");
+  },
+  /** Ruban : les interlignes proposés. */
+  optionsDInterligne: () =>
+    Atelier.INTERLIGNES.map(([valeur, libelle]) => `<option value="${valeur}">${esc(libelle)}</option>`).join(""),
+  /** Ruban : insérer ou supprimer une ligne ou une colonne du tableau. */
+  boutonsDuTableau: () =>
+    Atelier.boutonRuban("l+", "Insérer une ligne", Atelier.iconeRuban("ligneAjouter")) +
+    Atelier.boutonRuban("l-", "Supprimer la ligne", Atelier.iconeRuban("ligneRetirer")) +
+    Atelier.boutonRuban("c+", "Insérer une colonne", Atelier.iconeRuban("colonneAjouter")) +
+    Atelier.boutonRuban("c-", "Supprimer la colonne", Atelier.iconeRuban("colonneRetirer")),
+  /** Ruban : dupliquer, mettre devant, supprimer l'objet choisi. */
+  boutonsDeLObjet: () =>
+    Atelier.boutonRuban("dup", "Dupliquer", svg("dupliquer")) +
+    Atelier.boutonRuban("devant", "Mettre devant", svg("haut")) +
+    Atelier.boutonRuban("suppr", "Supprimer", svg("corbeille")),
 
   /* la zone mise en forme : la sélection du texte en cours d'écriture (le mot du curseur), sinon tout le texte */
   zone(e) {
@@ -378,14 +460,7 @@ Atelier.declarerPartie({
     if (!e) return;
     Atelier.fermerPalette();
     if (!Atelier.estTexte(e)) {
-      const cle = { gras: "gras", italique: "italique", souligne: "souligne" }[k];
-      if (k === "couleur" && (e.couleur !== undefined || Atelier.aMots(e))) e.couleur = valeur || "#111111";
-      else if (k === "taille" && e.taille !== undefined) e.taille = valeur;
-      else if (cle && Atelier.aMots(e)) e[cle] = valeur === undefined ? !e[cle] : !!valeur;
-      else if (k === "police" && Atelier.aMots(e)) {
-        if (valeur && valeur !== "lecture") e.police = valeur;
-        else delete e.police;
-      } else return;
+      if (!Atelier.formerSansTexte(e, k, valeur)) return;
       Atelier.ajuster(e);
       return Atelier.dessiner();
     }
@@ -393,13 +468,29 @@ Atelier.declarerPartie({
     if (zone.debut === zone.fin && !zone.tout) return Atelier.majRuban();
     if (valeur === undefined) valeur = !TexteRiche.valeur(e, zone.debut, zone.fin, k);
     if (!e.texte.length) TexteRiche.poserBase(e, k, valeur ?? TexteRiche.base({}, k));
-    else {
-      TexteRiche.ranger(e, TexteRiche.appliquer(e, zone.debut, zone.fin, k, valeur));
-      if (zone.tout && valeur === null && k === "couleur") e.couleur = "#111111";
-      if (zone.tout && valeur === null && k === "police") delete e.police;
-    }
+    else Atelier.formerLaZone(e, zone, k, valeur);
     Atelier.ajuster(e);
     Atelier.dessiner();
+  },
+  /** Applique une forme à la zone d'un texte ; « null » sur tout le texte rend la couleur et la police d'origine. */
+  formerLaZone(e, zone, k, valeur) {
+    TexteRiche.ranger(e, TexteRiche.appliquer(e, zone.debut, zone.fin, k, valeur));
+    if (zone.tout && valeur === null && k === "couleur") e.couleur = "#111111";
+    if (zone.tout && valeur === null && k === "police") delete e.police;
+  },
+
+  /** Met en forme un élément qui n'est pas un texte (tableau, étiquettes…) : couleur, taille, gras, italique,
+   *  souligné ou police de tous ses mots. Rend faux si cette forme ne le concerne pas. */
+  formerSansTexte(e, k, valeur) {
+    const cle = { gras: "gras", italique: "italique", souligne: "souligne" }[k];
+    if (k === "couleur" && (e.couleur !== undefined || Atelier.aMots(e))) e.couleur = valeur || "#111111";
+    else if (k === "taille" && e.taille !== undefined) e.taille = valeur;
+    else if (cle && Atelier.aMots(e)) e[cle] = valeur === undefined ? !e[cle] : !!valeur;
+    else if (k === "police" && Atelier.aMots(e)) {
+      if (valeur && valeur !== "lecture") e.police = valeur;
+      else delete e.police;
+    } else return false;
+    return true;
   },
 
   /** Aligne le texte choisi. */
@@ -472,53 +563,59 @@ Atelier.declarerPartie({
   rangee(e, sens, plus) {
     if (e.type !== "tableau") return;
     Atelier.validerLigne();
-    const nombre = sens === "l" ? e.lignes : e.colonnes;
-    if (!plus && nombre < 2) return;
-    if (plus && nombre >= (sens === "l" ? 20 : 10)) return;
-    const ici =
-        Atelier.caseAct?.id === e.id ? (sens === "l" ? Atelier.caseAct.rangee : Atelier.caseAct.colonne) : nombre - 1,
+    const nombre = sens === "l" ? e.lignes : e.colonnes,
+      maximum = sens === "l" ? 20 : 10;
+    if (plus ? nombre >= maximum : nombre < 2) return; // de 1 à 20 lignes, de 1 à 10 colonnes
+    const caseTouchee = Atelier.caseAct?.id === e.id,
+      positionTouchee = sens === "l" ? Atelier.caseAct?.rangee : Atelier.caseAct?.colonne;
+    const ici = caseTouchee ? positionTouchee : nombre - 1,
       i = plus ? ici + 1 : ici;
-    /** Décale les numéros de cases après un ajout ou un retrait. */
-    const decale = table => {
-      if (!table) return table;
-      const resultat = {};
-      for (const [k, valeur] of Object.entries(table)) {
-        const x = k.split(",").map(Number),
-          j = sens === "l" ? 0 : 1;
-        if (!plus && x[j] === i) continue;
-        if (x[j] >= i) x[j] += plus ? 1 : -1;
-        resultat[x.join()] = valeur;
-      }
-      return Object.keys(resultat).length ? resultat : undefined;
-    };
     e.cases ||= [];
-    if (sens === "l") {
-      while (e.cases.length < i) e.cases.push([]);
-      if (plus) e.cases.splice(i, 0, []);
-      else e.cases.splice(i, 1);
-      const hauteurLigne = e.h / e.lignes;
-      e.lignes += plus ? 1 : -1;
-      e.h = hauteurLigne * e.lignes;
-    } else {
-      for (const ligne of e.cases) {
-        if (!ligne) continue;
-        while (ligne.length < i) ligne.push("");
-        if (plus) ligne.splice(i, 0, "");
-        else ligne.splice(i, 1);
-      }
-      e.colonnes += plus ? 1 : -1;
-    }
+    if (sens === "l") Atelier.changerDeLignes(e, i, plus);
+    else Atelier.changerDeColonnes(e, i, plus);
     for (const k of ["fonds", "als"]) {
-      const decalee = decale(e[k]);
+      const decalee = casesDecalees(e[k], sens === "l" ? 0 : 1, i, plus);
       if (decalee) e[k] = decalee;
       else delete e[k];
     }
-    if (Atelier.caseAct?.id === e.id) {
-      if (sens === "l") Atelier.caseAct.rangee = Atelier.bornes(plus ? i : i, 0, e.lignes - 1);
-      else Atelier.caseAct.colonne = Atelier.bornes(i, 0, e.colonnes - 1);
-    }
+    if (caseTouchee) Atelier.garderLaCaseTouchee(e, sens, i);
     Atelier.ajuster(e);
     Atelier.dessiner();
+  },
+  /** La taille de texte suivante (plus grande) ou précédente dans la liste des tailles, depuis celle de la zone
+   *  choisie (texte) ou de l'élément. */
+  tailleVoisine(e, plusGrande) {
+    let valeurAvant = +e.taille || 12;
+    if (Atelier.estTexte(e)) {
+      const zone = Atelier.zone(e);
+      valeurAvant = TexteRiche.valeur(e, zone.debut, zone.fin, "taille") ?? e.taille;
+    }
+    if (plusGrande) return Atelier.TAILLES.find(taille => taille > valeurAvant) ?? 96;
+    return [...Atelier.TAILLES].reverse().find(taille => taille < valeurAvant) ?? 6;
+  },
+  /** La case touchée reste sur la ligne ou la colonne n° i, dans les bornes du tableau. */
+  garderLaCaseTouchee(e, sens, i) {
+    if (sens === "l") Atelier.caseAct.rangee = Atelier.bornes(i, 0, e.lignes - 1);
+    else Atelier.caseAct.colonne = Atelier.bornes(i, 0, e.colonnes - 1);
+  },
+  /** Insère (plus) ou retire la ligne i d'un tableau ; sa hauteur suit, chaque ligne garde la sienne. */
+  changerDeLignes(e, i, plus) {
+    while (e.cases.length < i) e.cases.push([]);
+    if (plus) e.cases.splice(i, 0, []);
+    else e.cases.splice(i, 1);
+    const hauteurLigne = e.h / e.lignes;
+    e.lignes += plus ? 1 : -1;
+    e.h = hauteurLigne * e.lignes;
+  },
+  /** Insère (plus) ou retire la colonne i d'un tableau. */
+  changerDeColonnes(e, i, plus) {
+    for (const ligne of e.cases) {
+      if (!ligne) continue;
+      while (ligne.length < i) ligne.push("");
+      if (plus) ligne.splice(i, 0, "");
+      else ligne.splice(i, 1);
+    }
+    e.colonnes += plus ? 1 : -1;
   },
 
   /* le menu des couleurs, sous son bouton */
@@ -543,8 +640,13 @@ Atelier.declarerPartie({
     palette.id = "atelierPalette";
     palette.dataset.p = sorte;
     palette.setAttribute("role", "menu");
-    palette.innerHTML = `<div class="atPalC">${teintes.map(([teinte, nom]) => `<button type="button" data-v="${teinte}" style="background:${teinte}" title="${esc(nom)}" aria-label="${esc(nom)}"></button>`).join("")}</div>
-      <button type="button" class="btn atPalAucun" data-v="">${sorte === "couleur" ? "Automatique (noir)" : sorte === "surlignage" ? "Sans surlignage" : "Sans couleur"}</button>`;
+    const pastilles = teintes.map(
+      ([teinte, nom]) =>
+        `<button type="button" data-v="${teinte}" style="background:${teinte}" title="${esc(nom)}" aria-label="${esc(nom)}"></button>`
+    );
+    const sansCouleur = { couleur: "Automatique (noir)", surlignage: "Sans surlignage" }[sorte] || "Sans couleur";
+    palette.innerHTML = `<div class="atPalC">${pastilles.join("")}</div>
+      <button type="button" class="btn atPalAucun" data-v="">${sansCouleur}</button>`;
     palette.style.left = Math.min(rect.left, innerWidth - 260) + "px";
     palette.style.top = rect.bottom + 4 + "px";
     palette.addEventListener("pointerdown", evenement => evenement.preventDefault());
@@ -588,55 +690,43 @@ Atelier.declarerPartie({
       const e = Atelier.elt(Atelier.elementChoisi);
       if (bouton.dataset.p) return Atelier.ouvrirPalette(bouton, bouton.dataset.p);
       const k = bouton.dataset.r;
-      if (!k || !e) return;
-      if (["gras", "italique", "souligne"].includes(k)) return Atelier.formater(k);
-      if (k === "couleur" || k === "surlignage") return Atelier.formater(k, Atelier.dernier[k]);
-      if (k === "plus" || k === "moins") {
-        const valeurAvant = Atelier.estTexte(e)
-          ? (TexteRiche.valeur(
-              e,
-              ...(() => {
-                const zone = Atelier.zone(e);
-                return [zone.debut, zone.fin];
-              })(),
-              "taille"
-            ) ?? e.taille)
-          : +e.taille || 12;
-        const valeur =
-          k === "plus"
-            ? (Atelier.TAILLES.find(taille => taille > valeurAvant) ?? 96)
-            : ([...Atelier.TAILLES].reverse().find(taille => taille < valeurAvant) ?? 6);
-        return Atelier.formater("taille", valeur);
-      }
-      if (k.startsWith("al-")) return Atelier.aligner(k.slice(3));
-      if (k.startsWith("po-")) {
-        Atelier.portee = k.slice(3);
-        return Atelier.dessiner();
-      }
-      if (k === "fond") return Atelier.remplir(Atelier.dernier.fond);
-      if (/^[lc][+-]$/.test(k)) return Atelier.rangee(e, k[0], k[1] === "+");
-      Atelier.objet(k);
+      if (k && e) Atelier.boutonDuRuban(k, e);
     });
-    ruban.addEventListener("change", evenement => {
-      const i = evenement.target,
-        k = i.dataset.r,
-        e = Atelier.elt(Atelier.elementChoisi);
-      if (!k || !e) return;
-      if (k === "police") return Atelier.formater("police", i.value);
-      if (k === "pt") {
-        const valeur = Atelier.bornes(Math.round(+i.value || 0), 6, 96);
-        return Atelier.formater("taille", valeur);
-      }
-      if (k === "lh" && Atelier.estTexte(e)) {
-        e.interligne = +i.value;
-        Atelier.ajuster(e);
-        return Atelier.dessiner();
-      }
-      if (k === "num" && Atelier.estTexte(e)) {
-        e.numero = Atelier.bornes(Math.round(+i.value || 0), 0, 20);
-        return Atelier.dessiner();
-      }
-    });
+    ruban.addEventListener("change", evenement => Atelier.champDuRuban(evenement.target));
+  },
+  /** Un bouton du ruban : forme, taille, alignement, portée, fond, lignes et colonnes, ou geste sur l'objet. */
+  boutonDuRuban(k, e) {
+    if (["gras", "italique", "souligne"].includes(k)) return Atelier.formater(k);
+    if (k === "couleur" || k === "surlignage") return Atelier.formater(k, Atelier.dernier[k]);
+    if (k === "plus" || k === "moins") return Atelier.formater("taille", Atelier.tailleVoisine(e, k === "plus"));
+    if (k.startsWith("al-")) return Atelier.aligner(k.slice(3));
+    if (k.startsWith("po-")) {
+      Atelier.portee = k.slice(3);
+      return Atelier.dessiner();
+    }
+    if (k === "fond") return Atelier.remplir(Atelier.dernier.fond);
+    if (/^[lc][+-]$/.test(k)) return Atelier.rangee(e, k[0], k[1] === "+");
+    Atelier.objet(k);
+  },
+  /** Un champ du ruban : police, taille en points, interligne, numéro de la consigne. */
+  champDuRuban(i) {
+    const k = i.dataset.r,
+      e = Atelier.elt(Atelier.elementChoisi);
+    if (!k || !e) return;
+    if (k === "police") return Atelier.formater("police", i.value);
+    if (k === "pt") {
+      const valeur = Atelier.bornes(Math.round(+i.value || 0), 6, 96);
+      return Atelier.formater("taille", valeur);
+    }
+    if (k === "lh" && Atelier.estTexte(e)) {
+      e.interligne = +i.value;
+      Atelier.ajuster(e);
+      return Atelier.dessiner();
+    }
+    if (k === "num" && Atelier.estTexte(e)) {
+      e.numero = Atelier.bornes(Math.round(+i.value || 0), 0, 20);
+      return Atelier.dessiner();
+    }
   },
 
   /* l'état du ruban suit l'élément choisi et la sélection du texte */
@@ -644,15 +734,8 @@ Atelier.declarerPartie({
     const ruban = Atelier.monte && Atelier.dansAtelier("#atRuban");
     if (!ruban) return;
     const e = Atelier.elt(Atelier.elementChoisi),
-      estTexte = !!e && Atelier.estTexte(e),
-      avecMots = Atelier.aMots(e),
-      tab = e?.type === "tableau",
-      estCases = !!e && ["tableau", "operation"].includes(e.type);
-    const zone = !estTexte
-        ? null
-        : Atelier.edition?.id === e.id
-          ? { debut: Atelier.edition.debut, fin: Atelier.edition.fin }
-          : { debut: 0, fin: e.texte.length },
+      etat = Atelier.etatDuRuban(e),
+      { estTexte, tab, estCases, zone } = etat,
       valeur = k => (estTexte ? TexteRiche.valeur(e, zone.debut, zone.fin, k) : undefined),
       /** Allume ou éteint un bouton du ruban. */
       allumer = (k, x) => {
@@ -660,38 +743,29 @@ Atelier.declarerPartie({
         bouton.classList.toggle("on", !!x);
         bouton.setAttribute("aria-pressed", String(!!x));
       };
-    for (const bouton of Atelier.tousLes("[data-r], [data-p]", ruban)) {
-      const k = bouton.dataset.r || bouton.dataset.p;
-      bouton.disabled =
-        !e ||
-        (["police", "gras", "italique", "souligne"].includes(k) && !estTexte && !avecMots) ||
-        (["surlignage", "lh", "num", "al-justifie"].includes(k) && !estTexte) ||
-        (["pt", "plus", "moins"].includes(k) && !estTexte && e.taille === undefined) ||
-        (k === "couleur" && !estTexte && !avecMots && e.couleur === undefined) ||
-        (k.startsWith("al-") && !estTexte && !tab) ||
-        ((k === "fond" || k.startsWith("po-")) && !estCases) ||
-        (/^[lc][+-]$/.test(k) && !tab) ||
-        (k === "num" && !estTexte);
-    }
+    for (const bouton of Atelier.tousLes("[data-r], [data-p]", ruban))
+      bouton.disabled = Atelier.boutonEteint(bouton.dataset.r || bouton.dataset.p, e, etat);
     ruban.querySelector('[data-grille-atelier="cases"]').hidden = !estCases;
     ruban.querySelector('[data-grille-atelier="tab"]').hidden = !tab;
     ruban.querySelector(".atNumR").hidden = !estTexte;
-    for (const k of ["gras", "italique", "souligne"])
-      allumer(
-        k,
-        estTexte ? valeur(k) === true : avecMots && !!e[{ gras: "gras", italique: "italique", souligne: "souligne" }[k]]
-      );
+    Atelier.allumerLeRuban(e, etat, valeur, allumer);
+    Atelier.remplirLesChampsDuRuban(ruban, e, etat, valeur);
+    for (const i of Atelier.tousLes(".atBarreC", ruban)) i.style.background = Atelier.dernier[i.dataset.v];
+  },
+  /** Allume les boutons du ruban qui valent pour l'élément choisi : gras, italique, souligné, portée, alignement. */
+  allumerLeRuban(e, etat, valeur, allumer) {
+    const { estTexte, avecMots, estCases } = etat;
+    for (const k of ["gras", "italique", "souligne"]) allumer(k, estTexte ? valeur(k) === true : avecMots && !!e[k]);
     for (const portee of ["case", "ligne", "colonne"]) allumer("po-" + portee, estCases && Atelier.portee === portee);
-    const alignement = estTexte
-      ? e.alignement || "gauche"
-      : tab
-        ? (Atelier.caseAct?.id === e.id ? e.als?.[Atelier.caseAct.rangee + "," + Atelier.caseAct.colonne] : null) ||
-          e.aligne ||
-          "centre"
-        : "";
+    const alignement = Atelier.alignementDuRuban(e, etat);
     for (const nomAlignement of ["gauche", "centre", "droite", "justifie"])
       allumer("al-" + nomAlignement, alignement === nomAlignement);
-    const taillePolice = estTexte ? valeur("taille") : e?.taille !== undefined ? +e.taille || 12 : undefined,
+  },
+  /** Les champs du ruban (taille, police, interligne, numéro) prennent les valeurs de l'élément choisi, sauf celui
+   *  où l'on tape. */
+  remplirLesChampsDuRuban(ruban, e, { estTexte, avecMots }, valeur) {
+    const tailleDeLElement = e?.taille !== undefined ? +e.taille || 12 : undefined;
+    const taillePolice = estTexte ? valeur("taille") : tailleDeLElement,
       champTaille = $('[data-r="pt"]', ruban);
     if (document.activeElement !== champTaille) champTaille.value = taillePolice ?? "";
     $('[data-r="police"]', ruban).value = estTexte ? (valeur("police") ?? "") : (avecMots && e.police) || "lecture";
@@ -701,6 +775,37 @@ Atelier.declarerPartie({
     );
     const champNumero = $('[data-r="num"]', ruban);
     if (document.activeElement !== champNumero) champNumero.value = estTexte ? +e.numero || 0 : "";
-    for (const i of Atelier.tousLes(".atBarreC", ruban)) i.style.background = Atelier.dernier[i.dataset.v];
+  },
+  /** Ce que le ruban doit savoir de l'élément choisi : texte, élément à mots, tableau, cases, et la zone du texte
+   *  mise en forme (la sélection en cours d'écriture, sinon tout le texte). */
+  etatDuRuban(e) {
+    const estTexte = !!e && Atelier.estTexte(e);
+    let zone = null;
+    if (estTexte)
+      zone =
+        Atelier.edition?.id === e.id
+          ? { debut: Atelier.edition.debut, fin: Atelier.edition.fin }
+          : { debut: 0, fin: e.texte.length };
+    return {
+      estTexte,
+      avecMots: Atelier.aMots(e),
+      tab: e?.type === "tableau",
+      estCases: !!e && ["tableau", "operation"].includes(e.type),
+      zone,
+    };
+  },
+  /** Vrai si le bouton k du ruban ne sert à rien pour l'élément choisi (il est alors grisé). */
+  boutonEteint(k, e, etat) {
+    if (!e) return true;
+    const regle = BOUTONS_GRISES.find(([concerne]) => concerne(k));
+    return regle ? regle[1](e, etat) : false;
+  },
+  /** L'alignement allumé dans le ruban : celui du texte, ou celui de la case touchée d'un tableau (sinon du tableau). */
+  alignementDuRuban(e, { estTexte, tab }) {
+    if (estTexte) return e.alignement || "gauche";
+    if (!tab) return "";
+    const caseTouchee = Atelier.caseAct?.id === e.id;
+    const alignementDeLaCase = caseTouchee ? e.als?.[Atelier.caseAct.rangee + "," + Atelier.caseAct.colonne] : null;
+    return alignementDeLaCase || e.aligne || "centre";
   },
 });

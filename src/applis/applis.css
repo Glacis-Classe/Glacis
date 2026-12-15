@@ -2,7 +2,7 @@
 .apFond {
   position: fixed;
   inset: 0;
-  z-index: 280;
+  z-index: calc(var(--rf-z-fenetre) - 20);
   display: grid;
   place-items: center;
   padding: 2.4rem 1rem;
@@ -530,7 +530,7 @@
 /* icône qui grandit jusqu'à l'appli */
 .apZoom {
   position: fixed;
-  z-index: 285;
+  z-index: calc(var(--rf-z-fenetre) - 15);
   pointer-events: none;
   transform-origin: 0 0;
   overflow: hidden;

@@ -331,7 +331,7 @@ body.leger .navMenu {
 /* replié : hors de l'écran, à droite ; la languette le fait revenir par-dessus la page */
 body.navRepliee #side {
   position: fixed;
-  z-index: 62;
+  z-index: calc(var(--rf-z-barre) + 2);
   right: 0.7rem;
   top: var(--bm-h);
   bottom: 0;
@@ -359,7 +359,7 @@ body.navRepliee .navLang {
   align-items: center;
   gap: 0.35rem;
   position: fixed;
-  z-index: 61;
+  z-index: calc(var(--rf-z-barre) + 1);
   right: 0;
   top: 50%;
   translate: 0 -50%;

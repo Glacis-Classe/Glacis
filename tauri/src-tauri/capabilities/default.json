@@ -22,6 +22,7 @@
     "allow-ouvrir-url",
     "allow-ouvrir-site",
     "allow-installer-paquet",
+    "allow-systeme",
     "allow-licences-rust"
   ]
 }

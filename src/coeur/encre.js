@@ -1,5 +1,5 @@
 /* =====================================================================
-   ENCRE — écrire au stylet, au doigt ou à la souris (mode TBI/ENI, 17 novembre 2026).
+   ENCRE — écrire au stylet, au doigt ou à la souris.
    Moteur commun aux Tableaux (tableaux/encre-tableaux.js : encre gardée avec le tableau) et à la surcouche des
    autres écrans (tableaux/surcouche.js : encre gardée le temps de la session).
    · Une « feuille » = deux toiles posées sur un élément hôte : la toile des traits finis et, au-dessus, celle des
@@ -29,6 +29,62 @@ const ENCRE_COULEURS = {
 };
 const ENCRE_EPAISSEURS = { stylo: [3, 6, 12], surligneur: [16, 28, 44] }; // en pixels, sur un écran de 1080 lignes
 const ENCRE_GOMMES = [12, 24, 48]; // rayons, en pixels
+/* la palette de la gomme : ses trois tailles, et « Toute l'encre » quand l'écran le permet */
+function paletteDeLaGommeHtml(reglage, tout) {
+  // une taille de gomme : un rond plus ou moins grand
+  const taille = (gomme, i) => {
+    const grandeur = ["fine", "moyenne", "large"][i];
+    return (
+      `<button type="button" class="enTaille${reglage.gomme === i ? " on" : ""}" data-eg="${i}" title="Gomme ${grandeur}" aria-label="Gomme ${grandeur}">` +
+      `<i style="width:${8 + i * 7}px;height:${8 + i * 7}px"></i></button>`
+    );
+  };
+  const toutEffacer =
+    `<span class="dkMenuSep"></span><button type="button" data-etout title="Effacer toute l'encre de cet écran (Annuler la remet)">` +
+    `${svg("corbeille")}Toute l'encre</button>`;
+  return ENCRE_GOMMES.map(taille).join("") + (tout ? toutEffacer : "");
+}
+/* la palette pour écrire : stylo ou surligneur, ses couleurs, ses épaisseurs */
+function paletteDeLEcritureHtml(reglage) {
+  const mine = reglage.mine,
+    k = reglage[mine];
+  const mines =
+    `<button type="button" data-emine="stylo" class="${mine === "stylo" ? "on" : ""}" title="Stylo">${svg("stylo")}Stylo</button>` +
+    `<button type="button" data-emine="surligneur" class="${mine === "surligneur" ? "on" : ""}" title="Surligneur : trait large et transparent">` +
+    `${svg("surligner")}Surligneur</button><span class="dkMenuSep"></span>`;
+  const couleur = teinte =>
+    `<button type="button" class="echantillonCouleur${k.couleur === teinte ? " on" : ""}" data-couleur-encre="${teinte}" style="--sw:${teinte}" ` +
+    `title="Cette couleur" aria-label="Couleur"></button>`;
+  // une épaisseur : un carré plus ou moins grand (plus grand pour le surligneur)
+  const epaisseur = (valeur, i) => {
+    const grosseur = ["fine", "moyenne", "épaisse"][i],
+      cote = mine === "stylo" ? 6 + i * 4 : 10 + i * 4;
+    return (
+      `<button type="button" class="enTaille${k.epaisseur === i ? " on" : ""}" data-epaisseur-encre="${i}" title="Épaisseur ${grosseur}" aria-label="Épaisseur ${grosseur}">` +
+      `<i style="width:${cote}px;height:${cote}px"></i></button>`
+    );
+  };
+  return (
+    mines +
+    ENCRE_COULEURS[mine].map(couleur).join("") +
+    `<span class="dkMenuSep"></span>` +
+    ENCRE_EPAISSEURS[mine].map(epaisseur).join("")
+  );
+}
+/* la gomme : loin de la boîte d'un trait (agrandie de la marge), elle ne peut pas le toucher */
+function loinDuTrait(n, x, y, centreX, centreY, marge) {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  for (let i = 0; i < n; i++) {
+    minX = Math.min(minX, x(i));
+    maxX = Math.max(maxX, x(i));
+    minY = Math.min(minY, y(i));
+    maxY = Math.max(maxY, y(i));
+  }
+  return centreX < minX - marge || centreX > maxX + marge || centreY < minY - marge || centreY > maxY + marge;
+}
 /* Une feuille d'encre (Encre.feuille) : ses méthodes, communes à toutes les feuilles ; `this.o` est l'hôte de la feuille,
    {lire() → traits, ecrire(traits), outil() → "stylo" | "surligneur" | "gomme" | null}. Sorties de Encre.feuille (une fonction de 225 lignes), les données de chaque feuille restant les siennes. */
 const FEUILLE_ENCRE = {
@@ -315,40 +371,14 @@ const Encre = {
   /* la palette au-dessus de l'outil pris : « ecrire » (stylo ou surligneur, couleurs, épaisseurs) ou « gomme » (tailles) */
   htmlPalette(outil, tout) {
     const reglage = this.reglage();
-    if (outil === "gomme")
-      return (
-        ENCRE_GOMMES.map(
-          (gomme, i) =>
-            `<button type="button" class="enTaille${reglage.gomme === i ? " on" : ""}" data-eg="${i}" title="Gomme ${["fine", "moyenne", "large"][i]}" aria-label="Gomme ${["fine", "moyenne", "large"][i]}"><i style="width:${8 + i * 7}px;height:${8 + i * 7}px"></i></button>`
-        ).join("") +
-        (tout
-          ? `<span class="dkMenuSep"></span><button type="button" data-etout title="Effacer toute l'encre de cet écran (Annuler la remet)">${svg("corbeille")}Toute l'encre</button>`
-          : "")
-      );
-    const mine = reglage.mine,
-      k = reglage[mine];
-    return (
-      `<button type="button" data-emine="stylo" class="${mine === "stylo" ? "on" : ""}" title="Stylo">${svg("stylo")}Stylo</button><button type="button" data-emine="surligneur" class="${mine === "surligneur" ? "on" : ""}" title="Surligneur : trait large et transparent">${svg("surligner")}Surligneur</button><span class="dkMenuSep"></span>` +
-      ENCRE_COULEURS[mine]
-        .map(
-          teinte =>
-            `<button type="button" class="echantillonCouleur${k.couleur === teinte ? " on" : ""}" data-couleur-encre="${teinte}" style="--sw:${teinte}" title="Cette couleur" aria-label="Couleur"></button>`
-        )
-        .join("") +
-      `<span class="dkMenuSep"></span>` +
-      ENCRE_EPAISSEURS[mine]
-        .map(
-          (epaisseur, i) =>
-            `<button type="button" class="enTaille${k.epaisseur === i ? " on" : ""}" data-epaisseur-encre="${i}" title="Épaisseur ${["fine", "moyenne", "épaisse"][i]}" aria-label="Épaisseur ${["fine", "moyenne", "épaisse"][i]}"><i style="width:${mine === "stylo" ? 6 + i * 4 : 10 + i * 4}px;height:${mine === "stylo" ? 6 + i * 4 : 10 + i * 4}px"></i></button>`
-        )
-        .join("")
-    );
+    return outil === "gomme" ? paletteDeLaGommeHtml(reglage, tout) : paletteDeLEcritureHtml(reglage);
   },
   /* la palette au-dessus du milieu de sa tuile, sans jamais sortir de l'écran (barre placée tout à gauche ou tout à droite) */
   placerPalette(zone, tuile) {
     zone.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + "px";
     const rect = zone.getBoundingClientRect(),
-      decalage = rect.left < 8 ? 8 - rect.left : rect.right > innerWidth - 8 ? innerWidth - 8 - rect.right : 0;
+      depasseADroite = rect.right > innerWidth - 8 ? innerWidth - 8 - rect.right : 0,
+      decalage = rect.left < 8 ? 8 - rect.left : depasseADroite;
     if (decalage) zone.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + decalage + "px";
   },
   /* z : la palette ; apres() : redessiner la palette ; toutEffacer() : le bouton « Toute l'encre » */
@@ -418,34 +448,40 @@ const Encre = {
       contexte.restore();
       return;
     }
+    // un trait d'épaisseur égale (souris, doigt, surligneur), ou au stylet : chaque morceau a l'épaisseur de son appui
     const milieuX = i => (abscisse(i) + abscisse(i + 1)) / 2,
-      milieuY = i => (ordonnee(i) + ordonnee(i + 1)) / 2;
-    if (k === 2 || sur) {
-      contexte.lineWidth = epaisseur;
-      contexte.beginPath();
-      contexte.moveTo(abscisse(0), ordonnee(0));
-      for (let i = 1; i < n - 1; i++) contexte.quadraticCurveTo(abscisse(i), ordonnee(i), milieuX(i), milieuY(i));
-      contexte.lineTo(abscisse(n - 1), ordonnee(n - 1));
-      contexte.stroke();
-    } else {
-      /* stylet : chaque morceau a l'épaisseur de son appui */
-      let departX = abscisse(0),
-        departY = ordonnee(0);
-      for (let i = 1; i < n; i++) {
-        const fin = i === n - 1,
-          x1 = fin ? abscisse(i) : milieuX(i),
-          y1 = fin ? ordonnee(i) : milieuY(i);
-        contexte.lineWidth = epaisseur * Math.max(0.3, Math.min(1.8, (points[i * k + 2] || 50) / 50));
-        contexte.beginPath();
-        contexte.moveTo(departX, departY);
-        if (fin) contexte.lineTo(x1, y1);
-        else contexte.quadraticCurveTo(abscisse(i), ordonnee(i), x1, y1);
-        contexte.stroke();
-        departX = x1;
-        departY = y1;
-      }
-    }
+      milieuY = i => (ordonnee(i) + ordonnee(i + 1)) / 2,
+      trace = { n, abscisse, ordonnee, milieuX, milieuY, epaisseur };
+    if (k === 2 || sur) this.tracerLisse(contexte, trace);
+    else this.tracerAuStylet(contexte, trace, points);
     contexte.restore();
+  },
+  /* un trait d'épaisseur égale, lissé par des courbes qui passent par le milieu de chaque segment */
+  tracerLisse(contexte, { n, abscisse, ordonnee, milieuX, milieuY, epaisseur }) {
+    contexte.lineWidth = epaisseur;
+    contexte.beginPath();
+    contexte.moveTo(abscisse(0), ordonnee(0));
+    for (let i = 1; i < n - 1; i++) contexte.quadraticCurveTo(abscisse(i), ordonnee(i), milieuX(i), milieuY(i));
+    contexte.lineTo(abscisse(n - 1), ordonnee(n - 1));
+    contexte.stroke();
+  },
+  /* un trait au stylet (trois valeurs par point) : chaque morceau a l'épaisseur de son appui */
+  tracerAuStylet(contexte, { n, abscisse, ordonnee, milieuX, milieuY, epaisseur }, points) {
+    let departX = abscisse(0),
+      departY = ordonnee(0);
+    for (let i = 1; i < n; i++) {
+      const fin = i === n - 1,
+        x1 = fin ? abscisse(i) : milieuX(i),
+        y1 = fin ? ordonnee(i) : milieuY(i);
+      contexte.lineWidth = epaisseur * Math.max(0.3, Math.min(1.8, (points[i * 3 + 2] || 50) / 50));
+      contexte.beginPath();
+      contexte.moveTo(departX, departY);
+      if (fin) contexte.lineTo(x1, y1);
+      else contexte.quadraticCurveTo(abscisse(i), ordonnee(i), x1, y1);
+      contexte.stroke();
+      departX = x1;
+      departY = y1;
+    }
   },
   /** Calcule la distance d'un point à un segment. */
   distSegment(pointX, pointY, debutX, debutY, finX, finY) {
@@ -462,62 +498,54 @@ const Encre = {
     let change = false;
     const resultat = [];
     for (const trait of traits) {
-      const points = this.points(trait),
-        k = trait.valeursParPoint === 3 ? 3 : 2,
-        n = Math.floor(points.length / k),
-        margeGomme = rayon + Math.max(0.6, ((+trait.epaisseur || 3) * hauteurPx) / 1000) / 2;
-      const x = i => (points[i * k] * largeurPx) / 1e4,
-        y = i => (points[i * k + 1] * hauteurPx) / 1e4,
-        dans = i => Math.hypot(x(i) - centreX, y(i) - centreY) <= margeGomme;
-      /* boîte du trait : loin du cercle, il reste tel quel */
-      let minX = Infinity,
-        minY = Infinity,
-        x1 = -Infinity,
-        y1 = -Infinity;
-      for (let i = 0; i < n; i++) {
-        minX = Math.min(minX, x(i));
-        x1 = Math.max(x1, x(i));
-        minY = Math.min(minY, y(i));
-        y1 = Math.max(y1, y(i));
-      }
-      if (
-        !n ||
-        centreX < minX - margeGomme ||
-        centreX > x1 + margeGomme ||
-        centreY < minY - margeGomme ||
-        centreY > y1 + margeGomme
-      ) {
-        resultat.push(trait);
-        continue;
-      }
-      const morceaux = [];
-      let morceauCourant = [],
-        touche = false;
-      for (let i = 0; i < n; i++) {
-        const coupe =
-          i &&
-          !dans(i) &&
-          !dans(i - 1) &&
-          this.distSegment(centreX, centreY, x(i - 1), y(i - 1), x(i), y(i)) <= margeGomme;
-        if (dans(i) || coupe) {
-          touche = true;
-          if (morceauCourant.length) morceaux.push(morceauCourant);
-          morceauCourant = [];
-          if (dans(i)) continue;
-        }
-        morceauCourant.push(i);
-      }
-      if (morceauCourant.length) morceaux.push(morceauCourant);
-      if (!touche) {
+      const restes = this.gommerUnTrait(trait, centreX, centreY, rayon, largeurPx, hauteurPx);
+      if (!restes) {
         resultat.push(trait);
         continue;
       }
       change = true;
-      for (const morceau of morceaux)
-        if (morceau.length > 1 || n === 1)
-          resultat.push({ ...trait, points: morceau.flatMap(i => points.slice(i * k, i * k + k)).join(",") });
+      resultat.push(...restes);
     }
     return change ? resultat : null;
+  },
+  /* un trait sous la gomme : null s'il n'est pas touché, sinon les morceaux qui restent (deux points au moins, ou le
+     point seul d'un trait d'un seul point) */
+  gommerUnTrait(trait, centreX, centreY, rayon, largeurPx, hauteurPx) {
+    const points = this.points(trait),
+      k = trait.valeursParPoint === 3 ? 3 : 2,
+      n = Math.floor(points.length / k),
+      margeGomme = rayon + Math.max(0.6, ((+trait.epaisseur || 3) * hauteurPx) / 1000) / 2;
+    const x = i => (points[i * k] * largeurPx) / 1e4,
+      y = i => (points[i * k + 1] * hauteurPx) / 1e4;
+    if (!n || loinDuTrait(n, x, y, centreX, centreY, margeGomme)) return null;
+    const { morceaux, touche } = this.morceauxHorsDeLaGomme(n, x, y, { centreX, centreY, margeGomme });
+    if (!touche) return null;
+    return morceaux
+      .filter(morceau => morceau.length > 1 || n === 1)
+      .map(morceau => ({ ...trait, points: morceau.flatMap(i => points.slice(i * k, i * k + k)).join(",") }));
+  },
+  /* les suites de points que la gomme ne touche pas ; un segment qu'elle coupe entre deux points sépare aussi */
+  morceauxHorsDeLaGomme(n, x, y, { centreX, centreY, margeGomme }) {
+    const dans = i => Math.hypot(x(i) - centreX, y(i) - centreY) <= margeGomme;
+    const morceaux = [];
+    let morceauCourant = [],
+      touche = false;
+    for (let i = 0; i < n; i++) {
+      const coupe =
+        i &&
+        !dans(i) &&
+        !dans(i - 1) &&
+        this.distSegment(centreX, centreY, x(i - 1), y(i - 1), x(i), y(i)) <= margeGomme;
+      if (dans(i) || coupe) {
+        touche = true;
+        if (morceauCourant.length) morceaux.push(morceauCourant);
+        morceauCourant = [];
+        if (dans(i)) continue;
+      }
+      morceauCourant.push(i);
+    }
+    if (morceauCourant.length) morceaux.push(morceauCourant);
+    return { morceaux, touche };
   },
   /* une feuille d'encre sur un hôte : o = {lire() → traits, ecrire(traits), outil() → "stylo" | "surligneur" | "gomme" | null} */
   feuille(options) {

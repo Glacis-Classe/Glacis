@@ -46,6 +46,34 @@ const LEC_DEFAUT = {
 const EXT_LECT = /\.(docx|odt|pdf|txt|md)$/i;
 Tableau.declarerOnglet("lecture", "Lecture", { ...LEC_DEFAUT });
 
+/** L'icône d'un type de document (PDF, Word, LibreOffice ou texte). */
+function iconeDuFormatHtml(nom) {
+  if (/\.pdf$/i.test(nom)) return `<i class="lectureFormat pdf">PDF</i>`;
+  if (/\.docx$/i.test(nom)) return `<i class="lectureFormat badgeWord">W</i>`;
+  if (/\.odt$/i.test(nom)) return `<i class="lectureFormat badgeOdt">ODT</i>`;
+  return `<i class="lectureFormat">TXT</i>`;
+}
+
+/** Le bouton d'un document dans la fenêtre de choix (avec son dossier quand il est parmi les récents). */
+function fichierDuChoixHtml(element) {
+  const motsCherches = texteDeRecherche([...element.chemin, element.nom].join(" "));
+  const dossierHtml =
+    element.rec && element.chemin.length ? `<span class="small">${esc(element.chemin.join(" › "))}</span>` : "";
+  return (
+    `<button class="lectureFichier${element.rec ? " lectureRecente" : ""}" data-i="${element.i}"` +
+    ` data-lecture-recherche="${esc(motsCherches)}">` +
+    `${iconeDuFormatHtml(element.nom)}${esc(element.nom.replace(/\.[^.]+$/, ""))}${dossierHtml}</button>`
+  );
+}
+
+/** Une ligne de la liste des mots corrigés, avec son bouton pour revenir au découpage automatique. */
+function ligneDeCorrectionHtml([mot, valeur]) {
+  return (
+    `<div><b>${esc(mot)}</b><span>${esc(valeur)}</span>` +
+    `<button class="btn mini" data-del="${esc(mot)}" title="Revenir au découpage automatique">${svg("fermer")}</button></div>`
+  );
+}
+
 /** Le tableau Lecture : document ou texte en syllabes de couleur, ponts, lettres muettes, suivi mot à mot, pages, corrections. */
 const Lecture = {
   /** Un document hors du dossier de la classe à lire au tableau : il remplace le précédent. @param {File} f */
@@ -74,13 +102,10 @@ const Lecture = {
   },
   /** Clé qui identifie un document source (pour retrouver sa position de lecture). */
   cle(src) {
-    return src
-      ? src.type === "doc"
-        ? "doc:" + [...(src.chemin || []), src.nom].join("/")
-        : src.type === "fichier"
-          ? "f:" + src.nom
-          : "texte"
-      : null;
+    if (!src) return null;
+    if (src.type === "doc") return "doc:" + [...(src.chemin || []), src.nom].join("/");
+    if (src.type === "fichier") return "f:" + src.nom;
+    return "texte";
   },
   /* ----- lecture des fichiers ----- */
   async extraire(fichier) {
@@ -126,13 +151,12 @@ const Lecture = {
   },
   /* ----- rendu ----- */
   sylHtml(syllabes, k, couleurs) {
-    /** Dit si le caractère est une lettre de mot. */
-    const lettre = x =>
-      x.k === "M"
-        ? `<span class="lettreMuette">${esc(x.t)}</span>`
-        : x.k === "E"
-          ? `<span class="lettreEFinal">${esc(x.t)}</span>`
-          : esc(x.t);
+    /** Le HTML d'une lettre : muette, e final ou ordinaire. */
+    const lettre = x => {
+      if (x.k === "M") return `<span class="lettreMuette">${esc(x.t)}</span>`;
+      if (x.k === "E") return `<span class="lettreEFinal">${esc(x.t)}</span>`;
+      return esc(x.t);
+    };
     const sonores = syllabes.map(syllabe => syllabe.k !== "M"),
       premier = sonores.indexOf(true),
       dernier = sonores.lastIndexOf(true),
@@ -175,7 +199,10 @@ const Lecture = {
                 : this.motHtml(morceau.mot, morceau.syl, numeroMot++)
             )
             .join("");
-          return `<p class="lectureParagraphe${par.titre ? " paragrapheTitre" : ""}${par.centre ? " paragrapheCentre" : ""}" data-lecture-paragraphe="${numeroParagraphe++}"${par.titre ? ` data-lecture-titre="${numeroTexte++}"` : ""}>${inner || "&nbsp;"}</p>`;
+          const classesHtml = (par.titre ? " paragrapheTitre" : "") + (par.centre ? " paragrapheCentre" : "");
+          const numeroHtml = ` data-lecture-paragraphe="${numeroParagraphe++}"`;
+          const titreHtml = par.titre ? ` data-lecture-titre="${numeroTexte++}"` : "";
+          return `<p class="lectureParagraphe${classesHtml}"${numeroHtml}${titreHtml}>${inner || "&nbsp;"}</p>`;
         })
         .join("") +
       `</section>`
@@ -204,8 +231,14 @@ const Lecture = {
     // pas de document : un écran d'accueil propose de choisir un fichier ou de taper un texte
     if (!reglages.source) {
       page.classList.add("vide");
-      page.innerHTML = `<div class="lcVide"><b>Lecture en couleur</b><p>Ouvrez un document Word, LibreOffice, PDF ou texte rangé dans « documents », ou tapez un texte : les syllabes s'affichent en couleur, avec les ponts et les lettres muettes.</p>
-        <div class="lectureVueBoutons"><button class="btn actionPrincipale" id="lectureOuvrir">${svg("dossier", "iconeSvg iconeDansTexte")}Choisir un document</button><button class="btn" id="lectureTexteLibre">${svg("crayonEdit", "iconeSvg iconeDansTexte")}Taper ou coller un texte</button></div></div>`;
+      page.innerHTML =
+        `<div class="lcVide"><b>Lecture en couleur</b><p>Ouvrez un document Word, LibreOffice, ` +
+        `PDF ou texte rangé dans « documents », ou tapez un texte : les syllabes s'affichent en couleur, ` +
+        `avec les ponts et les lettres muettes.</p>
+        <div class="lectureVueBoutons">` +
+        `<button class="btn actionPrincipale" id="lectureOuvrir">${svg("dossier", "iconeSvg iconeDansTexte")}Choisir un document</button>` +
+        `<button class="btn" id="lectureTexteLibre">${svg("crayonEdit", "iconeSvg iconeDansTexte")}Taper ou coller un texte</button>` +
+        `</div></div>`;
       $("#lectureOuvrir", page).onclick = () => this.choisir();
       $("#lectureTexteLibre", page).onclick = () => this.saisir();
       return;
@@ -218,7 +251,11 @@ const Lecture = {
       paras = await this.paragraphes();
     } catch (e) {
       if (j !== this.jeton) return;
-      page.innerHTML = `<div class="lcVide"><b>Impossible d'afficher ce document</b><p>${esc(e.message)}</p><div class="lectureVueBoutons"><button class="btn actionPrincipale" id="lectureOuvrir">${svg("dossier", "iconeSvg iconeDansTexte")}Choisir un document</button></div></div>`;
+      page.innerHTML =
+        `<div class="lcVide"><b>Impossible d'afficher ce document</b><p>${esc(e.message)}</p>` +
+        `<div class="lectureVueBoutons">` +
+        `<button class="btn actionPrincipale" id="lectureOuvrir">${svg("dossier", "iconeSvg iconeDansTexte")}Choisir un document</button>` +
+        `</div></div>`;
       $("#lectureOuvrir", page).onclick = () => this.choisir();
       return;
     }
@@ -297,8 +334,15 @@ const Lecture = {
     if (this.enSyllabaire()) return Syllabaire.options(conteneur);
     conteneur.insertAdjacentHTML(
       "beforeend",
-      `<span class="boutonsSegmentes"><button class="btn${reglages.mode === "ecrites" ? " on" : ""}" data-lecture-mode="ecrites" title="Syllabes écrites : ta-ble, to-ma-te (le e final forme une syllabe)">Syllabes écrites</button><button class="btn${reglages.mode === "orales" ? " on" : ""}" data-lecture-mode="orales" title="Syllabes orales : table, to-mate (comme on les dit)">orales</button></span>
-      <label>Couleurs <select id="lectureCouleurs"><option value="2"${reglages.couleurs === 2 ? " selected" : ""}>rouge, bleu</option><option value="3"${reglages.couleurs === 3 ? " selected" : ""}>rouge, bleu, vert</option><option value="0"${!reglages.couleurs ? " selected" : ""}>sans couleur</option></select></label>
+      `<span class="boutonsSegmentes">` +
+        `<button class="btn${reglages.mode === "ecrites" ? " on" : ""}" data-lecture-mode="ecrites"` +
+        ` title="Syllabes écrites : ta-ble, to-ma-te (le e final forme une syllabe)">Syllabes écrites</button>` +
+        `<button class="btn${reglages.mode === "orales" ? " on" : ""}" data-lecture-mode="orales" title="Syllabes orales : table, to-mate (comme on les dit)">orales</button>` +
+        `</span>
+      <label>Couleurs <select id="lectureCouleurs">` +
+        `<option value="2"${reglages.couleurs === 2 ? " selected" : ""}>rouge, bleu</option>` +
+        `<option value="3"${reglages.couleurs === 3 ? " selected" : ""}>rouge, bleu, vert</option>` +
+        `<option value="0"${!reglages.couleurs ? " selected" : ""}>sans couleur</option></select></label>
       <label class="caseACocher"><input type="checkbox" id="lecturePonts"${reglages.ponts ? " checked" : ""}> ponts</label>
       <label class="caseACocher" title="Lettres qu'on ne prononce pas : grises"><input type="checkbox" id="lectureMuettes"${reglages.muettes ? " checked" : ""}> lettres muettes</label>
       <label class="caseACocher" title="Le e final de « table », « tomate » : gris aussi"><input type="checkbox" id="lectureEFinal"${reglages.eFinal ? " checked" : ""}> e final gris</label>
@@ -354,6 +398,7 @@ const Lecture = {
     if (this.enSyllabaire()) return Syllabaire.actions();
     const reglages = this.p(),
       fabrique = (id, contenuHtml, title, modifier, actif) => ({ id, contenuHtml, title, faire: modifier, on: actif });
+    const libelleDuSuivi = this.suivi ? "■ Arrêter le suivi" : "👉 Suivre mot à mot";
     return Fluence.actionsLecture([
       fabrique(
         "acLOuv",
@@ -368,7 +413,7 @@ const Lecture = {
         ? [
             fabrique(
               "acLSui",
-              this.suivi ? "■ Arrêter le suivi" : "👉 Suivre mot à mot",
+              libelleDuSuivi,
               "Un surligneur avance mot à mot : → ou espace, ← pour revenir (ou clic sur un mot)",
               () => this.basculerSuivi(),
               this.suivi
@@ -422,15 +467,6 @@ const Lecture = {
   },
   /* la fenêtre de choix : documents du dossier « documents », rangés par sous-dossier, récents en tête, recherche */
   htmlChoix(liste) {
-    /** L'icône d'un type de document. */
-    const icone = n =>
-      /\.pdf$/i.test(n)
-        ? `<i class="lectureFormat pdf">PDF</i>`
-        : /\.docx$/i.test(n)
-          ? `<i class="lectureFormat badgeWord">W</i>`
-          : /\.odt$/i.test(n)
-            ? `<i class="lectureFormat badgeOdt">ODT</i>`
-            : `<i class="lectureFormat">TXT</i>`;
     const groupes = {},
       cleD = x => [...x.chemin, x.nom].join("/");
     const rec = (this.p().recents || [])
@@ -441,21 +477,31 @@ const Lecture = {
     liste.forEach((document, i) =>
       (groupes[document.chemin.join(" › ") || "documents"] ||= []).push({ ...document, i })
     );
+    const groupesHtml = Object.entries(groupes)
+      .map(
+        ([groupe, elements]) =>
+          `<div class="lectureGroupe${elements[0]?.rec ? " lectureRecente" : ""}">${esc(groupe)}</div>` +
+          elements.map(fichierDuChoixHtml).join("")
+      )
+      .join("");
+    // trois cas : pas de dossier, dossier sans document, liste des documents (avec recherche au-delà de 6)
+    let listeHtml;
+    if (!Store.dir)
+      listeHtml = `<p class="small">Le dossier « ${DOSSIER_NOM} » n'est pas connecté : ouvrez un fichier depuis l'ordinateur (il ne sera pas mémorisé).</p>`;
+    else if (!liste.length)
+      listeHtml =
+        `<p class="small">Aucun document Word, LibreOffice, ` +
+        `PDF ou texte dans le dossier « documents » de « Glacis ». Déposez-y vos fichiers (sous-dossiers acceptés), ` +
+        `ou ouvrez-en un depuis l'ordinateur.</p>`;
+    else {
+      const rechercheHtml =
+        liste.length > 6
+          ? `<input type="search" id="lectureChercher" class="lectureRecherche" placeholder="🔍 Chercher un document (nom ou dossier)…" autocomplete="off">`
+          : "";
+      listeHtml = `${rechercheHtml}<div class="lcListe">${groupesHtml}<p class="small lcRien hidden">Aucun document ne correspond.</p></div>`;
+    }
     return `<h3>Lecture en couleur : choisir un document</h3>
-      ${
-        Store.dir
-          ? liste.length
-            ? `${liste.length > 6 ? `<input type="search" id="lectureChercher" class="lectureRecherche" placeholder="🔍 Chercher un document (nom ou dossier)…" autocomplete="off">` : ""}<div class="lcListe">${Object.entries(
-                groupes
-              )
-                .map(
-                  ([groupe, elements]) =>
-                    `<div class="lectureGroupe${elements[0]?.rec ? " lectureRecente" : ""}">${esc(groupe)}</div>${elements.map(element => `<button class="lectureFichier${element.rec ? " lectureRecente" : ""}" data-i="${element.i}" data-lecture-recherche="${esc(texteDeRecherche([...element.chemin, element.nom].join(" ")))}">${icone(element.nom)}${esc(element.nom.replace(/\.[^.]+$/, ""))}${element.rec && element.chemin.length ? `<span class="small">${esc(element.chemin.join(" › "))}</span>` : ""}</button>`).join("")}`
-                )
-                .join("")}<p class="small lcRien hidden">Aucun document ne correspond.</p></div>`
-            : `<p class="small">Aucun document Word, LibreOffice, PDF ou texte dans le dossier « documents » de « Glacis ». Déposez-y vos fichiers (sous-dossiers acceptés), ou ouvrez-en un depuis l'ordinateur.</p>`
-          : `<p class="small">Le dossier « ${DOSSIER_NOM} » n'est pas connecté : ouvrez un fichier depuis l'ordinateur (il ne sera pas mémorisé).</p>`
-      }
+      ${listeHtml}
       <input type="file" id="lectureChoisirFichier" class="hidden" accept=".docx,.odt,.pdf,.txt,.md">
       <div class="boutonsDialogue"><button class="btn" id="lectureDepuisOrdinateur">Depuis l'ordinateur…</button><span style="flex:1"></span><button class="btn" data-annuler>Annuler</button></div>`;
   },
@@ -593,24 +639,22 @@ const Lecture = {
     if (this.enSyllabaire()) return Syllabaire.touche(evenement);
     if (this.touchePages(evenement)) return true; // pages et sommaire
     if (Fluence.actif && Fluence.touche(evenement)) return true; // chronomètre de fluence
-    const k = evenement.key,
-      fond = $("#tbFond");
-    if (this.suivi && (k === "ArrowRight" || k === " ")) {
-      this.aller(this.curseur + 1);
-      return true;
-    }
-    if (this.suivi && k === "ArrowLeft") {
-      this.aller(this.curseur - 1);
-      return true;
-    }
-    if (this.suivi && k === "Home") {
-      this.aller(0);
-      return true;
-    }
-    if (this.suivi && k === "Escape") {
-      this.basculerSuivi();
-      return true;
-    }
+    const k = evenement.key;
+    if (this.suivi && this.toucheDuSuivi(k)) return true;
+    return this.toucheDeDefilement(k) || this.toucheDeTaille(k);
+  },
+  /** Les touches du surligneur : → ou espace pour avancer, ← pour revenir, Début, Échap pour arrêter. */
+  toucheDuSuivi(k) {
+    if (k === "ArrowRight" || k === " ") this.aller(this.curseur + 1);
+    else if (k === "ArrowLeft") this.aller(this.curseur - 1);
+    else if (k === "Home") this.aller(0);
+    else if (k === "Escape") this.basculerSuivi();
+    else return false;
+    return true;
+  },
+  /** Les flèches haut et bas, Page suivante et Page précédente font défiler le texte. */
+  toucheDeDefilement(k) {
+    const fond = $("#tbFond");
     if (k === "ArrowDown" || k === "PageDown") {
       fond?.scrollBy({ top: fond.clientHeight * (k === "PageDown" ? 0.85 : 0.25), behavior: "smooth" });
       return true;
@@ -619,16 +663,18 @@ const Lecture = {
       fond?.scrollBy({ top: -fond.clientHeight * (k === "PageUp" ? 0.85 : 0.25), behavior: "smooth" });
       return true;
     }
-    if (k === "+" || k === "=" || k === "-") {
-      const reglages = this.p();
-      const taille = Math.round(Math.max(1.4, Math.min(7, reglages.taille + (k === "-" ? -0.2 : 0.2))) * 10) / 10;
-      this.regler(x => (x.taille = taille));
-      this.majClasses();
-      const champ = $("#lectureTaille");
-      if (champ) champ.value = taille;
-      return true;
-    }
     return false;
+  },
+  /** « + » et « - » grossissent ou rapetissent le texte. */
+  toucheDeTaille(k) {
+    if (k !== "+" && k !== "=" && k !== "-") return false;
+    const reglages = this.p();
+    const taille = Math.round(Math.max(1.4, Math.min(7, reglages.taille + (k === "-" ? -0.2 : 0.2))) * 10) / 10;
+    this.regler(x => (x.taille = taille));
+    this.majClasses();
+    const champ = $("#lectureTaille");
+    if (champ) champ.value = taille;
+    return true;
   },
   /* ----- corrections de l'enseignant ----- */
   async corriger(mot) {
@@ -649,10 +695,14 @@ const Lecture = {
     };
     const reponse = await Dialogue.ouvrir(
       `<h3>Découpage de « ${esc(mot)} »</h3>
-      <p class="small">Un tiret entre les syllabes écrites, les lettres muettes entre parenthèses. Exemples : <b>to-ma-te</b>, <b>tem(ps)</b>, <b>man-ge(nt)</b>. Le mot sera découpé ainsi dans tous les textes.</p>
+      <p class="small">Un tiret entre les syllabes écrites, les lettres muettes entre parenthèses. ` +
+        `Exemples : <b>to-ma-te</b>, <b>tem(ps)</b>, <b>man-ge(nt)</b>. ` +
+        `Le mot sera découpé ainsi dans tous les textes.</p>
       <input type="text" id="lecturePageActuelle" value="${esc(actuel)}" autocomplete="off" spellcheck="false">
       <div class="lectureApercu ${this.classes()}" id="lectureApercuZone">${apercu(actuel)}</div>
-      <div class="boutonsDialogue">${cor[motNormal] != null ? `<button class="btn" id="lcAuto">Revenir à l'automatique (${esc(auto)})</button>` : ""}<span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`,
+      <div class="boutonsDialogue">${cor[motNormal] != null ? `<button class="btn" id="lcAuto">Revenir à l'automatique (${esc(auto)})</button>` : ""}<span style="flex:1">` +
+        `</span><button class="btn" data-annuler>Annuler</button>` +
+        `<button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`,
       (dialogue, fermer) => {
         const i = $("#lecturePageActuelle", dialogue);
         setTimeout(() => {
@@ -693,10 +743,13 @@ const Lecture = {
   async listeCorrections() {
     const cor = this.corrections(),
       lignesCor = Object.entries(cor).sort((premier, second) => premier[0].localeCompare(second[0], "fr"));
+    const correctionsHtml = lignesCor.length
+      ? `<div class="lcCor">${lignesCor.map(ligneDeCorrectionHtml).join("")}</div>`
+      : `<p>Aucune correction pour l'instant.</p>`;
     await Dialogue.ouvrir(
       `<h3>Mots corrigés</h3>
       <p class="small">Double-cliquez sur un mot du texte pour corriger son découpage. Ces corrections servent dans tous les textes.</p>
-      ${lignesCor.length ? `<div class="lcCor">${lignesCor.map(([mot, valeur]) => `<div><b>${esc(mot)}</b><span>${esc(valeur)}</span><button class="btn mini" data-del="${esc(mot)}" title="Revenir au découpage automatique">${svg("fermer")}</button></div>`).join("")}</div>` : `<p>Aucune correction pour l'instant.</p>`}
+      ${correctionsHtml}
       <div class="boutonsDialogue"><button class="btn actionPrincipale" data-annuler>Fermer</button></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = () => fermer(null);
@@ -723,9 +776,12 @@ const Lecture = {
   parPage() {
     return this.p().vue !== "tout" && this.secs().length > 1;
   },
+  /** Le nom du document lu, sans son extension (« Texte tapé » pour un texte saisi). */
   nomDoc() {
     const source = this.p().source;
-    return !source ? "" : source.type === "texte" ? "Texte tapé" : String(source.nom || "").replace(/\.[^.]+$/, "");
+    if (!source) return "";
+    if (source.type === "texte") return "Texte tapé";
+    return String(source.nom || "").replace(/\.[^.]+$/, "");
   },
   extrait(paragraphe, n = 60) {
     const texte = paragraphe ? paragraphe.textContent.replace(/\s+/g, " ").trim() : "";
@@ -775,17 +831,11 @@ const Lecture = {
       n = el("div", { class: "lcNav" });
       zone.append(n);
     }
-    const nombre = sections.length,
-      i = this.pageAct,
+    const i = this.pageAct,
       vue = this.p().vue === "tout" ? "tout" : "page";
     n.innerHTML = `<button class="btn${this.som ? " on" : ""}" id="lectureSommaire" title="Sommaire : pages, titres, paragraphes (S)">${svg("liste")} Sommaire</button>
       <button class="lnDoc" id="lectureChangerDocument" title="Changer de document">${svg("fichier")} ${esc(this.nomDoc())}</button>
-      ${
-        nombre > 1
-          ? `<span class="lecturePagination"><button class="btn" id="lnPrev" title="Page précédente (flèche gauche)"${i ? "" : " disabled"}>${svg("precedent")}</button><span class="lecturePageNumero">page <b>${esc(sections[i].dataset.lecturePage)}</b> / ${esc(sections[nombre - 1].dataset.lecturePage)}</span><button class="btn" id="lnNext" title="Page suivante (flèche droite)"${i < nombre - 1 ? "" : " disabled"}>${svg("suivant")}</button></span>
-        <span class="boutonsSegmentes"><button class="btn${vue === "page" ? " on" : ""}" data-lecture-vue="page" title="Afficher une seule page à la fois">Une page</button><button class="btn${vue === "tout" ? " on" : ""}" data-lecture-vue="tout" title="Afficher tout le document, à faire défiler">Tout</button></span>`
-          : ""
-      }`;
+      ${this.paginationHtml(sections, i, vue)}`;
     $("#lectureSommaire", n).onclick = () => this.basculerSom();
     $("#lectureChangerDocument", n).onclick = () => this.choisir();
     $("#lnPrev", n)?.addEventListener("click", () => this.montrerPage(this.pageAct - 1, { curseur: true, doux: true }));
@@ -800,6 +850,23 @@ const Lecture = {
     zone
       .querySelectorAll(".lcSom [data-lecture-sommaire-cle]")
       .forEach(bouton => bouton.classList.toggle("on", +bouton.dataset.lectureSommaireCle === i));
+  },
+  /** Les boutons de page (précédente, numéro, suivante) et le choix « Une page / Tout », s'il y a plusieurs pages. */
+  paginationHtml(sections, i, vue) {
+    const nombre = sections.length;
+    if (nombre <= 1) return "";
+    const precedenteInactiveHtml = i ? "" : " disabled",
+      suivanteInactiveHtml = i < nombre - 1 ? "" : " disabled";
+    const numeroHtml = `page <b>${esc(sections[i].dataset.lecturePage)}</b> / ${esc(sections[nombre - 1].dataset.lecturePage)}`;
+    return (
+      `<span class="lecturePagination">` +
+      `<button class="btn" id="lnPrev" title="Page précédente (flèche gauche)"${precedenteInactiveHtml}>${svg("precedent")}</button>` +
+      `<span class="lecturePageNumero">${numeroHtml}</span>` +
+      `<button class="btn" id="lnNext" title="Page suivante (flèche droite)"${suivanteInactiveHtml}>${svg("suivant")}</button></span>
+        <span class="boutonsSegmentes">` +
+      `<button class="btn${vue === "page" ? " on" : ""}" data-lecture-vue="page" title="Afficher une seule page à la fois">Une page</button>` +
+      `<button class="btn${vue === "tout" ? " on" : ""}" data-lecture-vue="tout" title="Afficher tout le document, à faire défiler">Tout</button></span>`
+    );
   },
   /** Affiche ou masque le sommaire des pages. */
   basculerSom() {
@@ -824,19 +891,27 @@ const Lecture = {
         tis = paragraphes.filter(paragraphe => paragraphe.dataset.lectureTitre != null);
       if (sections.length > 1) {
         const prem = paragraphes.find(paragraphe => paragraphe.dataset.lectureTitre == null) || paragraphes[0];
-        h += `<button class="lectureSommairePage${indice === this.pageAct ? " on" : ""}" data-lecture-sommaire-cle="${indice}"><b>Page ${esc(section.dataset.lecturePage)}</b>${prem ? `<span>${esc(this.extrait(prem, 70))}</span>` : ""}</button>`;
+        h +=
+          `<button class="lectureSommairePage${indice === this.pageAct ? " on" : ""}" data-lecture-sommaire-cle="${indice}">` +
+          `<b>Page ${esc(section.dataset.lecturePage)}</b>${prem ? `<span>${esc(this.extrait(prem, 70))}</span>` : ""}</button>`;
       }
       /* une seule page sans titre : on liste les débuts de paragraphes */
-      const entrees = tis.length ? tis : sections.length === 1 ? paragraphes : [];
+      let entrees = [];
+      if (tis.length) entrees = tis;
+      else if (sections.length === 1) entrees = paragraphes;
       entrees.forEach(paragraphe => {
         if (nombreL++ < 300)
-          h += `<button class="boutonSommaire${paragraphe.dataset.lectureTitre != null ? " ti" : ""}" data-k="${indice}" data-lecture-paragraphe="${paragraphe.dataset.lectureParagraphe}">${esc(this.extrait(paragraphe, 70))}</button>`;
+          h +=
+            `<button class="boutonSommaire${paragraphe.dataset.lectureTitre != null ? " ti" : ""}" data-k="${indice}"` +
+            ` data-lecture-paragraphe="${paragraphe.dataset.lectureParagraphe}">${esc(this.extrait(paragraphe, 70))}</button>`;
       });
     });
     const barre = el(
       "div",
       { class: "lcSom" },
-      `<div class="lectureSommaireEntete"><b>Sommaire</b><span class="small">${esc(this.nomDoc())}</span><button class="btn mini" id="lectureFermerSommaire" title="Fermer le sommaire">${svg("fermer")}</button></div><div class="lectureSommaireListe">${h || `<p class="small">Pas de titre repéré dans ce document.</p>`}</div>`
+      `<div class="lectureSommaireEntete"><b>Sommaire</b><span class="small">${esc(this.nomDoc())}</span>` +
+        `<button class="btn mini" id="lectureFermerSommaire" title="Fermer le sommaire">${svg("fermer")}</button></div>` +
+        `<div class="lectureSommaireListe">${h || `<p class="small">Pas de titre repéré dans ce document.</p>`}</div>`
     );
     zone.append(barre);
     $("#lectureFermerSommaire", barre).onclick = () => this.basculerSom();
@@ -929,29 +1004,33 @@ const Lecture = {
       this.basculerSom();
       return true;
     }
-    if (sections.length > 1 && !this.suivi && !Fluence.actif) {
-      if (k === "ArrowRight") {
-        this.montrerPage(this.pageAct + 1, { doux: true });
-        return true;
-      }
-      if (k === "ArrowLeft") {
-        this.montrerPage(this.pageAct - 1, { doux: true });
-        return true;
-      }
-      if (this.parPage() && (k === "PageDown" || k === "PageUp" || k === "ArrowDown" || k === "ArrowUp")) {
-        const fond = $("#tbFond"),
-          bas = fond.scrollTop + fond.clientHeight >= fond.scrollHeight - 4,
-          haut = fond.scrollTop <= 2;
-        if ((k === "PageDown" || k === "ArrowDown") && bas && this.pageAct < sections.length - 1) {
-          this.montrerPage(this.pageAct + 1);
-          return true;
-        }
-        if ((k === "PageUp" || k === "ArrowUp") && haut && this.pageAct > 0) {
-          this.montrerPage(this.pageAct - 1, { haut: false });
-          fond.scrollTop = fond.scrollHeight;
-          return true;
-        }
-      }
+    if (sections.length <= 1 || this.suivi || Fluence.actif) return false;
+    if (k === "ArrowRight") {
+      this.montrerPage(this.pageAct + 1, { doux: true });
+      return true;
+    }
+    if (k === "ArrowLeft") {
+      this.montrerPage(this.pageAct - 1, { doux: true });
+      return true;
+    }
+    return this.parPage() && this.toucheEnBasOuEnHaut(k, sections);
+  },
+  /** Vue « une page » : en bas de la page, ↓ ou Page suivante passe à la page suivante ; en haut, ↑ ou Page précédente revient. */
+  toucheEnBasOuEnHaut(k, sections) {
+    const descendre = k === "PageDown" || k === "ArrowDown",
+      monter = k === "PageUp" || k === "ArrowUp";
+    if (!descendre && !monter) return false;
+    const fond = $("#tbFond"),
+      bas = fond.scrollTop + fond.clientHeight >= fond.scrollHeight - 4,
+      haut = fond.scrollTop <= 2;
+    if (descendre && bas && this.pageAct < sections.length - 1) {
+      this.montrerPage(this.pageAct + 1);
+      return true;
+    }
+    if (monter && haut && this.pageAct > 0) {
+      this.montrerPage(this.pageAct - 1, { haut: false });
+      fond.scrollTop = fond.scrollHeight;
+      return true;
     }
     return false;
   },

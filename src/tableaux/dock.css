@@ -15,7 +15,7 @@
   bottom: 1.15rem;
   transform: translateX(-50%);
   transform-origin: 50% 100%;
-  z-index: 60;
+  z-index: var(--rf-z-barre);
   margin: 0;
   display: flex;
   flex-wrap: nowrap;
@@ -51,7 +51,7 @@
   left: var(--cx, 50%);
   bottom: 0;
   transform: translateX(-50%);
-  z-index: 61;
+  z-index: calc(var(--rf-z-barre) + 1);
   width: 8rem;
   height: 0.75rem;
   border-radius: 12px 12px 0 0;
@@ -546,7 +546,7 @@ body.dockEpingle #vueDesTableaux .tbFond:has(.bande) .ligneNumeration .celluleNo
 /* Empreinte réelle de la gomme, au-dessus du tableau et sans intercepter la souris. */
 .tbGommeZone {
   position: fixed;
-  z-index: 90;
+  z-index: calc(var(--rf-z-objet) + 20);
   pointer-events: none;
   transform: translate(-50%, -50%);
   border: 1px dashed var(--rf-texte2);

@@ -13,12 +13,13 @@ let vue = "journee";
 const VUES = {};
 /** Un écran déclare sa vue.
  *  @param {string} id l'identifiant de la vue (« journee », « tab », « rit », « prep »…)
- *  @param {{rendre?: Function, quitter?: Function, titre?: Function, suitLaLargeur?: boolean, reglages?: object}} def
+ *  @param {{rendre?: Function, quitter?: Function, titre?: Function, suitLaLargeur?: boolean, reglages?: object,
+ *    protegee?: boolean, encre?: Function, ouvrir?: Function, url?: Function}} defaut
  *    rendre : la dessiner (à chaque affichage) ; quitter : ce qu'il faut arrêter en la quittant ; titre : son nom dans
  *    la barre de menus quand il change (une appli) ; suitLaLargeur : à redessiner quand la page change de largeur ;
  *    reglages : ses réglages repliables (Rituels : replies(), basculer(), niveau()) ; protegee : protégée par le code ;
  *    encre : la clé de l'encre de la surcouche (un rituel, une appli) ; ouvrir : l'afficher sur un sujet donné
- *    (Préparer : un outil et une date ; voir ouvrirVue) */
+ *    (Préparer : un outil et une date ; voir ouvrirVue) ; url : l'adresse du site affiché (vue « site ») */
 function declarerVue(id, defaut) {
   VUES[id] = defaut;
 }
@@ -41,7 +42,7 @@ function vueProtegee() {
 }
 /** Affiche une vue sur un sujet donné (Préparer › La semaine d'un lundi…), par ce qu'elle a déclaré (ouvrir) : un
  *  module peut ainsi ouvrir un écran sans l'importer (raison d'origine : le cahier journal Word ouvrait Préparer).
- *  @param {string} v la vue @param {...*} sujet ce que la vue attend (Préparer : l'outil, la date) */
+ *  @param {string} nomVue la vue @param {...*} sujet ce que la vue attend (Préparer : l'outil, la date) */
 function ouvrirVue(nomVue, ...sujet) {
   return VUES[nomVue]?.ouvrir?.(...sujet);
 }

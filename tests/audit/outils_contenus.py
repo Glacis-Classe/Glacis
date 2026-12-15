@@ -3,7 +3,7 @@
 Nombres en lettres (0 à 999 comparés à une référence, en orthographe traditionnelle et rectifiée ; au-delà de 999),
 phrases de l'horloge, tirages de la présentation CP, mots du thermomètre et enregistrements pendant un glisser, zoom de la
 droite graduée, conversions, fractions, monnaie, message de la balance, tableau des nombres, touche Espace, minuteur.
-Imprime un JSON ; base possible du scénario `outils`.
+Imprime un JSON ; base possible du scénario `outils` (voir docs/AUDIT_OUTILS.md).
 
     CHROME=… python3 tests/audit/outils_contenus.py "$PWD/dist/Glacis.html"
 """

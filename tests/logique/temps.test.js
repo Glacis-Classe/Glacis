@@ -1,5 +1,10 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js
+// couvre: coeur/page.js coeur/temps.js
 /* Heures et dates (coeur/temps.js) : ce que lisent l'emploi du temps, la journée et les fichiers du dossier. */
+import "./page-vide.mjs";
+import { bloc, egal } from "./verifications.mjs";
+import { esc, imageIntegree } from "../../src/coeur/page.js";
+import { dateTexte, heureTexte, maintenant, minutesDepuisMinuit, plage, texteDeLaDate } from "../../src/coeur/temps.js";
+
 bloc("heure simulée par ?t=", () => {
   egal(texteDeLaDate(maintenant()), "2026-11-05");
   egal(maintenant().getHours(), 10);

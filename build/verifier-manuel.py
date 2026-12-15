@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vérifie que le mode d'emploi suit le code (décision du 2 décembre 2026).
+"""Vérifie que le mode d'emploi suit le code.
 
     python3 build/verifier-manuel.py              bilan : fonctions sans page, pages orphelines, captures
     python3 build/verifier-manuel.py --liste      toutes les fonctions trouvées dans le code, avec leur page

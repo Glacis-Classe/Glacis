@@ -6,7 +6,7 @@
   position: absolute;
   top: 0.8rem;
   right: 0.8rem;
-  z-index: 25;
+  z-index: calc(var(--rf-z-vue) + 5);
   width: 22rem;
   background: var(--paper);
   border: 2px solid var(--accent);

@@ -21,6 +21,17 @@ const PRES_HORLOGE = {
   ce2: { nom: "CE2 · à la minute, avec durées", pas: 1, minutes: true, h24: true, journee: true, duree: true },
   cm: { nom: "CM · heures et durées", pas: 1, minutes: true, h24: true, journee: true, duree: true },
 };
+/* la case « demi-heures » (présentation du CP) */
+const caseDesDemiHeures = cochee =>
+  `<label class="caseACocher"><input type="checkbox" id="horlogeDemiHeure"${cochee ? " checked" : ""}> demi-heures</label>`;
+/* un bouton de la capsule, en icône ; « actif » (s'il est donné) dit s'il est enfoncé */
+const boutonDHorloge = (id, nom, icone, actif) => {
+  const pression = actif === undefined ? "" : ` aria-pressed="${!!actif}"`;
+  return (
+    `<button type="button" class="btnIc${actif ? " on" : ""}" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}"` +
+    `${pression}>${svg(icone)}</button>`
+  );
+};
 /** L'horloge à aiguilles : lire l'heure, la placer. `Horloge.ecrit(h, m)` donne la phrase de l'heure. `Horloge.ouvrir()` ouvre sa fenêtre. */
 const Horloge = {
   /** L'heure affichée (0 à 23). */
@@ -58,9 +69,11 @@ const Horloge = {
   pres() {
     return PRES_HORLOGE[this.prefs().pres] || PRES_HORLOGE.cp;
   },
+  /* le pas des minutes : 60 (heures pleines) ou 30 (demi-heures) au CP, celui de la présentation sinon */
   pas() {
     const preferences = this.prefs();
-    return preferences.pres === "cp" ? (preferences.demi ? 30 : 60) : this.pres().pas;
+    if (preferences.pres !== "cp") return this.pres().pas;
+    return preferences.demi ? 30 : 60;
   },
   /** Ouvre (ou ferme) la fenêtre de l'horloge. */
   ouvrir() {
@@ -101,7 +114,7 @@ const Horloge = {
           `<option value="${cle}"${preferences.pres === cle ? " selected" : ""}>${esc(presentation.nom)}</option>`
       )
       .join("")}</select>
-      ${preferences.pres === "cp" ? `<label class="caseACocher"><input type="checkbox" id="horlogeDemiHeure"${preferences.demi ? " checked" : ""}> demi-heures</label>` : ""}`;
+      ${preferences.pres === "cp" ? caseDesDemiHeures(preferences.demi) : ""}`;
     this.brancherReglages(zone);
   },
   /** Les bulles d'aide : ce que fait chaque commande de la fenêtre. */
@@ -141,30 +154,52 @@ const Horloge = {
   },
   /** Le contenu de la fenêtre : cadran, texte de l'heure et boutons d'heures et de minutes. */
   contenuHtml(preferences, presentation) {
+    // un réglage pas à pas : « − », le nom, « + »
     const pas = (nom, attribut, lab) =>
-      `<span class="pasApas" title="${lab}"><button type="button" class="btnIc" data-${attribut}="-1" title="${lab} de moins" aria-label="${lab} de moins">${svg("moins")}</button><b>${esc(nom)}</b><button type="button" class="btnIc" data-${attribut}="1" title="${lab} de plus" aria-label="${lab} de plus">${svg("ajouter")}</button></span>`;
-    return `<div class="horlogeEnsemble">
+      `<span class="pasApas" title="${lab}">` +
+      `<button type="button" class="btnIc" data-${attribut}="-1" title="${lab} de moins" aria-label="${lab} de moins">${svg("moins")}</button>` +
+      `<b>${esc(nom)}</b>` +
+      `<button type="button" class="btnIc" data-${attribut}="1" title="${lab} de plus" aria-label="${lab} de plus">${svg("ajouter")}</button></span>`;
+    return (
+      `<div class="horlogeEnsemble">
       <div class="hzMain"><div class="hzCad"><svg class="hzSvg" viewBox="-112 -112 224 224" id="horlogeDessinSvg"></svg></div><div class="hzTxt" id="horlogeTexte"></div></div>
       <div class="hzBtns">
-        <button type="button" class="valeur${preferences.reponse ? " on" : ""}" id="horlogeReponse" aria-pressed="${preferences.reponse}" title="Montrer ou cacher l'heure écrite">${svg(preferences.reponse ? "oeil" : "cache", "iconeSvg iconeDansTexte")}Heure écrite</button>
+        <button type="button" class="valeur${preferences.reponse ? " on" : ""}" id="horlogeReponse" aria-pressed="${preferences.reponse}" title="Montrer ` +
+      `ou cacher l'heure ` +
+      `écrite">${svg(preferences.reponse ? "oeil" : "cache", "iconeSvg iconeDansTexte")}Heure écrite</button>
         ${pas("heures", "horloge-heure", "Une heure")}${this.pas() < 60 ? pas("minutes", "outil-mode", `${this.pas()} min`) : ""}
-      </div></div>`;
+      </div></div>`
+    );
+  },
+  /* l'action principale : donner une heure à placer, la vérifier, puis en donner une autre */
+  actionPrincipale() {
+    if (!this.cible) return [svg("cible", "iconeSvg iconeDansTexte"), "À placer"];
+    if (this.verdict) return [svg("de", "iconeSvg iconeDansTexte"), "Une autre"];
+    return [svg("coche", "iconeSvg iconeDansTexte"), "Vérifier"];
   },
   /* en bas : l'action principale (placer les aiguilles, vérifier, une autre) et les actions de l'horloge en icônes */
   capsuleHtml(presentation) {
-    const bouton = (id, nom, icone, actif) => {
-        const pression = actif === undefined ? "" : ` aria-pressed="${!!actif}"`;
-        return `<button type="button" class="btnIc${actif ? " on" : ""}" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}"${pression}>${svg(icone)}</button>`;
-      },
-      cible = this.cible,
-      prim = !cible
-        ? [svg("cible", "iconeSvg iconeDansTexte"), "À placer"]
-        : this.verdict
-          ? [svg("de", "iconeSvg iconeDansTexte"), "Une autre"]
-          : [svg("coche", "iconeSvg iconeDansTexte"), "Vérifier"];
-    return `<button class="btn actionPrincipale" id="hzPlac" title="Une heure écrite est donnée : placer les aiguilles, puis vérifier">${prim[0]}${prim[1]}</button>
-      ${bouton("hzAlea", "Une heure au hasard, pour la lire", "de")}${bouton("hzNow", "L'heure qu'il est", "horloge")}${bouton("hzMar", this.marche ? "Arrêter la marche" : "L'horloge suit l'heure réelle", this.marche ? "stop" : "lectureMedia", !!this.marche)}
-      ${presentation.duree ? bouton("hzDep", this.depart != null ? "Effacer la durée" : "Départ ici : garder l'heure affichée, puis avancer les aiguilles", this.depart != null ? "gomme" : "drapeau", this.depart != null) : ""}`;
+    const bouton = boutonDHorloge,
+      prim = this.actionPrincipale(),
+      marche = bouton(
+        "hzMar",
+        this.marche ? "Arrêter la marche" : "L'horloge suit l'heure réelle",
+        this.marche ? "stop" : "lectureMedia",
+        !!this.marche
+      ),
+      aUnDepart = this.depart != null,
+      depart = bouton(
+        "hzDep",
+        aUnDepart ? "Effacer la durée" : "Départ ici : garder l'heure affichée, puis avancer les aiguilles",
+        aUnDepart ? "gomme" : "drapeau",
+        aUnDepart
+      );
+    return (
+      `<button class="btn actionPrincipale" id="hzPlac" ` +
+      `title="Une heure écrite est donnée : placer les aiguilles, puis vérifier">${prim[0]}${prim[1]}</button>
+      ${bouton("hzAlea", "Une heure au hasard, pour la lire", "de")}${bouton("hzNow", "L'heure qu'il est", "horloge")}${marche}
+      ${presentation.duree ? depart : ""}`
+    );
   },
   /* présentation, demi-heures (dans le tiroir) et heure écrite ou cachée (sur l'objet) */
   brancherReglages(zone) {
@@ -326,7 +361,7 @@ const Horloge = {
       minutesTexte = String(minute).padStart(2, "0");
     const lettres = heureEnLettres(h, minute);
     const dit = minute > 30 && minute % 5 === 0 ? (h + 1) % 24 : h; // l'heure dite : « midi moins le quart » dit midi
-    const moment = h === 0 || h === 12 ? "" : h < 12 ? " du matin" : h < 18 ? " de l'après-midi" : " du soir";
+    const moment = momentDeLaJournee(h);
     const momentDit = dit % 12 === 0 ? "" : moment;
     if (preferences.pres === "cp")
       return { num: `${h12} h${minute ? " " + minutesTexte : ""}`, mots: `Il est ${lettres}.`, autre: "" };
@@ -343,7 +378,11 @@ const Horloge = {
       heuresEcoulees = Math.floor(ecoule / 60),
       minutesEcoulees = ecoule % 60;
     const fmt = total => `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, "0")}`;
-    return `<div class="hzDur"><span>Départ : <b>${fmt(this.depart)}</b></span><span>Arrivée : <b>${fmt(this.h * 60 + this.minute)}</b></span><span class="horlogeDuree">Durée : <b>${heuresEcoulees ? heuresEcoulees + " h " : ""}${heuresEcoulees && !minutesEcoulees ? "" : minutesEcoulees + " min"}</b></span></div>`;
+    return (
+      `<div class="hzDur"><span>Départ : <b>${fmt(this.depart)}</b></span>` +
+      `<span>Arrivée : <b>${fmt(this.h * 60 + this.minute)}</b></span>` +
+      `<span class="horlogeDuree">Durée : <b>${heuresEcoulees ? heuresEcoulees + " h " : ""}${heuresEcoulees && !minutesEcoulees ? "" : minutesEcoulees + " min"}</b></span></div>`
+    );
   },
   /** Dessine le cadran : graduations, nombres, aiguilles (fantômes du départ et de la bonne réponse), secteur de
    *  durée, texte. */
@@ -354,24 +393,38 @@ const Horloge = {
     const preferences = this.prefs(),
       presentation = this.pres(),
       rayon = 100;
-    const point = (angle, distance) =>
-      [Math.sin((angle * Math.PI) / 180) * distance, -Math.cos((angle * Math.PI) / 180) * distance].map(coordonnee =>
-        coordonnee.toFixed(2)
-      );
     let trace = `<circle r="${rayon + 6}" class="hzBord"/><circle r="${rayon}" class="hzFace"/>`;
     /* durée (CM) : secteur parcouru par la grande aiguille */
-    if (presentation.duree && this.depart != null) {
-      const ecoule = (((this.h * 60 + this.minute - this.depart) % 1440) + 1440) % 1440;
-      if (ecoule >= 60) trace += `<circle r="${rayon - 2}" class="hzSect plein"/>`;
-      const angleDepart = (this.depart % 60) * 6,
-        angleFin = angleDepart + (ecoule % 60) * 6;
-      if (ecoule % 60) {
-        const [departX, departY] = point(angleDepart, rayon - 2),
-          [arriveeX, arriveeY] = point(angleFin, rayon - 2);
-        trace += `<path class="hzSect" d="M0 0L${departX} ${departY}A${rayon - 2} ${rayon - 2} 0 ${angleFin - angleDepart > 180 ? 1 : 0} 1 ${arriveeX} ${arriveeY}Z"/>`;
-      }
+    if (presentation.duree && this.depart != null) trace += this.secteurDeDuree(rayon);
+    trace += this.graduations(presentation, rayon) + this.nombresDuCadran(presentation, rayon);
+    /* aiguilles fantômes : départ (durée) ou bonne réponse */
+    const aiguilles = (h, minute, cls) => aiguillesHtml(h, minute, cls, rayon);
+    if (presentation.duree && this.depart != null)
+      trace += aiguilles(Math.floor(this.depart / 60), this.depart % 60, "fant");
+    if (this.verdict === "faux") trace += aiguilles(this.cible.h, this.cible.minute, "juste");
+    trace += aiguilles(this.h, this.minute, "") + `<circle r="5.5" class="hzCtr"/>`;
+    dessin.innerHTML = trace;
+    if (texte) this.ecrireLeTexte(texte, preferences);
+  },
+  /* le secteur parcouru par la grande aiguille depuis le départ (plein au-delà d'une heure) */
+  secteurDeDuree(rayon) {
+    const point = pointDuCadran,
+      ecoule = (((this.h * 60 + this.minute - this.depart) % 1440) + 1440) % 1440;
+    let trace = "";
+    if (ecoule >= 60) trace += `<circle r="${rayon - 2}" class="hzSect plein"/>`;
+    const angleDepart = (this.depart % 60) * 6,
+      angleFin = angleDepart + (ecoule % 60) * 6;
+    if (ecoule % 60) {
+      const [departX, departY] = point(angleDepart, rayon - 2),
+        [arriveeX, arriveeY] = point(angleFin, rayon - 2);
+      trace += `<path class="hzSect" d="M0 0L${departX} ${departY}A${rayon - 2} ${rayon - 2} 0 ${angleFin - angleDepart > 180 ? 1 : 0} 1 ${arriveeX} ${arriveeY}Z"/>`;
     }
-    /* graduations */
+    return trace;
+  },
+  /* les graduations : toutes les 5 minutes, et chaque minute si la présentation les montre */
+  graduations(presentation, rayon) {
+    const point = pointDuCadran;
+    let trace = "";
     for (let k = 0; k < 60; k++) {
       const h = k % 5 === 0;
       if (!presentation.minutes && !h) continue;
@@ -379,6 +432,12 @@ const Horloge = {
         [exterieurX, exterieurY] = point(k * 6, rayon - 1);
       trace += `<line x1="${interieurX}" y1="${interieurY}" x2="${exterieurX}" y2="${exterieurY}" class="${h ? "graduationCinqMinutes" : "graduationMinute"}"/>`;
     }
+    return trace;
+  },
+  /* les nombres : les minutes au bord (si la présentation les montre), les heures, puis les heures de l'après-midi */
+  nombresDuCadran(presentation, rayon) {
+    const point = pointDuCadran;
+    let trace = "";
     if (presentation.minutes)
       for (let k = 0; k < 12; k++) {
         const [x, y] = point(k * 30, rayon - 17);
@@ -394,31 +453,26 @@ const Horloge = {
         const [x, y] = point(k * 30, rayonHeures - 22);
         trace += `<text x="${x}" y="${y}" class="horlogeHeure24">${k + 12}</text>`;
       }
-    /* aiguilles fantômes : départ (durée) ou bonne réponse */
-    const aiguilles = (h, minute, cls) => {
-      const angleMinutes = minute * 6,
-        angleHeures = (h % 12) * 30 + minute * 0.5,
-        [heureX, heureY] = point(angleHeures, rayon * 0.52),
-        [minuteX, minuteY] = point(angleMinutes, rayon * 0.84);
-      return `<line x1="0" y1="0" x2="${heureX}" y2="${heureY}" class="aiguilleHeures ${cls}"/><line x1="0" y1="0" x2="${minuteX}" y2="${minuteY}" class="aiguilleMinutes ${cls}"/>`;
-    };
-    if (presentation.duree && this.depart != null)
-      trace += aiguilles(Math.floor(this.depart / 60), this.depart % 60, "fant");
-    if (this.verdict === "faux") trace += aiguilles(this.cible.h, this.cible.minute, "juste");
-    trace += aiguilles(this.h, this.minute, "") + `<circle r="5.5" class="hzCtr"/>`;
-    dessin.innerHTML = trace;
-    /* texte */
-    if (!texte) return;
+    return trace;
+  },
+  /* le texte sous l'horloge : l'heure à placer (et le verdict), ou l'heure lue, ou la question si elle est cachée */
+  ecrireLeTexte(texte, preferences) {
     if (this.cible) {
       const e = this.ecrit(this.cible.h, this.cible.minute);
       texte.innerHTML = `<div class="hzCons">Place les aiguilles :</div><div class="hzNum">${e.num}</div><div class="hzMots">${esc(e.mots.replace(/^Il est /, "").replace(/\.$/, ""))}</div>
-        ${this.verdict === "ok" ? `<div class="horlogeVerdict ok">✓ Bravo !</div>` : this.verdict === "faux" ? `<div class="horlogeVerdict faux">Pas tout à fait : la bonne position est en pointillés.</div>` : ""}`;
+        ${VERDICTS.get(this.verdict) || ""}`;
       return;
     }
-    const e = this.ecrit(this.h, this.minute);
+    const e = this.ecrit(this.h, this.minute),
+      autre = e.autre ? `<div class="hzAutre">${esc(e.autre)}</div>` : "";
     texte.innerHTML = preferences.reponse
-      ? `<div class="hzNum">${e.num}</div><div class="hzMots">${esc(e.mots)}</div>${e.autre ? `<div class="hzAutre">${esc(e.autre)}</div>` : ""}${this.dureeTexte()}`
+      ? `<div class="hzNum">${e.num}</div><div class="hzMots">${esc(e.mots)}</div>${autre}${this.dureeTexte()}`
       : `<div class="hzNum cache">? h ??</div><div class="hzMots small">Quelle heure est-il ? « Heure cachée » pour vérifier.</div>${this.dureeTexte()}`;
+  },
+  /* l'aiguille qu'on attrape : la petite près du centre (seule en heures entières), la grande près du bord */
+  aiguilleVisee(distance, ecartHeures, ecartMinutes) {
+    if (this.pas() === 60 || (distance < 62 && ecartHeures < ecartMinutes + 25)) return "h";
+    return ecartMinutes < 40 || distance >= 62 ? "m" : "h";
   },
   /* ----- déplacer les aiguilles à la souris ----- */
   brancherSvg() {
@@ -441,12 +495,7 @@ const Horloge = {
       const angleMinutes = this.minute * 6,
         angleHeures = (this.h % 12) * 30 + this.minute * 0.5,
         ecart = x => Math.min(Math.abs(angleSouris - x), 360 - Math.abs(angleSouris - x));
-      this.glisse =
-        this.pas() === 60 || (distance < 62 && ecart(angleHeures) < ecart(angleMinutes) + 25)
-          ? "h"
-          : ecart(angleMinutes) < 40 || distance >= 62
-            ? "m"
-            : "h";
+      this.glisse = this.aiguilleVisee(distance, ecart(angleHeures), ecart(angleMinutes));
       dessin.setPointerCapture(evenement.pointerId);
       this.tourner(angleSouris);
     });
@@ -487,6 +536,40 @@ const Horloge = {
     }
   },
 };
+/* les minutes dites après l'heure : rien, « et quart », « et demi(e) » (demi après midi et minuit), ou le nombre */
+function minutesApres(minutesDites, midi) {
+  if (minutesDites === 0) return "";
+  if (minutesDites === 15) return " et quart";
+  if (minutesDites === 30) return midi ? " et demi" : " et demie";
+  return " " + enLettres(minutesDites, true);
+}
+/* le moment de la journée : rien à midi et à minuit */
+function momentDeLaJournee(h) {
+  if (h === 0 || h === 12) return "";
+  if (h < 12) return " du matin";
+  return h < 18 ? " de l'après-midi" : " du soir";
+}
+/* le verdict sous l'heure à placer */
+const VERDICTS = new Map([
+  ["ok", `<div class="horlogeVerdict ok">✓ Bravo !</div>`],
+  ["faux", `<div class="horlogeVerdict faux">Pas tout à fait : la bonne position est en pointillés.</div>`],
+]);
+/* les deux aiguilles d'une heure (« cls » : fantôme du départ, bonne réponse, ou les vraies) */
+function aiguillesHtml(h, minute, cls, rayon) {
+  const angleMinutes = minute * 6,
+    angleHeures = (h % 12) * 30 + minute * 0.5,
+    [heureX, heureY] = pointDuCadran(angleHeures, rayon * 0.52),
+    [minuteX, minuteY] = pointDuCadran(angleMinutes, rayon * 0.84);
+  return (
+    `<line x1="0" y1="0" x2="${heureX}" y2="${heureY}" class="aiguilleHeures ${cls}"/>` +
+    `<line x1="0" y1="0" x2="${minuteX}" y2="${minuteY}" class="aiguilleMinutes ${cls}"/>`
+  );
+}
+/* un point du cadran : son angle en degrés depuis le haut et sa distance au centre */
+const pointDuCadran = (angle, distance) =>
+  [Math.sin((angle * Math.PI) / 180) * distance, -Math.cos((angle * Math.PI) / 180) * distance].map(coordonnee =>
+    coordonnee.toFixed(2)
+  );
 /** Dit l'heure en lettres (« midi moins le quart », « trois heures et demie »). */
 function heureEnLettres(h, minute) {
   let heureDite = h,
@@ -499,16 +582,10 @@ function heureEnLettres(h, minute) {
   }
   const midi = heureDite === 0 || heureDite === 12,
     x = heureDite % 12 || 12;
-  const base =
-    heureDite === 0 ? "minuit" : heureDite === 12 ? "midi" : enLettres(x, true) + (x > 1 ? " heures" : " heure");
-  if (!moins)
-    return minutesDites === 0
-      ? base
-      : minutesDites === 15
-        ? base + " et quart"
-        : minutesDites === 30
-          ? base + (midi ? " et demi" : " et demie")
-          : base + " " + enLettres(minutesDites, true);
+  let base = enLettres(x, true) + (x > 1 ? " heures" : " heure");
+  if (heureDite === 12) base = "midi";
+  if (heureDite === 0) base = "minuit";
+  if (!moins) return base + minutesApres(minutesDites, midi);
   return base + (minutesDites === 15 ? " moins le quart" : " moins " + enLettres(minutesDites, true));
 }
 function h24EnLettres(h, minute) {

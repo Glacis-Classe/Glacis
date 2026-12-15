@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Tests ciblés et suite en parallèle (décision du 21 novembre 2026 : tests ciblés pendant le travail, suite
-complète avant chaque publication). Voir docs/TESTS.md § 1 bis.
+"""Tests ciblés et suite en parallèle. Voir docs/TESTS.md § 1 bis.
 
     python3 tests/cibles.py                   scénarios touchés par les changements depuis origin/essai (commits de la
                                               branche + fichiers modifiés non enregistrés), lancés en parallèle
@@ -12,11 +11,15 @@ complète avant chaque publication). Voir docs/TESTS.md § 1 bis.
     python3 tests/cibles.py --publication     la suite sauf les scénarios de HORS_PUBLICATION : ce que l'action de
                                               publication lance avant chaque version (docs/PUBLICATION.md)
 
+    python3 tests/cibles.py --moteur webkit   le jeu de scénarios WebKit (JEU_WEBKIT, docs/TESTS.md § 1 decies) joué dans le
+                                              WebKit de Playwright, le plus proche de WebKitGTK (Glacis sous Linux) ;
+                                              avec des noms, ces scénarios-là sous WebKit ; Chromium reste le défaut
+
     python3 tests/cibles.py outils ergonomie --repeter 5 --charge 2
                                               durcissement : chaque scénario 5 fois, sans relance, pendant que 2 processus
                                               occupent les processeurs ; bilan « k échec(s) sur 5 » par scénario
 
-Options : --jobs N (scénarios en même temps ; par défaut, le nombre de processeurs), --sortie LOG (copie de la sortie,
+Options : --moteur chromium|webkit, --jobs N (scénarios en même temps ; par défaut, le nombre de processeurs), --sortie LOG (copie de la sortie,
 « FIN » en dernière ligne : pour un lancement en arrière-plan), --sans-relance (pas de seconde chance).
 La sortie complète de chaque échec est gardée dans tests/sorties/echecs/<scénario>.<heure>.log.
 
@@ -52,15 +55,51 @@ SOCLE = [
     "depart_robuste",
 ]  # sans « remplacant » (édition hors 6.0, 22 novembre 2026) ; logique : sans navigateur, une seconde
 # Scénarios que l'action de publication ne lance pas (--publication), avec la raison. Tous les autres sont lancés.
-HORS_PUBLICATION = {
-    "inventaire": "rejoue toutes les fonctions : près d'une heure, et instable sur une machine chargée",
-    "metiers_historique": "tirage au hasard qui échoue parfois même sur un code juste (défaut du scénario)",
-}
+# Vide depuis le 14 décembre 2026 : l'inventaire a des tirages rejouables et passe en parties, l'historique des métiers
+# lit le titre de sa fenêtre seul et tire au hasard depuis une graine fixe.
+HORS_PUBLICATION = {}
+# Scénarios longs lancés en plusieurs parties en même temps (« --partie k/n » donné au scénario) : chaque partie
+# compte comme un scénario (jouée, relancée seule si elle échoue). Pas avec --carte ni --repeter, qui les lancent entiers.
+PARTIES = {"inventaire": 4}
+# Jeu joué sous WebKit (--moteur webkit sans nom de scénario) : 29 scénarios, au moins un par domaine couvert.
+# La liste commentée, avec ce que chaque scénario couvre, est dans docs/TESTS.md § 1 decies.
+JEU_WEBKIT = [
+    "chargement",  # premier lancement : la page s'ouvre sans erreur
+    "lot2a_chargement",  # pdf.js chargé à la première ouverture seulement
+    "accueil_widgets",  # Accueil
+    "journee",
+    "fenetres",  # fenêtres et z-index
+    "ergonomie_lot_b",  # verre : backdrop-filter, color-mix
+    "refonte_navigation",  # barre de menus et menus
+    "onglets",
+    "dock_lanceur",
+    "mode_leger",  # sans flou : backdrop-filter
+    "themes_moteur",  # color-mix des thèmes
+    "numeration",  # Tableaux
+    "tableaux_traces",
+    "geometrie_instruments",
+    "tableau_nombres",
+    "reglettes",
+    "rituels_progression",  # Rituels
+    "rituels_commandes",
+    "rituels_organisation",
+    "outils",  # Outils
+    "manipuler",
+    "balance_minuteur_problemes",
+    "metiers_images",  # Élèves
+    "metiers_historique",
+    "resultats",
+    "documents_pdf",  # PDF et Word
+    "documents_word",
+    "applis_integrees",  # applis (dont les sons)
+    "rappels_notes",  # popover (widget Notes)
+]
 # Outils et documents sans effet sur la page : ne lancent rien
 NEUTRES = re.compile(
-    r"^(docs/|\.github/|\.gitlab/|\.gitlab-ci\.yml$|README|LICENSE|.*\.md$|tests/(cibles|carte|tout|_mesure|csp_serveur)\.py$"
-    r"|tests/carte-scenarios\.json$|build/(inventaire|verifier-documentation|publier-version|publier-appli|licences-rust|verifier-prenoms)\.py$"
-    r"|\.gitignore$)"
+    r"^(docs/|\.github/|\.gitlab/|\.gitlab-ci\.yml$|README|CHANGELOG|LICENSE|AGENTS\.md|CLA"
+    r"UDE\.md|.*\.md$|tests/(cibles|carte|couverture|tout|_mesure|garde_export|csp_serveur)\.py$"
+    r"|tests/carte-scenarios\.json$|build/(inventaire|verifier-documentation|numeroter-essai|publier-version|publier-appli|exporter-public|licences-rust|verifier-prenoms)\.py$"
+    r"|build/forge\.json$|\.gitignore$)"
 )
 
 
@@ -185,7 +224,9 @@ def choisir(fichiers, carte, tests, base_commune=None):
         chemin = pathlib.PurePosixPath(fichier)
         if NEUTRES.match(fichier):
             continue
-        if fichier.startswith("tests/") and chemin.suffix == ".py" and chemin.parent.name == "tests":
+        if re.match(r"^tests/inventaire(_\w+\.py|-reference\.json)$", fichier):
+            ajouter(["inventaire"], fichier)  # données et référence de l'inventaire : ce scénario seul
+        elif fichier.startswith("tests/") and chemin.suffix == ".py" and chemin.parent.name == "tests":
             if chemin.stem in tests:
                 ajouter([chemin.stem], fichier)
             else:
@@ -250,8 +291,8 @@ def choisir(fichiers, carte, tests, base_commune=None):
 
 
 def trouver_chrome(env):
-    """Si CHROME n'est pas donné, prend le Chromium le plus récent installé dans /opt/pw-browsers."""
-    if not env.get("CHROME"):
+    """Si CHROME n'est pas donné, prend le Chromium le plus récent installé dans /opt/pw-browsers (inutile sous WebKit)."""
+    if env.get("MOTEUR") != "webkit" and not env.get("CHROME"):
         candidats = sorted(glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome"))
         if candidats:
             env["CHROME"] = candidats[-1]
@@ -291,31 +332,43 @@ class Sortie:
             self.f.flush()
 
 
+def en_parties(noms):
+    """Les scénarios à jouer : un scénario de PARTIES devient ses parties (« inventaire:1/4 »…), les autres restent."""
+    return [
+        f"{nom}:{rang}/{PARTIES[nom]}" if nom in PARTIES else nom
+        for nom in noms
+        for rang in range(1, PARTIES.get(nom, 1) + 1)
+    ]
+
+
 def lancer(noms, jobs, env_base, ecrire, relance=True, carte=False, ordre_donne=False):
     """Joue les scénarios en parallèle (jobs à la fois), relance seuls ceux qui échouent, puis rend durées, échecs, rattrapés et durée totale."""
 
     def jouer_un_scenario(nom, env):
-        """Joue un scénario dans un processus à part (délai limité) ; garde la sortie complète s'il échoue."""
+        """Joue un scénario dans un processus à part (délai limité) ; garde la sortie complète s'il échoue.
+        Un nom « scénario:k/n » joue la partie k sur n du scénario."""
         debut = time.time()
+        fichier, _, partie = nom.partition(":")
         try:
             resultat = subprocess.run(
-                [sys.executable, "-u", str(ICI / f"{nom}.py")],
+                [sys.executable, "-u", str(ICI / f"{fichier}.py"), *(["--partie", partie] if partie else [])],
                 capture_output=True,
                 text=True,
                 cwd=ICI,
                 env=env,
-                timeout=DELAIS.get(nom, DELAI),
+                timeout=DELAIS.get(fichier, DELAI),
             )
             sortie = (resultat.stdout + resultat.stderr).strip()
             code = resultat.returncode
         except subprocess.TimeoutExpired:
-            sortie, code = f"délai de {DELAIS.get(nom, DELAI)} s dépassé", 1
+            sortie, code = f"délai de {DELAIS.get(fichier, DELAI)} s dépassé", 1
         succes = reussi(code, sortie)
         if not succes:
             ECHECS.mkdir(parents=True, exist_ok=True)
-            (ECHECS / f"{nom}.{time.strftime('%H%M%S')}.{os.getpid()}-{int(debut * 1000) % 100000}.log").write_text(
-                sortie, encoding="utf-8"
-            )
+            nom_du_journal = nom.replace(":", ".partie-").replace("/", "-sur-")
+            (
+                ECHECS / f"{nom_du_journal}.{time.strftime('%H%M%S')}.{os.getpid()}-{int(debut * 1000) % 100000}.log"
+            ).write_text(sortie, encoding="utf-8")
         return nom, succes, sortie, time.time() - debut
 
     def env_de(nom):
@@ -326,7 +379,15 @@ def lancer(noms, jobs, env_base, ecrire, relance=True, carte=False, ordre_donne=
         return e
 
     durees = {n: fiche.get("duree", 60) for n, fiche in lire_carte().get("scenarios", {}).items()}
-    ordre = list(noms) if ordre_donne else sorted(noms, key=lambda n: -durees.get(n, 60))  # les plus longs d'abord
+    if not carte and not ordre_donne:
+        noms = en_parties(noms)
+
+    def duree_prevue(nom):
+        """La durée relevée par la carte ; pour une partie, celle du scénario entier divisée par le nombre de parties."""
+        fichier, _, partie = nom.partition(":")
+        return durees.get(fichier, 60) / (int(partie.split("/")[1]) if partie else 1)
+
+    ordre = list(noms) if ordre_donne else sorted(noms, key=lambda n: -duree_prevue(n))  # les plus longs d'abord
     debut, res, echecs = time.time(), {}, []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         for fut in as_completed([pool.submit(jouer_un_scenario, n, env_de(n)) for n in ordre]):
@@ -458,6 +519,9 @@ def scenarios_demandes(args, tests, ecrire):
         if inconnus:
             sys.exit("Scénario(s) inconnu(s) : " + ", ".join(inconnus))
         return args.scenarios
+    if args.moteur == "webkit":
+        ecrire(f"Jeu WebKit : {len(JEU_WEBKIT)} scénarios sur {len(tests)}.")
+        return list(JEU_WEBKIT)
     return None
 
 
@@ -470,6 +534,7 @@ def main():
     analyseur.add_argument("--tous", action="store_true")
     analyseur.add_argument("--carte", action="store_true")
     analyseur.add_argument("--publication", action="store_true")
+    analyseur.add_argument("--moteur", choices=["chromium", "webkit"], default="chromium")
     analyseur.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     analyseur.add_argument("--sortie")
     analyseur.add_argument("--sans-relance", action="store_true")
@@ -506,6 +571,7 @@ def main():
             return
     # préparation : Chrome est trouvé, et la page est reconstruite si elle est plus ancienne que les sources
     env = dict(os.environ)
+    env["MOTEUR"] = args.moteur
     trouver_chrome(env)
     construire_si_besoin()
     if args.carte:
@@ -518,6 +584,7 @@ def main():
     res, echecs, rattrapes, duree = lancer(
         noms, max(1, args.jobs), env, ecrire, relance=not args.sans_relance, carte=args.carte
     )
+    noms = list(res)  # les parties des scénarios longs comptent chacune
     bilan = f"\n{len(noms)} scénario(s) en {duree / 60:.1f} min ({args.jobs} en parallèle) : {len(noms) - len(echecs) - len(rattrapes)} réussi(s) du premier coup"
     if rattrapes:
         bilan += f", {len(rattrapes)} réussi(s) à la relance seul ({', '.join(rattrapes)})"

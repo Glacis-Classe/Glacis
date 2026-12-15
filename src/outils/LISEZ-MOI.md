@@ -21,7 +21,7 @@ garde ses réglages dans une section des préférences.
 | `minuteur.js`, `chronometre.js`, `horloge.js`, `thermometre.js`, `conversion.js` | le temps, la température, les unités |
 | `balance.js`, `balance-nombres.js`, `balance-objets.js` | la Balance à plateaux et la Balance des nombres |
 | `numeration.js` et les `numeration-*.js` | le tableau de numération (chiffres, matériel, noms, aides, dessin) |
-| `droite-graduee.js`, `tableau-nombres.js`, `comparer-nombres.js`, `fractions.js`, `monnaie.js`, `reglettes.js`, `triangle-operations.js` | les outils de nombres |
+| `droite-graduee.js`, `tableau-nombres.js`, `comparer-nombres.js`, `fractions.js`, `monnaie.js`, `reglettes.js`, `reglettes-calculs.js`, `triangle-operations.js` | les outils de nombres |
 | `table-multiplication.js` (+ `multiplication-baton.js`, `multiplication-tablette.js`) | la Table de multiplication, en trois modes |
 | `projecteur.js` | un faisceau qui assombrit l'écran autour de ce qu'on veut montrer |
 | `fleur-dessins.js` | les représentations d'un nombre, employées aussi par les rituels |

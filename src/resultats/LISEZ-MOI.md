@@ -17,6 +17,7 @@ s'il en existe un.
 |---|---|
 | `resultats-saisie.js` | « Évaluer » et « Organiser » |
 | `appreciations.js`, `propositions.js` | les appréciations ; les amorces et propositions de phrases |
+| `reglages-resultats.js` | la fenêtre « Réglages des résultats » (le rouage) : notation, niveau, coefficients, note, périodes du livret |
 | `resultats-excel.js` | le classeur `resultats.xlsx` du dossier de la classe : écrit à chaque saisie, relu au retour au premier plan |
 | `programme-cp.js`, `programmes-niveaux.js` | les banques d'attendus du programme (CP ; autres niveaux) : des données |
 | `aide.js` | les bulles du « ? » |

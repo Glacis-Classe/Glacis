@@ -35,7 +35,7 @@
 /** Les accroches : sur(nom, f), annoncer(nom, …), permis(nom, …), signaler(nom, erreur) ; liste dans docs/ARCHITECTURE.md. */
 const Crochets = {
   liste: {},
-  /** S'abonne à une accroche. @param {string} nom @param {Function} f
+  /** S'abonne à une accroche. @param {string} nom @param {Function} fonction
    *  @param {{ordre?: number}} [o] ordre : les abonnés de plus petit ordre passent d'abord (0 par défaut ; à égalité,
    *  dans l'ordre où ils se sont abonnés, c'est-à-dire l'ordre des modules). Un abonné qui dépend d'un autre le dit ainsi
    *  (esbuild exécute les modules dans l'ordre de leurs import, qui n'est pas forcément celui qu'on attend). */

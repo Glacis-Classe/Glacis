@@ -10,8 +10,7 @@
      « Syllabaire » est choisi.
    Pourquoi ainsi : (1) une seule fonction dessine les volets (dessinerClasseur) ; tourner un volet, tirer au hasard ou
      faire défiler ne changent que les positions, puis animent la page qui change ; (2) le hasard ne tire jamais une
-     syllabe qui ne se lit pas comme on l'a apprise, le classeur l'affiche mais le dit en dessous (maquette validée le
-     3 décembre 2026). */
+     syllabe qui ne se lit pas comme on l'a apprise, le classeur l'affiche mais le dit en dessous. */
 import { $, esc } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -31,6 +30,12 @@ import { Mouv } from "../coeur/animations.js";
 import { Tableau } from "./tableaux.js";
 import { Minute } from "./lecture-syllabaire-minute.js";
 
+/* le bouton du défilé : « Pause » pendant le défilé, « Reprendre » après une pause, sinon « Lancer » */
+function libelleDuDefile(minuterie, compteur) {
+  if (minuterie) return "Pause";
+  if (compteur) return "Reprendre";
+  return "Lancer";
+}
 /** Les volets de chaque forme de syllabe, de gauche à droite ; « CVCV » est un mot inventé de deux syllabes. */
 const FORMES_DE_SYLLABE = {
   CV: ["attaque", "voyelle"],
@@ -188,9 +193,12 @@ const Syllabaire = {
     const page = graphe
       ? `<span class="syGraphe ${nature}">${esc(graphe)}</span>`
       : `<span class="syRien small">aucun</span>`;
-    return `<div class="syVolet"><small class="syNom">${NOMS_DES_VOLETS[sorte]}</small>
-      <button type="button" class="syPage" data-rang="${rang}" aria-label="${NOMS_DES_VOLETS[sorte]} : ${esc(graphe)} (flèches haut et bas pour tourner)"><span class="syAnneaux"></span>${page}</button>
-      <div class="syOnglets">${onglets}</div></div>`;
+    return (
+      `<div class="syVolet"><small class="syNom">${NOMS_DES_VOLETS[sorte]}</small>
+      <button type="button" class="syPage" data-rang="${rang}" aria-label="${NOMS_DES_VOLETS[sorte]} : ${esc(graphe)} (flèches haut et bas pour tourner)">` +
+      `<span class="syAnneaux"></span>${page}</button>
+      <div class="syOnglets">${onglets}</div></div>`
+    );
   },
   /** Dessine les volets à partir des positions, groupés par syllabe (le pont passe sous chaque groupe). */
   dessinerClasseur() {
@@ -398,7 +406,7 @@ const Syllabaire = {
         id: "acSyDefile",
         contenuHtml:
           svg(this.minuterie ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte") +
-          (this.minuterie ? "Pause" : this.compteur ? "Reprendre" : "Lancer"),
+          libelleDuDefile(this.minuterie, this.compteur),
         title: "Lancer ou mettre en pause le défilé (Espace)",
         faire: () => this.basculerDefile(),
         on: !!this.minuterie,

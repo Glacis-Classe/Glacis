@@ -6,16 +6,22 @@ des progressions modifiables, l'impression et l'enregistrement en PDF.
 
 ## Par où commencer la lecture
 
-1. `rituels-registre.js` : la liste des six rituels de l'onglet (identifiant, nom, description, rendu), dans l'ordre.
-2. `rituels.js` : Flash Maths, les réglages des rituels (section « rituels » des préférences) et les tirages au hasard
-   (`alea`, `choix`) que tous emploient.
-3. `rituels-multi-niveaux.js` : le socle des rituels en cartes (niveau et palier de la classe, série de cartes `RitSerie`).
+1. `onglet-rituels.js` : l'onglet lui-même (`Rituels` : barre des onglets, niveau, paliers, rendu du rituel choisi). Il
+   n'importe aucun rituel : ce qu'il appelle lui est inscrit.
+2. `rituels-registre.js` : la liste des six rituels de l'onglet (identifiant, nom, description, rendu), dans l'ordre, et,
+   à la fin, toutes les inscriptions auprès de l'onglet et des problèmes.
+3. `rituels.js` : les réglages des rituels (section « rituels » des préférences) et les tirages au hasard (`alea`,
+   `choix`) que tous emploient.
+4. `rituels-multi-niveaux.js` : le socle des rituels en cartes (niveau et palier de la classe, couleurs, représentations).
 
 ## Les modules principaux
 
 | Module | Rôle |
 |---|---|
 | `rituel-calcul.js`, `rituel-nombre.js`, `rituel-lecture.js` | trois des six rituels : calcul mental, nombre du jour, lecture flash |
+| `rituel-flash.js`, `rituel-mot.js`, `rituel-presents.js` | Flash Maths, Mot et phrase du jour (et la cursive sur Seyès), Les présents en nombres : des parties de `Rituels` |
+| `serie-de-cartes.js`, `cartes-des-rituels.js` | la série de cartes (`RitSerie` : tirage, fiche plastifiée, impression) ; les cartes et le chronomètre (`RitCartes`, `RitChrono`) |
+| `procedures-calcul.js`, `procedure-panneau.js` | les procédures de calcul mental par objectif (des données) et leur panneau « Comment je fais ? » au TBI |
 | `rituel-date.js`, `rituel-fluence.js` | des cartes de date et de fluence, reprises par les autres rituels |
 | `fleur-des-nombres.js` | la Fleur des nombres : un nombre montré de plusieurs façons |
 | `problemes.js` et `problemes-*.js` | le rituel de problèmes : données, énoncés, schémas en barres, « Manipuler » |
@@ -28,5 +34,5 @@ des progressions modifiables, l'impression et l'enregistrement en PDF.
 
 - Il ne contient pas les outils (minuteur, balance…) : ils sont dans `outils/`.
 - Les progressions proposées n'imposent ni calendrier ni mesure automatique des acquis (`progression-banque.js`).
-- Les rituels forment une boucle de modules assumée (tous appellent `Rituels.rendre`) ; le registre est le seul
-  endroit qui les nomme tous.
+- Aucune boucle de modules : les rituels appellent `Rituels.rendre`, mais l'onglet ne les importe pas ; le registre est
+  le seul endroit qui les nomme tous et qui les inscrit (décembre 2026).

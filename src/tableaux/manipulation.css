@@ -9,7 +9,7 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 70;
+  z-index: var(--rf-z-objet);
 }
 .mnpLibre svg {
   display: block;

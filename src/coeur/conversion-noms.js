@@ -12,24 +12,35 @@
      convertie (trace lisible). Une propriété que la table ne connaît pas est gardée telle quelle. */
 import { maintenant, texteDeLaDate } from "./temps.js";
 import { NOMS_DES_FORMATS } from "./noms-des-formats.js";
+import { Empreinte } from "./empreinte.js";
 
 /** Le nom de la marque posée à la racine d'une donnée convertie. */
 const MARQUE = "versionDesNoms";
 /** Le début du nom du dossier de la copie faite avant la conversion (« avant… » : jamais effacée par le ménage). */
 const PREFIXE_SAUVEGARDE = "avant-conversion-des-noms_";
 
-/** Vrai pour un objet ordinaire (ni liste, ni null). */
+/** Une forme de la table des noms (coeur/noms-des-formats.js) : où elle se trouve (sources : source → chemins), ses
+ *  anciens noms (autrefois : nouveau → ancien), une condition facultative (quand) et la date où elle a été appliquée
+ *  (applique, vide : seulement proposée).
+ *  @typedef {{description?: string, sources: Object<string, string[]>, autrefois: Object<string, string>,
+ *    quand?: Object<string, *>, applique: string}} FormeDesNoms */
+/** La table des noms : nom de la forme → forme. @typedef {Object<string, FormeDesNoms>} TableDesNoms */
+/** Un objet lu dans un fichier, dont on renomme les propriétés. @typedef {Object<string, *>} ObjetLu */
+
+/** Vrai pour un objet ordinaire (ni liste, ni null). @param {*} valeur @returns {valeur is ObjetLu} */
 function estObjet(valeur) {
   return !!valeur && typeof valeur === "object" && !Array.isArray(valeur);
 }
 
-/** Le nombre de morceaux d'un chemin : une forme proche de la racine passe avant celles qui sont dedans. */
+/** Le nombre de morceaux d'un chemin : une forme proche de la racine passe avant celles qui sont dedans.
+ *  @param {string} chemin @returns {number} */
 function profondeur(chemin) {
   return chemin ? chemin.split(".").length : 0;
 }
 
 /** Les formes appliquées d'une source, chacune avec un chemin, de la plus proche de la racine à la plus profonde.
- *  @returns {{nom: string, forme: object, chemin: string}[]} */
+ *  @param {string} source @param {TableDesNoms} [table]
+ *  @returns {{nom: string, forme: FormeDesNoms, chemin: string, noms: Object<string, string>}[]} */
 function formesDe(source, table = NOMS_DES_FORMATS) {
   const liste = [];
   for (const [nom, forme] of Object.entries(table))
@@ -38,12 +49,14 @@ function formesDe(source, table = NOMS_DES_FORMATS) {
   return liste.sort((premiere, seconde) => profondeur(premiere.chemin) - profondeur(seconde.chemin));
 }
 
-/** La correspondance d'une forme dans le sens de la conversion : { ancien: nouveau }. */
+/** La correspondance d'une forme dans le sens de la conversion : { ancien: nouveau }.
+ *  @param {FormeDesNoms} forme @returns {Object<string, string>} */
 function nomsAnciens(forme) {
   return Object.fromEntries(Object.entries(forme.autrefois).map(([nouveau, ancien]) => [ancien, nouveau]));
 }
 
-/** Les valeurs qu'un morceau de chemin désigne dans une valeur (« nom », « nom[] », « * », « *[] », « [] »). */
+/** Les valeurs qu'un morceau de chemin désigne dans une valeur (« nom », « nom[] », « * », « *[] », « [] »).
+ *  @param {*} valeur @param {string} morceau @returns {*[]} */
 function suivre(valeur, morceau) {
   const liste = morceau.endsWith("[]"),
     nom = liste ? morceau.slice(0, -2) : morceau;
@@ -55,21 +68,24 @@ function suivre(valeur, morceau) {
   return liste ? trouvees.flatMap(trouvee => (Array.isArray(trouvee) ? trouvee : [])) : trouvees;
 }
 
-/** Les objets qu'un chemin désigne dans une donnée (une liste vide si le chemin ne mène à rien). */
+/** Les objets qu'un chemin désigne dans une donnée (une liste vide si le chemin ne mène à rien).
+ *  @param {*} racine @param {string} chemin @returns {ObjetLu[]} */
 function cibles(racine, chemin) {
   let valeurs = [racine];
   for (const morceau of chemin ? chemin.split(".") : []) valeurs = valeurs.flatMap(valeur => suivre(valeur, morceau));
   return valeurs.filter(estObjet);
 }
 
-/** Vrai si l'objet a les valeurs que la forme demande (« quand ») ; sans condition, toujours vrai. */
+/** Vrai si l'objet a les valeurs que la forme demande (« quand ») ; sans condition, toujours vrai.
+ *  @param {ObjetLu} objet @param {Object<string, *>} [quand] @returns {boolean} */
 function convient(objet, quand) {
   return !quand || Object.entries(quand).every(([cle, valeur]) => objet[cle] === valeur);
 }
 
 /** Renomme les propriétés d'un objet, sur place et dans le même ordre. Si l'ancien et le nouveau nom sont tous deux
  *  là, la valeur de l'ancien l'emporte : seul un poste resté sur un ancien essai écrit encore l'ancien nom, et il l'a
- *  écrit après le nouveau (un poste à jour l'aurait converti). @returns {boolean} vrai si un nom a changé */
+ *  écrit après le nouveau (un poste à jour l'aurait converti).
+ *  @param {ObjetLu} objet @param {Object<string, string>} noms ancien → nouveau @returns {boolean} vrai si un nom a changé */
 function renommerCles(objet, noms) {
   if (!Object.keys(noms).some(ancien => Object.hasOwn(objet, ancien))) return false;
   const entrees = Object.entries(objet).filter(([cle]) => !doublon(objet, noms, cle));
@@ -78,12 +94,14 @@ function renommerCles(objet, noms) {
   return true;
 }
 
-/** Vrai pour un nouveau nom dont l'ancien est aussi présent : sa valeur cède la place à celle de l'ancien. */
+/** Vrai pour un nouveau nom dont l'ancien est aussi présent : sa valeur cède la place à celle de l'ancien.
+ *  @param {ObjetLu} objet @param {Object<string, string>} noms @param {string} cle @returns {boolean} */
 function doublon(objet, noms, cle) {
   return Object.entries(noms).some(([ancien, nouveau]) => nouveau === cle && Object.hasOwn(objet, ancien));
 }
 
-/** La version de la table : la date la plus récente où une forme a été appliquée (« 2026-12-04 »). */
+/** La version de la table : la date la plus récente où une forme a été appliquée (« 2026-12-04 »).
+ *  @param {TableDesNoms} [table] @returns {string} */
 function versionDesNoms(table = NOMS_DES_FORMATS) {
   return Object.values(table).reduce(
     (plusRecente, forme) => (forme.applique > plusRecente ? forme.applique : plusRecente),
@@ -91,7 +109,8 @@ function versionDesNoms(table = NOMS_DES_FORMATS) {
   );
 }
 
-/** La source de la table pour une clé de Store : « jour:2026-11-09 » → « dossier:jour », « prefs » → « dossier:prefs ». */
+/** La source de la table pour une clé de Store : « jour:2026-11-09 » → « dossier:jour », « prefs » → « dossier:prefs ».
+ *  @param {string} cle @returns {string} */
 function sourceDeCle(cle) {
   return "dossier:" + (cle.startsWith("jour:") ? "jour" : cle);
 }
@@ -99,6 +118,7 @@ function sourceDeCle(cle) {
 /** Convertit une donnée lue (jamais modifiée : on travaille sur une copie).
  *  @param {string} source la source de la table (« dossier:prefs », « dossier:jour », « navigateur:encre »…)
  *  @param {*} valeur la donnée lue
+ *  @param {TableDesNoms} [table] la table des noms (une autre seulement dans les tests)
  *  @returns {{valeur: *, change: boolean}} la donnée aux nouveaux noms, et vrai si un nom a changé */
 function convertirNoms(source, valeur, table = NOMS_DES_FORMATS) {
   const formes = formesDe(source, table);
@@ -112,12 +132,6 @@ function convertirNoms(source, valeur, table = NOMS_DES_FORMATS) {
   return { valeur: copie, change };
 }
 
-/** L'empreinte SHA-256 d'un texte, en hexadécimal, comme les sauvegardes (coeur/sauvegardes.js). */
-async function empreinte(texte) {
-  const condensat = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
-  return [...new Uint8Array(condensat)].map(octet => octet.toString(16).padStart(2, "0")).join("");
-}
-
 /** Le nom du dossier de la copie faite avant la conversion, d'après l'heure (« avant-conversion-des-noms_2026-12-04_10-40-05 »). */
 function nomSauvegarde(date = maintenant()) {
   const heure = [date.getHours(), date.getMinutes(), date.getSeconds()]
@@ -128,17 +142,23 @@ function nomSauvegarde(date = maintenant()) {
 
 /** Copie les fichiers d'origine avant de les réécrire, au format des sauvegardes de Glacis : « _en-cours.json » d'abord,
  *  le manifeste « _sauvegarde.json » en dernier (une copie interrompue reste incomplète), donc restaurable depuis
- *  Réglages › Sauvegardes. @param {{chemin: string, texte: string}[]} originaux @param {Function} ecrire (chemin, texte)
+ *  Réglages › Sauvegardes. @param {{chemin: string, texte: string}[]} originaux
+ *  @param {(chemin: string, texte: string) => Promise<unknown>} ecrire
  *  @returns {Promise<string>} le nom de la sauvegarde */
 async function sauvegarderAvantConversion(originaux, ecrire) {
   const date = maintenant(),
     nom = nomSauvegarde(date),
     dossier = "sauvegardes/" + nom + "/",
+    /** @type {{version: number, date: string, restaurable: boolean, fichiers: {chemin: string, taille: number, sha256: string}[]}} */
     manifeste = { version: 1, date: date.toISOString(), restaurable: true, fichiers: [] };
   await ecrire(dossier + "_en-cours.json", JSON.stringify({ version: 1, date: date.toISOString() }));
   for (const { chemin, texte } of originaux) {
     await ecrire(dossier + chemin, texte);
-    manifeste.fichiers.push({ chemin, taille: new TextEncoder().encode(texte).length, sha256: await empreinte(texte) });
+    manifeste.fichiers.push({
+      chemin,
+      taille: new TextEncoder().encode(texte).length,
+      sha256: await Empreinte.sha256(texte),
+    });
   }
   await ecrire(dossier + "_sauvegarde.json", JSON.stringify(manifeste));
   return nom;
@@ -149,15 +169,17 @@ async function sauvegarderAvantConversion(originaux, ecrire) {
  *  « sauvegardes/ » ; réécrire les fichiers convertis. Si la copie échoue, rien n'est réécrit, mais les textes rendus
  *  sont tout de même convertis : Glacis lit les données, et c'est l'enregistrement suivant qui les réécrira.
  *  @param {Object<string, string|null>} textes clé de Store → texte du fichier (null : absent) ; remplacés sur place
- *  @param {{chemin: Function, ecrire: Function, table?: object}} acces chemin(clé) → chemin du fichier ;
+ *  @param {{chemin: (cle: string) => string, ecrire: (chemin: string, texte: string) => Promise<unknown>,
+ *    table?: TableDesNoms}} acces chemin(clé) → chemin du fichier ;
  *    ecrire(chemin, texte) ; table : la table des noms (une autre seulement dans les tests)
  *  @returns {Promise<{convertis: string[], sauvegarde: string|null, erreur: Error|null}>} */
 async function convertirDossier(textes, { chemin, ecrire, table = NOMS_DES_FORMATS }) {
+  /** @type {Object<string, string>} */
   const convertis = {};
   for (const [cle, texte] of Object.entries(textes)) {
     let valeur;
     try {
-      valeur = JSON.parse(texte);
+      valeur = JSON.parse(/** @type {string} */ (texte)); // null : une erreur, rattrapée juste dessous
     } catch {
       continue; // absent ou illisible : le stockage s'en occupe
     }
@@ -166,16 +188,18 @@ async function convertirDossier(textes, { chemin, ecrire, table = NOMS_DES_FORMA
   }
   const cles = Object.keys(convertis);
   if (!cles.length) return { convertis: [], sauvegarde: null, erreur: null };
+  /** @type {string | null} */
   let sauvegarde = null,
+    /** @type {Error | null} */
     erreur = null;
   try {
     sauvegarde = await sauvegarderAvantConversion(
-      cles.map(cle => ({ chemin: chemin(cle), texte: textes[cle] })),
+      cles.map(cle => ({ chemin: chemin(cle), texte: /** @type {string} */ (textes[cle]) })), // converti : donc lu
       ecrire
     );
     for (const cle of cles) await ecrire(chemin(cle), convertis[cle]);
   } catch (e) {
-    erreur = e;
+    erreur = /** @type {Error} */ (e);
   }
   for (const cle of cles) textes[cle] = convertis[cle];
   return { convertis: cles, sauvegarde, erreur };

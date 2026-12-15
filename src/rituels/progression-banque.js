@@ -3,11 +3,11 @@
    Couche : fonctions (rituels/).
    Données : rien lu ni écrit : des progressions et des banques d'objectifs écrites une fois pour toutes (RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES, RIT_QUESTIONS_NOMBRE).
    Accroches : aucune.
-   Pourquoi ainsi : boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+   Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { alea, choix } from "./rituels.js";
-import { RitProgression } from "./progression.js";
 import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
+import { RIT_CALCULS_BO, ritCalc, ritComplement } from "./calculs-cp-bo.js";
 
 /** La progression proposée par niveau (GS → CM2) : plus grands nombres, calculs et problèmes de chaque période. */
 const RIT_ANNEE = {
@@ -24,8 +24,8 @@ const RIT_ANNEE = {
       ["petitplus", "petitmoins", "complements5"],
       ["complements10", "doubles"],
       ["passage10", "quasidoubles"],
-      ["plus10", "moins10"],
-      ["plus9", "strategie"],
+      ["plus10", "moins10", "plusdizaines", "moinsdizaines", "complementdizaine"],
+      ["plus9", "plusunites", "moinsunites", "plusdeuxnombres", "moities", "strategie"],
     ],
     problemes: [
       ["tout", "ajout", "retrait"],
@@ -129,9 +129,6 @@ const RIT_QUESTIONS_NOMBRE = {
   CM1: [["lettres", "classes", "decomp"], ["nbCent"], ["pm1000"], ["x10", "mult"], ["moitie"]],
   CM2: [["lettres", "classes", "decomp"], ["arrM"], ["d10"], ["mult", "double"], ["arrMil"]],
 };
-const ritCalc = (question, reponse, explication, extra = {}) => ({ question, reponse, explication, ...extra });
-const ritComplement = (terme, somme) =>
-  ritCalc(`${terme} + … = ${somme}`, somme - terme, `${terme} + ${somme - terme} = ${somme}`, { trou: true });
 /** Fabrique le tirage d'une table de multiplication (celle donnée, sinon une table au hasard). */
 const ritTable = table => contexte => {
   const facteur = table || choix(contexte.tables),
@@ -438,6 +435,7 @@ const RIT_CALCULS = {
       );
     },
   },
+  ...RIT_CALCULS_BO,
   strategie: {
     nom: "Choisir et comparer des stratégies",
     pre: "Avoir travaillé plusieurs procédures du niveau.",
@@ -445,7 +443,7 @@ const RIT_CALCULS = {
     /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
     generateur: contexte => {
       const valides = ids => ids.filter(cle => cle !== "strategie" && !RIT_CALCULS[cle].fait),
-        enseignes = valides(RitProgression.enseignements("calcul")),
+        enseignes = valides(Rituels.inscrits.progression.enseignements("calcul")),
         proposes = valides((RIT_ANNEE[contexte.niveau] || RIT_ANNEE.CP).calcul.slice(0, contexte.periode).flat());
       return RIT_CALCULS[choix(enseignes.length ? enseignes : proposes)].generateur(contexte);
     },

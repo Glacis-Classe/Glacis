@@ -9,7 +9,11 @@
    Couche : socle (coeur/). N'emploie rien ; employé par l'emploi du temps et les résultats (classeurs Excel).
    Données : aucune : un classeur en entrée, ses feuilles en sortie.
    Accroches : aucune. */
-/** Les fichiers d'une archive ZIP (classeur Excel, document Word). @param {ArrayBuffer} buf @returns {Promise<Object<string, function(): Promise<string>>>} */
+/** Une archive ZIP ouverte : noms() la liste de ses fichiers ; octets(nom) et texte(nom) le contenu d'un fichier (null
+ *  s'il manque).
+ *  @typedef {{noms: () => string[], octets: (nom: string) => Promise<?Uint8Array>,
+ *    texte: (nom: string) => Promise<?string>}} ArchiveZip */
+/** Les fichiers d'une archive ZIP (classeur Excel, document Word). @param {ArrayBuffer} buf @returns {Promise<ArchiveZip>} */
 async function lireZip(buf) {
   const vueOctets = new DataView(buf);
   let eocd = -1;
@@ -85,6 +89,18 @@ async function cheminsXlsx(zip) {
   }
   return chemins;
 }
+/* la valeur d'une case selon son type : texte partagé, texte dans la case, texte, erreur, vrai/faux, nombre (une
+   case sans valeur donne un texte vide) */
+function valeurDeLaCase(cellule, partages) {
+  const type = cellule.getAttribute("t"),
+    valeur = cellule.getElementsByTagName("v")[0]?.textContent;
+  if (type === "s") return partages[+valeur] ?? "";
+  if (type === "inlineStr")
+    return [...cellule.getElementsByTagName("t")].map(noeudTexte => noeudTexte.textContent).join("");
+  if (type === "str" || type === "e") return valeur ?? "";
+  if (type === "b") return valeur === "1";
+  return valeur == null || valeur === "" ? "" : +valeur;
+}
 /** Les feuilles d'un classeur Excel : nom → lignes de cellules. @param {ArrayBuffer} buf @returns {Promise<object>} */
 async function lireXlsx(buf) {
   let zip;
@@ -100,7 +116,7 @@ async function lireXlsx(buf) {
   const partages = chaines
     ? [...xml(chaines).getElementsByTagName("si")].map(entree =>
         [...entree.getElementsByTagName("t")]
-          .filter(noeud => noeud.parentNode.localName !== "rPh")
+          .filter(noeud => /** @type {Element} */ (noeud.parentNode).localName !== "rPh")
           .map(noeud => noeud.textContent)
           .join("")
       )
@@ -120,20 +136,7 @@ async function lireXlsx(buf) {
       for (const cellule of row.getElementsByTagName("c")) {
         const colonne = cellule.getAttribute("r") ? indexDeColonne(cellule.getAttribute("r")) : colonneAvant + 1;
         colonneAvant = colonne;
-        const type = cellule.getAttribute("t"),
-          valeur = cellule.getElementsByTagName("v")[0]?.textContent;
-        cells[colonne] =
-          type === "s"
-            ? (partages[+valeur] ?? "")
-            : type === "inlineStr"
-              ? [...cellule.getElementsByTagName("t")].map(noeudTexte => noeudTexte.textContent).join("")
-              : type === "str" || type === "e"
-                ? (valeur ?? "")
-                : type === "b"
-                  ? valeur === "1"
-                  : valeur == null || valeur === ""
-                    ? ""
-                    : +valeur;
+        cells[colonne] = valeurDeLaCase(cellule, partages);
       }
       lignes[numeroLigne] = cells;
     }
@@ -153,20 +156,4 @@ async function lireXlsx(buf) {
   return feuilles;
 }
 
-/** Word (.docx) : l'espace de noms de word/document.xml, et les blocs du corps d'un document (paragraphes, tableaux),
-   en entrant dans les contrôles de contenu (« sdt »). Rangés ici (avant : dans
-   journee/cahier-journal.js) : le cahier journal, la notice du remplaçant, la visualisation et la lecture s'en servent. */
-const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-/** Les paragraphes et tableaux du corps d'un document Word, dans l'ordre. @param {Element} body @returns {Element[]} */
-function enfantsCorps(body) {
-  const out = [];
-  for (const enfant of body.children) {
-    if (enfant.localName === "sdt") {
-      const contenu = [...enfant.children].find(enfant => enfant.localName === "sdtContent");
-      if (contenu) out.push(...enfantsCorps(contenu));
-    } else out.push(enfant);
-  }
-  return out;
-}
-
-export { lireZip, indexDeColonne, cheminsXlsx, lireXlsx, W_NS, enfantsCorps };
+export { lireZip, indexDeColonne, cheminsXlsx, lireXlsx };

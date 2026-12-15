@@ -1,4 +1,7 @@
-# Application Windows (Tauri 2)
+# Application de bureau : Windows et Linux (Tauri 2)
+
+> Depuis le 29 novembre 2026, la même coquille donne aussi l'**application Linux** (paquet `.deb` et AppImage, moteur
+> WebKitGTK) : ce document garde son nom, ce qui est propre à Linux est au § 7 et dans `tauri/LISEZ-MOI.md` › Linux.
 
 **En bref.** L'application « Glacis » pour Windows affiche **la même page** que le navigateur (`dist/Glacis.html`,
 édition Classe) dans une fenêtre **WebView2**, avec une petite partie en Rust pour ce qu'une page ne sait pas faire :
@@ -14,6 +17,7 @@ fabrication est dans [`../tauri/LISEZ-MOI.md`](../tauri/LISEZ-MOI.md) ; ce docum
 |---|---|
 | `tauri/src-tauri/src/lib.rs` | commandes Rust (≈ 250 lignes), clé publique `CLE_MAJ`, greffons |
 | `tauri/src-tauri/src/main.rs` | point d'entrée (appelle `run()`) |
+| `tauri/src-tauri/src/installation.rs` | installer une mise à jour déjà vérifiée selon le format de l'application : installateur Windows (`/P /UPDATE /R`), `.deb` (`pkexec dpkg -i`, dossier temporaire privé), AppImage (remplacement du fichier) ; format de cette installation (`format_installe`) |
 | `tauri/src-tauri/tauri.conf.json` | identifiant `fr.glacis-classe.glacis`, fenêtre `main` (1366 × 768 minimum 1024 × 640, **agrandie**, glisser-déposer coupé), `withGlobalTauri`, NSIS **par utilisateur** en français, `createUpdaterArtifacts: false` |
 | `tauri/src-tauri/capabilities/default.json` | permissions `core:default` pour la fenêtre **`main` seulement** : les fenêtres de sites n'ont accès à aucune commande |
 | `tauri/src-tauri/Cargo.toml` | dépendances : `tauri` 2, `tauri-plugin-dialog`, `-opener`, `-single-instance`, `serde`, `minisign-verify`, `base64`, `percent-encoding` ; profil `release` optimisé en taille |
@@ -52,7 +56,8 @@ erreur (`infos` répond « rien »). Le dossier lui-même n'est jamais supprimé
 | `plein_ecran` | `etat` (vrai, faux ou rien = bascule) | rend l'état d'avant |
 | `ouvrir_url` | `url` (http/https seulement) | navigateur de l'ordinateur (comptes Google, téléchargements) |
 | `ouvrir_site` | `url`, `titre` | fenêtre de l'application par site (`site-<hôte>`), rouverte si elle existe |
-| `installer_paquet` | en-têtes `signature`, `version` ; corps = installateur | vérifie la signature Minisign avec `CLE_MAJ`, **refuse un installateur plus ancien** que l'application (version lue dans le nom de fichier du commentaire signé, `timestamp:…\tfile:Glacis_<v>_x64-setup….exe`), écrit l'installateur dans le dossier temporaire, le lance (`/P /UPDATE /R`) et ferme l'application |
+| `installer_paquet` | en-têtes `signature`, `version` ; corps = paquet | vérifie la signature Minisign avec `CLE_MAJ`, **refuse un paquet plus ancien** que l'application (version lue dans le nom de fichier du commentaire signé, `timestamp:…\tfile:Glacis_<v>_x64-setup….exe`) et **un paquet d'un autre format** que l'installation (`.exe`, `.deb`, `.AppImage` : `chemins::format_signe`), puis installe (`installation.rs`) et ferme l'application, qui se rouvre |
+| `systeme` | — | `{nom, architecture, format}` : `windows`/`linux`, `x86_64`, `nsis`/`deb`/`appimage` (ou rien : application lancée hors d'une installation) ; la page en tire le nom de plateforme de la fiche (`AppliBureau.clesPlateforme`) et le mot « Windows » ou « Linux » des textes (`AppliBureau.nomSysteme`) |
 
 Greffon `single-instance` : un second lancement ramène la fenêtre déjà ouverte.
 
@@ -140,14 +145,30 @@ installation (« Informations complémentaires » → « Exécuter quand même �
   `acces_refuse` de `src/appli.rs`, appliquée deux fois par `servir_appli`.
 - Ne jamais charger un contenu distant dans la fenêtre `main`.
 
-## 7. Linux et macOS (novembre 2026)
+## 7. Linux (29 novembre 2026) et macOS
 
-- **Tauri** sait produire des paquets Linux (WebKitGTK) et macOS (WKWebView) ; le Rust actuel est portable (chemins,
-  dialogues, fenêtres), sauf `installer_paquet` (arguments NSIS propres à Windows) et le chemin `%APPDATA%` (Tauri fournit
-  l'équivalent de chaque système par `app_config_dir`).
-- **Ce qui ne suit pas tout seul** : la page compte sur Chromium (WebView2). WebKit n'a ni `showDirectoryPicker` (sans
-  objet dans l'application, qui passe par Rust) ni certaines fonctions récentes ; il faudrait tester `color-mix`,
-  `backdrop-filter`, `popover`, `CompressionStream`, `documentPictureInPicture` (repli existant), pdf.js et l'export PDF.
-- **À prévoir** : une action de fabrication par système, une fiche `latest.json` par plateforme (`linux-x86_64`,
-  `darwin-aarch64`…), un mode d'installation des mises à jour propre à chaque système, la signature/notarisation Apple
-  pour macOS. Rien n'est commencé.
+**Linux : fait** (Windows et Linux).
+
+- **Formats** : `.deb` (Zorin OS, Ubuntu, Debian, Mint : petit, WebKitGTK fourni par le système, se met à jour avec le
+  mot de passe d'administrateur) et **AppImage** (toutes distributions, un seul fichier qui contient WebKitGTK et GTK,
+  se met à jour sans mot de passe). Fabriqués par le dépôt public sur **Ubuntu 22.04** : utilisables sur Ubuntu 22.04
+  et suivants (Zorin OS 17 et 18, Mint 21 et 22, Debian 12…).
+- **Fiche `latest.json`** : une plateforme par paquet, `windows-x86_64`, `linux-x86_64-deb`, `linux-x86_64-appimage`
+  (`build/publier-appli.py` n'annonce les paquets Linux que si le dépôt public sait les fabriquer) ; noms
+  `Glacis_<v>_amd64.deb` et `Glacis_<v>_amd64.AppImage` (`-essai` avant l'extension pour le canal d'essai). Une
+  application Linux qui ne trouve pas son paquet dans la fiche n'a rien à installer (« à jour »).
+- **Code** : aucune autre différence dans `lib.rs` (`app_config_dir` donne `~/.config/fr.glacis-classe.glacis/`) ;
+  installation des mises à jour par format (`installation.rs`) ; WebKitGTK sans rendu DMA-BUF (fenêtre vide sinon sur bien des ordinateurs) ;
+  rendu logiciel automatique sans pilote graphique (`rendu_linux.rs`). Mode d'emploi pour l'enseignant :
+  [`APPLICATION_LINUX.md`](APPLICATION_LINUX.md).
+- **Essayé le 29 novembre 2026** sur Ubuntu 24.04 (même base que Zorin OS 18), dans un écran virtuel : le `.deb` et
+  l'AppImage démarrent, rebranchent le dossier retenu, écrivent les données de la classe, affichent l'Accueil, les
+  Tableaux, Explorer et l'appli Échecs (protocole `appli://`) ; fenêtre sans barre de titre avec ses pastilles.
+- **Essayé sur un vrai poste** (Zorin OS, carte NVIDIA) en décembre 2026 : fenêtre vide tant que Secure Boot refusait le
+  pilote NVIDIA, Glacis affiché une fois le pilote réparé.
+- **Reste à vérifier sur un vrai poste** (Zorin OS 18, version candidate) : impression, export PDF, Word,
+  fluidité, polices, glisser-déposer, plein écran, mise à jour réelle des deux formats, choix du dossier (fenêtre GTK).
+  Liste dans `FEUILLE_DE_ROUTE_6.0.md` (étape 8).
+
+**macOS** : page HTML seulement pour la 6.0 (décision du 22 novembre 2026). Il faudrait WKWebView, une fiche
+`darwin-aarch64`, la signature et la notarisation d'Apple (compte développeur payant).

@@ -1,5 +1,6 @@
 /* Un document Word (.docx) affiché tel quel : titres, gras, italique, souligné, barré, couleurs, listes, tableaux, images.
-   Couche : fonctions (documents/). Emploie le socle (lireZip, enfantsCorps, W_NS : coeur/xlsx-lecture.js ; esc).
+   Couche : fonctions (documents/). Emploie le socle (ouvrirWord, liensWord, attributWord, enfantWord, enfantsCorps :
+     coeur/fichiers-word.js ; esc).
    Données : aucune ; lit les octets du fichier qu'on lui donne et rend du HTML.
    Accroches : aucune. La fenêtre des documents (fenetre-document.js), la visualisation (journee/visualisation.js) et
      un scénario de test (tests/fichiers_pieges.py) appellent docxHtml.
@@ -11,7 +12,7 @@
      156 lignes dans journee/visualisation.js ; chaque partie du document (image, texte, paragraphe, tableau) a sa
      fonction, qui reçoit le fichier ouvert (W : le zip et les liens des images). */
 import { esc } from "../coeur/page.js";
-import { enfantsCorps, lireZip, W_NS } from "../coeur/xlsx-lecture.js";
+import { attributWord, enfantsCorps, enfantWord, liensWord, ouvrirWord } from "../coeur/fichiers-word.js";
 
 const WORD_R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const WORD_SURLIGNAGE = {
@@ -32,9 +33,6 @@ const WORD_SURLIGNAGE = {
   black: "#000000",
   white: "#ffffff",
 };
-/* un attribut Word (w:val…) et le premier enfant d'un nom donné */
-const wordAttr = (n, k) => (n ? (n.getAttributeNS(W_NS, k) ?? n.getAttribute("w:" + k)) : null),
-  wordEnfant = (n, k) => (n ? [...n.children].find(enfant => enfant.localName === k) : null);
 
 /** Le contenu d'un fichier en adresse « data: » (lue par le navigateur). @param {Blob} fichier @returns {Promise<string>} */
 function adresseData(fichier) {
@@ -55,45 +53,43 @@ async function wordImage(contexte, dessin) {
   if (!octets) return "";
   const ext = dessin.getElementsByTagNameNS("*", "extent")[0],
     w = ext ? Math.round(+ext.getAttribute("cx") / 9525) : null;
-  const type = /\.png$/i.test(cible)
-    ? "image/png"
-    : /\.gif$/i.test(cible)
-      ? "image/gif"
-      : /\.svg$/i.test(cible)
-        ? "image/svg+xml"
-        : "image/jpeg";
+  let type = "image/jpeg";
+  if (/\.png$/i.test(cible)) type = "image/png";
+  else if (/\.gif$/i.test(cible)) type = "image/gif";
+  else if (/\.svg$/i.test(cible)) type = "image/svg+xml";
+  const largeur = w > 0 && w < 1e5 ? ` style="width:${w}px;max-width:100%"` : "";
   // adresse « data: » et non « blob: » : une adresse blob: n'est jamais libérée tant que la page reste ouverte (fuite de
   // mémoire à chaque document Word affiché) ; une adresse data: disparaît avec l'image
-  return `<img src="${await adresseData(new Blob([octets], { type }))}"${w > 0 && w < 1e5 ? ` style="width:${w}px;max-width:100%"` : ""} alt="">`;
+  return `<img src="${await adresseData(new Blob([octets], { type }))}"${largeur} alt="">`;
 }
 /* la mise en forme d'un morceau de texte (w:rPr) : taille, couleur, surlignage, gras, italique, souligné, barré */
 function wordMiseEnForme(proprietes, h) {
   const styles = [],
-    taille = wordAttr(wordEnfant(proprietes, "sz"), "val"),
-    colonne = wordAttr(wordEnfant(proprietes, "color"), "val"),
-    surlignage = wordAttr(wordEnfant(proprietes, "highlight"), "val");
+    taille = attributWord(enfantWord(proprietes, "sz"), "val"),
+    colonne = attributWord(enfantWord(proprietes, "color"), "val"),
+    surlignage = attributWord(enfantWord(proprietes, "highlight"), "val");
   if (+taille > 0 && +taille < 4000) styles.push(`font-size:${(+taille / 2 / 12).toFixed(2)}em`);
   if (/^[0-9a-f]{6}$/i.test(colonne || "")) styles.push(`color:#${colonne}`);
   if (Object.hasOwn(WORD_SURLIGNAGE, surlignage || "")) styles.push(`background:${WORD_SURLIGNAGE[surlignage]}`);
   const actif = k => {
-    const e = wordEnfant(proprietes, k);
-    return e && !["0", "false"].includes(wordAttr(e, "val"));
+    const e = enfantWord(proprietes, k);
+    return e && !["0", "false"].includes(attributWord(e, "val"));
   };
   if (actif("b")) h = `<b>${h}</b>`;
   if (actif("i")) h = `<i>${h}</i>`;
-  if (wordEnfant(proprietes, "u") && wordAttr(wordEnfant(proprietes, "u"), "val") !== "none") h = `<u>${h}</u>`;
+  if (enfantWord(proprietes, "u") && attributWord(enfantWord(proprietes, "u"), "val") !== "none") h = `<u>${h}</u>`;
   if (actif("strike")) h = `<s>${h}</s>`;
   return styles.length ? `<span style="${styles.join(";")}">${h}</span>` : h;
 }
 /* un morceau de texte (w:r) : texte, tabulations, sauts, images */
 async function wordMorceau(contexte, morceau) {
-  const proprietes = wordEnfant(morceau, "rPr");
+  const proprietes = enfantWord(morceau, "rPr");
   let h = "";
   for (const enfant of morceau.children) {
     const k = enfant.localName;
     if (k === "t") h += esc(enfant.textContent);
     else if (k === "tab") h += "&emsp;";
-    else if (k === "br" && wordAttr(enfant, "type") === "page") h += '<i class="dxSaut" data-t="p"></i>';
+    else if (k === "br" && attributWord(enfant, "type") === "page") h += '<i class="dxSaut" data-t="p"></i>';
     else if (k === "lastRenderedPageBreak") h += '<i class="dxSaut" data-t="r"></i>';
     else if (k === "br" || k === "cr") h += "<br>";
     else if (k === "drawing" || k === "pict" || k === "object") h += await wordImage(contexte, enfant);
@@ -109,37 +105,37 @@ async function wordContenu(contexte, n) {
     if (k === "r") h += await wordMorceau(contexte, enfant);
     else if (["hyperlink", "ins", "smartTag", "fldSimple", "sdtContent"].includes(k))
       h += await wordContenu(contexte, enfant);
-    else if (k === "sdt") h += await wordContenu(contexte, wordEnfant(enfant, "sdtContent") || enfant);
+    else if (k === "sdt") h += await wordContenu(contexte, enfantWord(enfant, "sdtContent") || enfant);
   }
   return h;
 }
+/* l'alignement d'un paragraphe (w:jc) en CSS : centré, à droite, justifié, ou rien (à gauche) */
+function wordAlignement(justification) {
+  if (justification === "center") return "center";
+  if (justification === "right" || justification === "end") return "right";
+  return justification === "both" ? "justify" : "";
+}
+/* le niveau de titre d'un style de paragraphe (« Titre 1 », « Heading 2 », « Subtitle »…), 0 pour un paragraphe */
+function wordNiveauDeTitre(style) {
+  if (/^(titre|heading)\s*1$|^title$|^titre$/i.test(style)) return 1;
+  if (/^(titre|heading)\s*2$|^subtitle$/i.test(style)) return 2;
+  return /^(titre|heading)\s*[3-9]$/i.test(style) ? 3 : 0;
+}
 /** Un paragraphe Word en HTML : titre, élément de liste ou paragraphe, avec son alignement. */
 async function wordParagraphe(contexte, paragraphe) {
-  const proprietesPar = wordEnfant(paragraphe, "pPr"),
-    style = String(wordAttr(wordEnfant(proprietesPar, "pStyle"), "val") || ""),
-    justification = wordAttr(wordEnfant(proprietesPar, "jc"), "val"),
-    liste = wordEnfant(proprietesPar, "numPr");
-  const h =
-      (wordEnfant(proprietesPar, "pageBreakBefore") &&
-      !["0", "false"].includes(wordAttr(wordEnfant(proprietesPar, "pageBreakBefore"), "val"))
-        ? '<i class="dxSaut" data-t="a"></i>'
-        : "") + (await wordContenu(contexte, paragraphe)),
-    alignement =
-      justification === "center"
-        ? "center"
-        : justification === "right" || justification === "end"
-          ? "right"
-          : justification === "both"
-            ? "justify"
-            : "";
-  const niveau = /^(titre|heading)\s*1$|^title$|^titre$/i.test(style)
-    ? 1
-    : /^(titre|heading)\s*2$|^subtitle$/i.test(style)
-      ? 2
-      : /^(titre|heading)\s*[3-9]$/i.test(style)
-        ? 3
-        : 0;
-  const tag = niveau ? "h" + niveau : liste ? "li" : "p";
+  const proprietesPar = enfantWord(paragraphe, "pPr"),
+    style = String(attributWord(enfantWord(proprietesPar, "pStyle"), "val") || ""),
+    justification = attributWord(enfantWord(proprietesPar, "jc"), "val"),
+    liste = enfantWord(proprietesPar, "numPr");
+  // un saut de page demandé avant le paragraphe (w:pageBreakBefore)
+  const sautAvant = enfantWord(proprietesPar, "pageBreakBefore");
+  const saut =
+    sautAvant && !["0", "false"].includes(attributWord(sautAvant, "val")) ? '<i class="dxSaut" data-t="a"></i>' : "";
+  const h = saut + (await wordContenu(contexte, paragraphe)),
+    alignement = wordAlignement(justification);
+  const niveau = wordNiveauDeTitre(style);
+  let tag = liste ? "li" : "p";
+  if (niveau) tag = "h" + niveau;
   return `<${tag}${alignement ? ` style="text-align:${alignement}"` : ""}>${h || (tag === "p" ? "&nbsp;" : "")}</${tag}>`;
 }
 /** Un tableau Word en HTML : lignes, cellules et fusion de colonnes. */
@@ -150,7 +146,7 @@ async function wordTableau(contexte, tableau) {
     h += "<tr>";
     for (const cellule of ligne.children) {
       if (cellule.localName !== "tc") continue;
-      const span = parseInt(wordAttr(wordEnfant(wordEnfant(cellule, "tcPr"), "gridSpan"), "val"), 10);
+      const span = parseInt(attributWord(enfantWord(enfantWord(cellule, "tcPr"), "gridSpan"), "val"), 10);
       h += `<td${span > 1 && span <= 63 ? ` colspan="${span}"` : ""}>${await wordBloc(contexte, cellule)}</td>`;
     }
     h += "</tr>";
@@ -189,18 +185,8 @@ async function wordBloc(contexte, n) {
  *  @param {ArrayBuffer} buf les octets du fichier .docx
  *  @returns {Promise<string>} le HTML (rejeté si le document est illisible) */
 async function docxHtml(buf) {
-  const zip = await lireZip(buf),
-    xml = await zip.texte("word/document.xml");
-  if (!xml) throw new Error("document Word illisible");
-  const analyseur = new DOMParser();
-  const doc = analyseur.parseFromString(xml, "application/xml"),
-    body = doc.getElementsByTagNameNS(W_NS, "body")[0];
-  const rels = {},
-    relsX = await zip.texte("word/_rels/document.xml.rels");
-  if (relsX)
-    for (const relation of analyseur.parseFromString(relsX, "application/xml").getElementsByTagName("Relationship"))
-      rels[relation.getAttribute("Id")] = relation.getAttribute("Target");
-  return wordBloc({ zip, rels }, body);
+  const { zip, corps } = await ouvrirWord(buf);
+  return wordBloc({ zip, rels: await liensWord(zip) }, corps);
 }
 
 export { docxHtml };

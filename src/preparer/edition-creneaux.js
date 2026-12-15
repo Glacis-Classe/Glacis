@@ -25,7 +25,16 @@ import { couleur } from "../journee/deroule.js";
 import { RESS_IC } from "../journee/visualisation.js";
 import { Ressources } from "./ressources.js";
 
-/** L'édition d'un clic d'une liste de créneaux (Préparer › Le jour, panneau de la grille) : horaires, matière, niveau, titre, description, retirer, ajouter, joindre. `EdC.brancher(zone, {lire, ecrire})` branche une zone. */
+/* où retrouver une zone redessinée : sa colonne (jour ou date), le bilan de Préparer, sinon la page */
+function lieuDeLaZone(zone) {
+  const colonneVisee = zone.closest("[data-j], [data-d]");
+  if (colonneVisee)
+    return colonneVisee.dataset.j ? `[data-j="${colonneVisee.dataset.j}"]` : `[data-d="${colonneVisee.dataset.d}"]`;
+  return zone.closest("#apPrep") ? "#apPrep" : "body";
+}
+
+/** L'édition d'un clic d'une liste de créneaux (Préparer › Le jour, panneau de la grille) : horaires, matière,
+ *  niveau, titre, description, retirer, ajouter, joindre. `EdC.brancher(zone, {lire, ecrire})` branche une zone. */
 const EditionDesCreneaux = {
   /* petite bulle d'édition, posée sous l'élément cliqué */
   pop(ancre, html, brancher) {
@@ -55,14 +64,23 @@ const EditionDesCreneaux = {
   },
   /* le HTML commun des petites zones cliquables */
   badge(creneau) {
-    return coursDouble()
-      ? `<span class="pastilleNiveau edNv${creneau.niveau && creneau.niveau !== niveauxClasse()[0] ? " n2" : ""}${creneau.niveau ? "" : " tous"}" data-e="nv" title="Niveau : cliquer pour changer">${creneau.niveau || "Tous"}</span>`
-      : creneau.parallele
-        ? `<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`
-        : "";
+    if (coursDouble())
+      return (
+        `<span class="pastilleNiveau edNv${creneau.niveau && creneau.niveau !== niveauxClasse()[0] ? " n2" : ""}` +
+        `${creneau.niveau ? "" : " tous"}" data-e="nv" title="Niveau ` +
+        `: cliquer pour changer">${creneau.niveau || "Tous"}</span>`
+      );
+    if (!creneau.parallele) return "";
+    return `<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`;
   },
+  /* les boutons d'une activité : en même temps (sauf une pause), joindre (si demandé), retirer */
   outils(creneau, { joindre } = {}) {
-    return `<span class="edBtns">${creneau.type === "pause" ? "" : `<button class="creneauEditionBouton" data-e="par" title="Ajouter une activité en même temps (∥)">∥+</button>`}${joindre ? `<button class="creneauEditionBouton" data-e="jo" title="Joindre des consignes, un document ou un site">${svg("lien")}</button>` : ""}<button class="creneauEditionBouton creneauEditionRetirer" data-e="x" title="Retirer ce créneau">${svg("fermer")}</button></span>`;
+    return (
+      `<span class="edBtns">${creneau.type === "pause" ? "" : `<button class="creneauEditionBouton" data-e="par" title="Ajouter une activité en même temps (∥)">∥+</button>`}` +
+      `${joindre ? `<button class="creneauEditionBouton" data-e="jo" title="Joindre des consignes, un document ou un site">${svg("lien")}</button>` : ""}` +
+      `<button class="creneauEditionBouton creneauEditionRetirer" data-e="x" title="Retirer ` +
+      `ce créneau">${svg("fermer")}</button></span>`
+    );
   },
   /* branche les clics d'une zone ; lire() rend la liste, ecrire(nv, msg) l'enregistre */
   brancher(zone, { lire, ecrire, fin = null, ouvrir = null }) {
@@ -75,14 +93,7 @@ const EditionDesCreneaux = {
     const cible = evenement.target.closest("[data-e], [data-lib], [data-add]");
     if (!cible || !zone.contains(cible)) return;
     /* où retrouver la carte après l'enregistrement (la zone est redessinée) */
-    const colonneVisee = zone.closest("[data-j], [data-d]");
-    this.lieu = colonneVisee
-      ? colonneVisee.dataset.j
-        ? `[data-j="${colonneVisee.dataset.j}"]`
-        : `[data-d="${colonneVisee.dataset.d}"]`
-      : zone.closest("#apPrep")
-        ? "#apPrep"
-        : "body";
+    this.lieu = lieuDeLaZone(zone);
     if (cible.dataset.lib != null && !cible.dataset.e)
       return this.ajouterLibre(lire, ecrire, +cible.dataset.lib, cible, ouvrir);
     if (cible.dataset.add != null) return this.ajouterFin(lire, ecrire, cible, fin, ouvrir);
@@ -228,7 +239,10 @@ const EditionDesCreneaux = {
   heure(ancre, creneau, valider) {
     this.pop(
       ancre,
-      `<div class="creneauEditionHoraires"><label>Début <input type="time" id="creneauEditionDebut" value="${creneau.debut}"></label><label>Fin <input type="time" id="creneauEditionFin" value="${creneau.fin}"></label><button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
+      `<div class="creneauEditionHoraires">` +
+        `<label>Début <input type="time" id="creneauEditionDebut" value="${creneau.debut}"></label>` +
+        `<label>Fin <input type="time" id="creneauEditionFin" value="${creneau.fin}"></label>` +
+        `<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
       (dialogue, fermer) => {
         /** Lit les heures saisies. */
         const valeur = () => {
@@ -254,7 +268,8 @@ const EditionDesCreneaux = {
       `<div class="creneauEditionTypes">${Object.entries(typesActivites())
         .map(
           ([cle, libelle]) =>
-            `<button class="edTyB${creneau.type === cle ? " on" : ""}" data-type-activite="${cle}"><span class="pictoActivite" style="background:${couleur(cle)}">${svg(libelle.icone)}</span>${esc(libelle.nom)}</button>`
+            `<button class="edTyB${creneau.type === cle ? " on" : ""}" data-type-activite="${cle}">` +
+            `<span class="pictoActivite" style="background:${couleur(cle)}">${svg(libelle.icone)}</span>${esc(libelle.nom)}</button>`
         )
         .join("")}</div>`,
       (dialogue, fermer) =>
@@ -272,7 +287,8 @@ const EditionDesCreneaux = {
     const niveaux = [...new Set([...niveauxClasse(), ...(creneau.niveau ? [creneau.niveau] : [])])];
     this.pop(
       ancre,
-      `<div class="edNiv"><button class="btn${creneau.niveau ? "" : " on"}" data-v="">Toute la classe</button>${niveaux.map(niveau => `<button class="btn${creneau.niveau === niveau ? " on" : ""}" data-v="${niveau}">${niveau}</button>`).join("")}</div>`,
+      `<div class="edNiv"><button class="btn${creneau.niveau ? "" : " on"}" data-v="">Toute la ` +
+        `classe</button>${niveaux.map(niveau => `<button class="btn${creneau.niveau === niveau ? " on" : ""}" data-v="${niveau}">${niveau}</button>`).join("")}</div>`,
       (dialogue, fermer) =>
         dialogue.querySelectorAll("[data-v]").forEach(
           bouton =>
@@ -287,7 +303,8 @@ const EditionDesCreneaux = {
   titre(ancre, creneau, valider) {
     this.pop(
       ancre,
-      `<div class="creneauTitre"><input type="text" id="creneauEditionNom" value="${esc(creneau.titre === "Nouvelle activité" ? "" : creneau.titre)}" placeholder="Nom de l'activité"><button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
+      `<div class="creneauTitre"><input type="text" id="creneauEditionNom" value="${esc(creneau.titre === "Nouvelle activité" ? "" : creneau.titre)}" placeholder="Nom de l'activité">` +
+        `<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
       (dialogue, fermer) => {
         /** Lit le titre saisi. */
         const valeur = () => {
@@ -306,7 +323,10 @@ const EditionDesCreneaux = {
   texte(ancre, titre, valeur, aide, valider) {
     this.pop(
       ancre,
-      `<div class="creneauEditionZoneTexte"><b>${esc(titre)}</b><textarea id="creneauEditionTexte" rows="3" placeholder="${esc(aide)}">${esc(valeur || "")}</textarea><div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div></div>`,
+      `<div class="creneauEditionZoneTexte"><b>${esc(titre)}</b>` +
+        `<textarea id="creneauEditionTexte" rows="3" placeholder="${esc(aide)}">${esc(valeur || "")}</textarea>` +
+        `<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>` +
+        `<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = fermer;
         $("#creneauEditionValider", dialogue).onclick = () => {
@@ -321,7 +341,11 @@ const EditionDesCreneaux = {
   joindre(ancre, valider) {
     this.pop(
       ancre,
-      `<div class="edNiv"><button class="btn" data-j="consignes">${RESS_IC.consignes} Consignes</button><button class="btn" data-j="doc">${RESS_IC.doc} Document</button><button class="btn" data-j="site">${RESS_IC.site} Site</button><button class="btn" data-j="seance" title="Une séance enregistrée d'un tableau ou des rituels">${svg("tableau")} Séance</button><button class="btn" data-j="fiche" title="Une fiche de préparation, lue par « En ce moment » et « Consignes »">${svg("fichePrep")} Fiche</button></div>`,
+      `<div class="edNiv"><button class="btn" data-j="consignes">${RESS_IC.consignes} Consignes</button>` +
+        `<button class="btn" data-j="doc">${RESS_IC.doc} Document</button>` +
+        `<button class="btn" data-j="site">${RESS_IC.site} Site</button>` +
+        `<button class="btn" data-j="seance" title="Une séance enregistrée d'un tableau ou des rituels">${svg("tableau")} Séance</button>` +
+        `<button class="btn" data-j="fiche" title="Une fiche de préparation, lue par « En ce moment » et « Consignes »">${svg("fichePrep")} Fiche</button></div>`,
       (dialogue, fermer) =>
         dialogue.querySelectorAll("[data-j]").forEach(
           bouton =>

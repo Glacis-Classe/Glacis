@@ -1,4 +1,4 @@
-"""Audit d'ergonomie, lot D (demandes du 12 novembre 2026) : lecteur PDF zoomé (un document en paysage plus large
+"""Audit d'ergonomie : lecteur PDF zoomé (un document en paysage plus large
 que sa fenêtre se parcourt jusqu'à ses deux bords et se glisse à la main) ; « Faire un paquet » et « Casser » appliqués aux
 éléments déjà sélectionnés dans le tableau de numération ; « Explorer » (ex-« Applis ») dans toutes les versions, sans
 Applis ni Store hors de l'application ; plein écran à la place du lecteur de musique hors de l'application ; une seule page

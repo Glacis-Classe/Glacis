@@ -29,8 +29,92 @@ import { EdtGrille } from "./edt-grille.js";
 import { Ressources } from "./ressources.js";
 import { EditionDesCreneaux } from "./edition-creneaux.js";
 
+/* la place, dans le plan du jour, de l'activité choisie (par son identifiant, sinon par son rang) ; -1 si elle n'y est plus */
+function rangDuCreneau(plan, selection) {
+  let i = selection.id ? plan.findIndex(creneau => creneau?.id === selection.id) : -1;
+  if (i < 0 && !selection.id && plan[selection.i]) i = selection.i;
+  return i;
+}
+
+/* l'activité qui suit juste celle-ci, au même niveau (pas une pause, ni une activité en parallèle) : « Fusionner » */
+function activiteSuivante(plan, creneau) {
+  return plan.find(
+    autreCreneau =>
+      autreCreneau !== creneau &&
+      autreCreneau?.debut &&
+      minutesDepuisMinuit(autreCreneau.debut) === minutesDepuisMinuit(creneau.fin) &&
+      (autreCreneau.niveau || "") === (creneau.niveau || "") &&
+      !autreCreneau.parallele &&
+      autreCreneau.type !== "pause"
+  );
+}
+
+/* en cours double : pour quel niveau est l'activité (ou toute la classe) */
+function choixDuNiveauHtml(creneau, niveaux) {
+  const bouton = valeur =>
+    `<button class="btn${(creneau.niveau || "") === valeur ? " on" : ""}" data-niveau="${esc(valeur)}">` +
+    `${valeur ? esc(valeur) : "Toute la classe"}</button>`;
+  return `<div class="grilleChamp">Niveau<span class="boutonsSegmentes egNiv">${["", ...niveaux].map(bouton).join("")}</span></div>`;
+}
+
+/* le lieu et l'intervenant d'une activité */
+function lieuEtIntervenantHtml(creneau) {
+  return (
+    `<div class="grilleChamp egLieu"><label>Lieu<input id="grilleLieu" value="${esc(creneau.lieu || "")}" ` +
+    `placeholder="Gymnase, piscine, salle…" maxlength="40"></label>` +
+    `<label>Intervenant<input id="grilleIntervenant" value="${esc(creneau.intervenant || "")}" ` +
+    `placeholder="AESH, intervenant…" maxlength="40"></label></div>`
+  );
+}
+
+/* les documents joints à l'activité (voir, retirer) et le bouton « Joindre » */
+function documentsJointsHtml(creneau) {
+  const documentHtml = (ressource, indice) =>
+    `<span class="egDoc"><button class="grilleDocumentOuvrir" data-ressource-ouvrir="${indice}" title="Voir">` +
+    `${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button>` +
+    `<button class="grilleDocumentRetirer" data-ressource-retirer="${indice}" title="Retirer ce document" aria-label="Retirer">×</button></span>`;
+  return (
+    `<div class="grilleChamp">Documents joints<div class="egDocs">${(creneau.ressources || []).map(documentHtml).join("")}` +
+    `<button class="btn mini" data-joindre>${svg("ajouter")} Joindre</button></div></div>`
+  );
+}
+
+/* le bouton « En même temps » : une autre activité au même moment */
+function boutonEnMemeTempsHtml() {
+  return `<button class="btn" data-autre-activite-b title="Une autre activité au même moment (atelier, groupe ; un autre niveau en cours double)">∥ En même temps</button>`;
+}
+
+/* l'activité de la semaine B : son titre et sa matière */
+function champsDeLaSemaineBHtml(creneau, types) {
+  return (
+    `<div class="grilleSemaineBChamps"><input id="grilleSemaineBTitre" value="${esc(creneau.enSemaineB.titre || "")}" placeholder="Activité de la semaine B" aria-label="Activité de la semaine B">` +
+    `<select id="grilleSemaineBMatiere" aria-label="Matière de la semaine B">${Object.entries(types)
+      .filter(([cle]) => cle !== "pause")
+      .map(
+        ([cle, libelle]) =>
+          `<option value="${esc(cle)}"${creneau.enSemaineB.type === cle ? " selected" : ""}>${esc(libelle.nom)}</option>`
+      )
+      .join("")}</select></div>`
+  );
+}
+
+/* l'aide d'un bouton de domaine (Questionner le monde) */
+function titreDuDomaine(valeur) {
+  if (valeur === "") return "Deviné d'après le titre de l'activité (sinon la moitié dans chaque domaine)";
+  if (valeur === "moitie") return "La moitié du temps en sciences, la moitié en histoire, géographie, EMC";
+  return "Tout le temps de l'activité dans ce domaine";
+}
+
+/* la fin du message d'annulation : où compte maintenant l'activité */
+function compteDuDomaine(valeur) {
+  if (valeur === "sci") return "en sciences";
+  if (valeur === "hge") return "en histoire, géographie, EMC";
+  if (valeur === "moitie") return "pour moitié dans chaque domaine";
+  return "selon son titre";
+}
+
 EdtGrille.declarerPartie({
-  /* Début et Fin tapés au clavier (20 novembre 2026, signalé) : le navigateur annonce « change » dès que l'heure est complète (08:04 après le 4) et l'enregistrement
+  /* Début et Fin tapés au clavier : le navigateur annonce « change » dès que l'heure est complète (08:04 après le 4) et l'enregistrement
      redessinait le panneau, ce qui coupait la saisie. L'heure s'enregistre donc en quittant les deux champs, ou par Entrée ;
      choisie à la souris ou dans la roue de l'iPad (champ qui n'a plus la main), tout de suite. */
   saisieHeures(boite, action) {
@@ -68,23 +152,14 @@ EdtGrille.declarerPartie({
     /* « Le jour » (apres-classe.js) prend le même panneau (quoi « jour ») : dans Préparer, et sur l'Accueil après la classe */
     if (!colonne || (vue !== "prep" && !(this.quoi === "jour" && vue === "journee"))) return this.fermer();
     const plan = colonne.lire();
-    let i = selection.id ? plan.findIndex(creneau => creneau?.id === selection.id) : -1;
-    if (i < 0 && !selection.id && plan[selection.i]) i = selection.i;
+    const i = rangDuCreneau(plan, selection);
     if (i < 0) return this.fermer();
     const creneau = plan[i],
       types = typesActivites(),
       niveaux = niveauxClasse(),
       duree = minutesDepuisMinuit(creneau.fin) - minutesDepuisMinuit(creneau.debut),
       deb = minutesDepuisMinuit(creneau.debut);
-    const suivante = plan.find(
-      autreCreneau =>
-        autreCreneau !== creneau &&
-        autreCreneau?.debut &&
-        minutesDepuisMinuit(autreCreneau.debut) === minutesDepuisMinuit(creneau.fin) &&
-        (autreCreneau.niveau || "") === (creneau.niveau || "") &&
-        !autreCreneau.parallele &&
-        autreCreneau.type !== "pause"
-    );
+    const suivante = activiteSuivante(plan, creneau);
     let panneau = $("#panneauEdit");
     if (!panneau) {
       panneau = el("div", { class: "egPan", id: "panneauEdit", role: "dialog", "aria-label": "Modifier l'activité" });
@@ -141,25 +216,50 @@ EdtGrille.declarerPartie({
   },
   /* le contenu du panneau d'une activité */
   htmlPanneau({ creneau, col: colonne, selection: selection, T: types, nivs: niveaux, deb, duree, suivante }) {
-    return `<div class="egPanH"><span class="grilleIcone" style="--c:${couleur(creneau.type)}">${svg(creneau.icone || "etoile")}</span><b>${esc(colonne.nomJour)} · ${heureTexte(deb)} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}</b><button class="grillePanneauFermer" data-fermer-panneau title="Fermer (Échap)" aria-label="Fermer">${svg("fermer")}</button></div>
+    return (
+      `<div class="egPanH"><span class="grilleIcone" style="--c:${couleur(creneau.type)}">${svg(creneau.icone || "etoile")}</span>` +
+      `<b>${esc(colonne.nomJour)} · ${heureTexte(deb)} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}</b>` +
+      `<button class="grillePanneauFermer" data-fermer-panneau title="Fermer (Échap)" aria-label="Fermer">${svg("fermer")}</button></div>
       <label class="grilleChamp">Titre<input id="grilleTitre" value="${esc(creneau.titre === "Nouvelle activité" && selection.nouveau ? "" : creneau.titre)}" placeholder="Nom de l'activité"></label>
       ${this.htmlMatieres(creneau, types)}
-      <div class="grilleChamp">Horaires<div class="egHeures"><input type="time" id="grilleDebut" value="${creneau.debut}" step="300" aria-label="Début"> – <input type="time" id="grilleFin" value="${creneau.fin}" step="300" aria-label="Fin"><span class="small">${EdtSemaine.duree(duree)}</span></div>
-        ${creneau.type === "pause" ? `<span class="small">L'activité juste avant et celle juste après suivent.</span>` : `<label class="egPast"><input type="checkbox" id="grilleDecaler"${this.decaler() ? " checked" : ""}> Décaler la suite si la durée change</label>`}</div>
-      ${niveaux.length > 1 && creneau.type !== "pause" ? `<div class="grilleChamp">Niveau<span class="boutonsSegmentes egNiv">${["", ...niveaux].map(valeur => `<button class="btn${(creneau.niveau || "") === valeur ? " on" : ""}" data-niveau="${esc(valeur)}">${valeur ? esc(valeur) : "Toute la classe"}</button>`).join("")}</span></div>` : ""}
-      <label class="grilleChamp">Description<textarea id="grilleDescription" rows="2" placeholder="Ce qui se fait en général (s'affiche sur l'Accueil)">${esc(creneau.detail || "")}</textarea></label>
-      ${creneau.type === "pause" ? "" : `<div class="grilleChamp egLieu"><label>Lieu<input id="grilleLieu" value="${esc(creneau.lieu || "")}" placeholder="Gymnase, piscine, salle…" maxlength="40"></label><label>Intervenant<input id="grilleIntervenant" value="${esc(creneau.intervenant || "")}" placeholder="AESH, intervenant…" maxlength="40"></label></div>`}
+      <div class="grilleChamp">Horaires<div class="egHeures">` +
+      `<input type="time" id="grilleDebut" value="${creneau.debut}" step="300" aria-label="Début"> – <input type="time" id="grilleFin" value="${creneau.fin}" step="300" aria-label="Fin">` +
+      `<span class="small">${EdtSemaine.duree(duree)}</span></div>
+        ${this.aideDesHorairesHtml(creneau)}</div>
+      ${niveaux.length > 1 && creneau.type !== "pause" ? choixDuNiveauHtml(creneau, niveaux) : ""}
+      <label class="grilleChamp">Description` +
+      `<textarea id="grilleDescription" rows="2" placeholder="Ce qui se fait en général (s'affiche sur l'Accueil)">${esc(creneau.detail || "")}</textarea></label>
+      ${creneau.type === "pause" ? "" : lieuEtIntervenantHtml(creneau)}
       ${this.htmlSemaineB(creneau, types)}
-      ${
-        this.quoi !== "type" && creneau.type !== "pause"
-          ? `<label class="grilleChamp">Séance du jour<textarea id="grilleSeanceDuJour" rows="3" placeholder="Ce que je fais ce jour-là (s'affiche sur l'Accueil)">${esc(creneau.contenu || "")}</textarea></label>
-        <label class="grilleChamp">Matériel<input id="grilleMateriel" value="${esc(creneau.materiel || "")}" placeholder="Matériel à préparer"></label>`
-          : ""
-      }
-      ${creneau.type === "pause" ? "" : `<div class="grilleChamp">Documents joints<div class="egDocs">${(creneau.ressources || []).map((ressource, indice) => `<span class="egDoc"><button class="grilleDocumentOuvrir" data-ressource-ouvrir="${indice}" title="Voir">${iconeDeRessource(ressource)} ${esc(Visu.libelle(ressource))}</button><button class="grilleDocumentRetirer" data-ressource-retirer="${indice}" title="Retirer ce document" aria-label="Retirer">×</button></span>`).join("")}<button class="btn mini" data-joindre>${svg("ajouter")} Joindre</button></div></div>`}
+      ${this.seanceDuJourHtml(creneau)}
+      ${creneau.type === "pause" ? "" : documentsJointsHtml(creneau)}
       ${this.htmlDomaine(creneau, types)}
       ${this.htmlCompte(creneau, types)}
-      <div class="egPanB">${creneau.type === "pause" ? "" : `<button class="btn" data-autre-activite-b title="Une autre activité au même moment (atelier, groupe ; un autre niveau en cours double)">∥ En même temps</button>`}<button class="btn" data-scinder${duree >= 2 * this.PAS ? "" : " disabled"} title="Couper en deux activités">Scinder</button><button class="btn" data-fusionner${suivante ? "" : " disabled"} title="${suivante ? `Réunir avec « ${esc(suivante.titre)} »` : "Pas d'activité juste après"}">Fusionner avec la suivante</button><span style="flex:1"></span><button class="btn egSuppr" data-retirer-creneau>${svg("corbeille")} Retirer</button></div>`;
+      <div class="egPanB">${creneau.type === "pause" ? "" : boutonEnMemeTempsHtml()}` +
+      `<button class="btn" data-scinder${duree >= 2 * this.PAS ? "" : " disabled"} title="Couper ` +
+      `en deux activités">Scinder</button>` +
+      `<button class="btn" data-fusionner${suivante ? "" : " disabled"} title="${suivante ? `Réunir avec « ${esc(suivante.titre)} »` : "Pas d'activité juste après"}">Fusionner ` +
+      `avec la suivante</button><span style="flex:1"></span>` +
+      `<button class="btn egSuppr" data-retirer-creneau>${svg("corbeille")} Retirer</button></div>`
+    );
+  },
+  /* la séance du jour et le matériel : seulement pour un jour préparé (pas dans l'emploi du temps), sauf une pause */
+  seanceDuJourHtml(creneau) {
+    if (this.quoi === "type" || creneau.type === "pause") return "";
+    return (
+      `<label class="grilleChamp">Séance du jour<textarea id="grilleSeanceDuJour" rows="3"` +
+      ` placeholder="Ce que je fais ce jour-là (s'affiche sur l'Accueil)">${esc(creneau.contenu || "")}</textarea></label>
+        <label class="grilleChamp">Matériel<input id="grilleMateriel" value="${esc(creneau.materiel || "")}" placeholder="Matériel à préparer"></label>`
+    );
+  },
+  /* sous les horaires : pour une pause, ce qui suit ; sinon la case « Décaler la suite » */
+  aideDesHorairesHtml(creneau) {
+    if (creneau.type === "pause")
+      return `<span class="small">L'activité juste avant et celle juste après suivent.</span>`;
+    return (
+      `<label class="egPast"><input type="checkbox" id="grilleDecaler"${this.decaler() ? " checked" : ""}> ` +
+      `Décaler la suite si la durée change</label>`
+    );
   },
   /* les matières (et « Nouvelle matière »), sauf pour une pause */
   htmlMatieres(creneau, types) {
@@ -176,22 +276,12 @@ EdtGrille.declarerPartie({
   },
   /* semaines A et B : une autre activité en semaine B (emploi du temps, alternance active) */
   htmlSemaineB(creneau, types) {
-    return creneau.type !== "pause" && this.quoi === "type" && Store.get("edt").alternance?.actif
-      ? `<div class="grilleChamp egABl">Semaines A et B<label class="egPast"><input type="checkbox" id="grilleSemaineBActive"${creneau.enSemaineB ? " checked" : ""}> Une autre activité en semaine B</label>
-        ${
-          creneau.enSemaineB
-            ? `<div class="grilleSemaineBChamps"><input id="grilleSemaineBTitre" value="${esc(creneau.enSemaineB.titre || "")}" placeholder="Activité de la semaine B" aria-label="Activité de la semaine B"><select id="grilleSemaineBMatiere" aria-label="Matière de la semaine B">${Object.entries(
-                types
-              )
-                .filter(([cle]) => cle !== "pause")
-                .map(
-                  ([cle, libelle]) =>
-                    `<option value="${esc(cle)}"${creneau.enSemaineB.type === cle ? " selected" : ""}>${esc(libelle.nom)}</option>`
-                )
-                .join("")}</select></div>`
-            : ""
-        }</div>`
-      : "";
+    if (!(creneau.type !== "pause" && this.quoi === "type" && Store.get("edt").alternance?.actif)) return "";
+    return (
+      `<div class="grilleChamp egABl">Semaines A et B<label class="egPast">` +
+      `<input type="checkbox" id="grilleSemaineBActive"${creneau.enSemaineB ? " checked" : ""}> Une autre activité en semaine B</label>
+        ${creneau.enSemaineB ? champsDeLaSemaineBHtml(creneau, types) : ""}</div>`
+    );
   },
   /* « Questionner le monde » dans une grille qui le partage : le domaine où l'activité compte */
   htmlDomaine(creneau, types) {
@@ -213,7 +303,7 @@ EdtGrille.declarerPartie({
           ]
             .map(
               ([valeur, libelle]) =>
-                `<button class="btn${choisi === valeur ? " on" : ""}" data-dom="${valeur}" title="${valeur === "" ? "Deviné d'après le titre de l'activité (sinon la moitié dans chaque domaine)" : valeur === "moitie" ? "La moitié du temps en sciences, la moitié en histoire, géographie, EMC" : "Tout le temps de l'activité dans ce domaine"}">${esc(libelle)}</button>`
+                `<button class="btn${choisi === valeur ? " on" : ""}" data-dom="${valeur}" title="${titreDuDomaine(valeur)}">${esc(libelle)}</button>`
             )
             .join("")}</span></div>`;
         })()
@@ -491,7 +581,7 @@ EdtGrille.declarerPartie({
                 if (valeur) x.domaine = valeur;
                 else delete x.domaine;
               },
-              `« ${esc(creneau.titre)} » compte ${valeur === "sci" ? "en sciences" : valeur === "hge" ? "en histoire, géographie, EMC" : valeur === "moitie" ? "pour moitié dans chaque domaine" : "selon son titre"}`
+              `« ${esc(creneau.titre)} » compte ${compteDuDomaine(valeur)}`
             );
         })
     );
@@ -593,8 +683,16 @@ EdtGrille.declarerPartie({
       icones = this.ICONES.filter(cle => ICONES[cle]);
     const ressource = await Dialogue.ouvrir(
       `<h3>Nouvelle matière</h3><label class="grilleChamp">Nom<input id="grilleMatiereNom" placeholder="Ex. : Piscine, Chorale, Informatique" maxlength="40"></label>
-      <div class="grilleChamp">Couleur<div class="egNmC">${couleurs.map(([nom, teinte], indice) => `<button class="egNmCo${indice === 6 ? " on" : ""}" data-teinte-matiere="${teinte}" title="${esc(nom)}" aria-label="${esc(nom)}" style="--c:${teinte}"></button>`).join("")}</div></div>
-      <div class="grilleChamp">Icône<div class="egNmI">${icones.map((icone, indice) => `<button class="egNmIc${indice === 0 ? " on" : ""}" data-icone-matiere="${icone}" aria-label="${icone}">${svg(icone)}</button>`).join("")}</div></div>
+      <div class="grilleChamp">Couleur<div class="egNmC">` +
+        `${couleurs
+          .map(
+            ([nom, teinte], indice) =>
+              `<button class="egNmCo${indice === 6 ? " on" : ""}" data-teinte-matiere="${teinte}" title="${esc(nom)}"` +
+              ` aria-label="${esc(nom)}" style="--c:${teinte}"></button>`
+          )
+          .join("")}</div></div>
+      <div class="grilleChamp">Icône<div class="egNmI">` +
+        `${icones.map((icone, indice) => `<button class="egNmIc${indice === 0 ? " on" : ""}" data-icone-matiere="${icone}" aria-label="${icone}">${svg(icone)}</button>`).join("")}</div></div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><span style="flex:1"></span><button class="btn actionPrincipale" data-ok>Créer</button></div>`,
       (dialogue, fermer) => {
         dialogue.classList.add("egNmDlg");

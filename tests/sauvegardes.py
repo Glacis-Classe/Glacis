@@ -156,6 +156,17 @@ async def verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs):
         )
         == 20
     )
+    # Glacis fermé pendant la bascule (le carnet est resté) : au branchement suivant, avant toute lecture, la
+    # restauration est terminée et la préparation effacée.
+    resultat = await page.evaluate("""async () => {
+      const carnet = await Store.lire('sauvegardes/_restauration/_bascule.json');
+      await Dossier.brancher(window._racine);
+      const reste = await Store.lire('sauvegardes/_restauration/_bascule.json');
+      return [!!carnet, reste, Store.get('resultats').note, JSON.parse(await Store.lire(Store.chemin('resultats'))).note,
+              [...document.querySelectorAll('.toast')].some(t => /restauration interrompue .* a été terminée/.test(t.textContent))];
+    }""")
+    assert resultat == [True, None, 10, 10, True], f"bascule interrompue non terminée au branchement : {resultat}"
+    await verifier_bascule_ratee(page)
     # La rotation garde huit copies valides et préserve les copies avant restauration.
     avant_rotation = await page.evaluate("async () => (await Sauvegarde.liste()).filter(n => n.startsWith('avant'))")
     for i in range(9):
@@ -177,11 +188,69 @@ async def verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs):
     await contexte.close()
 
 
+async def verifier_bascule_ratee(page):
+    """Un remplacement échoue au milieu de la bascule : les fichiers déjà remplacés reprennent leur version d'avant,
+    le dossier reste relié, la préparation est effacée, aucune sauvegarde fantôme n'apparaît."""
+    await page.evaluate("""async () => {
+      Store.set('resultats', {...Store.get('resultats'), note: 30});
+      Store.set('plans', {plans: [{nom: 'Plan modifié'}], courant: null, voisins: {}});
+      await Store.vider();
+      window._ecrire = Store.ecrire; window._pannes = 1;
+      Store.ecrire = async function(p, t) {
+        if (p === this.chemin('resultats') && window._pannes-- > 0) throw new Error('Panne passagère');
+        return window._ecrire.call(this, p, t);
+      };
+    }""")
+    assert await page.evaluate("async () => Sauvegarde.restaurer('source')") is False
+    resultat = await page.evaluate("""async () => {
+      Store.ecrire = window._ecrire;
+      let preparation = true;
+      try { await Store.sousDossier(['sauvegardes', '_restauration'], false); } catch { preparation = false; }
+      return [Store.dir !== null, Store.get('resultats').note, Store.get('plans').plans[0].nom,
+              JSON.parse(await Store.lire(Store.chemin('plans'))).plans[0].nom, preparation,
+              (await Sauvegarde.liste()).some(n => n.startsWith('_')),
+              [...document.querySelectorAll('.toast')].some(t => /données d'avant ont été remises en place/.test(t.textContent))];
+    }""")
+    assert resultat == [True, 30, "Plan modifié", "Plan modifié", False, False, True], f"retour en arrière : {resultat}"
+
+
+async def verifier_documents(page):
+    """Case « Inclure les documents » : décochée, les documents restent hors des sauvegardes ; cochée, ils y entrent
+    (octets d'une image compris) et reviennent à la restauration."""
+    resultat = await page.evaluate("""async () => {
+      const image = new Uint8Array(256).map((_, i) => i);
+      await Store.ecrire('documents/images/dessin.png', image);
+      const sans = Sauvegarde.documentsInclus();
+      Sauvegarde.inclureDocuments(true); await Store.vider();
+      const faite = await Sauvegarde.faire('avec-documents');
+      const manifeste = JSON.parse(await Store.lire('sauvegardes/avec-documents/_sauvegarde.json'));
+      await Store.ecrire('documents/images/dessin.png', new Uint8Array([1, 2, 3]));
+      await Store.ecrire('documents/original.txt', 'modifié');
+      const restauree = await Sauvegarde.restaurer('avec-documents');
+      const dossier = await Store.sousDossier(['documents', 'images'], false);
+      const relue = new Uint8Array(await (await (await dossier.getFileHandle('dessin.png')).getFile()).arrayBuffer());
+      Sauvegarde.inclureDocuments(false); await Store.vider();
+      return [sans, faite, manifeste.documents, manifeste.fichiers.map(fichier => fichier.chemin).filter(chemin => !/\\.(json|md)$/.test(chemin)),
+              restauree, relue.length === 256 && relue.every((octet, i) => octet === i), await Store.lire('documents/original.txt')];
+    }""")
+    assert resultat == [
+        False,
+        True,
+        True,
+        ["documents/images/dessin.png", "documents/original.txt"],
+        True,
+        True,
+        "Document original hors sauvegarde des données",
+    ], f"documents dans les sauvegardes : {resultat}"
+
+
 async def verifier(navigateur, nom, dossier):
     """Vérifie les sauvegardes : altération refusée avant toute écriture, remplacement d'un fichier corrompu par une bonne sauvegarde."""
     contexte, page, erreurs = await ouvrir_les_sauvegardes(nom, dossier, navigateur)
 
     await verifier_alteration_refusee(page)
+
+    await verifier_documents(page)
 
     await verifier_remplacer_un_fichier_corrompu(nom, contexte, page, erreurs)
 

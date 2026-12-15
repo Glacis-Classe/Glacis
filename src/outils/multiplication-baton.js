@@ -1,4 +1,4 @@
-/* Bâton des nombres : un mode de la Table de multiplication (2 décembre 2026).
+/* Bâton des nombres : un mode de la Table de multiplication.
    · Un bâton partagé en dix parts égales : la table choisie y fait des bonds réguliers (× 1, × 2 … × 10). Au-dessus de
      chaque repère, une carte cache le multiple ; un clic la retourne.
    · Un pion avance (ou recule) d'un bond et retourne la carte où il arrive : « Avancer » dans la capsule, ou les flèches
@@ -54,7 +54,8 @@ const BatonDesNombres = {
     this.montres = new Set([0]);
     this.position = 0;
     this.designe = null;
-    corps.innerHTML = `<div class="multiplicationEnsemble mbMode">
+    corps.innerHTML =
+      `<div class="multiplicationEnsemble mbMode">
       <div class="tmBar mbOptions"><span class="small">Table de :</span>${TABLES.map(
         table =>
           `<button type="button" class="tmChip${table === this.table ? " on" : ""}" data-table="${table}" aria-label="Table de ${table}">${table}</button>`
@@ -64,7 +65,8 @@ const BatonDesNombres = {
           <button type="button" class="btnIc" id="mbCacher" title="Tout cacher" aria-label="Tout cacher">${svg("cache")}</button>
           <button type="button" class="btnIc" id="mbHasard" title="Un repère au hasard, à trouver" aria-label="Un repère au hasard">${svg("de")}</button>
         </span></div>
-      <div class="mbScene"><div class="mbBaton" id="mbBaton" style="--mbPartA:${COULEURS_DES_PARTS[0]};--mbPartB:${COULEURS_DES_PARTS[1]}">${this.batonHtml()}</div><p class="mbEgalite" id="mbEgalite"></p></div></div>`;
+      <div class="mbScene"><div class="mbBaton" id="mbBaton" style="--mbPartA:${COULEURS_DES_PARTS[0]};--mbPartB:${COULEURS_DES_PARTS[1]}">${this.batonHtml()}</div>` +
+      `<p class="mbEgalite" id="mbEgalite"></p></div></div>`;
     Panneaux.capsule(
       fenetre,
       `<button type="button" class="btnIc" id="mbReculer" title="Reculer d'un bond (flèche gauche)" aria-label="Reculer d'un bond">${svg("precedent")}</button>

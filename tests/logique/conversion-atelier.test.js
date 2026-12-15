@@ -1,9 +1,13 @@
-// modules: coeur/page.js coeur/temps.js coeur/noms-des-formats.js coeur/conversion-noms.js
 // couvre: coeur/noms-des-formats.js
 /* Conversion des noms de l'Atelier (coeur/conversion-noms.js, formes de l'Atelier de coeur/noms-des-formats.js) : une
    fiche écrite avec les anciens noms courts, dans atelier/fiches.json ou dans le brouillon du navigateur, est relue avec
    les noms entiers ; la conversion est idempotente (une fiche convertie ne change plus) et ne perd rien. Les données
    anciennes s'écrivent ici en texte JSON, comme dans leur fichier : leurs noms courts ne sont pas ceux du code. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { NOMS_DES_FORMATS } from "../../src/coeur/noms-des-formats.js";
+import { ConversionNoms } from "../../src/coeur/conversion-noms.js";
+
 const ancienne = texte => JSON.parse(texte);
 
 /* une fiche enregistrée par l'Atelier avant le renommage (relevée sur une fiche de la banque, raccourcie) */

@@ -2077,7 +2077,7 @@ import { AtelierBanque } from "./banque.js";
                 largeurPage,
                 "Un jardin rectangulaire mesure 12 m de long et 8 m de large. Combien de mètres de grillage faut-il pour l'entourer ?",
                 "Il faut ........ m de grillage.",
-                estA4 ? 36 : 28
+                36
               ),
             ]
           : [
@@ -2089,9 +2089,12 @@ import { AtelierBanque } from "./banque.js";
               { consigne: "Écris tes calculs et tes réponses.", objets: [sey(0, 0, largeurPage, 4)] },
               { i: "regle", consigne: "Trace un rectangle de 6 cm sur 4 cm.", objets: [quad(0, 0, 125, 50, 5)] },
             ],
+      /** Le corrigé pour l'enseignant (plus complet au format A4). */
       note: ({ a4: estA4 }) =>
         estA4
-          ? "Corrigé : rectangle (6,4 + 3,6) × 2 = 20 cm ; carré 4 × 4 = 16 cm ; triangle 3,6 + 2,8 + 4,6 : 11 cm (côté oblique à mesurer) ; carré de 5 cm (périmètre 20 cm) ; grillage (12 + 8) × 2 = 40 m."
+          ? "Corrigé : rectangle (6,4 + 3,6) × 2 = 20 cm ; carré 4 × 4 = 16 cm ; " +
+            "triangle 3,6 + 2,8 + 4,6 : 11 cm (côté oblique à mesurer) ; carré de 5 cm (périmètre 20 cm) ; " +
+            "grillage (12 + 8) × 2 = 40 m."
           : "Corrigé : rectangle (6,4 + 3,6) × 2 = 20 cm ; carré 3,6 × 4 = 14,4 cm.",
     },
     {

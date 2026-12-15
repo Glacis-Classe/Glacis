@@ -1,6 +1,13 @@
-// modules: coeur/edition.js coeur/actions.js coeur/page.js coeur/temps.js calendrier/calendrier.js eleves/eleves-et-appel.js eleves/cantine.js eleves/appel.js
+// couvre: coeur/actions.js coeur/page.js coeur/temps.js calendrier/calendrier.js eleves/eleves-et-appel.js eleves/cantine.js eleves/appel.js
 /* Cantine (eleves/cantine.js) : liste du jour (appel, sinon inscriptions, sinon liste habituelle du jour), nombre de
    repas sans les absents, et l'action de l'assistant qui valide la cantine d'un clic. Jeudi 5 novembre 2026, 10 h 20. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Store } from "../../src/coeur/stockage.js";
+import { Actions } from "../../src/coeur/actions.js";
+import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
+import { Cantine } from "../../src/eleves/cantine.js";
+
 Store.mem.cal = structuredClone(CAL_DEFAUT);
 const CLASSE = ["Alice", "Bruno", "Chloé", "David", "Emma"],
   J = Store.cleJour(),

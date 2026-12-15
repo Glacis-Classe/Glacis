@@ -49,7 +49,9 @@ function dessinBlocs(rang, n) {
         place = i % 10;
       x = (pile % 2) * 160 + place * 6;
       y = Math.floor(pile / 2) * 190 + place * 9;
-      dessin += `<rect x="${x}" y="${y}" width="90" height="90" fill="${fond}" stroke="${trait}" stroke-width="1.8"/><path d="${Array.from({ length: 9 }, (_, graduation) => `M${x + (graduation + 1) * 9} ${y}v90M${x} ${y + (graduation + 1) * 9}h90`).join("")}" stroke="${trait}" stroke-width=".6"/>`;
+      dessin +=
+        `<rect x="${x}" y="${y}" width="90" height="90" fill="${fond}" stroke="${trait}" stroke-width="1.8"/>` +
+        `<path d="${Array.from({ length: 9 }, (_, graduation) => `M${x + (graduation + 1) * 9} ${y}v90M${x} ${y + (graduation + 1) * 9}h90`).join("")}" stroke="${trait}" stroke-width=".6"/>`;
       largeur = Math.max(largeur, x + 90);
       hauteur = Math.max(hauteur, y + 90);
     } else {
@@ -58,7 +60,10 @@ function dessinBlocs(rang, n) {
       y = Math.floor(i / 2) * 96;
       const cote = 66,
         profondeur = 16;
-      dessin += `<path d="M${x} ${y + profondeur}h${cote}v${cote}h-${cote}z" fill="${fond}" stroke="${trait}" stroke-width="1.8"/><path d="M${x} ${y + profondeur}l${profondeur} -${profondeur}h${cote}l-${profondeur} ${profondeur}z" fill="${fond}" stroke="${trait}" stroke-width="1.5" opacity=".8"/><path d="M${x + cote} ${y + profondeur}l${profondeur} -${profondeur}v${cote}l-${profondeur} ${profondeur}z" fill="${fond}" stroke="${trait}" stroke-width="1.5" opacity=".65"/>`;
+      dessin +=
+        `<path d="M${x} ${y + profondeur}h${cote}v${cote}h-${cote}z" fill="${fond}" stroke="${trait}" stroke-width="1.8"/>` +
+        `<path d="M${x} ${y + profondeur}l${profondeur} -${profondeur}h${cote}l-${profondeur} ${profondeur}z" fill="${fond}" stroke="${trait}" stroke-width="1.5" opacity=".8"/>` +
+        `<path d="M${x + cote} ${y + profondeur}l${profondeur} -${profondeur}v${cote}l-${profondeur} ${profondeur}z" fill="${fond}" stroke="${trait}" stroke-width="1.5" opacity=".65"/>`;
       largeur = Math.max(largeur, x + cote + profondeur);
       hauteur = Math.max(hauteur, y + cote + profondeur);
     }

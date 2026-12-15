@@ -4,7 +4,7 @@
 .tourFond {
   position: fixed;
   inset: 0;
-  z-index: 700;
+  z-index: calc(var(--rf-z-aide) + 50);
 }
 /* fenêtre montrée par un tutoriel : à gauche, pour que la bulle ne la recouvre pas (poignée de l'assistant dégagée) */
 body:has(#tourFond) .dlgFond {
@@ -13,7 +13,7 @@ body:has(#tourFond) .dlgFond {
 }
 .tourTrou {
   position: fixed;
-  z-index: 701;
+  z-index: calc(var(--rf-z-aide) + 51);
   border-radius: 0.9rem;
   box-shadow: 0 0 0 9999px rgba(12, 18, 28, 0.62);
   border: 3px solid #ffd34d;
@@ -22,7 +22,7 @@ body:has(#tourFond) .dlgFond {
 }
 .tourBulle {
   position: fixed;
-  z-index: 703;
+  z-index: calc(var(--rf-z-aide) + 53);
   background: var(--paper);
   border: 3px solid var(--accent);
   border-radius: 1.1rem;
@@ -57,7 +57,7 @@ body:has(#tourFond) .dlgFond {
 }
 .tourMain {
   position: fixed;
-  z-index: 704;
+  z-index: calc(var(--rf-z-aide) + 54);
   width: 2.6rem;
   height: 3.2rem;
   pointer-events: none;

@@ -1,6 +1,12 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js journee/widgets.js journee/widgets-types.js journee/widgets-classe.js
+// couvre: coeur/page.js coeur/temps.js journee/widgets.js journee/widgets-types.js journee/widgets-classe.js
 /* Accueil à widgets (journee/widgets.js) : une disposition lue dans le dossier (prefs.accueil) est remise d'aplomb,
    et un widget déplacé ou agrandi pousse les autres sans jamais en faire disparaître. Grille de 4 × 4. */
+import "./page-glacis.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { WG_DEFAUT, Widgets } from "../../src/journee/widgets.js";
+import "../../src/journee/widgets-types.js";
+import "../../src/journee/widgets-classe.js";
+
 const W = Widgets,
   cases = l => {
     const g = new Set();

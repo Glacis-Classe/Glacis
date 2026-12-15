@@ -30,6 +30,51 @@ import { Preparer } from "./preparer.js";
 import { Annuler } from "./annuler.js";
 import { EdtGrille } from "./edt-grille.js";
 
+/* un mois abrégé : « sept. », « juil. » ; les mois de quatre lettres au plus restent entiers */
+function moisAbrege(mois) {
+  if (mois.length <= 4) return mois;
+  return mois.slice(0, mois.startsWith("juil") ? 4 : 3) + ".";
+}
+
+/* une nouvelle période : quatre semaines à partir d'aujourd'hui, ce jour-là s'il y a classe */
+function nouvellePeriode(aujourdhui, joursType, jourCourant) {
+  return {
+    nom: "",
+    du: texteDeLaDate(aujourdhui),
+    au: texteDeLaDate(ajouterJours(aujourdhui, 28)),
+    jour: joursType.includes(jourCourant) ? jourCourant : joursType[0],
+    portee: "creneaux",
+  };
+}
+
+/* le bouton d'un jour dans la fenêtre d'une période */
+function boutonDuJourDePeriodeHtml(j, jourChoisi) {
+  return `<button class="btn${jourChoisi === j ? " on" : ""}" data-jour-periode="${j}">${j === "tous" ? "Tous les jours" : majuscule(j)}</button>`;
+}
+
+/* la période sélectionnée : une aide pour la remplir, Modifier et Retirer (rien pour « Toute l'année ») */
+function outilsDeLaPeriodeHtml(variante) {
+  if (!variante) return "";
+  const aRemplir = variante.portee !== "journee" && !variante.creneaux.length;
+  const aide = aRemplir
+    ? `<span class="small egPersI">Cliquez sur une activité de l'année (pâle) pour la remplacer, ou dans un moment libre.</span>`
+    : "";
+  return `<span style="flex:1"></span>${aide}
+        <span class="egPersB"><button class="btn mini" data-per-mod>${svg("crayonEdit")} Modifier</button><button class="btn mini" data-per-x>${svg("corbeille")} Retirer</button></span>`;
+}
+
+/* toute la journée : la période part de la journée de l'année (sans identifiants ni contenus), à modifier */
+function journeeDeDepart(e, reponse) {
+  if (reponse.portee !== "journee") return [];
+  return structuredClone(e.jours?.[reponse.jour === "tous" ? Preparer.joursType()[0] : reponse.jour] || []).map(
+    creneau => {
+      delete creneau.id;
+      delete creneau.contenu;
+      return creneau;
+    }
+  );
+}
+
 /** Les périodes particulières de l'emploi du temps (piscine, sortie…) : barre, grille d'une période, fenêtre. */
 const EdtPeriodes = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -47,16 +92,25 @@ const EdtPeriodes = {
   abr(k) {
     const date = dateDuTexte(k),
       mois = MOIS[date.getMonth()];
-    return `${date.getDate() === 1 ? "1er" : date.getDate()} ${mois.length > 4 ? mois.slice(0, mois.startsWith("juil") ? 4 : 3) + "." : mois}`;
+    return `${date.getDate() === 1 ? "1er" : date.getDate()} ${moisAbrege(mois)}`;
   },
   jourTexte(variante) {
     return variante.jour === "tous" ? "tous les jours" : variante.jour;
   },
   /** Le résumé d'une période : jour et dates. @param {object} v @returns {string} */
   resume(variante) {
-    return variante.au === variante.du
-      ? `${variante.jour === "tous" ? "le" : variante.jour} ${this.court(variante.du)}${variante.du.slice(0, 4) !== texteDeLaDate(maintenant()).slice(0, 4) ? " " + variante.du.slice(0, 4) : ""}`
-      : `${this.jourTexte(variante)}, du ${this.court(variante.du)} au ${this.court(variante.au)}${variante.au.slice(0, 4) !== variante.du.slice(0, 4) || variante.au.slice(0, 4) !== texteDeLaDate(maintenant()).slice(0, 4) ? " " + variante.au.slice(0, 4) : ""}`;
+    if (variante.au === variante.du)
+      return (
+        `${variante.jour === "tous" ? "le" : variante.jour} ${this.court(variante.du)}` +
+        `${variante.du.slice(0, 4) !== texteDeLaDate(maintenant()).slice(0, 4) ? " " + variante.du.slice(0, 4) : ""}`
+      );
+    const autreAnnee =
+      variante.au.slice(0, 4) !== variante.du.slice(0, 4) ||
+      variante.au.slice(0, 4) !== texteDeLaDate(maintenant()).slice(0, 4);
+    return (
+      `${this.jourTexte(variante)}, du ${this.court(variante.du)} ` +
+      `au ${this.court(variante.au)}${autreAnnee ? " " + variante.au.slice(0, 4) : ""}`
+    );
   },
   /* toutes les périodes, dans l'ordre des dates ; en cours ou à venir (enCours) ; terminées */
   toutes() {
@@ -96,26 +150,45 @@ const EdtPeriodes = {
   },
   /** étiquette (calendrier, La semaine) */
   tag(variante) {
-    return `<span class="calendrierEtiquette tgPer" title="Période particulière « ${esc(variante.nom)} » : ${esc(this.resume(variante))}${variante.portee === "journee" ? " (toute la journée)" : ""}">${svg("calendrier")}${esc(variante.nom)}</span>`;
+    return (
+      `<span class="calendrierEtiquette tgPer" title="Période particulière « ${esc(variante.nom)} » ` +
+      `: ${esc(this.resume(variante))}${variante.portee === "journee" ? " (toute la journée)" : ""}">${svg("calendrier")}${esc(variante.nom)}</span>`
+    );
   },
 
+  /* barre, 1 : le bouton d'une période (nom, jour, dates, terminée) */
+  boutonDePeriodeHtml(x, variante) {
+    return (
+      `<button class="btn${variante === x ? " on" : ""}${this.finie(x) ? " fini" : ""}" data-per="${esc(x.id)}" ` +
+      `title="${esc(majuscule(this.resume(x)))}${x.portee === "journee" ? " · toute la journée" : ""}` +
+      `${this.finie(x) ? " · terminée (ne s'applique plus aux journées de classe)" : ""}">${esc(x.nom)} ` +
+      `<small>${esc(x.jour === "tous" ? "tous les jours" : x.jour.slice(0, 3) + ".")} ${esc(this.abr(x.du))}` +
+      `${x.au !== x.du ? " au " + esc(this.abr(x.au)) : ""}${this.finie(x) ? " · terminée" : ""}</small></button>`
+    );
+  },
+  /* barre, 2 : « Terminées (N) », qui montre ou masque les périodes finies (rien s'il n'y en a pas) */
+  boutonDesTermineesHtml(nombreFinies) {
+    if (!nombreFinies) return "";
+    return (
+      `<button class="btn mini${this.finies ? " on" : ""}" data-per-finies aria-pressed="${this.finies}" ` +
+      `title="${this.finies ? "Masquer" : "Montrer"} les périodes terminées : elles ne s'appliquent plus aux journées de classe, ` +
+      `mais restent modifiables">Terminées (${nombreFinies})</button>`
+    );
+  },
   /** ---------- la barre de l'emploi du temps ---------- */
   barre() {
     const variante = this.courante(),
       nombreFinies = this.toutes().filter(toute => this.finie(toute)).length;
     const liste = this.toutes().filter(toute => !this.finie(toute) || this.finies || toute === variante);
-    const bouton = x =>
-      `<button class="btn${variante === x ? " on" : ""}${this.finie(x) ? " fini" : ""}" data-per="${esc(x.id)}" title="${esc(majuscule(this.resume(x)))}${x.portee === "journee" ? " · toute la journée" : ""}${this.finie(x) ? " · terminée (ne s'applique plus aux journées de classe)" : ""}">${esc(x.nom)} <small>${esc(x.jour === "tous" ? "tous les jours" : x.jour.slice(0, 3) + ".")} ${esc(this.abr(x.du))}${x.au !== x.du ? " au " + esc(this.abr(x.au)) : ""}${this.finie(x) ? " · terminée" : ""}</small></button>`;
-    return `<div class="egPers" data-tour="type.periodes"><span class="small egPersT">Périodes particulières</span>
+    const bouton = x => this.boutonDePeriodeHtml(x, variante);
+    return (
+      `<div class="egPers" data-tour="type.periodes"><span class="small egPersT">Périodes particulières</span>
       <span class="boutonsSegmentes egPersSeg"><button class="btn${variante ? "" : " on"}" data-per="">Toute l'année</button>${liste.map(bouton).join("")}</span>
-      ${nombreFinies ? `<button class="btn mini${this.finies ? " on" : ""}" data-per-finies aria-pressed="${this.finies}" title="${this.finies ? "Masquer" : "Montrer"} les périodes terminées : elles ne s'appliquent plus aux journées de classe, mais restent modifiables">Terminées (${nombreFinies})</button>` : ""}
-      <button class="btn mini" data-per-nv title="Un cycle piscine, une sortie, une semaine particulière… : ses activités remplacent celles de l'année, du… au…">${svg("ajouter")} Période particulière</button>
-      ${
-        variante
-          ? `<span style="flex:1"></span>${variante.portee !== "journee" && !variante.creneaux.length ? `<span class="small egPersI">Cliquez sur une activité de l'année (pâle) pour la remplacer, ou dans un moment libre.</span>` : ""}
-        <span class="egPersB"><button class="btn mini" data-per-mod>${svg("crayonEdit")} Modifier</button><button class="btn mini" data-per-x>${svg("corbeille")} Retirer</button></span>`
-          : ""
-      }</div>`;
+      ${this.boutonDesTermineesHtml(nombreFinies)}
+      <button class="btn mini" data-per-nv title="Un cycle piscine, une sortie, une semaine particulière… : ` +
+      `ses activités remplacent celles de l'année, du… au…">${svg("ajouter")} Période particulière</button>
+      ${outilsDeLaPeriodeHtml(variante)}</div>`
+    );
   },
   /** Branche la barre des périodes dans z. @param {HTMLElement} z */
   brancher(zone) {
@@ -215,15 +288,7 @@ const EdtPeriodes = {
       aujourdhui = maintenant(),
       jourCourant = JOURS[aujourdhui.getDay()],
       estNouvelle = !variante;
-    const x = variante
-      ? { ...variante }
-      : {
-          nom: "",
-          du: texteDeLaDate(aujourdhui),
-          au: texteDeLaDate(ajouterJours(aujourdhui, 28)),
-          jour: joursType.includes(jourCourant) ? jourCourant : joursType[0],
-          portee: "creneaux",
-        };
+    const x = variante ? { ...variante } : nouvellePeriode(aujourdhui, joursType, jourCourant);
     const reponse = await Dialogue.ouvrir(this.htmlEditeur(variante, x, joursType, estNouvelle), (dialogue, fermer) =>
       this.brancherEditeur(dialogue, fermer, x, joursType)
     );
@@ -247,13 +312,23 @@ const EdtPeriodes = {
   },
   /* la fenêtre d'une période particulière : nom, dates, jour, ce qui change */
   htmlEditeur(variante, x, joursType, estNouvelle) {
-    return `<h3>${estNouvelle ? "Nouvelle période particulière" : `Période particulière « ${esc(variante.nom)} »`}</h3>
-      <p class="small">Pendant ces dates, ce jour-là, les activités de la période remplacent celles de l'emploi du temps de l'année. Après sa date de fin, elle ne s'applique plus aux journées de classe et reste modifiable (« Terminées » dans la barre).</p>
+    return (
+      `<h3>${estNouvelle ? "Nouvelle période particulière" : `Période particulière « ${esc(variante.nom)} »`}</h3>
+      <p class="small">Pendant ces dates, ce jour-là, les activités de la période remplacent celles de ` +
+      `l'emploi du temps de l'année. Après sa date de fin, elle ne s'applique plus aux journées de classe et reste ` +
+      `modifiable (« Terminées » dans la barre).</p>
       <label class="grilleChamp">Nom<input id="edtPeriodeNom" value="${esc(x.nom)}" placeholder="Ex. : Piscine, Sortie au musée, Semaine du goût" maxlength="40"></label>
       <div class="grilleChamp">Dates<div class="egHeures">du <input type="date" id="edtPeriodeDebut" value="${x.du}"> au <input type="date" id="edtPeriodeFin" value="${x.au}"></div></div>
-      <div class="grilleChamp">Jour<span class="boutonsSegmentes" id="edtPeriodeJour">${[...joursType, "tous"].map(j => `<button class="btn${x.jour === j ? " on" : ""}" data-jour-periode="${j}">${j === "tous" ? "Tous les jours" : majuscule(j)}</button>`).join("")}</span></div>
-      <div class="grilleChamp">Ce qui change<span class="boutonsSegmentes" id="edtPeriodePortee"><button class="btn${x.portee !== "journee" ? " on" : ""}" data-portee-periode="creneaux" title="Les activités de la période remplacent celles qu'elles chevauchent ; les autres restent">Quelques activités</button><button class="btn${x.portee === "journee" ? " on" : ""}" data-portee-periode="journee" title="La journée suit seulement la période (sortie, journée banalisée)">Toute la journée</button></span></div>
-      <div class="boutonsDialogue">${estNouvelle ? "" : `<button class="btn egSuppr" data-sup>${svg("corbeille")} Retirer</button>`}<span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>${estNouvelle ? "Créer" : "Enregistrer"}</button></div>`;
+      <div class="grilleChamp">Jour<span class="boutonsSegmentes" id="edtPeriodeJour">${[...joursType, "tous"].map(j => boutonDuJourDePeriodeHtml(j, x.jour)).join("")}</span></div>
+      <div class="grilleChamp">Ce qui change<span class="boutonsSegmentes" id="edtPeriodePortee">` +
+      `<button class="btn${x.portee !== "journee" ? " on" : ""}" data-portee-periode="creneaux" title="Les activités ` +
+      `de la période remplacent celles qu'elles chevauchent ; les autres restent">Quelques activités</button>` +
+      `<button class="btn${x.portee === "journee" ? " on" : ""}" data-portee-periode="journee" title="La journée ` +
+      `suit seulement la période (sortie, journée banalisée)">Toute la journée</button></span></div>
+      <div class="boutonsDialogue">${estNouvelle ? "" : `<button class="btn egSuppr" data-sup>${svg("corbeille")} Retirer</button>`}<span style="flex:1">` +
+      `</span><button class="btn" data-annuler>Annuler</button>` +
+      `<button class="btn actionPrincipale" data-ok>${estNouvelle ? "Créer" : "Enregistrer"}</button></div>`
+    );
   },
   /* les gestes de la fenêtre ; x reçoit le jour et la portée choisis, fermer(x) les valide */
   brancherEditeur(dialogue, fermer, x, joursType) {
@@ -323,16 +398,7 @@ const EdtPeriodes = {
     e.variantes = [...(e.variantes || [])];
     if (estNouvelle) {
       /* toute la journée : on part de la journée de l'année, à modifier */
-      const base =
-        reponse.portee === "journee"
-          ? structuredClone(e.jours?.[reponse.jour === "tous" ? Preparer.joursType()[0] : reponse.jour] || []).map(
-              creneau => {
-                delete creneau.id;
-                delete creneau.contenu;
-                return creneau;
-              }
-            )
-          : [];
+      const base = journeeDeDepart(e, reponse);
       const periode = {
         id: Creneaux.nouvelId(),
         nom: reponse.nom,

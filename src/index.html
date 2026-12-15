@@ -126,13 +126,22 @@
    · sans JavaScript (aperçu de fichier qui le coupe), le texte écrit d'avance sous les boutons reste et dit quoi faire ;
    · avec JavaScript : « Chargement de Glacis… » tant que le programme n'a pas démarré, avec les secondes au-delà de 3 s ;
    · page lue jusqu'au bout sans programme lancé : fichier arrivé coupé (repère #finPage absent) ou programme refusé ;
-   · une erreur avant la fin du démarrage est dite sous les boutons (demarrage/demarrage.js, Depart, s'en sert aussi). */
+   · une erreur avant la fin du démarrage est dite sous les boutons (demarrage/demarrage.js, Depart, s'en sert aussi) ;
+   · tant que le journal des erreurs n'est pas chargé (coeur/journal-erreurs.js, qui pose S.journal), une erreur est
+     aussi gardée dans la clé commune « gl-erreurs-depart » (10 au plus) : le journal la reprend à son chargement, ou au
+     lancement suivant si le programme s'est arrêté avant lui. */
 (function(){
   var t0 = Date.now(), S = window.__depart = {pret:false, fini:false, erreurs:[], dire:function(m, pb){ var n = document.getElementById("startNote"); if (n && !S.fini){ n.textContent = m; n.classList.remove("ok"); if (pb === false) n.classList.remove("depPb"); else n.classList.add("depPb"); } }};
   var AILLEURS = " Ouvrez le fichier dans Safari, Chrome ou Edge, ou utilisez glacis-classe.fr.";
+  function garder(message, endroit){ if (S.journal) return;
+    try { var gardees = JSON.parse(localStorage.getItem("gl-erreurs-depart") || "[]");
+      gardees.push({date: new Date().toISOString(), message: String(message).slice(0, 300), endroit: endroit});
+      localStorage.setItem("gl-erreurs-depart", JSON.stringify(gardees.slice(-10))); } catch (e) { return; } }
   function noter(m){ if (S.fini) return; S.erreurs.push(m); S.dire("Un problème gêne le démarrage de Glacis : " + S.erreurs[0] + " Rechargez la page ; si cela continue, notez ce message."); }
-  window.addEventListener("error", function(e){ if (e && e.message) noter(e.message + (e.lineno ? " (ligne " + e.lineno + ")" : "") + "."); });
-  window.addEventListener("unhandledrejection", function(e){ var r = e && e.reason; noter(String((r && r.message) || r || "erreur") + "."); });
+  window.addEventListener("error", function(e){ if (!e || !e.message) return; garder(e.message, e.lineno ? "ligne " + e.lineno + ":" + e.colno : "");
+    noter(e.message + (e.lineno ? " (ligne " + e.lineno + ")" : "") + "."); });
+  window.addEventListener("unhandledrejection", function(e){ var r = e && e.reason; garder((r && r.message) || r || "erreur", "");
+    noter(String((r && r.message) || r || "erreur") + "."); });
   S.dire("Chargement de Glacis…", false);
   var minuterie = setInterval(function(){
     if (S.pret || S.erreurs.length){ clearInterval(minuterie); return; }

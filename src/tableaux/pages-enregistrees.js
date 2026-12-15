@@ -1,7 +1,7 @@
 /* Tableaux, séances enregistrées : un tableau enregistré s'ajoute au menu « Séances » (même nom que dans les rituels),
    avec son nom et sa couleur, à la suite des onglets, dans la barre de menus ; un clic le rouvre tel quel. L'icône
    d'enregistrement et le choix des onglets suivent le menu, comme pour les rituels ; sur le tableau, en haut à droite
-   (au bout de la ligne d'options), il ne reste que ↶ ↷ et la corbeille (demandes du 11 novembre 2026).
+   (au bout de la ligne d'options), il ne reste que ↶ ↷ et la corbeille.
    Depuis le 14 novembre 2026, le menu est commun à tous les tableaux : les séances y sont rangées par
    tableau, celui affiché d'abord, présentées comme dans « Lier une séance » de Préparer (journee/seances-liees.js) ; une
    séance d'un autre tableau s'ouvre dans son tableau. Les rituels rangent leurs séances de la même façon
@@ -28,21 +28,40 @@ import { ongletsDeuxRangs } from "../coeur/onglets.js";
 import { Tableau, TYPES_TAB } from "./tableaux.js";
 import { HistoTab } from "./historique.js";
 
+/* le bouton du menu à atteindre : le premier (Début), le dernier (Fin), le suivant ou le précédent (en boucle) */
+function boutonVise(touche, i, nombre) {
+  if (touche === "Home") return 0;
+  if (touche === "End") return nombre - 1;
+  return (i + (touche === "ArrowDown" ? 1 : -1) + nombre) % nombre;
+}
+
+/* le jour du mois, écrit « 1er » le premier jour */
+function jourEcrit(date) {
+  return date.getDate() === 1 ? "1er" : date.getDate();
+}
+
 /** Couleurs proposées pour une séance enregistrée (tableaux et rituels). */
 const PAGES_COUL = ["#2f6fd6", "#2a8f51", "#d23b3b", "#e0761e", "#7048c2", "#d1497b", "#0f8a8a", "#5a6470"];
 /* une séance d'un menu « Séances » (tableaux, rituels) : une tuile de sa couleur, son nom, une précision ; le crayon et la
    corbeille. k : les attributs d'ouverture, de modification et de suppression (data-pg, data-pe, data-ps…) */
-/** Une séance d'un menu « Séances » (tableaux, rituels), en HTML : sa tuile, son nom, une précision, le crayon et la corbeille. @param {object} x séance (id, nom, couleur) @param {string[]} k attributs d'ouverture, de modification et de suppression (sans « data- ») @param {string} icone @param {string} detail @returns {string} */
+/** Une séance d'un menu « Séances » (tableaux, rituels), en HTML : sa tuile, son nom, une précision, le crayon et la
+ *  corbeille. @param {object} x séance (id, nom, couleur) @param {string[]} k attributs d'ouverture, de modification
+ *  et de suppression (sans « data- ») @param {string} icone @param {string} detail @returns {string} */
 function itemSeance(x, k, icone, detail) {
   const teinte = PAGES_COUL.includes(x.couleur) ? x.couleur : PAGES_COUL[0];
   return (
-    `<div class="rsItem" style="--pc:${teinte}"><button class="rsOuvrir" data-${k[0]}="${esc(x.id)}" title="Ouvrir « ${esc(x.nom)} »"><i class="rsTuile">${svg(icone)}</i><span><b>${esc(x.nom)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span></button>` +
+    `<div class="rsItem" style="--pc:${teinte}">` +
+    `<button class="rsOuvrir" data-${k[0]}="${esc(x.id)}" title="Ouvrir « ${esc(x.nom)} »">` +
+    `<i class="rsTuile">${svg(icone)}</i><span>` +
+    `<b>${esc(x.nom)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span></button>` +
     `<button class="rsGerer" data-${k[1]}="${esc(x.id)}" title="Renommer, changer la couleur, remplacer" aria-label="Modifier la séance ${esc(x.nom)}">${svg("crayon")}</button>` +
     `<button class="rsGerer rsSup" data-${k[2]}="${esc(x.id)}" title="Supprimer ${esc(x.nom)}" aria-label="Supprimer la séance ${esc(x.nom)}">${svg("corbeille")}</button></div>`
   );
 }
 /* un groupe de séances : son titre (avec un pictogramme) et, pour le tableau ou le niveau affiché, une marque */
-/** Un groupe de séances du menu, en HTML : titre, pictogramme, marque du tableau ou du niveau affiché. @param {string} titre @param {string} icone @param {string} marque @param {string} items HTML des séances @returns {string} */
+/** Un groupe de séances du menu, en HTML : titre, pictogramme, marque du tableau ou du niveau affiché. @param
+ *  {string} titre @param {string} icone @param {string} marque @param {string} items HTML des séances @returns
+ *  {string} */
 function groupeSeances(titre, icone, marque, items) {
   return `<section class="rsGroupe${marque ? " courant" : ""}"><h4>${svg(icone)}<span>${esc(titre)}</span>${marque ? `<em>${esc(marque)}</em>` : ""}</h4><div class="rsListe">${items}</div></section>`;
 }
@@ -185,7 +204,7 @@ const PagesTab = {
     return menu;
   },
   /* l'enregistrement, l'impression (ou PDF) et le choix des onglets : dans la barre de menus, à côté de « Séances », comme pour les rituels
-     (demande du 11 novembre 2026) */
+   */
   actionsSeances(ligne) {
     let actions = $("#tbPgActions", ligne);
     if (!actions) {
@@ -255,13 +274,7 @@ const PagesTab = {
             i = boutons.indexOf(document.activeElement);
           if (!boutons.length) return;
           e.preventDefault();
-          boutons[
-            e.key === "Home"
-              ? 0
-              : e.key === "End"
-                ? boutons.length - 1
-                : (i + (e.key === "ArrowDown" ? 1 : -1) + boutons.length) % boutons.length
-          ].focus();
+          boutons[boutonVise(e.key, i, boutons.length)].focus();
         }
         if (e.key === "Escape") {
           e.preventDefault();
@@ -280,7 +293,7 @@ const PagesTab = {
     const quand = x => {
       const dateSeance = x.date ? new Date(x.date) : null;
       return dateSeance && !isNaN(dateSeance)
-        ? `${dateSeance.getDate() === 1 ? "1er" : dateSeance.getDate()} ${MOIS[dateSeance.getMonth()]} ${dateSeance.getFullYear()}`
+        ? `${jourEcrit(dateSeance)} ${MOIS[dateSeance.getMonth()]} ${dateSeance.getFullYear()}`
         : "";
     };
     /* rangées par tableau : celui affiché d'abord, puis dans l'ordre des onglets */
@@ -373,9 +386,24 @@ const PagesTab = {
     return Dialogue.ouvrir(
       `<h3>${esc(titre)}</h3>
       <label>Nom de la séance <input type="text" id="nomSeanceEnregistree" value="${esc(nom)}" maxlength="40" style="width:100%"></label>
-      <div class="pgCoul"><span class="small">Couleur du bouton</span>${PAGES_COUL.map(teinte => `<button class="pastilleCouleurPage${teinte === couleur ? " on" : ""}" data-couleur-choix="${teinte}" style="background:${teinte}" title="${teinte}"></button>`).join("")}</div>
-      ${existe ? `<p class="small">« Remplacer » enregistre le tableau affiché à la place de cette séance.</p>` : `<p class="small">La séance s'ajoute au menu « Séances » de ce tableau ; un clic la rouvre telle quelle (cases, bande, dessins).</p>`}
-      <div class="boutonsDialogue">${existe ? `<button class="btn" data-sup style="color:#b3261e">Supprimer</button><span style="flex:1"></span><button class="btn" data-rem>Remplacer par le tableau affiché</button>` : ""}
+      <div class="pgCoul"><span class="small">Couleur du ` +
+        `bouton</span>${PAGES_COUL.map(
+          teinte =>
+            `<button class="pastilleCouleurPage${teinte === couleur ? " on" : ""}" ` +
+            `data-couleur-choix="${teinte}" style="background:${teinte}" title="${teinte}"></button>`
+        ).join("")}</div>
+      ${
+        existe
+          ? `<p class="small">« Remplacer » enregistre le ` + `tableau affiché à la place de cette séance.</p>`
+          : `<p class="small">La séance s'ajoute au menu ` +
+            `« Séances » de ce tableau ; un clic la rouvre telle quelle (cases, bande, dessins).</p>`
+      }
+      <div class="boutonsDialogue">${
+        existe
+          ? `<button class="btn" data-sup style="color:#b3261e">Supprimer</button>` +
+            `<span style="flex:1"></span><button class="btn" data-rem>Remplacer par le tableau affiché</button>`
+          : ""
+      }
         <button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>${existe ? "Enregistrer" : "Enregistrer la séance"}</button></div>`,
       (dialogue, fermer) => {
         let teinte = couleur;

@@ -5,7 +5,7 @@ JavaScript, les feuilles de style, la page `src/index.html`, les scénarios et l
 fait aucune erreur : un style ou un bouton cesse de marcher sans bruit. L'outil `build/renommer-html.mjs` trouve les
 emplois, renomme, et prouve que rien d'autre n'a changé ; les **captures d'écran comparées** prouvent qu'aucun style
 ni aucun bouton n'a été perdu. Mesure suivie : `nom-html-court` de `node build/noms.mjs` (lot 2 du programme de
-lisibilité).
+lisibilité, [`LISIBILITE_DEBUTANT.md`](LISIBILITE_DEBUTANT.md) § 8.6).
 
 ## 1. Les noms à choisir
 
@@ -68,7 +68,7 @@ texte de chaînes et de gabarits et les noms lus par `dataset` : aucune variable
 **Pas prouvé** : qu'aucun emploi n'a été **oublié** (un nom rangé dans une variable, une classe écrite dans un texte
 libre). C'est le rôle des mots « À RELIRE », de `--restes`, des captures comparées et des scénarios.
 
-**Hors de l'outil** : les applis intégrées (`src/applis/integrees/`) se corrigent dans le dépôt `Applis-classe`, puis
+**Hors de l'outil** : les applis intégrées (`src/applis/integrees/`) se corrigent dans l'atelier des applis ([`atelier-applis/`](../atelier-applis/LISEZ-MOI.md)), puis
 se recopient. Les thèmes ne sont pas touchés : ils désignent les zones de la page par un nom à eux (`date`, `nowIc`),
 traduit en sélecteur par `TH_ZONES` (`src/themes/themes-importes.js`) ; seul ce sélecteur change.
 

@@ -62,11 +62,25 @@ function rangRecherche(element, mots) {
     if (motsNom.some(motDuNom => motDuNom.startsWith(mot)) || (mot.length >= 3 && nom.includes(mot))) dansNom++;
     else if (!motsDescription.some(motDeDescription => motDeDescription.startsWith(mot))) return -1;
   }
-  return dansNom === mots.length ? 0 : dansNom ? 1 : 2;
+  if (dansNom === mots.length) return 0;
+  return dansNom ? 1 : 2;
 }
-/** Explorer : l'écran des applis, outils, sites et documents (panneau, onglets, recherche, grille). Écrit en quatre fichiers ; `Applis.ouvrir()` l'ouvre, `Applis.lancer(a)` lance une appli. */
+/* Explorer : le champ de recherche, en haut */
+const CHAMP_DE_RECHERCHE =
+  `<input type="search" id="appliRecherche" autocomplete="off" spellcheck="false" placeholder="Rechercher" ` +
+  `aria-label="Rechercher une appli, un outil, un site ou un document">`;
+/* la sorte d'un document d'après son nom : tableau, PDF, image, Word, ou texte */
+function sorteDuDocument(nomDuFichier) {
+  if (/\.tableau\.json$/i.test(nomDuFichier)) return "tab";
+  if (EXT_PDF.test(nomDuFichier)) return "pdf";
+  if (EXT_IMG.test(nomDuFichier)) return "img";
+  return /\.docx$/i.test(nomDuFichier) ? "word" : "texte";
+}
+/** Explorer : l'écran des applis, outils, sites et documents (panneau, onglets, recherche, grille). Écrit en quatre
+ *  fichiers ; `Applis.ouvrir()` l'ouvre, `Applis.lancer(a)` lance une appli. */
 const Applis = {
-  /** Une partie de l'objet écrite dans un autre module (applis-lancement.js, applis-pont.js, applis-reglages.js) : elle ajoute ses membres ici, sans en remplacer un. @param {object} partie */
+  /** Une partie de l'objet écrite dans un autre module (applis-lancement.js, applis-pont.js, applis-reglages.js) :
+   *  elle ajoute ses membres ici, sans en remplacer un. @param {object} partie */
   declarerPartie(partie) {
     for (const k of Object.keys(partie)) {
       if (Object.hasOwn(this, k)) throw new Error(`Applis.${k} existe déjà : une partie ajoute, elle ne remplace pas`);
@@ -162,7 +176,7 @@ const Applis = {
         <div class="apTete">
           <div class="apTitre">${svg("applis")}<span>Explorer</span></div>
           <div class="boutonsSegmentes apOnglets" id="appliOnglets" role="tablist" aria-label="Onglets"></div>
-          <label class="apCherche">${svg("loupe")}<input type="search" id="appliRecherche" autocomplete="off" spellcheck="false" placeholder="Rechercher" aria-label="Rechercher une appli, un outil, un site ou un document"></label>
+          <label class="apCherche">${svg("loupe")}${CHAMP_DE_RECHERCHE}</label>
           <div class="apBoutons">
             <button type="button" class="btnIc" id="apRegler" title="Choisir les onglets et les applis affichés" aria-label="Réglages d'Explorer" aria-pressed="false">${svg("rouage")}</button>
             <button type="button" class="btnIc" id="apAideB" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>
@@ -368,31 +382,44 @@ const Applis = {
     this.liberer();
     this.items = items;
     const vide = this.requete ? `Rien ne correspond à « ${esc(this.requete)} ».` : this.messageVide();
-    const quoi = onglet?.type === "applis" ? "applis" : "outils",
-      nMasq = choisissable ? this.masquesDe(onglet.type).length : 0;
-    const barre =
-      !choisissable || this.requete
-        ? ""
-        : this.choix
-          ? `<div class="apChoix on"><span>${svg("coche")} Cochez les ${quoi} à afficher : un clic sur une icône la montre ou la masque.</span><button type="button" class="btn actionPrincipale" data-choix>Terminé</button></div>`
-          : `<div class="apChoix"><button type="button" class="btn mini" data-choix title="Décocher les ${quoi} à ne pas montrer (ils restent disponibles : il suffit de les recocher)">${svg("rouage")}<span>Choisir les ${quoi} affichés</span></button>${nMasq ? `<span class="small">${nMasq} masqué${nMasq > 1 ? "s" : ""}</span>` : ""}</div>`;
-    corps.innerHTML =
-      titre +
-      (items.length
-        ? this.grilleHtml(items, onglet) + barre
-        : `<div class="apVide">${svg(this.requete ? "loupe" : "applis")}<span>${vide}</span></div>` + barre);
+    const barre = !choisissable || this.requete ? "" : this.barreDeChoixHtml(onglet);
+    const icone = this.requete ? "loupe" : "applis";
+    const contenu = items.length
+      ? this.grilleHtml(items, onglet)
+      : `<div class="apVide">${svg(icone)}<span>${vide}</span></div>`;
+    corps.innerHTML = titre + contenu + barre;
     this.brancherTuiles(corps, items, choisissable);
     this.brancherMarquePages(corps, onglet);
     this.marquerEpingles();
   },
+  /* sous la grille d'applis ou d'outils : « Choisir les … affichés » (et combien sont masqués), ou « Terminé » pendant le choix */
+  barreDeChoixHtml(onglet) {
+    const quoi = onglet?.type === "applis" ? "applis" : "outils";
+    if (this.choix)
+      return (
+        `<div class="apChoix on"><span>${svg("coche")} Cochez les ${quoi} à afficher : un clic sur une icône la montre ou la masque.</span>` +
+        `<button type="button" class="btn actionPrincipale" data-choix>Terminé</button></div>`
+      );
+    const nMasq = this.masquesDe(onglet.type).length;
+    const pluriel = nMasq > 1 ? "s" : "";
+    const masques = nMasq ? `<span class="small">${nMasq} masqué${pluriel}</span>` : "";
+    return (
+      `<div class="apChoix"><button type="button" class="btn mini" data-choix title="Décocher les ${quoi} à ne pas montrer (ils restent disponibles : il suffit de les recocher)">` +
+      `${svg("rouage")}<span>Choisir les ${quoi} affichés</span></button>${masques}</div>`
+    );
+  },
   /* les onglets (contrôle segmenté : la pastille glisse, coeur/animations.js) */
-  rendreOnglets(fond, onglet) {
-    $("#appliOnglets", fond).innerHTML = onglet
-      .map(
-        onglet =>
-          `<button type="button" class="btnIc apOngB${onglet.id === this.onglet && !this.requete ? " on" : ""}" role="tab" aria-selected="${onglet.id === this.onglet && !this.requete}" aria-label="${esc(onglet.nom)}" data-o="${esc(onglet.id)}" title="${esc(onglet.type === "dossier" ? "documents › " + onglet.chemin.join(" › ") : onglet.nom)}">${svg(onglet.icone)}<span>${esc(onglet.nom)}</span></button>`
-      )
-      .join("");
+  rendreOnglets(fond, onglets) {
+    // un bouton par onglet ; l'infobulle d'un dossier donne son chemin dans « documents »
+    const bouton = onglet => {
+      const choisi = onglet.id === this.onglet && !this.requete;
+      const infoBulle = onglet.type === "dossier" ? "documents › " + onglet.chemin.join(" › ") : onglet.nom;
+      return (
+        `<button type="button" class="btnIc apOngB${choisi ? " on" : ""}" role="tab" aria-selected="${choisi}" aria-label="${esc(onglet.nom)}" ` +
+        `data-o="${esc(onglet.id)}" title="${esc(infoBulle)}">${svg(onglet.icone)}<span>${esc(onglet.nom)}</span></button>`
+      );
+    };
+    $("#appliOnglets", fond).innerHTML = onglets.map(bouton).join("");
     $("#appliOnglets", fond)
       .querySelectorAll("[data-o]")
       .forEach(bouton => (bouton.onclick = () => this.choisirOnglet(bouton.dataset.o)));
@@ -501,7 +528,9 @@ const Applis = {
   fil(onglet) {
     if (!["documents", "dossier"].includes(onglet.type) || !this.chemin.length) return "";
     const racine = onglet.type === "dossier" ? onglet.nom : "Documents";
-    return `<div class="apFil"><button type="button" data-fil="0">${svg("dossier")}${esc(racine)}</button>${this.chemin.map((nom, i) => `<span>›</span><button type="button" data-fil="${i + 1}">${esc(nom)}</button>`).join("")}</div>`;
+    const etape = (nomDossier, i) =>
+      `<span>›</span><button type="button" data-fil="${i + 1}">${esc(nomDossier)}</button>`;
+    return `<div class="apFil"><button type="button" data-fil="0">${svg("dossier")}${esc(racine)}</button>${this.chemin.map(etape).join("")}</div>`;
   },
   /** Change d'onglet : efface la recherche, retient l'onglet et redessine avec un glissement dans le sens du
    *  changement. */
@@ -516,7 +545,7 @@ const Applis = {
     this.onglet = id;
     this.chemin = [];
     this.retenirOnglet(id);
-    this.rendre().then(() => this.animerTuiles(0, i > j ? 1 : i < j ? -1 : 0));
+    this.rendre().then(() => this.animerTuiles(0, Math.sign(i - j)));
   },
 
   /* ---------- contenu des onglets ---------- */
@@ -558,9 +587,10 @@ const Applis = {
       if (onglet.type === "marques") continue; // ses éléments sont déjà dans leurs onglets
       let trouves = [];
       try {
+        const chemin = onglet.type === "dossier" ? onglet.chemin : [];
         trouves =
           onglet.type === "documents" || onglet.type === "dossier"
-            ? await this.elementsDocs(onglet.type === "dossier" ? onglet.chemin : [], 3)
+            ? await this.elementsDocs(chemin, 3)
             : await this.elements(onglet);
       } catch {}
       for (const element of trouves) {
@@ -684,6 +714,18 @@ const Applis = {
     } catch {
       return [];
     }
+    const { dossiers, fichiers } = await this.contenuDuDossier(dossierDocs);
+    const liste = fichiers.filter(
+      fichier => !/\.tableau\.json$/i.test(fichier.nom) && !/\.(odt|txt|md)$/i.test(fichier.nom)
+    );
+    const out = [];
+    if (!prof) for (const x of dossiers) out.push(this.elementDossier(chemin, x));
+    for (const x of fichiers) out.push(this.elementDoc(chemin, x, liste));
+    if (prof > 0) for (const x of dossiers) out.push(...(await this.elementsDocs([...chemin, x.nom], prof - 1)));
+    return out;
+  },
+  /* les sous-dossiers et les documents que montre Explorer (images, PDF, textes à lire, tableaux), chacun par nom */
+  async contenuDuDossier(dossierDocs) {
     const dossiers = [],
       fichiers = [];
     for await (const [nom, h] of dossierDocs.entries()) {
@@ -695,37 +737,24 @@ const Applis = {
     const tri = (premier, second) => premier.nom.localeCompare(second.nom, "fr", { numeric: true });
     dossiers.sort(tri);
     fichiers.sort(tri);
-    const liste = fichiers.filter(
-      fichier => !/\.tableau\.json$/i.test(fichier.nom) && !/\.(odt|txt|md)$/i.test(fichier.nom)
-    );
-    const out = [];
-    if (!prof)
-      for (const x of dossiers)
-        out.push({
-          cle: "d:" + [...chemin, x.nom].join("/"),
-          nom: x.nom,
-          desc: "Dossier",
-          icone: `<span class="vignetteAppli apDossier">${svg("dossier")}</span>`,
-          ouvrir: () => {
-            this.chemin.push(x.nom);
-            this.rendre().then(() => this.animerTuiles(0, 1));
-          },
-        });
-    for (const x of fichiers) out.push(this.elementDoc(chemin, x, liste));
-    if (prof > 0) for (const x of dossiers) out.push(...(await this.elementsDocs([...chemin, x.nom], prof - 1)));
-    return out;
+    return { dossiers, fichiers };
+  },
+  /* la tuile d'un sous-dossier : un clic l'ouvre, les tuiles glissent vers la gauche */
+  elementDossier(chemin, x) {
+    return {
+      cle: "d:" + [...chemin, x.nom].join("/"),
+      nom: x.nom,
+      desc: "Dossier",
+      icone: `<span class="vignetteAppli apDossier">${svg("dossier")}</span>`,
+      ouvrir: () => {
+        this.chemin.push(x.nom);
+        this.rendre().then(() => this.animerTuiles(0, 1));
+      },
+    };
   },
   /* la sorte d'un document et la marque de sa tuile (Explorer et dock) */
   sorteDoc(n) {
-    const sorte = /\.tableau\.json$/i.test(n)
-      ? "tab"
-      : EXT_PDF.test(n)
-        ? "pdf"
-        : EXT_IMG.test(n)
-          ? "img"
-          : /\.docx$/i.test(n)
-            ? "word"
-            : "texte";
+    const sorte = sorteDuDocument(n);
     return {
       sorte,
       marque: {

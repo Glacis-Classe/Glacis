@@ -1,6 +1,5 @@
 /* =====================================================================
-   BARRE DE MENUS, en haut de l'écran (11 novembre 2026, demande : s'inspirer de la barre de menus
-   du Mac). Elle remplace les languettes « Accès rapides » du 4 novembre 2026, leur poignée et leur survol.
+   BARRE DE MENUS, en haut de l'écran. Elle remplace les languettes « Accès rapides » du 4 novembre 2026, leur poignée et leur survol.
    · toujours visible, sur tous les écrans (sauf en plein écran de travail : il ne reste que l'heure) ;
    · à gauche (#bmGauche) : le nom de l'écran, ou les onglets de l'écran affiché quand il en donne
      (Tableaux et Rituels : coeur/onglets.js les y pose avec leur menu « Séances ») ;

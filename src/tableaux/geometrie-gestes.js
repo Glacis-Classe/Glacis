@@ -94,14 +94,7 @@ Geometrie.declarerPartie({
   /* appui : instrument ou figure pris, gomme, crayon, ou sélection de zone dans le vide */
   appuyer(e, surface, etatGeste) {
     if (Tableau.dessin || Tableau.pointeur) return;
-    /* bouton du milieu : déplacer la vue agrandie */
-    if (e.button === 1) {
-      if (this.zoom() <= 1) return;
-      e.preventDefault();
-      surface.setPointerCapture(e.pointerId);
-      etatGeste.dep = { pan: true, x: e.clientX, y: e.clientY, vueDeDepart: { ...this.vue } };
-      return;
-    }
+    if (e.button === 1) return this.appuyerMilieu(e, surface, etatGeste);
     if (e.button > 0) return;
     if (this.menu) {
       this.menu = null;
@@ -115,16 +108,10 @@ Geometrie.declarerPartie({
     }
     e.preventDefault();
     surface.setPointerCapture(e.pointerId);
-    const id = e.target.closest("[data-figure]")?.dataset.figure,
-      fig = id && this.p().figures.find(figure => figure.id === id),
-      instrument = !!fig && this.instruments.includes(fig.type),
-      rotation = !!e.target.closest("[data-tourner]");
     const avant = JSON.stringify(this.p()),
-      point = this.pointSurface(surface, e);
-    /* crayon ou gomme en main, un appui sur le bord d'un instrument trace ou gomme au lieu de le prendre */
-    const bord = instrument && !rotation && ["dessin", "gomme"].includes(this.outil) && this.surBord(point, id);
-    if (fig && !bord && (rotation || instrument || this.outil === "selection"))
-      return this.prendreFigure(e, etatGeste, { id, pointDeReference: point, avant, rotation });
+      point = this.pointSurface(surface, e),
+      { id, rotation, aPrendre } = this.figureVisee(e, point);
+    if (aPrendre) return this.prendreFigure(e, etatGeste, { id, pointDeReference: point, avant, rotation });
     if (this.outil === "gomme") {
       etatGeste.dep = { pointDeReference: point, avant, gomme: true };
       this.gommerFigures(point, point);
@@ -138,6 +125,24 @@ Geometrie.declarerPartie({
     this.zone = { x: point.x, y: point.y, w: 0, h: 0 };
     this.dessiner();
     Tableau.outils();
+  },
+  /* bouton du milieu : déplacer la vue agrandie */
+  appuyerMilieu(e, surface, etatGeste) {
+    if (this.zoom() <= 1) return;
+    e.preventDefault();
+    surface.setPointerCapture(e.pointerId);
+    etatGeste.dep = { pan: true, x: e.clientX, y: e.clientY, vueDeDepart: { ...this.vue } };
+  },
+  /* ce que vise l'appui : la figure sous le pointeur, son rond de rotation, et s'il faut la prendre */
+  figureVisee(e, point) {
+    const id = e.target.closest("[data-figure]")?.dataset.figure,
+      fig = id && this.p().figures.find(figure => figure.id === id),
+      instrument = !!fig && this.instruments.includes(fig.type),
+      rotation = !!e.target.closest("[data-tourner]");
+    /* crayon ou gomme en main, un appui sur le bord d'un instrument trace ou gomme au lieu de le prendre */
+    const bord = instrument && !rotation && ["dessin", "gomme"].includes(this.outil) && this.surBord(point, id);
+    const aPrendre = !!fig && !bord && (rotation || instrument || this.outil === "selection");
+    return { id, rotation, aPrendre };
   },
   /* un instrument se prend toujours (tout son dessin) et se tourne par ses ronds, quel que soit l'outil ;
      une figure ou un trait se prend sans outil. Un clic court sélectionne, un clic maintenu déplace la sélection. */
@@ -198,16 +203,7 @@ Geometrie.declarerPartie({
       Tableau.apercuGomme(e, rayon, rayon, surface);
     }
     if (!etatGeste.dep) return;
-    if (etatGeste.dep.pan) {
-      const k = this.echelleSurface(surface);
-      this.vue = {
-        centreX: etatGeste.dep.vueDeDepart.centreX - (e.clientX - etatGeste.dep.x) / k,
-        centreY: etatGeste.dep.vueDeDepart.centreY - (e.clientY - etatGeste.dep.y) / k,
-      };
-      this.borner();
-      this.cadrer();
-      return;
-    }
+    if (etatGeste.dep.pan) return this.deplacerVue(e, surface, etatGeste.dep);
     const point = this.pointSurface(surface, e);
     if (etatGeste.dep.gomme) {
       this.gommerFigures(etatGeste.dep.pointDeReference, point);
@@ -225,34 +221,44 @@ Geometrie.declarerPartie({
       this.dessiner();
       return;
     }
-    if (etatGeste.dep.origines) {
-      if (Math.hypot(e.clientX - etatGeste.dep.clientXDepart, e.clientY - etatGeste.dep.clientYDepart) > 3)
-        etatGeste.dep.bouge = true;
-      if (!etatGeste.dep.bouge) return;
-      if (etatGeste.dep.rotation) {
-        const figure = structuredClone(etatGeste.dep.origines.get(etatGeste.dep.id)),
-          centre = this.monde(figure, this.centre(figure)),
-          angle =
-            Math.atan2(point.y - centre.y, point.x - centre.x) -
-            Math.atan2(etatGeste.dep.pointDeReference.y - centre.y, etatGeste.dep.pointDeReference.x - centre.x);
-        this.tourner(figure, (angle * 180) / Math.PI);
-        this.apercus.set(figure.id, figure);
-      } else
-        for (const [i, origine] of etatGeste.dep.origines) {
-          const figure = structuredClone(origine);
-          figure.x += point.x - etatGeste.dep.pointDeReference.x;
-          figure.y += point.y - etatGeste.dep.pointDeReference.y;
-          /* « Aimant » allumé, une équerre déplacée seule se colle à la règle ou à une ligne proche (aimanterEquerre) */
-          if (etatGeste.dep.origines.size === 1 && this.p().aimant) this.aimanterEquerre(figure);
-          this.apercus.set(i, figure);
-        }
-      this.dessiner();
-      return;
-    }
+    if (etatGeste.dep.origines) return this.deplacerFigures(e, point, etatGeste.dep);
     if (etatGeste.dep.figure?.type === "trace" && etatGeste.dep.nouveau) {
       this.poursuivre(etatGeste.dep, point);
       this.dessiner();
     }
+  },
+  /* bouton du milieu : la vue agrandie suit la souris */
+  deplacerVue(e, surface, dep) {
+    const k = this.echelleSurface(surface);
+    this.vue = {
+      centreX: dep.vueDeDepart.centreX - (e.clientX - dep.x) / k,
+      centreY: dep.vueDeDepart.centreY - (e.clientY - dep.y) / k,
+    };
+    this.borner();
+    this.cadrer();
+  },
+  /* figures prises : au-delà de 3 pixels, elles tournent (par leur rond) ou se déplacent, en aperçu jusqu'au lâcher */
+  deplacerFigures(e, point, dep) {
+    if (Math.hypot(e.clientX - dep.clientXDepart, e.clientY - dep.clientYDepart) > 3) dep.bouge = true;
+    if (!dep.bouge) return;
+    if (dep.rotation) {
+      const figure = structuredClone(dep.origines.get(dep.id)),
+        centre = this.monde(figure, this.centre(figure)),
+        angle =
+          Math.atan2(point.y - centre.y, point.x - centre.x) -
+          Math.atan2(dep.pointDeReference.y - centre.y, dep.pointDeReference.x - centre.x);
+      this.tourner(figure, (angle * 180) / Math.PI);
+      this.apercus.set(figure.id, figure);
+    } else
+      for (const [i, origine] of dep.origines) {
+        const figure = structuredClone(origine);
+        figure.x += point.x - dep.pointDeReference.x;
+        figure.y += point.y - dep.pointDeReference.y;
+        /* « Aimant » allumé, une équerre déplacée seule se colle à la règle ou à une ligne proche (aimanterEquerre) */
+        if (dep.origines.size === 1 && this.p().aimant) this.aimanterEquerre(figure);
+        this.apercus.set(i, figure);
+      }
+    this.dessiner();
   },
   /* fin du geste : la zone sélectionne, la figure déplacée ou tournée s'enregistre, le trait rejoint les figures */
   finir(e, etatGeste) {
@@ -261,55 +267,9 @@ Geometrie.declarerPartie({
     etatGeste.dep = null;
     // geste de déplacement de la vue : rien à finir ici
     if (geste.pan) return;
-    // geste interrompu : les aperçus sont abandonnés, et la gomme rend l'état d'avant (geste.avant)
-    if (e.type === "pointercancel") {
-      this.apercus.clear();
-      this.apercu = null;
-      this.zone = null;
-      if (geste.gomme) Tableau.regler(etat => (etat.geometrie = JSON.parse(geste.avant)));
-      this.dessiner();
-      return;
-    }
-    // rectangle de sélection (plus de 3 unités de large ou de haut) : les figures dont le centre est dedans s'ajoutent à la sélection
-    if (geste.zone) {
-      const zone = this.zone;
-      this.zone = null;
-      if (zone && (zone.w > 3 || zone.h > 3))
-        for (const figure of this.p().figures) {
-          const centre = this.monde(figure, this.centre(figure));
-          if (centre.x >= zone.x && centre.x <= zone.x + zone.w && centre.y >= zone.y && centre.y <= zone.y + zone.h)
-            this.choisies.add(figure.id);
-        }
-      this.syncSel();
-      this.dessiner();
-      Tableau.outils();
-      return;
-    }
-    // figures existantes saisies (déplacement, rotation)
-    if (geste.origines) {
-      // simple clic sans mouvement : il ne fait que changer la sélection
-      if (!geste.bouge) {
-        this.apercus.clear();
-        if (geste.ajout && geste.etaitSel) this.choisies.delete(geste.id);
-        else if (geste.etaitSel && !geste.ajout && !geste.rotation) this.choisies = new Set([geste.id]);
-        this.syncSel();
-        this.dessiner();
-        Tableau.outils();
-        return;
-      }
-      // vrai mouvement : les aperçus remplacent les figures du tableau, et l'état d'avant est gardé pour annuler
-      const maj = [...this.apercus.values()];
-      this.apercus.clear();
-      Tableau.regler(etat => {
-        for (const figure of maj) {
-          const i = etat.geometrie.figures.findIndex(figureDuTableau => figureDuTableau.id === figure.id);
-          if (i >= 0) etat.geometrie.figures[i] = figure;
-        }
-      });
-      this.memoriser(geste.avant);
-      this.dessiner();
-      return;
-    }
+    if (e.type === "pointercancel") return this.abandonnerGeste(geste);
+    if (geste.zone) return this.finirZone();
+    if (geste.origines) return this.finirFigures(geste);
     // gomme : les figures effacées pendant le geste sont déjà retirées ; on garde seulement l'état d'avant pour annuler
     if (geste.gomme) {
       this.memoriser(geste.avant);
@@ -320,6 +280,52 @@ Geometrie.declarerPartie({
     const figure = this.apercu || geste.figure;
     this.apercu = null;
     Tableau.regler(etat => etat.geometrie.figures.push(figure));
+    this.memoriser(geste.avant);
+    this.dessiner();
+  },
+  /* geste interrompu : les aperçus sont abandonnés, et la gomme rend l'état d'avant (geste.avant) */
+  abandonnerGeste(geste) {
+    this.apercus.clear();
+    this.apercu = null;
+    this.zone = null;
+    if (geste.gomme) Tableau.regler(etat => (etat.geometrie = JSON.parse(geste.avant)));
+    this.dessiner();
+  },
+  /* rectangle de sélection (plus de 3 unités de large ou de haut) : les figures dont le centre est dedans s'ajoutent à la sélection */
+  finirZone() {
+    const zone = this.zone;
+    this.zone = null;
+    if (zone && (zone.w > 3 || zone.h > 3))
+      for (const figure of this.p().figures) {
+        const centre = this.monde(figure, this.centre(figure));
+        if (centre.x >= zone.x && centre.x <= zone.x + zone.w && centre.y >= zone.y && centre.y <= zone.y + zone.h)
+          this.choisies.add(figure.id);
+      }
+    this.syncSel();
+    this.dessiner();
+    Tableau.outils();
+  },
+  /* figures existantes saisies (déplacement, rotation) */
+  finirFigures(geste) {
+    // simple clic sans mouvement : il ne fait que changer la sélection
+    if (!geste.bouge) {
+      this.apercus.clear();
+      if (geste.ajout && geste.etaitSel) this.choisies.delete(geste.id);
+      else if (geste.etaitSel && !geste.ajout && !geste.rotation) this.choisies = new Set([geste.id]);
+      this.syncSel();
+      this.dessiner();
+      Tableau.outils();
+      return;
+    }
+    // vrai mouvement : les aperçus remplacent les figures du tableau, et l'état d'avant est gardé pour annuler
+    const maj = [...this.apercus.values()];
+    this.apercus.clear();
+    Tableau.regler(etat => {
+      for (const figure of maj) {
+        const i = etat.geometrie.figures.findIndex(figureDuTableau => figureDuTableau.id === figure.id);
+        if (i >= 0) etat.geometrie.figures[i] = figure;
+      }
+    });
     this.memoriser(geste.avant);
     this.dessiner();
   },

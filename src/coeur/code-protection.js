@@ -15,6 +15,7 @@ import { MC } from "./edition.js";
 import { Cadence } from "./cadence.js";
 import { $ } from "./page.js";
 import { toast } from "./messages.js";
+import { Empreinte } from "./empreinte.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { Prefs } from "./preferences.js";
 import { Dialogue } from "./dialogues.js";
@@ -60,6 +61,17 @@ const AttenteCode = {
   },
 };
 
+/** L'ancienne empreinte courte (« f » suivi de 8 chiffres hexadécimaux au plus), que calculait une page sans SHA-256 : elle
+ *  sert seulement à vérifier un code enregistré ainsi ; aucune nouvelle empreinte ne prend cette forme. */
+function empreinteAncienne(texte) {
+  let melange = 2166136261;
+  for (const caractere of texte) {
+    melange ^= caractere.charCodeAt(0);
+    melange = Math.imul(melange, 16777619);
+  }
+  return "f" + (melange >>> 0).toString(16);
+}
+
 /** Durée lisible pour le message d'attente : « 45 s », « 2 min ». */
 function dureeTexte(secondes) {
   return secondes < 60 ? `${secondes} s` : `${Math.ceil(secondes / 60)} min`;
@@ -78,19 +90,15 @@ const Code = {
     return !!Prefs.lire().codeHash;
   },
   /** Calcule l'empreinte d'un code (pour ne pas garder le code lui-même). */
-  async empreinte(code) {
-    const texte = MC + ":" + code;
-    try {
-      const condensat = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
-      return [...new Uint8Array(condensat)].map(octet => octet.toString(16).padStart(2, "0")).join("");
-    } catch {
-      let h = 2166136261;
-      for (const caractere of texte) {
-        h ^= caractere.charCodeAt(0);
-        h = Math.imul(h, 16777619);
-      }
-      return "f" + (h >>> 0).toString(16);
-    }
+  empreinte(code) {
+    return Empreinte.sha256(MC + ":" + code);
+  },
+  /** Vrai si le code tapé est celui dont l'empreinte est enregistrée. Une empreinte enregistrée ne change jamais : celle
+   *  d'une page qui ne savait pas calculer SHA-256 (ancienne forme courte « f… ») se vérifie toujours avec son calcul.
+   *  @param {string} code @param {string} enregistree l'empreinte gardée dans les préférences */
+  async codeJuste(code, enregistree) {
+    if (/^f[0-9a-f]{1,8}$/.test(enregistree || "")) return empreinteAncienne(MC + ":" + code) === enregistree;
+    return (await this.empreinte(code)) === enregistree;
   },
   actif() {
     if (this.ouvert && Date.now() - this.derniere > 30 * 60000) this.verrouiller(false);
@@ -107,7 +115,7 @@ const Code = {
     for (let essai = 0; essai < 3; essai++) {
       const code = await Dialogue.code(raison, essai ? "Code incorrect, réessayez." : "Entrez le code à 4 chiffres.");
       if (code == null) return false;
-      if ((await this.empreinte(code)) === Prefs.lire().codeHash) {
+      if (await this.codeJuste(code, Prefs.lire().codeHash)) {
         this.ouvert = true;
         this.derniere = Date.now();
         AttenteCode.effacer();

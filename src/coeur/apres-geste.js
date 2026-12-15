@@ -33,7 +33,7 @@ const ApresGeste = {
   travaux: [],
   _image: 0,
   _minuteries: [],
-  /** Inscrit un travail, refait après chaque geste et chaque nouveau dessin. @param {Function} f le travail (idempotent) */
+  /** Inscrit un travail, refait après chaque geste et chaque nouveau dessin. @param {Function} travail le travail (idempotent) */
   sur(travail) {
     this.travaux.push(travail);
   },

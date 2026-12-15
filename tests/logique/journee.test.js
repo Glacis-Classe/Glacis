@@ -1,10 +1,26 @@
-// modules: coeur/edition.js coeur/construction.js coeur/page.js coeur/temps.js coeur/preferences.js calendrier/calendrier.js eleves/eleves-et-appel.js journee/glisser-creneaux.js journee/edt-modele.js journee/deroule.js documents/consignes.js journee/cahier-journal-word.js
 // couvre: journee/edt-modele.js journee/deroule.js journee/cahier-journal-word.js documents/consignes.js
 /* Journée (lot 11) : la logique sans écran. Les utilitaires descendus au socle et au calendrier (norm, heureVers,
    lundiDe), les consignes d'une activité (étapes, pictogramme), la matière comptée d'un rituel, le prochain jour de
    classe (aussi offert au calendrier, inscrit), les activités en même temps, l'entrée du bilan d'une activité, le
    temps d'une activité, l'écran de la journée inscrit auprès du déroulé, les horaires complétés d'un cahier journal
    Word. Activités fictives ; l'écran reste vérifié dans le navigateur (journee*, cahier_journal, preparer_*…). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { heureVers, texteDeLaDate, texteDeRecherche } from "../../src/coeur/temps.js";
+import { Store } from "../../src/coeur/stockage.js";
+import { etapesConsigne, pictoConsigne } from "../../src/documents/consignes.js";
+import { CAL_DEFAUT, Calendrier, lundiDe } from "../../src/calendrier/calendrier.js";
+import { creneaux, enMemeTemps, matiereDe, planComplet, prochainJourDeClasse } from "../../src/journee/edt-modele.js";
+import {
+  couleur,
+  EcranJournee,
+  entreeBilan,
+  indexHoraire,
+  noterBilan,
+  tempsActivite,
+} from "../../src/journee/deroule.js";
+import { cjCompleterHoraires, cjCompleterSemaineType } from "../../src/journee/cahier-journal-word.js";
+
 const act = (debut, fin, x = {}) => ({ debut, fin, titre: "A", type: "francais", icone: "livre", ...x });
 const semaine = plan => {
   Store.mem.cal = structuredClone(CAL_DEFAUT);

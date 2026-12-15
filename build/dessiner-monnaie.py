@@ -163,6 +163,13 @@ def billet(valeur):
     return svg(largeur, hauteur, dessin)
 
 
+def propriete(valeur, image):
+    """Une ligne de MONNAIE_IMG, l'image coupée en morceaux de 100 caractères joints par « + » (lignes courtes, même texte)."""
+    entete, donnees = image.split(",", 1)
+    morceaux = [entete + ","] + [donnees[i : i + 100] for i in range(0, len(donnees), 100)]
+    return f"  {valeur}:\n" + " +\n".join(f'    "{morceau}"' for morceau in morceaux) + ",\n"
+
+
 def main():
     """Dessine tous les billets et toutes les pièces, puis réécrit MONNAIE_IMG dans src/coeur/monnaie-images.js."""
     images = {}
@@ -170,13 +177,13 @@ def main():
         images[str(valeur)] = billet(valeur)
     for valeur in (200, 100, 50, 20, 10, 5, 2, 1):
         images[str(valeur)] = piece(valeur)
-    ligne = "const MONNAIE_IMG = {" + ", ".join(f'"{k}": "{image}"' for k, image in images.items()) + "};"
+    bloc = "const MONNAIE_IMG = {\n" + "".join(propriete(k, image) for k, image in images.items()) + "};"
     src = CIBLE.read_text(encoding="utf-8")
-    nouveau, n = re.subn(r"^const MONNAIE_IMG = \{.*\};$", lambda _: ligne, src, count=1, flags=re.M)
+    nouveau, n = re.subn(r"^const MONNAIE_IMG = \{$.*?^\};$", lambda _: bloc, src, count=1, flags=re.M | re.S)
     if n != 1:
         sys.exit("MONNAIE_IMG introuvable dans " + str(CIBLE))
     CIBLE.write_text(nouveau, encoding="utf-8")
-    print(f"{len(images)} images écrites ({len(ligne) // 1024} Ko) dans {CIBLE.relative_to(RACINE)}")
+    print(f"{len(images)} images écrites ({len(bloc) // 1024} Ko) dans {CIBLE.relative_to(RACINE)}")
 
 
 if __name__ == "__main__":

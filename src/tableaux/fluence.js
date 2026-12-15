@@ -25,6 +25,8 @@ const REPERES_FLUENCE = {
   CE1: "Repère de fin de CE1 (programme 2024) : 70 mots/min.",
   CE2: "Repère de fin de CE2 (programme 2024) : 90 mots/min.",
 };
+/* l'écart entre la première et la dernière mesure, en vert s'il monte (« +12 »), en rouge s'il descend */
+const ecartHtml = ecart => `<span class="${ecart >= 0 ? "fluUp" : "fluDn"}">${ecart >= 0 ? "+" : ""}${ecart}</span>`;
 /** La fluence au tableau Lecture : chronomètre, erreurs au clic, dernier mot lu, mots correctement lus par minute, résultats par élève. */
 const Fluence = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -109,27 +111,14 @@ const Fluence = {
     const conteneur = this.box;
     if (!conteneur?.isConnected) return;
     // le haut du widget (titre, nom de l'élève, boutons) est commun aux quatre états
-    const tete = `<div class="fluenceEntete"><b>${svg("chrono", "iconeSvg iconeDansTexte")}Fluence</b>${this.eleve && this.etat !== "prep" ? `<span>${esc(this.eleve)}</span>` : ""}<button class="btn mini" id="fluenceFermer" title="Fermer le chronomètre de fluence">${svg("fermer")}</button></div>`;
+    const tete =
+      `<div class="fluenceEntete"><b>${svg("chrono", "iconeSvg iconeDansTexte")}Fluence</b>${this.eleve && this.etat !== "prep" ? `<span>${esc(this.eleve)}</span>` : ""}<button ` +
+      `class="btn mini" id="fluenceFermer" title="Fermer ` +
+      `le chronomètre de fluence">${svg("fermer")}</button></div>`;
     // quatre états : « prep » (réglages avant la lecture), « run » (lecture chronométrée), « fin » (on clique le dernier mot lu), puis les résultats
     let html = "";
-    if (this.etat === "prep") {
-      const listeEleves = eleves();
-      html = `<label class="fluenceEtiquetteEleve">Élève <select id="fluenceEleve"><option value="">— qui lit ? —</option>${listeEleves.map(eleve => `<option${eleve === this.eleve ? " selected" : ""}>${esc(eleve)}</option>`).join("")}</select></label>
-        <div class="fluenceReglages"><label>Durée <select id="fluenceDuree">${[
-          [30, "30 s"],
-          [60, "1 min"],
-          [120, "2 min"],
-        ]
-          .map(
-            ([valeur, nom]) =>
-              `<option value="${valeur}"${valeur === this.duree ? " selected" : ""}>${esc(nom)}</option>`
-          )
-          .join("")}</select></label>
-          <label class="caseACocher"><input type="checkbox" id="fluenceTextePrepare"${this.prepare ? " checked" : ""}> texte préparé</label></div>
-        <p class="small">Départ : <b>« ${esc(this.mot(this.debut))} »</b> · un clic sur un mot change le départ.</p>
-        <button class="btn actionPrincipale fluGo" id="fluenceDepart">${svg("lectureMedia")} Top départ <span class="small">(espace)</span></button>
-        <button class="btn fluBas" id="fluRes">${svg("resultats", "iconeSvg iconeDansTexte")}Résultats de la classe</button>`;
-    } else if (this.etat === "run") {
+    if (this.etat === "prep") html = this.htmlAvantLecture();
+    else if (this.etat === "run") {
       // lecture en cours : un clic sur un mot mal lu compte une erreur, un second clic l'annule
       html = `<div class="fluChr" id="fluChr">${this.fmt(this.duree - this.ecoule)}</div>
         <p class="small">Clic sur un mot mal lu : erreur (en rouge). Nouveau clic : annuler.</p>
@@ -143,13 +132,17 @@ const Fluence = {
       // résultats : mots lus, erreurs (corrigeables avec − et +) et mots correctement lus par minute, comparés aux repères du niveau de l'élève
       const stats = this.stats(),
         niveau = this.eleve ? niveauDe(this.eleve) : null;
-      html = `<div class="fluSt"><div><span>Mots lus</span><b>${stats.lus}</b></div>
-          <div><span>Erreurs</span><b><button class="btn mini" id="fluenceErreursMoins">${svg("moins")}</button> ${stats.err} <button class="btn mini" id="fluenceErreursPlus">${svg("ajouter")}</button></b></div>
+      html =
+        `<div class="fluSt"><div><span>Mots lus</span><b>${stats.lus}</b></div>
+          <div><span>Erreurs</span><b><button class="btn mini" id="fluenceErreursMoins">${svg("moins")}</button> ${stats.err} ` +
+        (`<button class="btn mini" id="fluenceErreursPlus">${svg("ajouter")}</button></b></div>
           <div><span>Temps</span><b>${this.fmt(stats.secondes)}</b></div></div>
         <div class="fluenceBilan"><b>${stats.mclm}</b> mots correctement lus par minute</div>
         ${niveau && REPERES_FLUENCE[niveau] ? `<p class="small fluRep">${REPERES_FLUENCE[niveau]}</p>` : ""}
         <p class="small">Clic sur un mot : changer le dernier mot lu · clic droit : erreur.</p>
-        <div class="fluB2"><button class="btn actionPrincipale" id="fluSave"${this.eleve ? "" : " disabled"}>${svg("enregistrer", "iconeSvg iconeDansTexte")}Enregistrer${this.eleve ? " pour " + esc(this.eleve) : ""}</button><button class="btn" id="fluRaz">${svg("suivant")} Élève suivant</button></div>`;
+        <div class="fluB2"><button class="btn actionPrincipale" ` +
+          `id="fluSave"${this.eleve ? "" : " disabled"}>${svg("enregistrer", "iconeSvg iconeDansTexte")}Enregistrer${this.eleve ? " pour " + esc(this.eleve) : ""}</button>`) +
+        `<button class="btn" id="fluRaz">${svg("suivant")} Élève suivant</button></div>`;
     }
     // afficher, puis brancher les boutons ; ceux qui n'existent pas dans l'état affiché sont ignorés (d'où les « ?. »)
     conteneur.innerHTML = tete + html;
@@ -176,6 +169,28 @@ const Fluence = {
       this.eleve = "";
       this.raz();
     });
+  },
+  /* avant la lecture : l'élève, la durée, le texte préparé, le mot de départ */
+  htmlAvantLecture() {
+    const listeEleves = eleves();
+    return (
+      `<label class="fluenceEtiquetteEleve">Élève <select id="fluenceEleve">` +
+      `<option value="">— qui lit ? —</option>${listeEleves.map(eleve => `<option${eleve === this.eleve ? " selected" : ""}>${esc(eleve)}</option>`).join("")}</select></label>
+        <div class="fluenceReglages"><label>Durée <select id="fluenceDuree">${[
+          [30, "30 s"],
+          [60, "1 min"],
+          [120, "2 min"],
+        ]
+          .map(
+            ([valeur, nom]) =>
+              `<option value="${valeur}"${valeur === this.duree ? " selected" : ""}>${esc(nom)}</option>`
+          )
+          .join("")}</select></label>
+          <label class="caseACocher"><input type="checkbox" id="fluenceTextePrepare"${this.prepare ? " checked" : ""}> texte préparé</label></div>
+        <p class="small">Départ : <b>« ${esc(this.mot(this.debut))} »</b> · un clic sur un mot change le départ.</p>
+        <button class="btn actionPrincipale fluGo" id="fluenceDepart">${svg("lectureMedia")} Top départ <span class="small">(espace)</span></button>
+        <button class="btn fluBas" id="fluRes">${svg("resultats", "iconeSvg iconeDansTexte")}Résultats de la classe</button>`
+    );
   },
   /** Lance le chronomètre de lecture. */
   demarrer() {
@@ -300,7 +315,11 @@ const Fluence = {
     return liste
       .map(
         mesure =>
-          `<button class="fluenceSupprimerMesure" data-del="${mesure.id}" title="${esc(mesure.texte)} · ${mesure.mots} ${mesure.unite === "syllabes" ? "syllabes" : "mots"}, ${mesure.erreurs} erreur${mesure.erreurs > 1 ? "s" : ""}, ${mesure.secondes} s${mesure.prepare ? " · texte préparé" : ""} — clic pour supprimer">${dateDuTexte(mesure.date).getDate()}/${dateDuTexte(mesure.date).getMonth() + 1} · <b>${mesure.mclm}</b>${mesure.prepare ? svg("etoile", "iconeSvg iconeDansTexte") : ""}</button>`
+          `<button class="fluenceSupprimerMesure" data-del="${mesure.id}" title="${esc(mesure.texte)} ` +
+          `· ${mesure.mots} ${mesure.unite === "syllabes" ? "syllabes" : "mots"}, ${mesure.erreurs} ` +
+          `erreur${mesure.erreurs > 1 ? "s" : ""}, ${mesure.secondes} s${mesure.prepare ? " · texte préparé" : ""} — ` +
+          `clic pour supprimer">${dateDuTexte(mesure.date).getDate()}/${dateDuTexte(mesure.date).getMonth() + 1} · ` +
+          `<b>${mesure.mclm}</b>${mesure.prepare ? svg("etoile", "iconeSvg iconeDansTexte") : ""}</button>`
       )
       .join("");
   },
@@ -308,7 +327,7 @@ const Fluence = {
    *  @param {Function} courbe dessine la courbe @returns {string} */
   evolution(liste, courbe) {
     const ecart = liste.length > 1 ? liste.at(-1).mclm - liste[0].mclm : null;
-    return `${courbe(liste)}${ecart != null ? `<span class="${ecart >= 0 ? "fluUp" : "fluDn"}">${ecart >= 0 ? "+" : ""}${ecart}</span>` : ""}`;
+    return `${courbe(liste)}${ecart != null ? ecartHtml(ecart) : ""}`;
   },
   /** Le tableau des résultats : une ligne par élève, ses mesures (textes, puis syllabes) et leur évolution.
    *  @returns {string} */
@@ -342,8 +361,11 @@ const Fluence = {
         const enSyllabes = syllabes.length
           ? `<div class="fluSyl"><span class="small">syllabes</span>${this.boutonsMesures(syllabes)}</div>`
           : "";
-        return `<tr><td><b>${esc(n)}</b> ${coursDouble() ? badgeDuNiveau(n) : ""}</td><td class="fluenceCelluleMesures">${textes.length ? this.boutonsMesures(textes) : '<span class="small">—</span>'}${enSyllabes}</td>
-        <td>${this.evolution(textes, spark)}${syllabes.length > 1 ? `<div>${this.evolution(syllabes, spark)}</div>` : ""}</td></tr>`;
+        return (
+          `<tr><td><b>${esc(n)}</b> ${coursDouble() ? badgeDuNiveau(n) : ""}</td>` +
+          `<td class="fluenceCelluleMesures">${textes.length ? this.boutonsMesures(textes) : '<span class="small">—</span>'}${enSyllabes}</td>
+        <td>${this.evolution(textes, spark)}${syllabes.length > 1 ? `<div>${this.evolution(syllabes, spark)}</div>` : ""}</td></tr>`
+        );
       })
       .join("")}</tbody></table>
       ${sans.length ? `<p class="small">Pas encore de mesure : ${sans.map(esc).join(", ")}.</p>` : ""}`;
@@ -353,7 +375,8 @@ const Fluence = {
     const rendre = () => this.htmlResultats();
     await Dialogue.ouvrir(
       `<h3>Fluence : résultats de la classe</h3>
-      <p class="small">MCLM : mots correctement lus par minute ; SCLM : syllabes correctement lues par minute (syllabaire, « Une minute »). ★ : texte préparé. Clic sur une mesure pour la supprimer (erreur de saisie).</p>
+      <p class="small">MCLM : mots correctement lus par minute ; SCLM : syllabes correctement lues par minute ` +
+        `(syllabaire, « Une minute »). ★ : texte préparé. Clic sur une mesure pour la supprimer (erreur de saisie).</p>
       <div class="fluTab" id="fluTab">${rendre()}</div>
       <div class="boutonsDialogue"><button class="btn" id="fluCsv">Exporter (tableur CSV)</button><span style="flex:1"></span><button class="btn actionPrincipale" data-annuler>Fermer</button></div>`,
       (dialogue, fermer) => {

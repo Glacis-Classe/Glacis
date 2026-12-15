@@ -221,10 +221,13 @@ Tableau.declarerPartie({
       n = Math.max(1, e.lignes || 1);
     element.style.width = (e.largeur || 34) + "rem";
     // la bulle : barre de déplacement avec ses boutons (écriture plus petite, plus grande, fermer), lignes d'écriture, poignée de taille
-    element.innerHTML = `<div class="tbBulleTete" title="Déplacer la bulle"><span class="tbBulleGrip" aria-hidden="true"></span><span class="tbBulleBtns">
-        <button type="button" data-bulle-action="moins" title="Écriture plus petite" aria-label="Écriture plus petite">A−</button><button type="button" data-bulle-action="plus" title="Écriture plus grande" aria-label="Écriture plus grande">A+</button>
+    element.innerHTML =
+      `<div class="tbBulleTete" title="Déplacer la bulle"><span class="tbBulleGrip" aria-hidden="true"></span><span class="tbBulleBtns">
+        <button type="button" data-bulle-action="moins" title="Écriture plus petite" aria-label="Écriture plus petite">A−</button>` +
+      `<button type="button" data-bulle-action="plus" title="Écriture plus grande" aria-label="Écriture plus grande">A+</button>
         <button type="button" class="tbBulleX" data-bulle-action="x" title="Fermer la bulle" aria-label="Fermer la bulle">${svg("fermer")}</button></span></div>
-      <div class="tbBulleCorps lg-${this.reglureBulles()}" tabindex="0" role="button" aria-label="Écrire dans la bulle" style="--ls:${geometrie.R}px;height:${geometrie.haut(n)}px">${this.svgBulle(e)}</div>
+      <div class="tbBulleCorps lg-${this.reglureBulles()}" tabindex="0" role="button" aria-label="Écrire dans ` +
+      `la bulle" style="--ls:${geometrie.R}px;height:${geometrie.haut(n)}px">${this.svgBulle(e)}</div>
       <span class="tbBulleTaille" title="Agrandir ou rapetisser la bulle (largeur et nombre de lignes)" aria-hidden="true"></span>`;
     const corps = $(".tbBulleCorps", element);
     // clic sur une ligne : on écrit à cet endroit ; Entrée ou Espace au clavier : sur la première ligne
@@ -317,13 +320,16 @@ Tableau.declarerPartie({
      textes en cursive */
   optionsBlanc(conteneur, etat) {
     const reglure = this.reglureBulles(etat);
-    conteneur.innerHTML = `<label title="Bulles d'écriture et textes en cursive : au CP, les majuscules s'écrivent en bâtons ; ensuite, en cursive">Niveau <select id="tableauxNiveauEcritureBlanc">${Object.entries(
-      Ecriture.NIVEAUX
-    )
-      .map(
-        ([cle, texte]) => `<option value="${cle}"${Ecriture.niveau() === cle ? " selected" : ""}>${esc(texte)}</option>`
+    conteneur.innerHTML =
+      `<label title="Bulles d'écriture et textes en cursive : au CP, les majuscules ` +
+      `s'écrivent en bâtons ; ensuite, en cursive">Niveau <select id="tableauxNiveauEcritureBlanc">${Object.entries(
+        Ecriture.NIVEAUX
       )
-      .join("")}</select></label>
+        .map(
+          ([cle, texte]) =>
+            `<option value="${cle}"${Ecriture.niveau() === cle ? " selected" : ""}>${esc(texte)}</option>`
+        )
+        .join("")}</select></label>
         <label title="Lignes des bulles d'écriture, comme sur le tableau avec lignages">Réglure <select id="tableauxReglureBlanc">${Object.entries(
           REGLURES_BULLE
         )

@@ -41,6 +41,29 @@ function fractionLettres(n, denominateur) {
     })();
   return `${enLettres(n)} ${n > 1 ? nom[1] : nom[0]}`;
 }
+/* un gros pas (10 ou 100 parts d'un coup), seulement pour les centièmes et les millièmes, et plus petit que le tout */
+function grosPasHtml(champ, denominateur, valeur, sens) {
+  if (!(denominateur >= 100 && valeur < denominateur)) return "";
+  const signe = sens < 0 ? "−" : "+";
+  return (
+    `<button type="button" class="btn mini" data-fraction-champ="${champ}" data-fraction-pas="${sens * valeur}" ` +
+    `title="${signe} ${valeur}">${signe}${valeur}</button>`
+  );
+}
+/* le signe qui compare deux produits en croix */
+function signeEntre(gauche, droite) {
+  if (gauche < droite) return "<";
+  return gauche > droite ? ">" : "=";
+}
+/* « 1 unité et trois quarts », « 2 unités exactement » : la partie entière d'une fraction plus grande qu'une unité */
+function unitesEnTout(n, denominateur) {
+  const e = Math.floor(n / denominateur),
+    reste = n % denominateur;
+  return (
+    `<br><span class="small">${e} unité${e > 1 ? "s" : ""}${reste ? ` et ${fractionLettres(reste, denominateur)}` : ""}` +
+    `${reste === 0 ? " exactement" : ""}</span>`
+  );
+}
 const Fractions = {
   /** Les réglages des fractions : forme, dénominateur et numérateur de la première fraction, et de la seconde si on
    *  compare. */
@@ -150,23 +173,27 @@ const Fractions = {
     const champDenominateur = k ? "den2" : "den",
       n = k ? "num2" : "num",
       qui = k ? "2ᵉ" : "1ʳᵉ",
+      denominateur = preferences[champDenominateur],
       pas = (nom, delta, icone) =>
-        `<button type="button" class="btnIc" data-fraction-champ="${n}" data-s="${delta}" title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`,
-      dec = valeur => (preferences[champDenominateur] >= 100 && valeur < preferences[champDenominateur] ? valeur : 0),
-      mini = (valeur, sens) =>
-        dec(valeur)
-          ? `<button type="button" class="btn mini" data-fraction-champ="${n}" data-fraction-pas="${sens * valeur}" title="${sens < 0 ? "−" : "+"} ${valeur}">${sens < 0 ? "−" : "+"}${valeur}</button>`
-          : "",
-      gros = preferences[champDenominateur] === 1000 ? [100, 10] : [10];
-    return `<span class="frCtl c${k}"><b>${qui}</b> <select data-fraction-denominateur="${champDenominateur}" aria-label="Nombre de parts, ${qui} fraction">${[2, 3, 4, 5, 6, 8, 10, 12, 100, 1000].map(partsChoisies => `<option${partsChoisies === preferences[champDenominateur] ? " selected" : ""}>${partsChoisies}</option>`).join("")}</select> parts
-      <span class="pasApas">${preferences[champDenominateur] >= 100 ? gros.map(valeur => mini(valeur, -1)).join("") : ""}${pas("Une part coloriée de moins", -1, "moins")}<b class="fractionNombreChoisi">${preferences[n]}</b>${pas("Une part coloriée de plus", 1, "ajouter")}${
-        preferences[champDenominateur] >= 100
+        `<button type="button" class="btnIc" data-fraction-champ="${n}" data-s="${delta}" title="${esc(nom)}" ` +
+        `aria-label="${esc(nom)}">${svg(icone)}</button>`,
+      gros = denominateur === 1000 ? [100, 10] : [10],
+      mini = (valeur, sens) => grosPasHtml(n, denominateur, valeur, sens),
+      option = partsChoisies => `<option${partsChoisies === denominateur ? " selected" : ""}>${partsChoisies}</option>`,
+      moins = denominateur >= 100 ? gros.map(valeur => mini(valeur, -1)).join("") : "",
+      plus =
+        denominateur >= 100
           ? [...gros]
               .reverse()
               .map(valeur => mini(valeur, 1))
               .join("")
-          : ""
-      }</span></span>`;
+          : "";
+    return (
+      `<span class="frCtl c${k}"><b>${qui}</b> <select data-fraction-denominateur="${champDenominateur}" ` +
+      `aria-label="Nombre de parts, ${qui} fraction">${[2, 3, 4, 5, 6, 8, 10, 12, 100, 1000].map(option).join("")}</select> parts
+      <span class="pasApas">${moins}${pas("Une part coloriée de moins", -1, "moins")}` +
+      `<b class="fractionNombreChoisi">${preferences[n]}</b>${pas("Une part coloriée de plus", 1, "ajouter")}${plus}</span></span>`
+    );
   },
   /** Dessine la capsule du bas (Comparer et réglage de chaque fraction) puis les parts. */
   construireParts() {
@@ -177,7 +204,8 @@ const Fractions = {
     // la capsule du bas : le bouton « Comparer », puis le réglage de la fraction (et de la seconde, si on compare)
     Panneaux.capsule(
       this.fenetre,
-      `<button type="button" class="btn${preferences.comparer ? " on" : ""}" id="fractionComparer" aria-pressed="${preferences.comparer}" title="Afficher une seconde fraction pour les comparer">${svg("comparer", "iconeSvg iconeDansTexte")}Comparer</button>
+      `<button type="button" class="btn${preferences.comparer ? " on" : ""}" id="fractionComparer" aria-pressed="${preferences.comparer}" title="Afficher ` +
+        `une seconde fraction pour les comparer">${svg("comparer", "iconeSvg iconeDansTexte")}Comparer</button>
       <span class="filet"></span>${this.commandeFraction(preferences, 0)}${preferences.comparer ? this.commandeFraction(preferences, 1) : ""}`
     );
     this.modes?.choisir(preferences.forme);
@@ -252,9 +280,54 @@ const Fractions = {
   },
   /** Écrit une fraction en chiffres (numérateur sur dénominateur), en lettres, et en unités entières s'il y en a. */
   ecritFraction(n, denominateur, cls) {
-    const e = Math.floor(n / denominateur),
-      reste = n % denominateur;
-    return `<div class="fractionEcriture ${cls}"><span class="fractionBarre"><b>${n}</b><i></i><b>${denominateur}</b></span><span class="fractionLettresEcrites">${fractionLettres(n, denominateur)}${n >= denominateur && n ? `<br><span class="small">${e} unité${e > 1 ? "s" : ""}${reste ? ` et ${fractionLettres(reste, denominateur)}` : ""}${reste === 0 ? " exactement" : ""}</span>` : ""}</span></div>`;
+    const unites = n >= denominateur && n ? unitesEnTout(n, denominateur) : "";
+    return (
+      `<div class="fractionEcriture ${cls}"><span class="fractionBarre"><b>${n}</b><i></i>` +
+      `<b>${denominateur}</b></span>` +
+      `<span class="fractionLettresEcrites">${fractionLettres(n, denominateur)}${unites}</span></div>`
+    );
+  },
+  /* la place d'une part dans la grille d'une unité ; un carreau vaut un dixième du côté : un dixième est une colonne
+     entière, un centième un carreau, un millième une bande fine dans un carreau */
+  placeDansLaGrille(j, denominateur, departX, departY) {
+    const cote = 300,
+      cellule = cote / 10;
+    if (denominateur === 10) return [departX + j * cellule, departY, cellule, cote];
+    if (denominateur === 100)
+      return [departX + Math.floor(j / 10) * cellule, departY + (j % 10) * cellule, cellule, cellule];
+    const colonne = Math.floor(j / 100),
+      row = Math.floor(j / 10) % 10,
+      rangDansDixaine = j % 10;
+    return [
+      departX + colonne * cellule + (rangDansDixaine * cellule) / 10,
+      departY + row * cellule,
+      cellule / 10,
+      cellule,
+    ];
+  },
+  /* la grille d'une unité : ses parts (coloriées jusqu'à n), ses traits et son contour */
+  grilleDUneUnite(unite, n, denominateur, k, cls, departX) {
+    const cote = 300,
+      departY = 10,
+      cellule = cote / 10;
+    let svg = "";
+    for (let j = 0; j < denominateur; j++) {
+      const numeroPart = unite * denominateur + j,
+        coloriee = numeroPart < n ? cls : "",
+        [x, y, w, h] = this.placeDansLaGrille(j, denominateur, departX, departY);
+      svg +=
+        `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" ` +
+        `height="${h.toFixed(2)}" ` +
+        `class="fractionPart fractionGrille${denominateur === 1000 ? " fin" : ""} ${coloriee}" data-k="${k}" ` +
+        `data-fraction-part-numero="${numeroPart}"/>`;
+    }
+    if (denominateur === 1000)
+      for (let trait = 1; trait < 10; trait++)
+        svg += `<path d="M${departX} ${departY + trait * cellule}h${cote}" class="fractionGrilleLigne"/>`;
+    if (denominateur >= 100)
+      for (let trait = 1; trait < 10; trait++)
+        svg += `<path d="M${departX + trait * cellule} ${departY}v${cote}" class="fractionGrilleLigne traitFort"/>`;
+    return svg + `<rect x="${departX}" y="${departY}" width="${cote}" height="${cote}" class="fractionContourUnite"/>`;
   },
   /* forme Grille (fractions décimales), sinon les parts */
   dessiner() {
@@ -277,49 +350,21 @@ const Fractions = {
         continue;
       }
       let svg = "";
-      for (let unite = 0; unite < nombreUnites; unite++) {
-        const departX = 10 + unite * (cote + ecartUnites),
-          departY = 10,
-          cellule = cote / 10; // un carreau vaut un dixième du côté : un dixième est une colonne entière, un centième un carreau, un millième une bande fine dans un carreau
-        for (let j = 0; j < denominateur; j++) {
-          const numeroPart = unite * denominateur + j,
-            coloriee = numeroPart < n ? cls : "";
-          let x, y, w, h;
-          if (denominateur === 10) {
-            x = departX + j * cellule;
-            y = departY;
-            w = cellule;
-            h = cote;
-          } else if (denominateur === 100) {
-            x = departX + Math.floor(j / 10) * cellule;
-            y = departY + (j % 10) * cellule;
-            w = h = cellule;
-          } else {
-            const colonne = Math.floor(j / 100),
-              row = Math.floor(j / 10) % 10,
-              rangDansDixaine = j % 10;
-            x = departX + colonne * cellule + (rangDansDixaine * cellule) / 10;
-            y = departY + row * cellule;
-            w = cellule / 10;
-            h = cellule;
-          }
-          svg += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" class="fractionPart fractionGrille${denominateur === 1000 ? " fin" : ""} ${coloriee}" data-k="${k}" data-fraction-part-numero="${numeroPart}"/>`;
-        }
-        if (denominateur === 1000)
-          for (let trait = 1; trait < 10; trait++)
-            svg += `<path d="M${departX} ${departY + trait * cellule}h${cote}" class="fractionGrilleLigne"/>`;
-        if (denominateur >= 100)
-          for (let trait = 1; trait < 10; trait++)
-            svg += `<path d="M${departX + trait * cellule} ${departY}v${cote}" class="fractionGrilleLigne traitFort"/>`;
-        svg += `<rect x="${departX}" y="${departY}" width="${cote}" height="${cote}" class="fractionContourUnite"/>`;
-      }
+      for (let unite = 0; unite < nombreUnites; unite++)
+        svg += this.grilleDUneUnite(unite, n, denominateur, k, cls, 10 + unite * (cote + ecartUnites));
       html += `<div class="frLigne"><svg class="frSvg frGrille" viewBox="0 0 ${nombreUnites * (cote + ecartUnites) + 4} ${cote + 20}">${svg}</svg>${this.ecrit(n, denominateur, cls)}</div>`;
     }
     if (preferences.comparer && FR_DEC.includes(preferences.den) && FR_DEC.includes(preferences.den2)) {
       const produitGauche = preferences.num * preferences.den2,
         produitDroit = preferences.num2 * preferences.den,
-        signe = produitGauche < produitDroit ? "<" : produitGauche > produitDroit ? ">" : "=";
-      html += `<div class="frCmpR">${preferences.signe ? `<b class="frDecN fractionPremiere">${nombreEcritEnFrancais(preferences.num / preferences.den)}</b><span class="fractionSigne">${signe}</span><b class="frDecN fractionSeconde">${nombreEcritEnFrancais(preferences.num2 / preferences.den2)}</b>` : `<button class="btn actionPrincipale" id="frVoir">Comparer : &lt;, &gt; ou = ?</button>`}</div>`;
+        signe = signeEntre(produitGauche, produitDroit);
+      html += `<div class="frCmpR">${
+        preferences.signe
+          ? `<b class="frDecN fractionPremiere">${nombreEcritEnFrancais(preferences.num / preferences.den)}</b>` +
+            `<span class="fractionSigne">${signe}</span>` +
+            `<b class="frDecN fractionSeconde">${nombreEcritEnFrancais(preferences.num2 / preferences.den2)}</b>`
+          : `<button class="btn actionPrincipale" id="frVoir">Comparer : &lt;, &gt; ou = ?</button>`
+      }</div>`;
     }
     zone.innerHTML = html;
     zone.classList.toggle("fractionComparaison", !!preferences.comparer);
@@ -374,7 +419,10 @@ const Fractions = {
     for (let unite = 0; unite < nombreUnites; unite++)
       for (let j = 0; j < denominateur; j++) {
         const numeroPart = unite * denominateur + j;
-        dessin += `<rect x="${20 + unite * (largeurUnite + 12) + (j * largeurUnite) / denominateur}" y="10" width="${largeurUnite / denominateur}" height="${hauteur}" class="fractionPart ${numeroPart < n ? cls : ""}" data-k="${k}" data-fraction-part-numero="${numeroPart}"/>`;
+        dessin +=
+          `<rect x="${20 + unite * (largeurUnite + 12) + (j * largeurUnite) / denominateur}" y="10" ` +
+          `width="${largeurUnite / denominateur}" height="${hauteur}" class="fractionPart ${numeroPart < n ? cls : ""}" ` +
+          `data-k="${k}" data-fraction-part-numero="${numeroPart}"/>`;
       }
     for (let unite = 0; unite < nombreUnites; unite++)
       dessin += `<rect x="${20 + unite * (largeurUnite + 12)}" y="10" width="${largeurUnite}" height="${hauteur}" class="fractionContourUnite"/>`;
@@ -394,10 +442,12 @@ const Fractions = {
           angleFin = ((j + 1) / denominateur) * 2 * Math.PI;
         const point = angle =>
           `${(centreX + rayon * Math.sin(angle)).toFixed(2)} ${(centreY - rayon * Math.cos(angle)).toFixed(2)}`;
+        const fin = `class="fractionPart ${numeroPart < n ? cls : ""}" data-k="${k}" data-fraction-part-numero="${numeroPart}"/>`,
+          grandArc = angleFin - angleDebut > Math.PI ? 1 : 0;
         dessin +=
           denominateur === 1
-            ? `<circle cx="${centreX}" cy="${centreY}" r="${rayon}" class="fractionPart ${numeroPart < n ? cls : ""}" data-k="${k}" data-fraction-part-numero="${numeroPart}"/>`
-            : `<path d="M${centreX} ${centreY}L${point(angleDebut)}A${rayon} ${rayon} 0 ${angleFin - angleDebut > Math.PI ? 1 : 0} 1 ${point(angleFin)}Z" class="fractionPart ${numeroPart < n ? cls : ""}" data-k="${k}" data-fraction-part-numero="${numeroPart}"/>`;
+            ? `<circle cx="${centreX}" cy="${centreY}" r="${rayon}" ${fin}`
+            : `<path d="M${centreX} ${centreY}L${point(angleDebut)}A${rayon} ${rayon} 0 ${grandArc} 1 ${point(angleFin)}Z" ${fin}`;
       }
       dessin += `<circle cx="${centreX}" cy="${centreY}" r="${rayon}" class="fractionContourUnite"/>`;
     }
@@ -413,23 +463,33 @@ const Fractions = {
     dessin += `<line x1="20" y1="${ordonnee}" x2="${longueur + 45}" y2="${ordonnee}" class="droiteLigne"/>`;
     for (let graduation = 0; graduation <= nombreUnites * denominateur; graduation++) {
       const ent = graduation % denominateur === 0;
-      dessin += `<line x1="${x(graduation / denominateur)}" y1="${ordonnee - (ent ? 18 : 11)}" x2="${x(graduation / denominateur)}" y2="${ordonnee + (ent ? 18 : 11)}" class="traitGraduation${ent ? " traitFort" : ""}"/>
-            <rect x="${x(graduation / denominateur) - longueur / nombreUnites / denominateur / 2}" y="${ordonnee - 40}" width="${longueur / nombreUnites / denominateur}" height="80" class="drHit" data-k="${k}" data-fraction-part-numero="${graduation - 1}"/>`;
+      dessin +=
+        `<line x1="${x(graduation / denominateur)}" y1="${ordonnee - (ent ? 18 : 11)}" ` +
+        `x2="${x(graduation / denominateur)}" y2="${ordonnee + (ent ? 18 : 11)}" ` +
+        `class="traitGraduation${ent ? " traitFort" : ""}"/>
+            <rect x="${x(graduation / denominateur) - longueur / nombreUnites / denominateur / 2}" ` +
+        `y="${ordonnee - 40}" width="${longueur / nombreUnites / denominateur}" height="80" class="drHit" ` +
+        `data-k="${k}" data-fraction-part-numero="${graduation - 1}"/>`;
       if (ent)
         dessin += `<text x="${x(graduation / denominateur)}" y="${ordonnee + 45}" class="droiteNombre" style="font-size:24px">${graduation / denominateur}</text>`;
     }
     if (n > 0)
-      dessin += `<line x1="${x(0)}" y1="${ordonnee}" x2="${x(n / denominateur)}" y2="${ordonnee}" class="frSeg ${cls}"/><circle cx="${x(n / denominateur)}" cy="${ordonnee}" r="10" class="fractionPoint ${cls}"/>`;
+      dessin +=
+        `<line x1="${x(0)}" y1="${ordonnee}" x2="${x(n / denominateur)}" y2="${ordonnee}" class="frSeg ${cls}"/>` +
+        `<circle cx="${x(n / denominateur)}" cy="${ordonnee}" r="10" class="fractionPoint ${cls}"/>`;
     return `<svg class="frSvg" viewBox="0 0 ${longueur + 60} 110">${dessin}</svg>`;
   },
   /* le signe < > = entre les deux fractions, ou le bouton qui le révèle */
   comparaisonHtml(preferences) {
     const produitGauche = preferences.num * preferences.den2,
       produitDroit = preferences.num2 * preferences.den,
-      signe = produitGauche < produitDroit ? "<" : produitGauche > produitDroit ? ">" : "=";
+      signe = signeEntre(produitGauche, produitDroit);
     return `<div class="frCmpR">${
       preferences.signe
-        ? `<span class="fractionBarre fractionPremiere"><b>${preferences.num}</b><i></i><b>${preferences.den}</b></span><span class="fractionSigne">${signe}</span><span class="fractionBarre fractionSeconde"><b>${preferences.num2}</b><i></i><b>${preferences.den2}</b></span>`
+        ? `<span class="fractionBarre fractionPremiere"><b>${preferences.num}</b><i></i>` +
+          `<b>${preferences.den}</b></span><span class="fractionSigne">${signe}</span>` +
+          `<span class="fractionBarre fractionSeconde"><b>${preferences.num2}</b><i></i>` +
+          `<b>${preferences.den2}</b></span>`
         : `<button class="btn actionPrincipale" id="frVoir">Comparer : &lt;, &gt; ou = ?</button>`
     }</div>`;
   },

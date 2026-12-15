@@ -33,7 +33,7 @@ const ONG_IC = {
   pb: "puzzle",
   presents: "eleves",
 };
-/* nom court d'un onglet. Tableaux : toujours (11 novembre 2026 : icône et nom court) ;
+/* nom court d'un onglet. Tableaux : toujours ;
    Rituels : seulement quand la barre manque de place (palier .barreResserree). Le nom entier reste dans l'infobulle. */
 const ONG_COURT = {
   blanc: "Blanc",
@@ -54,12 +54,12 @@ function habillerOnglet(bouton, idVue) {
       tab = idVue === "vueDesTableaux",
       titreCourt = ONG_COURT[k],
       court = titreCourt && titreCourt !== nom ? titreCourt : "";
-    bouton.innerHTML =
-      svg(ONG_IC[k]) +
-      (court && tab
-        ? `<span>${court}</span>`
-        : `<span${court ? ' class="ongLong"' : ""}>${bouton.innerHTML}</span>` +
-          (court ? `<span class="ongCourt" aria-hidden="true">${court}</span>` : ""));
+    // les Tableaux : le nom court seul ; ailleurs le nom long, et le court à sa place quand la barre manque de place
+    let noms = `<span>${bouton.innerHTML}</span>`;
+    if (court && tab) noms = `<span>${court}</span>`;
+    else if (court)
+      noms = `<span class="ongLong">${bouton.innerHTML}</span><span class="ongCourt" aria-hidden="true">${court}</span>`;
+    bouton.innerHTML = svg(ONG_IC[k]) + noms;
     bouton.setAttribute("aria-label", nom);
     if (!bouton.title) bouton.title = nom;
     bouton.querySelector("svg")?.setAttribute("aria-hidden", "true");
@@ -128,7 +128,7 @@ function cadreReglagesRituels(bar) {
   appliquer();
 }
 /** Range les onglets d'un écran (Tableaux, Rituels) dans la barre de menus et leurs options dans une ligne fine dessous.
- *  @param {HTMLElement} v la vue (#vueDesTableaux, #vueRituels) */
+ *  @param {HTMLElement} nomVue la vue (#vueDesTableaux, #vueRituels) */
 function ongletsDeuxRangs(nomVue) {
   const bar = nomVue?.querySelector(":scope > .tbBar");
   if (!bar || bar.classList.contains("tbBar2")) return;

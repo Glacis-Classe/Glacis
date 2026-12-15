@@ -1,5 +1,4 @@
-"""« Le jour » et le widget « Journée » de l'Accueil harmonisés avec la grille de Préparer (décision, 11 novembre
-2026) : mêmes cartes (teinte et liseré de la matière, horaire à côté du titre, pauses en bandes rayées, activité en cours
+"""« Le jour » et le widget « Journée » de l'Accueil harmonisés avec la grille de Préparer : mêmes cartes (teinte et liseré de la matière, horaire à côté du titre, pauses en bandes rayées, activité en cours
 entourée) ; même vocabulaire (Description, Séance du jour, Matériel, Documents joints) ; pictogrammes dessinés, plus
 d'émojis ; « Le jour » se modifie par le panneau commun de la grille (titre, séance du jour, ajout, retrait, Annuler) ;
 La semaine : la séance du jour dans le même panneau ; l'emploi du temps garde le rituel rattaché ; 1366 × 768 ; remplaçant.

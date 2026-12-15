@@ -16,6 +16,7 @@ fabriqués par les scripts du dossier `themes/` **à la racine du dépôt** (voi
 | Module | Rôle |
 |---|---|
 | `themes-de-base.js` | le thème choisi et sa pose (`--bg`, `--accent`, `--soft`, `--motif`, formes du décor) |
+| `collection-themes.js` | la vérification d'un thème d'une collection reçue (couleurs, formes, illustrations, mois) |
 | `themes-importes.js` | les collections de thèmes ; seul point d'écriture de la donnée `themes` (`Themes.enregistrer`) |
 | `themes-dossier.js` | un fichier `.json` par collection dans le sous-dossier « themes » du dossier de la classe |
 | `ornements.css` | le style des ornements posés par un thème |

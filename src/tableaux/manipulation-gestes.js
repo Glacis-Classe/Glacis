@@ -80,9 +80,12 @@ Manip.declarerPartie({
         { class: "dkMenu mnpPal mnpPinceau", role: "group", "aria-label": "Couleur pour colorier les éléments" },
         this.COULEURS.map(
           couleurProposee =>
-            `<button type="button" class="echantillonCouleur${couleurProposee === teinte ? " on" : ""}" data-pinceau-couleur="${couleurProposee}" style="--sw:${couleurProposee}" title="Colorier en ${esc(couleurProposee)}" aria-label="Couleur ${esc(couleurProposee)}" aria-pressed="${couleurProposee === teinte}"></button>`
+            `<button type="button" class="echantillonCouleur${couleurProposee === teinte ? " on" : ""}" data-pinceau-couleur="${couleurProposee}" style="--sw:${couleurProposee}" title="Colorier ` +
+            `en ${esc(couleurProposee)}" aria-label="Couleur ${esc(couleurProposee)}" aria-pressed="${couleurProposee === teinte}"></button>`
         ).join("") +
-          `<span class="dkMenuSep"></span><button type="button" data-pinceau-couleur="" class="${teinte === "" ? "on" : ""}" aria-pressed="${teinte === ""}" title="Rendre aux éléments la couleur de leur rang">${svg("annuler")}D'origine</button>`
+          (`<span class="dkMenuSep"></span>` +
+            `<button type="button" data-pinceau-couleur="" class="${teinte === "" ? "on" : ""}" aria-pressed="${teinte === ""}" title="Rendre ` +
+            `aux éléments la couleur de leur rang">${svg("annuler")}D'origine</button>`)
       );
     conteneur.append(surface);
     surface.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + "px";
@@ -163,10 +166,11 @@ Manip.declarerPartie({
       departY = evenement.clientY,
       forme = this.formeSel(),
       pts = [[departX, departY]];
+    const classeDuCadre = "mnpCadre" + (forme === "ovale" ? " ovale" : "");
     const cadre =
       forme === "libre"
         ? el("div", { class: "mnpLibre" }, `<svg width="100%" height="100%"><path d=""/></svg>`)
-        : el("div", { class: "mnpCadre" + (forme === "ovale" ? " ovale" : "") });
+        : el("div", { class: classeDuCadre });
     document.body.append(cadre);
     if (!(evenement.shiftKey || evenement.ctrlKey || evenement.metaKey) && this.mode !== "colorier") this.viderSel();
     /** Ajoute le point sous le pointeur à la forme tracée et redessine le cadre. */

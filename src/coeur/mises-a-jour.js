@@ -11,8 +11,7 @@
      là où l'on veut. « Importer une mise à jour… » fait de même depuis une clé USB.
    · vérification automatique : à chaque ouverture puis une fois par jour au plus, si réglée ; une nouvelle version
      trouvée à l'ouverture s'installe d'un clic depuis l'écran d'accueil (« Installer maintenant », avant la classe).
-   · versions bêta (« bêta » et non « essai », pour ne pas laisser croire à une version sous
-     période d'essai) : cherchées SEULEMENT si la case « Proposer aussi les
+   · versions bêta : cherchées SEULEMENT si la case « Proposer aussi les
      versions bêta » est cochée, jamais par défaut, même sur une version bêta ; et une version STABLE plus récente
      que celle installée passe toujours en premier (l'essai n'est proposé qu'ensuite, s'il est encore plus récent).
      Seul le nom affiché a changé : le canal « essai » de versions.json, l'adresse appli/essai/, le réglage `essais` et le nom de
@@ -31,6 +30,7 @@ import { Cadence } from "./cadence.js";
 import { $, esc } from "./page.js";
 import { toast } from "./messages.js";
 import { svg } from "./icones.js";
+import { Empreinte } from "./empreinte.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 import { AppliBureau } from "./appli-bureau.js";
 import { Dossier, Store } from "./stockage.js";
@@ -40,9 +40,10 @@ import { Dialogue } from "./dialogues.js";
 /** Les mises à jour : vérifier (fiche signée de glacis-classe.fr), comparer des numéros, proposer à l'ouverture, installer, la section des Réglages. */
 const MiseAJour = {
   ADRESSE: "https://glacis-classe.fr/versions.json",
-  /* Clés publiques Ed25519 de l'auteur (les clés privées ne sont pas dans le dépôt). La seconde remplace la première,
-     qui reste le temps que chaque copie de Glacis ait reçu cette liste, puis se retire. */
-  CLES: ["uFv5DLFPmLXDRLsmcLSC62tM+P87Lg1uIw0qb6cz2Do=", "XlDouwDV9MN5e07NFJk6bSYv+P39r7i1LSvKpYvKgN4="],
+  /* Clés publiques Ed25519 de l'auteur (les clés privées ne sont pas dans le dépôt). Une liste : pour changer de clé en
+     douceur, la nouvelle s'ajoute à côté de l'ancienne, puis l'ancienne se retire quand le site ne signe plus qu'avec la
+     nouvelle (docs/AUDIT_SECURITE.md). */
+  CLES: ["XlDouwDV9MN5e07NFJk6bSYv+P39r7i1LSvKpYvKgN4="],
   info: null,
   etat: "",
   zone: null,
@@ -109,7 +110,7 @@ const MiseAJour = {
       if (ecart) return Math.sign(ecart);
     }
     if (!premierDecoupe.pre.length || !secondDecoupe.pre.length)
-      return Math.sign(!premierDecoupe.pre.length - !secondDecoupe.pre.length);
+      return Math.sign(Number(!premierDecoupe.pre.length) - Number(!secondDecoupe.pre.length));
     for (let i = 0; i < Math.max(premierDecoupe.pre.length, secondDecoupe.pre.length); i++) {
       const partiePremier = premierDecoupe.pre[i],
         partieSecond = secondDecoupe.pre[i];
@@ -137,10 +138,8 @@ const MiseAJour = {
     return Uint8Array.from(atob(String(texte).trim()), caractere => caractere.charCodeAt(0));
   },
   /** L'empreinte SHA-256 d'un fichier, en hexadécimal, à comparer à celle de la fiche de versions. */
-  async empreinte(octets) {
-    return [...new Uint8Array(await crypto.subtle.digest("SHA-256", octets))]
-      .map(octet => octet.toString(16).padStart(2, "0"))
-      .join("");
+  empreinte(octets) {
+    return Empreinte.sha256(octets);
   },
   /** Vrai si la fiche est signée par l'une des clés de l'auteur (CLES). */
   async signatureValide(contenu, signature) {
@@ -197,15 +196,15 @@ const MiseAJour = {
   async candidatsBureau(canaux) {
     const candidats = [];
     /* application de bureau : appli/latest.json (versions publiées), et appli/essai/latest.json (versions bêta)
-       si la case est cochée, à côté de la fiche, lus par la page (réseau de Windows : proxy et certificats de l'école
+       si la case est cochée, à côté de la fiche, lus par la page (réseau du système : proxy et certificats de l'école
        compris) ; la signature de l'installateur est vérifiée par l'application avant d'installer */
+    const cles = await AppliBureau.clesPlateforme();
     for (const canal of canaux) {
       const url = new URL(canal === "essai" ? "appli/essai/latest.json" : "appli/latest.json", this.adresse()).href,
         fiche = await this.telecharger(url, true, { absentNul: true });
       if (!fiche) continue;
-      const paquetWindows = fiche?.platforms?.["windows-x86_64"];
-      if (!fiche?.version || !paquetWindows?.url || !paquetWindows.signature)
-        throw new Error("la fiche de l'application est incomplète");
+      const paquet = AppliBureau.paquetDansLaFiche(fiche, cles);
+      if (!paquet) continue;
       candidats.push({
         canal,
         version: String(fiche.version),
@@ -215,7 +214,7 @@ const MiseAJour = {
           .map(ligne => ligne.trim())
           .filter(Boolean)
           .slice(0, 20),
-        bureau: { url: new URL(paquetWindows.url, url).href, signature: String(paquetWindows.signature) },
+        bureau: { url: new URL(paquet.url, url).href, signature: String(paquet.signature) },
       });
     }
     return candidats;
@@ -352,13 +351,13 @@ const MiseAJour = {
   pageAppli() {
     return new URL("./#appli", this.adresse()).href;
   },
-  /** Installe une version de l'application Windows : la page la télécharge, l'application vérifie sa signature et
+  /** Installe une version de l'application de bureau : la page la télécharge, l'application vérifie sa signature et
    *  l'installe. */
   async installerAppli(proposee, { direct = false } = {}) {
     if (
       !direct &&
       !(await Dialogue.confirmer(
-        `Installer la version ${esc(this.libelle(proposee.version))} de l'application ? Glacis se ferme, s'installe en quelques secondes puis se rouvre ; le dossier et les réglages sont gardés.`,
+        `Installer la version ${esc(this.libelle(proposee.version))} de l'application ? ${await AppliBureau.questionInstallation()}`,
         { ok: "Mettre à jour" }
       ))
     )
@@ -399,9 +398,12 @@ const MiseAJour = {
     const nom = this.nomFichier(),
       page = new Blob([octets], { type: "text/html" });
     let fichierPage = null;
-    if (Store.dir) {
+    /* la page de Glacis n'est pas une donnée de la classe : elle se met à jour même dans un dossier ouvert en lecture
+       seule (enregistré par une version plus récente, coeur/format-dossier.js), c'est justement ce qu'il demande */
+    const dossier = Store.dir?.dossierDOrigine ?? Store.dir;
+    if (dossier) {
       try {
-        fichierPage = await Store.dir.getFileHandle(nom);
+        fichierPage = await dossier.getFileHandle(nom);
       } catch {}
     }
     if (fichierPage) {
@@ -414,7 +416,7 @@ const MiseAJour = {
       )
         return;
       const ancien = await (await fichierPage.getFile()).arrayBuffer(),
-        dossierVersions = await Store.sousDossier(["versions"], true);
+        dossierVersions = await dossier.getDirectoryHandle("versions", { create: true });
       await this.ecrireFichier(
         await dossierVersions.getFileHandle(`${nom.replace(/\.html$/i, "")} ${VERSION_APPLI}.html`, { create: true }),
         ancien
@@ -498,7 +500,7 @@ const MiseAJour = {
     const reglages = this.prefs(),
       proposee = this.info,
       neuve = this.neuve();
-    zone.innerHTML = `<p class="small" style="margin-top:0">Version installée : <b>${esc(this.libelle(VERSION_APPLI))}</b>${this.libelle(VERSION_APPLI) !== VERSION_APPLI ? ` (n° ${esc(VERSION_APPLI)})` : ""} (${esc(VERSION_DATE)})${AppliBureau.actif ? ", application Windows" : ""}.${reglages.derniere ? ` Dernière vérification : ${esc(new Date(reglages.derniere).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))}.` : ""}</p>
+    zone.innerHTML = `<p class="small" style="margin-top:0">Version installée : <b>${esc(this.libelle(VERSION_APPLI))}</b>${this.libelle(VERSION_APPLI) !== VERSION_APPLI ? ` (n° ${esc(VERSION_APPLI)})` : ""} (${esc(VERSION_DATE)})${AppliBureau.actif ? `, application ${AppliBureau.nomSysteme()}` : ""}.${reglages.derniere ? ` Dernière vérification : ${esc(new Date(reglages.derniere).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))}.` : ""}</p>
       ${this.etat ? `<p class="small majEtat">${esc(this.etat)}</p>` : ""}
       ${
         neuve

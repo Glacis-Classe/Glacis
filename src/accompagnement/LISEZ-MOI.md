@@ -10,7 +10,8 @@ et le panneau des **Réglages**. C'est la couche « haut » : il peut employer t
    que les autres modules ont déclarées dans le registre (`coeur/actions.js`) ; rien n'est fait seul, sauf ce que l'enseignant
    a réglé sur « Automatique ».
 2. `visites-guidees.js` : une visite met en lumière un élément réel de l'écran, un pointeur s'y déplace, une bulle explique ; rien
-   n'est modifié.
+   n'est modifié. Les visites des rituels, des documents, des rappels et du message sont dans
+   `visites-rituels-documents.js`.
 3. `reglages.js` : le panneau des Réglages, rangé en rubriques.
 
 ## Les modules
@@ -18,8 +19,8 @@ et le panneau des **Réglages**. C'est la couche « haut » : il peut employer t
 | Module | Rôle |
 |---|---|
 | `assistant-conseils.js` | ce que l'assistant lit et conseille : le contexte, la sonde de la journée |
-| `assistant-tutoriels.js` | le **moteur** des tutoriels ; le catalogue est écrit dans les cinq `tutoriels-*.js` |
-| `tutoriels-accueil.js`, `tutoriels-classe.js`, `tutoriels-reglages.js`, `tutoriels-rituels-outils.js`, `tutoriels-tableaux.js` | les catalogues de tutoriels |
+| `assistant-tutoriels.js` | le **moteur** des tutoriels ; le catalogue est écrit dans les six `tutoriels-*.js` |
+| `tutoriels-accueil.js`, `tutoriels-atelier.js`, `tutoriels-classe.js`, `tutoriels-reglages.js`, `tutoriels-rituels-outils.js`, `tutoriels-tableaux.js` | les catalogues de tutoriels |
 | `demonstration.js` | une classe fictive où l'on essaie tout : rien n'est enregistré |
 | `prise-en-main.js` | les premières étapes après l'installation |
 | `recherche.js` | un seul moteur de recherche pour Explorer et l'assistant |

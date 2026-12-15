@@ -70,6 +70,15 @@
         "displayLanguageSelector": false
       }
     },
+    "linux": {
+      "deb": {
+        "section": "education",
+        "priority": "optional"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
     "createUpdaterArtifacts": false
   }
 }

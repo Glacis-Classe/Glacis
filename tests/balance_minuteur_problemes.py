@@ -1,5 +1,4 @@
-"""Balance en glisser-déposer, minuteur affiné, option « Illustrer » des schémas de problèmes (demande du
-14 novembre 2026), à 1366 × 768 et 1920 × 1080.
+"""Balance en glisser-déposer, minuteur affiné, option « Illustrer » des schémas de problèmes, à 1366 × 768 et 1920 × 1080.
 Balance : réserve → plateau de gauche, de droite (moitié de la scène), d'un plateau à l'autre, hors de la balance =
 retiré, réserve lâchée hors de la balance = rien ; clic sur un jeton de la réserve = dernier plateau utilisé ; clic sur un
 jeton posé = retiré ; plateau plein. Minuteur : tout tient dans la fenêtre (constat E1 de l'audit), ± 10 s et ± 5 min,
@@ -7,7 +6,7 @@ durée tapée (7:30, 90 s, 1 h 15, Échap, texte incompris), chiffres au-delà d
 en tirant la part colorée, réglages repliés pendant le décompte et dépliables. Problèmes : « Illustrer » montre la
 représentation, autant d'objets que les quantités connues (parties-tout, groupes, comparaison terme à terme, pièces de
 1 € pour les prix), option gardée d'un problème à l'autre, rien sans l'option, bouton désactivé sans schéma.
-Demandes du 14 novembre 2026 : cadran du minuteur numéroté dans le sens des aiguilles ; correction qui complète
+Demandes du 14 novembre 2026, 17 h 06 : cadran du minuteur numéroté dans le sens des aiguilles ; correction qui complète
 le schéma illustré ; barquettes de 10 au-delà de 20 ; « Manipuler » (tapis, sélection de zone, paquet, casser, Suppr,
 déplacer, Remettre, monnaie : 10 pièces → 1 billet de 10 €)."""
 

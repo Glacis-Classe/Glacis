@@ -8,6 +8,9 @@ SORTIES = RACINE / "tests" / "sorties"
 SORTIES.mkdir(exist_ok=True)
 os.chdir(SORTIES)  # les captures d'écran vont dans tests/sorties (ignoré par Git)
 CHROME = os.environ.get("CHROME")  # chemin d'un Chromium particulier (facultatif)
+# Moteur du navigateur (tests/cibles.py --moteur) : « chromium » par défaut ; « webkit » est le plus proche de WebKitGTK,
+# le moteur de Glacis sous Linux (docs/TESTS.md § 1 quater).
+MOTEUR = os.environ.get("MOTEUR", "chromium")
 
 BASE = os.environ.get("MC_URL")  # suite servie en HTTP sous la politique de l'application : tests/csp_serveur.py
 
@@ -182,7 +185,7 @@ async def vaut(page, expression, attendu, delai=20000):
 
 
 def lancer(playwright, **options):
-    """Chromium, sans réseau vers le site des mises à jour : depuis le 19 novembre 2026, la page cherche une nouvelle
+    """Chromium (ou WebKit, voir MOTEUR), sans réseau vers le site des mises à jour : depuis le 19 novembre 2026, la page cherche une nouvelle
     version dès l'écran d'accueil (MiseAJour.ouverture) ; chaque contexte reçoit une réponse vide (« Vérification
     impossible », sans message ni erreur dans la console). Un scénario qui simule lui-même le site (route posée
     ensuite sur le contexte ou la page) l'emporte. Chaque page reçoit les noms de la vitrine (tests/vitrine.js), le
@@ -193,12 +196,16 @@ def lancer(playwright, **options):
         import carte
 
     async def ouvrir():
-        """Lance Chromium et pose sur ses contextes et ses pages les réglages communs (site de mise à jour absent, vitrine, témoin, pauses élastiques, relevés)."""
-        navigateur = await (
-            playwright.chromium.launch(executable_path=CHROME, **options)
-            if CHROME
-            else playwright.chromium.launch(**options)
-        )
+        """Lance le navigateur (Chromium, ou WebKit selon MOTEUR) et pose sur ses contextes et ses pages les réglages communs (site de mise à jour absent, vitrine, témoin, pauses élastiques, relevés)."""
+        if MOTEUR == "webkit":
+            options.pop("args", None)  # « --allow-file-access-from-files » n'existe que pour Chromium
+            navigateur = await playwright.webkit.launch(**options)
+        else:
+            navigateur = await (
+                playwright.chromium.launch(executable_path=CHROME, **options)
+                if CHROME
+                else playwright.chromium.launch(**options)
+            )
         contexte, page = navigateur.new_context, navigateur.new_page
 
         async def new_context(*args, **k):

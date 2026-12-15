@@ -1,4 +1,6 @@
-/* Tutoriels de l'assistant, catalogue : les Résultats (appréciations, bilans), la fluence, les Réglages (thème, dossier, classe, remplacement), les rapports, la cantine à l'avance, Explorer, le dock, les sites, l'assistant ; puis les gestes à essayer en démonstration (essaiTutoriel), qui complètent des étapes déjà ajoutées.
+/* Tutoriels de l'assistant, catalogue : les Résultats (appréciations, bilans), la fluence, les Réglages (thème,
+   dossier, classe, remplacement), les rapports, la cantine à l'avance, Explorer, le dock, les sites, l'assistant ;
+   puis les gestes à essayer en démonstration (essaiTutoriel), qui complètent des étapes déjà ajoutées.
    Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (ajouterTutoriel, essaiTutoriel),
      les tutoriels des modules précédents (essaiTutoriel retrouve leurs étapes), assistant.js (l'ouvrir sur ses
      conseils) et les écrans concernés.
@@ -52,7 +54,8 @@ ajouterTutoriel(
     [
       "@resultats.barre",
       "Ouvrir les appréciations",
-      "« Appréciations » réunit, pour chaque période, l’appréciation générale et celles des disciplines. Elles s’appuient sur ce qui a été noté dans « Saisie ». Évitez de projeter cet écran devant la classe.",
+      "« Appréciations » réunit, pour chaque période, l’appréciation générale et celles des disciplines. Elles" +
+        " s’appuient sur ce qui a été noté dans « Saisie ». Évitez de projeter cet écran devant la classe.",
       null,
       tutoResultats("appr"),
     ],
@@ -73,7 +76,8 @@ ajouterTutoriel(
     [
       "#resultatsInfosLivret",
       "Compléter le livret scolaire",
-      "« Livret (LSU) » ouvre les informations qu’attend le livret scolaire unique : UAI de l’école, identifiant de la classe, dates des périodes, INE des élèves. Le bouton signale ce qui manque encore.",
+      "« Livret (LSU) » ouvre les informations qu’attend le livret scolaire unique : UAI de l’école, identifiant de" +
+        " la classe, dates des périodes, INE des élèves. Le bouton signale ce qui manque encore.",
       null,
       tutoResultats("appr"),
     ],
@@ -101,14 +105,18 @@ ajouterTutoriel(
     [
       "#rsZone",
       "Former des groupes de besoin",
-      "« Par compétence » range les élèves selon leur réussite : les colonnes des non acquis et des partiellement acquis donnent des groupes de besoin tout prêts. Une case vide n’est pas un échec : l’élève n’a pas été évalué.",
+      "« Par compétence » range les élèves selon leur réussite : les colonnes des non acquis et des partiellement" +
+        " acquis donnent des groupes de besoin tout prêts. Une case vide n’est" +
+        " pas un échec : l’élève n’a pas été évalué.",
       null,
       tutoResultats("bilan"),
     ],
     [
       "#resultatsLierExcel",
       "Relier un classeur Excel",
-      "Ce bouton relie les résultats à un classeur rangé dans le dossier de la classe : une feuille par discipline, mise à jour à chaque saisie et relue si vous la modifiez dans Excel. Sans dossier relié, il propose d’exporter ou d’importer une copie. Le classeur porte les prénoms : il ne se diffuse pas.",
+      "Ce bouton relie les résultats à un classeur rangé dans le dossier de la classe : une feuille par discipline," +
+        " mise à jour à chaque saisie et relue si vous la modifiez dans Excel. Sans dossier relié, il propose" +
+        " d’exporter ou d’importer une copie. Le classeur porte les prénoms : il ne se diffuse pas.",
       null,
       tutoResultats("bilan"),
     ],
@@ -145,21 +153,25 @@ tutoTab(
     [
       "#acLFlu",
       "Ouvrir la fluence",
-      "Si aucun support n’était ouvert, un court texte d’exemple est affiché jusqu’à la fin du tutoriel. « Fluence », dans le dock, ouvre le chronomètre de lecture : il compte les mots correctement lus par minute.",
+      "Si aucun support n’était ouvert, un court texte d’exemple est affiché jusqu’à la fin du tutoriel. « Fluence »," +
+        " dans le dock, ouvre le chronomètre de lecture : il compte les mots correctement lus par minute.",
       null,
       tutoTexteFluence,
     ],
     [
       "@fluence.panneau",
       "Préparer la mesure",
-      "La fenêtre « Fluence » est ouverte pour l’exemple, à droite du texte. Choisissez l’« Élève » et la « Durée » ; cochez « texte préparé » si l’élève a déjà travaillé ce texte. Un clic sur un mot du texte change le mot de départ.",
+      "La fenêtre « Fluence » est ouverte pour l’exemple, à droite du texte. Choisissez l’« Élève » et la « Durée » ;" +
+        " cochez « texte préparé » si l’élève a déjà travaillé ce texte. Un clic sur" +
+        " un mot du texte change le mot de départ.",
       null,
       tutoFluenceOuverte,
     ],
     [
       "#fluenceDepart",
       "Chronométrer",
-      "« Top départ » (ou la barre d’espace) lance le chronomètre. Pendant la lecture, cliquez les mots mal lus ; à la fin du temps, indiquez le dernier mot lu : Glacis calcule le score. Le tutoriel ne lance rien.",
+      "« Top départ » (ou la barre d’espace) lance le chronomètre. Pendant la lecture, cliquez les mots mal lus ; à" +
+        " la fin du temps, indiquez le dernier mot lu : Glacis calcule le score. Le tutoriel ne lance rien.",
       null,
       tutoFluenceOuverte,
     ],
@@ -196,7 +208,9 @@ ajouterTutoriel(
     [
       "#rgCorps",
       "Choisir un thème",
-      "Un clic sur un thème le choisit : il reste en place jusqu’au prochain choix, sans changer tout seul avec les mois. La croix d’un thème d’origine le masque. « Importer des thèmes… » ajoute une collection ; « Collection » passe de l’une à l’autre. Le tutoriel ne change pas de thème.",
+      "Un clic sur un thème le choisit : il reste en place jusqu’au prochain choix, sans changer tout seul avec les" +
+        " mois. La croix d’un thème d’origine le masque. « Importer des thèmes… » ajoute une collection ; « Collection" +
+        " » passe de l’une à l’autre. Le tutoriel ne change pas de thème.",
       null,
       tutoReglages("apparence"),
     ],
@@ -223,7 +237,10 @@ ajouterTutoriel(
     [
       "@reglages.affichage",
       "Cocher le mode TBI / ENI",
-      "« Mode TBI / ENI (sur ce poste) » ne vaut que pour cet ordinateur : cochez-le sur le PC relié au tableau interactif, pas sur celui de la maison. Les outils Écrire et Effacer se placent alors au début du dock des Tableaux, et une pastille ronde, en bas à gauche, permet d’écrire par-dessus les autres écrans. Le tutoriel ne coche rien.",
+      "« Mode TBI / ENI (sur ce poste) » ne vaut que pour cet ordinateur : cochez-le sur le PC relié au tableau" +
+        " interactif, pas sur celui de la maison. Les outils Écrire et Effacer se placent alors au début du dock des" +
+        " Tableaux, et une pastille ronde, en bas à gauche, permet d’écrire par-dessus les" +
+        " autres écrans. Le tutoriel ne coche rien.",
       null,
       tutoReglages("apparence"),
     ],
@@ -249,14 +266,17 @@ ajouterTutoriel(
     [
       "#rgCorps",
       "Relier le dossier de la classe",
-      "La première section relie le dossier de la classe, celui que votre service de synchronisation recopie : toutes les données y sont rangées, et seulement là. Sur un autre ordinateur, relier le même dossier suffit à tout retrouver.",
+      "La première section relie le dossier de la classe, celui que votre service de synchronisation recopie : toutes" +
+        " les données y sont rangées, et seulement là. Sur un autre ordinateur, relier" +
+        " le même dossier suffit à tout retrouver.",
       null,
       tutoReglages("dossier"),
     ],
     [
       "#rgCorps",
       "Sauvegarder et restaurer",
-      "« Sauvegardes » : une fois le dossier relié, Glacis copie les données chaque semaine et quand vous le demandez, et garde les dernières copies. Restaurer une copie met d’abord de côté les données actuelles.",
+      "« Sauvegardes » : une fois le dossier relié, Glacis copie les données chaque semaine et quand vous le" +
+        " demandez, et garde les dernières copies. Restaurer une copie met d’abord de côté les données actuelles.",
       null,
       tutoReglages("dossier"),
     ],
@@ -289,14 +309,17 @@ ajouterTutoriel(
     [
       "#rgCorps",
       "Configurer les niveaux",
-      "« Configuration de la classe » : cliquez sur les niveaux (trois au plus) pour une classe à un niveau, un cours double ou triple, puis « Appliquer cette configuration… ». La journée, les rituels, les outils et les résultats s’y adaptent. Le tutoriel n’applique rien.",
+      "« Configuration de la classe » : cliquez sur les niveaux (trois au plus) pour une classe à un niveau, un cours" +
+        " double ou triple, puis « Appliquer cette configuration… ». La journée, les rituels, les outils et les" +
+        " résultats s’y adaptent. Le tutoriel n’applique rien.",
       null,
       tutoReglages("classe"),
     ],
     [
       "#rgCorps",
       "Modifier la liste des élèves",
-      "« Modifier la liste des élèves… » ouvre la liste : ajouter un élève, le renommer partout, changer l’ordre de l’appel, le retirer. C’est aussi là que se règlent le tirage au sort et les métiers de chacun.",
+      "« Modifier la liste des élèves… » ouvre la liste : ajouter un élève, le renommer partout, changer l’ordre de" +
+        " l’appel, le retirer. C’est aussi là que se règlent le tirage au sort et les métiers de chacun.",
       null,
       tutoReglages("classe"),
     ],
@@ -329,7 +352,10 @@ ajouterTutoriel(
     [
       "#rgCorps",
       "Importer la notice",
-      "« Importer la notice (.docx)… » range votre notice Word : habitudes de la classe, contacts utiles, élèves à besoins particuliers. Elle s’affiche quand quelqu’un choisit « Je suis remplaçant·e » au démarrage ; ses parties confidentielles restent repliées. En remplacement, l’appel, la cantine, Préparer et les Résultats ne sont pas proposés.",
+      "« Importer la notice (.docx)… » range votre notice Word : habitudes de la classe, contacts utiles, élèves à" +
+        " besoins particuliers. Elle s’affiche quand quelqu’un choisit « Je suis remplaçant·e » au démarrage ; ses" +
+        " parties confidentielles restent repliées. En remplacement, l’appel, la cantine," +
+        " Préparer et les Résultats ne sont pas proposés.",
       null,
       tutoReglages("remplacant"),
     ],
@@ -351,7 +377,8 @@ ajouterTutoriel(
     [
       "@corps.rapportjour",
       "Lire le rapport du jour",
-      "Le rapport reprend les cases cochées sur l’Accueil et le bilan de Préparer : activités faites, en partie, pas faites, et vos notes. Les flèches ‹ › changent de jour ; cochez ou décochez dans la journée, le rapport suit.",
+      "Le rapport reprend les cases cochées sur l’Accueil et le bilan de Préparer : activités faites, en partie, pas" +
+        " faites, et vos notes. Les flèches ‹ › changent de jour ; cochez ou décochez dans la journée, le rapport suit.",
     ],
     [
       "#boutonRapportSemaine",
@@ -381,7 +408,9 @@ ajouterTutoriel(
     [
       "@corps.cantine",
       "Préparer un jour à venir",
-      "« Inscrire à l'avance » prépare la liste d’un jour futur : les flèches ‹ › changent de jour, un clic sur un prénom l’inscrit ou le retire. Le jour venu, l’appel de la cantine sera déjà rempli. Le tutoriel n’inscrit personne.",
+      "« Inscrire à l'avance » prépare la liste d’un jour futur : les flèches ‹ › changent de jour, un clic sur un" +
+        " prénom l’inscrit ou le retire. Le jour venu, l’appel de la cantine sera déjà" +
+        " rempli. Le tutoriel n’inscrit personne.",
       null,
       () => {
         if (Cantine.onglet !== "inscrire") Cantine.ouvrir("inscrire");
@@ -390,7 +419,8 @@ ajouterTutoriel(
     [
       "#cantineInscriptionsMemoriser",
       "Mémoriser une liste habituelle",
-      "« Mémoriser comme liste » garde la liste affichée pour ce jour de la semaine : elle remplira ensuite chaque appel de ce jour-là. « Tout le monde » et « Personne » remplissent ou vident la liste.",
+      "« Mémoriser comme liste » garde la liste affichée pour ce jour de la semaine : elle remplira ensuite chaque" +
+        " appel de ce jour-là. « Tout le monde » et « Personne » remplissent ou vident la liste.",
       null,
       () => {
         if (Cantine.onglet !== "inscrire") Cantine.ouvrir("inscrire");
@@ -399,7 +429,8 @@ ajouterTutoriel(
     [
       "@corps.cantine",
       "Relire le mois",
-      "« Historique » montre chaque jour de classe du mois, les repas servis et le total par élève ; un clic sur un jour permet de corriger. « Télécharger le mois (.csv) » donne le relevé à transmettre.",
+      "« Historique » montre chaque jour de classe du mois, les repas servis et le total par élève ; un clic sur un" +
+        " jour permet de corriger. « Télécharger le mois (.csv) » donne le relevé à transmettre.",
       null,
       () => {
         if (Cantine.onglet !== "historique") Cantine.ouvrir("historique");
@@ -421,7 +452,9 @@ ajouterTutoriel(
     [
       "#appliOnglets",
       "Choisir un onglet",
-      "Explorer réunit ce qui s’ouvre : « Applis » (les applis livrées avec Glacis, comme les Échecs, et ses fonctions : Élèves, Préparer, Résultats…), « Outils », « Sites web », « Documents », et vos dossiers de documents ajoutés en onglets.",
+      "Explorer réunit ce qui s’ouvre : « Applis » (les applis livrées avec Glacis, comme les Échecs, et ses" +
+        " fonctions : Élèves, Préparer, Résultats…), « Outils », « Sites web », « Documents », et vos" +
+        " dossiers de documents ajoutés en onglets.",
     ],
     [
       "#appliRecherche",
@@ -431,7 +464,11 @@ ajouterTutoriel(
     [
       "#apCorps",
       "Ouvrir ou garder dans le dock",
-      "Un clic sur une tuile ouvre l’outil, le site ou le document, et referme Explorer. Un clic droit propose de la garder dans le dock (outils, applis, fonctions, sites et documents ; une petite épingle marque ce qui y est gardé) ou de la masquer. Dans les onglets Applis et Outils, « Choisir… » montre tout : décochez ce que vous ne voulez pas voir, recochez-le pour le retrouver. Dans l’onglet des sites web, la tuile Nouveau site en enregistre un ; les documents viennent du dossier de la classe. Le tutoriel n’ouvre rien.",
+      "Un clic sur une tuile ouvre l’outil, le site ou le document, et referme Explorer. Un clic droit propose de la" +
+        " garder dans le dock (outils, applis, fonctions, sites et documents ; une petite épingle marque ce qui y est" +
+        " gardé) ou de la masquer. Dans les onglets Applis et Outils, « Choisir… » montre tout : décochez ce que vous" +
+        " ne voulez pas voir, recochez-le pour le retrouver. Dans l’onglet des sites web, la tuile Nouveau site en" +
+        " enregistre un ; les documents viennent du dossier de la classe. Le tutoriel n’ouvre rien.",
     ],
   ]
 );
@@ -448,17 +485,26 @@ ajouterTutoriel(
     [
       "#side",
       "Ce que montre le dock",
-      "À droite, après « Explorer », le dock montre les applis ouvertes : elles y restent tant que vous ne les quittez pas (allez aux Tableaux ou aux Rituels, un clic sur la tuile y revient, rien n’est perdu ; son bouton Quitter, ou un clic droit sur sa tuile, la ferme). Après un filet vient ce que vous y gardez, dans l’ordre où vous l’avez gardé. Un point à côté d’une tuile signale sa fenêtre ou son appli ouverte ; une pastille sur le minuteur, ou sur Explorer, dit qu’un minuteur tourne.",
+      "À droite, après « Explorer », le dock montre les applis ouvertes : elles y restent tant que vous ne les" +
+        " quittez pas (allez aux Tableaux ou aux Rituels, un clic sur la tuile y revient, rien n’est perdu ; son bouton" +
+        " Quitter, ou un clic droit sur sa tuile, la ferme). Après un filet vient ce que vous y gardez, dans l’ordre où" +
+        " vous l’avez gardé. Un point à côté d’une tuile signale sa fenêtre ou son appli ouverte ; une pastille sur le" +
+        " minuteur, ou sur Explorer, dit qu’un minuteur tourne.",
     ],
     [
       '#side [data-act="applis"]',
       "Garder ou retirer",
-      "Clic droit (ou touche Menu) sur une tuile du dock ou d’Explorer : un petit menu propose de la garder dans le dock, ou de l’en retirer. Rien ne se perd : tout se retrouve dans Explorer, où une petite épingle marque ce qui est gardé.",
+      "Clic droit (ou touche Menu) sur une tuile du dock ou d’Explorer : un petit menu propose de la garder dans le" +
+        " dock, ou de l’en retirer. Rien ne se perd : tout se retrouve dans Explorer, où une" +
+        " petite épingle marque ce qui est gardé.",
     ],
     [
       "#chipSites",
       "Un site ou un document aussi",
-      "Un site (menu « Sites » ou Explorer, onglet des sites web) et un document (Explorer, onglet des documents) se gardent de la même façon, par un clic droit. Leur tuile ouvre le site comme il est réglé, souvent dans le navigateur, ou le document ; un document déplacé ou supprimé est signalé par un message. Le tutoriel ne change rien au dock.",
+      "Un site (menu « Sites » ou Explorer, onglet des sites web) et un document (Explorer, onglet des documents) se" +
+        " gardent de la même façon, par un clic droit. Leur tuile ouvre le site comme il est réglé, souvent dans le" +
+        " navigateur, ou le document ; un document déplacé ou supprimé est signalé par un" +
+        " message. Le tutoriel ne change rien au dock.",
     ],
   ]
 );
@@ -474,12 +520,16 @@ ajouterTutoriel(
     [
       "#chipSites",
       "Le menu « Sites »",
-      "Le bouton « Sites », en haut, ouvre les sites enregistrés : un clic sur l’un l’ouvre. En bas du menu, la tuile Nouveau site en enregistre un autre ; la même tuile existe dans Explorer, onglet des sites web.",
+      "Le bouton « Sites », en haut, ouvre les sites enregistrés : un clic sur l’un l’ouvre. En bas du menu, la tuile" +
+        " Nouveau site en enregistre un autre ; la même tuile existe dans Explorer, onglet des sites web.",
     ],
     [
       "@dialogue",
       "Créer un site",
-      "La fenêtre « Nouveau site » est ouverte pour l’exemple : écrivez l’« Adresse » (https:// s’ajoute seul) et un « Nom ». « S’ouvre » est réglé sur « Dans le navigateur » : le site s’ouvre dans le navigateur de l’ordinateur (Chrome, Edge…), pas dans Glacis. Deux cases le placent dans le menu « Sites » et dans le dock. Le tutoriel ne crée aucun site.",
+      "La fenêtre « Nouveau site » est ouverte pour l’exemple : écrivez l’« Adresse » (https:// s’ajoute seul) et un" +
+        " « Nom ». « S’ouvre » est réglé sur « Dans le navigateur » : le site s’ouvre dans le navigateur de" +
+        " l’ordinateur (Chrome, Edge…), pas dans Glacis. Deux cases le placent dans le menu « Sites » et dans" +
+        " le dock. Le tutoriel ne crée aucun site.",
       null,
       () => {
         if (!document.querySelector("#adresseSiteAjoute")) creerSite();
@@ -488,7 +538,9 @@ ajouterTutoriel(
     [
       "#chipSites",
       "Changer d’avis",
-      "Dans Réglages › Sites internet, le premier bouton de chaque site change sa façon de s’ouvrir : ↗ navigateur, ▣ ici (dans Glacis) ou ⧉ fenêtre. On y change aussi son icône et on y autorise le micro et la caméra. Un site qui refuse de s’afficher dans Glacis s’ouvre sans souci dans le navigateur.",
+      "Dans Réglages › Sites internet, le premier bouton de chaque site change sa façon de s’ouvrir : ↗ navigateur, ▣" +
+        " ici (dans Glacis) ou ⧉ fenêtre. On y change aussi son icône et on y autorise le micro et la caméra. Un site" +
+        " qui refuse de s’afficher dans Glacis s’ouvre sans souci dans le navigateur.",
     ],
   ]
 );
@@ -510,26 +562,36 @@ ajouterTutoriel(
     [
       "#asPoignee",
       "L’ampoule et sa pastille",
-      "La languette à l’ampoule dépasse à peine du bord gauche, sur tous les écrans ; survolée, elle ouvre l’assistant, cliquée, elle le garde ouvert. Une pastille y compte ce qui attend : appel ou cantine à valider, rappels, documents introuvables, bilan à faire. Elle se met à jour seule, sans son et sans rien ouvrir.",
+      "La languette à l’ampoule dépasse à peine du bord gauche, sur tous les écrans ; survolée, elle ouvre" +
+        " l’assistant, cliquée, elle le garde ouvert. Une pastille y compte ce qui attend : appel ou cantine à valider," +
+        " rappels, documents introuvables, bilan à faire. Elle se met à jour seule, sans son et sans rien ouvrir.",
     ],
     [
       "#asSuivi",
       "Le point du jour et les conseils",
-      "L’assistant est ouvert pour l’exemple sur « Conseils ». Avec le dossier de la classe relié, le point du jour résume d’abord la situation (activité en cours, appel, cantine, documents) et propose les gestes de l’activité : minuteur jusqu’à sa fin, pièces jointes. Viennent ensuite les conseils, du plus urgent au moins urgent ; « Actualiser » les recalcule.",
+      "L’assistant est ouvert pour l’exemple sur « Conseils ». Avec le dossier de la classe relié, le point du jour" +
+        " résume d’abord la situation (activité en cours, appel, cantine, documents) et propose les gestes de" +
+        " l’activité : minuteur jusqu’à sa fin, pièces jointes. Viennent ensuite les conseils, du plus urgent au" +
+        " moins urgent ; « Actualiser » les recalcule.",
       null,
       tutoAssistantOuvert,
     ],
     [
       "#asConseils",
       "Un bouton qui fait, un bouton qui ouvre",
-      "Sur une carte, le bouton plein agit d’un clic : noter faites les activités sans bilan, valider la cantine, attribuer les métiers, écrire le rapport, reporter une reprise après un aperçu. Le bouton clair ouvre l’écran pour vérifier. « Pourquoi ce conseil ? » dit d’où il vient. Chaque action est notée sous les conseils, avec de quoi l’annuler. Le tutoriel ne clique rien.",
+      "Sur une carte, le bouton plein agit d’un clic : noter faites les activités sans bilan, valider la cantine," +
+        " attribuer les métiers, écrire le rapport, reporter une reprise après un aperçu. Le bouton clair ouvre l’écran" +
+        " pour vérifier. « Pourquoi ce conseil ? » dit d’où il vient. Chaque action est notée sous les conseils, avec" +
+        " de quoi l’annuler. Le tutoriel ne clique rien.",
       null,
       tutoAssistantOuvert,
     ],
     [
       "#asPied",
       "Garder la main",
-      "« Plus tard · 15 min » et « Masquer ce conseil » écartent une carte. Avec le dossier relié, un bouton au pied des conseils règle chaque action : désactivée, proposée, ou automatique pour les métiers et le rapport du jour seulement. L’appel n’est jamais validé à votre place.",
+      "« Plus tard · 15 min » et « Masquer ce conseil » écartent une carte. Avec le dossier relié, un bouton au pied" +
+        " des conseils règle chaque action : désactivée, proposée, ou automatique pour les métiers et le rapport du" +
+        " jour seulement. L’appel n’est jamais validé à votre place.",
       null,
       tutoAssistantOuvert,
     ],

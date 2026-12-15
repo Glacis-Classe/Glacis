@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "jours": {
+    "lundi": [
+      {
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "detail": "",
+        "id": "ckht733wy"
+      },
+      {
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c88qggsof"
+      },
+      {
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "cq1n3gdpd"
+      },
+      {
+        "debut": "09:40",
+        "fin": "10:10",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": "",
+        "id": "canr2908l"
+      },
+      {
+        "debut": "10:10",
+        "fin": "10:30",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "cefi6mx6k"
+      },
+      {
+        "debut": "10:30",
+        "fin": "11:00",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "cr4lp410m"
+      },
+      {
+        "debut": "11:00",
+        "fin": "11:15",
+        "titre": "Dictée",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": "",
+        "id": "c1ekcvxva"
+      },
+      {
+        "debut": "11:15",
+        "fin": "11:45",
+        "titre": "Compréhension",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "couzrkx6z"
+      },
+      {
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": "",
+        "id": "cyj2wo469"
+      },
+      {
+        "debut": "13:45",
+        "fin": "14:00",
+        "titre": "Anglais en mouvement",
+        "type": "anglais",
+        "icone": "bulle",
+        "detail": "",
+        "id": "cetbzlote"
+      },
+      {
+        "debut": "14:00",
+        "fin": "14:45",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "detail": "",
+        "id": "cr0ty5eem"
+      },
+      {
+        "debut": "14:45",
+        "fin": "15:30",
+        "titre": "Arts plastiques",
+        "type": "arts",
+        "icone": "palette",
+        "detail": "",
+        "id": "cc3kzwqpr"
+      },
+      {
+        "debut": "15:30",
+        "fin": "15:40",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "c5ngqfvai"
+      },
+      {
+        "debut": "15:40",
+        "fin": "16:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c2rion21r"
+      },
+      {
+        "debut": "16:05",
+        "fin": "16:20",
+        "titre": "Lecture offerte",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "c32lrmb2j"
+      },
+      {
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "icone": "etoile",
+        "detail": "",
+        "id": "c8veej1zy"
+      }
+    ],
+    "mardi": [
+      {
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "detail": "",
+        "id": "ckht733wy"
+      },
+      {
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c88qggsof"
+      },
+      {
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "cq1n3gdpd"
+      },
+      {
+        "debut": "09:40",
+        "fin": "10:10",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": "",
+        "id": "canr2908l"
+      },
+      {
+        "debut": "10:10",
+        "fin": "10:30",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "cefi6mx6k"
+      },
+      {
+        "debut": "10:30",
+        "fin": "11:00",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "cr4lp410m"
+      },
+      {
+        "debut": "11:00",
+        "fin": "11:15",
+        "titre": "Dictée",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": "",
+        "id": "c1ekcvxva"
+      },
+      {
+        "debut": "11:15",
+        "fin": "11:45",
+        "titre": "Grammaire et orthographe",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": "",
+        "id": "cx4124a5f"
+      },
+      {
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": "",
+        "id": "cyj2wo469"
+      },
+      {
+        "debut": "13:45",
+        "fin": "14:00",
+        "titre": "Danses et rythmes",
+        "type": "musique",
+        "icone": "note",
+        "detail": "",
+        "id": "crbvibjd1"
+      },
+      {
+        "debut": "14:00",
+        "fin": "14:45",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "detail": "",
+        "id": "c89lize86"
+      },
+      {
+        "debut": "14:45",
+        "fin": "15:10",
+        "titre": "Espace et temps",
+        "type": "qlm",
+        "icone": "globe",
+        "detail": "",
+        "id": "c74cni9dt"
+      },
+      {
+        "debut": "15:10",
+        "fin": "15:30",
+        "titre": "Anglais",
+        "type": "anglais",
+        "icone": "bulle",
+        "detail": "",
+        "id": "c83ex5dgc"
+      },
+      {
+        "debut": "15:30",
+        "fin": "15:40",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "c5ngqfvai"
+      },
+      {
+        "debut": "15:40",
+        "fin": "16:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c2rion21r"
+      },
+      {
+        "debut": "16:05",
+        "fin": "16:20",
+        "titre": "Rappel de récit",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "cbtzbl1v8"
+      },
+      {
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "icone": "etoile",
+        "detail": "",
+        "id": "c8veej1zy"
+      }
+    ],
+    "jeudi": [
+      {
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "detail": "",
+        "id": "ckht733wy"
+      },
+      {
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c88qggsof"
+      },
+      {
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "cq1n3gdpd"
+      },
+      {
+        "debut": "09:40",
+        "fin": "10:10",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": "",
+        "id": "canr2908l"
+      },
+      {
+        "debut": "10:10",
+        "fin": "10:30",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "cefi6mx6k"
+      },
+      {
+        "debut": "10:30",
+        "fin": "11:00",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "cr4lp410m"
+      },
+      {
+        "debut": "11:00",
+        "fin": "11:15",
+        "titre": "Dictée",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": "",
+        "id": "c1ekcvxva"
+      },
+      {
+        "debut": "11:15",
+        "fin": "11:45",
+        "titre": "Production d'écrits",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": "",
+        "id": "cpqr7oorc"
+      },
+      {
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": "",
+        "id": "cyj2wo469"
+      },
+      {
+        "debut": "13:45",
+        "fin": "14:00",
+        "titre": "Anglais en mouvement",
+        "type": "anglais",
+        "icone": "bulle",
+        "detail": "",
+        "id": "cws7fziqq"
+      },
+      {
+        "debut": "14:00",
+        "fin": "14:45",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "detail": "",
+        "id": "cl7icdisv"
+      },
+      {
+        "debut": "14:45",
+        "fin": "15:30",
+        "titre": "Sciences",
+        "type": "qlm",
+        "icone": "loupe",
+        "detail": "",
+        "id": "chx2urj22"
+      },
+      {
+        "debut": "15:30",
+        "fin": "15:40",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "c5ngqfvai"
+      },
+      {
+        "debut": "15:40",
+        "fin": "16:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c2rion21r"
+      },
+      {
+        "debut": "16:05",
+        "fin": "16:20",
+        "titre": "Poésie",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "crvcjbczk"
+      },
+      {
+        "debut": "16:20",
+        "fin": "16:30",
+        "titre": "Bilan de la journée",
+        "type": "rituel",
+        "icone": "etoile",
+        "detail": "",
+        "id": "c8veej1zy"
+      }
+    ],
+    "vendredi": [
+      {
+        "debut": "08:30",
+        "fin": "08:45",
+        "titre": "Accueil et rituels",
+        "type": "rituel",
+        "icone": "calendrier",
+        "detail": "",
+        "id": "ckht733wy"
+      },
+      {
+        "debut": "08:45",
+        "fin": "09:00",
+        "titre": "Calcul mental",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c88qggsof"
+      },
+      {
+        "debut": "09:00",
+        "fin": "09:40",
+        "titre": "Lecture",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "cq1n3gdpd"
+      },
+      {
+        "debut": "09:40",
+        "fin": "10:10",
+        "titre": "Écriture",
+        "type": "francais",
+        "icone": "crayon",
+        "detail": "",
+        "id": "canr2908l"
+      },
+      {
+        "debut": "10:10",
+        "fin": "10:30",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "cefi6mx6k"
+      },
+      {
+        "debut": "10:30",
+        "fin": "11:00",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "cr4lp410m"
+      },
+      {
+        "debut": "11:00",
+        "fin": "11:15",
+        "titre": "Dictée",
+        "type": "francais",
+        "icone": "ardoise",
+        "detail": "",
+        "id": "c1ekcvxva"
+      },
+      {
+        "debut": "11:15",
+        "fin": "11:45",
+        "titre": "Vocabulaire",
+        "type": "francais",
+        "icone": "livre",
+        "detail": "",
+        "id": "cbe7h9dyl"
+      },
+      {
+        "debut": "11:45",
+        "fin": "13:45",
+        "titre": "Pause de midi",
+        "type": "pause",
+        "icone": "repas",
+        "detail": "",
+        "id": "cyj2wo469"
+      },
+      {
+        "debut": "13:45",
+        "fin": "14:00",
+        "titre": "Rondes et danses",
+        "type": "musique",
+        "icone": "note",
+        "detail": "",
+        "id": "cpaastm8f"
+      },
+      {
+        "debut": "14:00",
+        "fin": "14:25",
+        "titre": "Anglais",
+        "type": "anglais",
+        "icone": "bulle",
+        "detail": "",
+        "id": "cfjwkysrb"
+      },
+      {
+        "debut": "14:25",
+        "fin": "14:45",
+        "titre": "Musique",
+        "type": "musique",
+        "icone": "note",
+        "detail": "",
+        "id": "clbhm3xo5"
+      },
+      {
+        "debut": "14:45",
+        "fin": "15:30",
+        "titre": "EPS",
+        "type": "eps",
+        "icone": "ballon",
+        "detail": "",
+        "id": "cg4pxtheh"
+      },
+      {
+        "debut": "15:30",
+        "fin": "15:40",
+        "titre": "Récréation",
+        "type": "pause",
+        "icone": "soleil",
+        "detail": "",
+        "id": "c5ngqfvai"
+      },
+      {
+        "debut": "15:40",
+        "fin": "16:05",
+        "titre": "Maths",
+        "type": "maths",
+        "icone": "nombres",
+        "detail": "",
+        "id": "c2rion21r"
+      },
+      {
+        "debut": "16:05",
+        "fin": "16:30",
+        "titre": "Conseil d'élèves",
+        "type": "emc",
+        "icone": "coeur",
+        "detail": "",
+        "id": "ciw00u8jo"
+      }
+    ]
+  }
+}

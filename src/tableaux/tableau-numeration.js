@@ -28,6 +28,20 @@ import { ReglagesNum } from "./reglages-numeration.js";
 /* bande adaptée au niveau : CP de 1 en 1, CE1 de 10 en 10, CE2 de 100 en 100 (21 cases) */
 const BANDE_NIV = { d: [0, 20, 1], c: [0, 200, 10], m: [0, 2000, 100] };
 
+/* les flèches du clavier : le réglage qui dit quel rang elles changent, et le sens */
+const FLECHES_NUMERATION = new Map([
+  ["ArrowUp", ["flechesHautBas", 1]],
+  ["ArrowDown", ["flechesHautBas", -1]],
+  ["ArrowRight", ["flechesGaucheDroite", 1]],
+  ["ArrowLeft", ["flechesGaucheDroite", -1]],
+]);
+
+/* le chiffre d'une case de la 1re ligne du tableau : rien devant le nombre, « 0 » aux unités pour zéro */
+function chiffreDeLaCase(n, colonne, indice, haut, parRang) {
+  if (n === 0) return colonne === "u" ? "0" : "";
+  return indice < haut ? "" : String(parRang[colonne]);
+}
+
 /** La Numération (membres de Tableau). */
 Tableau.declarerPartie({
   /* nombre représenté par les blocs : milliers, centaines, dizaines, unités (le rang le plus haut peut aller jusqu'à 10) */
@@ -84,25 +98,8 @@ Tableau.declarerPartie({
       if (e) e.textContent = parRang[rang];
     }
     if (etat.type !== "maths") return;
-    if (zone) {
-      if (typeof Manip !== "undefined" && Manip.actif()) Manip.rendre(zone);
-      else {
-        zone.classList.remove("manip");
-        blocsNombre(zone, parRang, styleBoites(), {
-          max: typeof tailleCaseNiveau === "function" ? tailleCaseNiveau(zone) : 110,
-        });
-      }
-    }
-    /* tableau : 1re ligne = le nombre (sans zéros devant), sauf pendant qu'on y tape */
-    const row = $("#tbFond .tableauNumerationNombre");
-    if (row && !row.contains(document.activeElement)) {
-      const colonnes = this.colsTableau(),
-        haut = colonnes.findIndex(rang => parRang[rang] > 0);
-      row.querySelectorAll("input").forEach((i, indice) => {
-        i.value =
-          n === 0 ? (colonnes[indice] === "u" ? "0" : "") : indice < haut ? "" : String(parRang[colonnes[indice]]);
-      });
-    }
+    if (zone) this.majZoneNumeration(zone, parRang);
+    this.majLigneDuNombre(parRang, n);
     /* bande : la case du nombre, ou les deux cases qui l'encadrent ; la bande suit le nombre */
     const bande = $("#tbFond .bande");
     if (bande) {
@@ -122,6 +119,27 @@ Tableau.declarerPartie({
         const nombre = +element.dataset.nombreCase;
         element.classList.toggle("bandeNombreTrouve", juste && nombre === n);
         element.classList.toggle("bandeNombreEncadrant", !juste && (nombre === bas || nombre === bas + pas));
+      });
+    }
+  },
+  /* les éléments du nombre : la manipulation des cubes quand elle est ouverte, sinon les blocs dessinés */
+  majZoneNumeration(zone, parRang) {
+    if (typeof Manip !== "undefined" && Manip.actif()) Manip.rendre(zone);
+    else {
+      zone.classList.remove("manip");
+      blocsNombre(zone, parRang, styleBoites(), {
+        max: typeof tailleCaseNiveau === "function" ? tailleCaseNiveau(zone) : 110,
+      });
+    }
+  },
+  /* tableau : 1re ligne = le nombre (sans zéros devant), sauf pendant qu'on y tape */
+  majLigneDuNombre(parRang, n) {
+    const row = $("#tbFond .tableauNumerationNombre");
+    if (row && !row.contains(document.activeElement)) {
+      const colonnes = this.colsTableau(),
+        haut = colonnes.findIndex(rang => parRang[rang] > 0);
+      row.querySelectorAll("input").forEach((i, indice) => {
+        i.value = chiffreDeLaCase(n, colonnes[indice], indice, haut, parRang);
       });
     }
   },
@@ -260,9 +278,29 @@ Tableau.declarerPartie({
     if (etat.maths.numeration) {
       const colonnes = this.colsTableau(),
         tableauNum = el("div", { class: "tableNumeration" });
-      tableauNum.innerHTML = `<div class="enTeteNumeration">${colonnes.map(rang => `<div style="background:var(--c${rang})">${esc(RANGS[rang].nom)}</div>`).join("")}</div>
-          <div class="ligneNumeration tableauNumerationNombre" title="Le nombre : tapez-le ici, ou utilisez la bande, les boutons, le clavier">${colonnes.map(rang => `<input class="celluleNombre" aria-label="Le nombre, colonne ${rang}" maxlength="2" inputmode="numeric" data-rang-champ="${rang}" style="color:var(--c${rang})">`).join("")}</div>
-          ${[0, 1].map(() => `<div class="ligneNumeration">${colonnes.map(rang => `<input class="celluleNombre" aria-label="Case de la colonne ${rang}" maxlength="2" inputmode="numeric" style="color:var(--c${rang})">`).join("")}</div>`).join("")}`;
+      tableauNum.innerHTML =
+        `<div class="enTeteNumeration">${colonnes.map(rang => `<div style="background:var(--c${rang})">${esc(RANGS[rang].nom)}</div>`).join("")}</div>
+          <div class="ligneNumeration tableauNumerationNombre" title="Le nombre : tapez-le ici, ou utilisez ` +
+        `la bande, les boutons, le ` +
+        `clavier">${colonnes
+          .map(
+            rang =>
+              `<input class="celluleNombre" aria-label="Le nombre, colonne ${rang}" ` +
+              `maxlength="2" inputmode="numeric" data-rang-champ="${rang}" style="color:var(--c${rang})">`
+          )
+          .join("")}</div>
+          ${[0, 1]
+            .map(
+              () =>
+                `<div class="ligneNumeration">${colonnes
+                  .map(
+                    rang =>
+                      `<input class="celluleNombre" aria-label="Case de la colonne ${rang}" ` +
+                      `maxlength="2" inputmode="numeric" style="color:var(--c${rang})">`
+                  )
+                  .join("")}</div>`
+            )
+            .join("")}`;
       tableauNum.querySelectorAll(".tableauNumerationNombre input").forEach(i => {
         i.addEventListener("input", () => this.lireTableau());
         i.addEventListener("focus", () => i.select());
@@ -287,18 +325,45 @@ Tableau.declarerPartie({
     // pastille qui allume ou éteint l'affichage d'une partie du tableau
     const chip = (k, texte, tit) =>
       `<button class="btn chip${etat.maths[k] ? " on" : ""}" data-aff="${k}" title="${tit}">${esc(texte)}</button>`;
+    const boutonsDeNiveau = NIV.map(
+      ([rang, niveau, titre]) =>
+        `<button class="btn${prefsNum.rang === rang ? " on" : ""}" data-niv="${rang}" title="Nombres ${esc(titre)}">${niveau}</button>`
+    ).join("");
+    const pastilles =
+      chip(
+        "numeration",
+        "Tableau",
+        "Le tableau de numération : sa 1re ligne suit le nombre, les deux autres sont libres"
+      ) + chip("bande", "Bande", "La bande numérique : un clic sur une case choisit le nombre");
     // la barre : niveau (sauf en cours double), pastilles « Afficher », boutons de réglages, puis le nombre avec ses boutons − et + par rang
-    conteneur.innerHTML = `${coursDouble() ? "" : `<span class="numerationGroupeReglage"><span class="libelleReglage">Niveau</span><span class="boutonsSegmentes">${NIV.map(([rang, niveau, titre]) => `<button class="btn${prefsNum.rang === rang ? " on" : ""}" data-niv="${rang}" title="Nombres ${esc(titre)}">${niveau}</button>`).join("")}</span></span>`}
-        <span class="numerationGroupeReglage"><span class="libelleReglage">Afficher</span>${chip("numeration", "Tableau", "Le tableau de numération : sa 1re ligne suit le nombre, les deux autres sont libres")}${chip("bande", "Bande", "La bande numérique : un clic sur une case choisit le nombre")}</span>
-        <button class="btn nmReg" id="toNumR" title="Bande (début, pas), aspect de la représentation, couleurs, touches du clavier" aria-label="Réglages de la numération">${svg("rouage")}<span class="nmRegT">Réglages</span></button>
-        <button class="btn nmReg nmAspect" id="toAspect" title="Représentation (boîte de dix, bûchettes, boulier, monnaie…), forme des jetons et couleur de chaque élément" aria-label="Formes et couleurs des éléments">${svg("palette")}<span class="nmRegT"> Formes et couleurs</span></button><span class="tableauNumerationBarre"></span>
+    conteneur.innerHTML =
+      `${
+        coursDouble()
+          ? ""
+          : `<span class="numerationGroupeReglage"><span ` +
+            `class="libelleReglage">Niveau</span><span ` +
+            `class="boutonsSegmentes">${boutonsDeNiveau}</span></span>`
+      }
+        <span class="numerationGroupeReglage">` +
+      `<span class="libelleReglage">Afficher</span>${pastilles}</span>
+        <button class="btn nmReg" id="toNumR" title="Bande (début, pas), aspect de la représentation, ` +
+      `couleurs, touches du clavier" aria-label="Réglages de la ` +
+      `numération">${svg("rouage")}<span class="nmRegT">Réglages</span></button>
+        <button class="btn nmReg nmAspect" id="toAspect" title="Représentation (boîte de dix, bûchettes, ` +
+      `boulier, monnaie…), forme des jetons et couleur de chaque élément" aria-label="Formes et couleurs des ` +
+      `éléments">${svg("palette")}<span class="nmRegT"> Formes et couleurs</span></button>` +
+      `<span class="tableauNumerationBarre"></span>
         <span class="numerationGroupeReglage numerationNombreAffiche"><span class="libelleReglage">Nombre</span>${[
           ...rangsActifs(),
         ]
           .reverse()
           .map(
             rang =>
-              `<span class="tableauNumerationRang" style="--rc:${couleurs[rang]}"><button class="btn" data-rang-numeration="${rang}" data-s="-1" title="Une ${RANGS[rang].sg} de moins">${svg("moins")}</button><span class="numerationChiffre"><b class="cpt" id="toR-${rang}">${parRang[rang]}</b><small>${esc(RANGS[rang].nom)}</small></span><button class="btn" data-rang-numeration="${rang}" data-s="1" title="Une ${RANGS[rang].sg} de plus">${svg("ajouter")}</button></span>`
+              `<span class="tableauNumerationRang" style="--rc:${couleurs[rang]}">` +
+              `<button class="btn" data-rang-numeration="${rang}" data-s="-1" title="Une ${RANGS[rang].sg} de moins">${svg("moins")}</button>` +
+              `<span class="numerationChiffre"><b class="cpt" id="toR-${rang}">${parRang[rang]}</b>` +
+              `<small>${esc(RANGS[rang].nom)}</small></span>` +
+              `<button class="btn" data-rang-numeration="${rang}" data-s="1" title="Une ${RANGS[rang].sg} de plus">${svg("ajouter")}</button></span>`
           )
           .join("")}</span>`;
     // s'il y a des profils de niveau, leurs boutons passent en tête de la barre
@@ -331,23 +396,25 @@ Tableau.declarerPartie({
       chiffreTape = /^(?:Digit|Numpad)(\d)$/.exec(evenement.code),
       maintenant = Date.now();
     if (chiffreTape) {
-      let n = +chiffreTape[1];
-      if (n === 0 && this._dzPrec === 1 && maintenant - this._dzT < 900 && prefsNum.chiffres === prefsNum.rang) n = 10;
-      this._dzPrec = n;
-      this._dzT = maintenant;
-      this.poserChiffre(prefsNum.chiffres, n);
+      this.chiffreAuClavier(+chiffreTape[1], prefsNum, maintenant);
       return true;
     }
-    const k = evenement.key;
-    if (k === "ArrowUp") this.pasRang(prefsNum.flechesHautBas, 1);
-    else if (k === "ArrowDown") this.pasRang(prefsNum.flechesHautBas, -1);
-    else if (k === "ArrowRight") this.pasRang(prefsNum.flechesGaucheDroite, 1);
-    else if (k === "ArrowLeft") this.pasRang(prefsNum.flechesGaucheDroite, -1);
+    const k = evenement.key,
+      fleche = FLECHES_NUMERATION.get(k);
+    if (fleche) this.pasRang(prefsNum[fleche[0]], fleche[1]);
     /* Suppr (ou ← efface) : retire les éléments sélectionnés ; sans sélection, remet à zéro. Échap vide la sélection. */
     else if (k === "Delete" || k === "Backspace") {
       if (!Manip.supprimerSel()) this.poserNombre(0);
     } else if (k === "Escape" && Manip.choisis.size) Manip.viderSel();
     else return false;
     return true;
+  },
+  /* un chiffre tapé : 1 puis 0 rapidement font 10 au rang le plus haut */
+  chiffreAuClavier(chiffre, prefsNum, maintenant) {
+    let n = chiffre;
+    if (n === 0 && this._dzPrec === 1 && maintenant - this._dzT < 900 && prefsNum.chiffres === prefsNum.rang) n = 10;
+    this._dzPrec = n;
+    this._dzT = maintenant;
+    this.poserChiffre(prefsNum.chiffres, n);
   },
 });

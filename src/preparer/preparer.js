@@ -9,7 +9,8 @@
    Données : lit l'emploi du temps (Store « edt » : les jours) ; lit et écrit reglages/preferences.json, sections
      « preparerMasques » et « preparerBilanOuvert » (par Prefs).
    Accroches : écoute « edt:change » (redessin différé), « vue:quitter » et « journee:rendu » (boutons de l'aperçu).
-   Pourquoi ainsi : Préparer ne connaît que ses outils (il ne dessine pas la grille horaire : elle l'emploierait aussi, une boucle de huit modules) ; le redessin attend qu'on ait fini d'écrire dans un champ. */
+   Pourquoi ainsi : Préparer ne connaît que ses outils (il ne dessine pas la grille horaire : elle l'emploierait aussi,
+     une boucle de huit modules) ; le redessin attend qu'on ait fini d'écrire dans un champ. */
 import { modeRestreint } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
 import { declarerVisite, placerVisite } from "../coeur/visites.js";
@@ -52,7 +53,8 @@ const Preparer = {
   /* les outils de préparation (chaque outil s'inscrit ici : nom, icône, aide, rendre(zone, barre)) */
   /* noms courts des outils, quand la barre de menus manque de place */
   COURTS: { journee: "Journée", ecriture: "Écriture", plan: "Plan", structure: "École" },
-  /** Un outil de préparation se déclare (preparer/graphisme.js, cartes.js…  ; il n'écrit pas dans Preparer.OUTILS). @param {string} id @param {object} def nom, icône, aide, rendre, et rang : sa place parmi les
+  /** Un outil de préparation se déclare (preparer/graphisme.js, cartes.js…  ; il n'écrit pas dans Preparer.OUTILS).
+   *  @param {string} id @param {object} def nom, icône, aide, rendre, et rang : sa place parmi les
    *  sous-onglets (10 Ma journée, 20 Modèles d'écriture…) */
   declarerOutil(id, defaut) {
     /* rangés par rang (10 Ma journée, 20 Modèles d'écriture, 30 Graphisme…) : esbuild exécute les modules
@@ -103,7 +105,10 @@ const Preparer = {
       <div class="outRL">${Object.entries(this.OUTILS)
         .map(
           ([cle, outil]) =>
-            `<label class="ligneOutil"><input type="checkbox" data-outil-masque="${cle}"${masques.includes(cle) ? "" : " checked"}><span class="outRT"><b>${esc(outil.nom)}</b><span class="small">${esc(outil.aide || "")}</span></span></label>`
+            `<label class="ligneOutil">` +
+            `<input type="checkbox" data-outil-masque="${cle}"${masques.includes(cle) ? "" : " checked"}>` +
+            `<span class="outRT"><b>${esc(outil.nom)}</b><span class="small">${esc(outil.aide || "")}</span></span>` +
+            `</label>`
         )
         .join("")}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
@@ -128,7 +133,8 @@ const Preparer = {
   jourDefaut() {
     const auj = maintenant(),
       e = etatJournee();
-    return Apercu.date ? Apercu.date : e.type === "cours" ? auj : prochainJourDeClasse(auj) || auj;
+    if (Apercu.date) return Apercu.date;
+    return e.type === "cours" ? auj : prochainJourDeClasse(auj) || auj;
   },
   /** Redessine Préparer un peu plus tard, sans couper une saisie en cours. */
   plusTard() {
@@ -161,7 +167,17 @@ const Preparer = {
     if (!estJournee) this.OUTILS.journee.fermer?.();
     const masq = Prefs.lire().preparerMasques || [],
       vis = Object.entries(this.OUTILS).filter(([cle]) => cle === this.outil || !masq.includes(cle));
-    ecran.innerHTML = `<div class="ppBar"><nav class="ppOuts" id="ppOutils">${vis.map(([cle, outil]) => `<button class="ppOut${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${svg(outil.icone)}<span>${esc(outil.nom)}</span></button>`).join("")}</nav><button class="ppGear" id="ppGear" title="Choisir les outils affichés">${svg("rouage")}</button><button class="ppGear" id="ppAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button></div>
+    const outilsHtml = vis
+      .map(
+        ([cle, outil]) =>
+          `<button class="ppOut${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">` +
+          `${svg(outil.icone)}<span>${esc(outil.nom)}</span></button>`
+      )
+      .join("");
+    ecran.innerHTML =
+      `<div class="ppBar"><nav class="ppOuts" id="ppOutils">${outilsHtml}</nav>` +
+      `<button class="ppGear" id="ppGear" title="Choisir les outils affichés">${svg("rouage")}</button>` +
+      `<button class="ppGear" id="ppAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button></div>
       ${estJournee ? `<div class="ppSous">${this.OUTILS.journee.sous(avecFiches)}</div>` : ""}
       <div class="ppZone" id="ppZone"></div>`;
     $("#ppGear", ecran).onclick = () => this.choisirOutils();
@@ -256,7 +272,9 @@ Crochets.sur("journee:rendu", () => {
       el(
         "span",
         { class: "apercuJourBoutons" },
-        `<button class="btn" data-pas-apercu="-1" title="Jour de classe précédent">‹</button><button class="btn" data-pas-apercu="1" title="Jour de classe suivant">›</button><button class="btn actionPrincipale" data-pas-apercu="x">${svg("fermer")} Quitter l'aperçu</button>`
+        `<button class="btn" data-pas-apercu="-1" title="Jour de classe précédent">‹</button>` +
+          `<button class="btn" data-pas-apercu="1" title="Jour de classe suivant">›</button>` +
+          `<button class="btn actionPrincipale" data-pas-apercu="x">${svg("fermer")} Quitter l'aperçu</button>`
       )
     );
     // ‹ › changent de jour ; x ferme l'aperçu
@@ -301,7 +319,10 @@ declarerVisite("preparer", {
       cible: "#ppOutils",
       titre: "Les outils de préparation",
       texte:
-        "« Ma journée » prépare les jours de classe. « Modèles d'écriture », « Graphisme », « Conjugaison », « Horloges », « Cartes » et « Compteurs » fabriquent des fiches à imprimer. « Plan de classe » place les élèves ; « Structure d'école » répartit les effectifs.",
+        "« Ma journée » prépare les jours de classe. " +
+        "« Modèles d'écriture », « Graphisme », « Conjugaison », « Horloges », " +
+        "« Cartes » et « Compteurs » fabriquent des fiches à imprimer. " +
+        "« Plan de classe » place les élèves ; « Structure d'école » répartit les effectifs.",
     },
     {
       cible: "#ppGear",
@@ -319,13 +340,19 @@ declarerVisite("preparer", {
       cible: "#ppFiches",
       titre: "Les fiches de préparation",
       texte:
-        "À côté des trois niveaux, « Fiches de préparation » garde une fiche par séance : objectif, matériel, phases avec leur durée et la consigne des élèves, différenciation, bilan. Liée à une activité, la fiche s'affiche dans « En ce moment », phase par phase, et le bouton « Consignes » montre en grand la consigne de la phase en cours. Elle s'imprime ou s'enregistre en PDF.",
+        "À côté des trois niveaux, « Fiches de préparation » garde une fiche par séance : " +
+        "objectif, matériel, phases avec leur durée et la consigne des élèves, différenciation, bilan. " +
+        "Liée à une activité, la fiche s'affiche dans « En ce moment », phase par phase, " +
+        "et le bouton « Consignes » montre en grand la consigne de la phase en cours. Elle s'imprime ou s'enregistre en PDF.",
     },
     {
       cible: "@prep.liste",
       titre: "Écrire la séance du jour",
       texte:
-        "Pour chaque activité : la séance dans « Séance du jour », le matériel dans « Matériel ». C'est enregistré tout de suite, pour ce jour seulement. Un clic ailleurs sur la carte ouvre son panneau, le même que dans l'emploi du temps : titre, matière, horaires de ce jour ; on glisse l'heure pour déplacer l'activité.",
+        "Pour chaque activité : la séance dans « Séance du jour », le matériel dans « Matériel ». " +
+        "C'est enregistré tout de suite, pour ce jour seulement. " +
+        "Un clic ailleurs sur la carte ouvre son panneau, le même que dans l'emploi du temps : " +
+        "titre, matière, horaires de ce jour ; on glisse l'heure pour déplacer l'activité.",
     },
     {
       cible: "#apVoir",
@@ -337,21 +364,29 @@ declarerVisite("preparer", {
       cible: "#ppWord",
       titre: "Le cahier journal Word",
       texte:
-        "« Cahier journal Word » crée le cahier journal de la semaine, déjà rempli, à compléter dans Word. Si le dossier de la classe est relié, Glacis le relit tout seul ; « Importer un .docx » lit un cahier journal écrit ailleurs.",
+        "« Cahier journal Word » crée le cahier journal de la semaine, déjà rempli, à compléter dans Word. " +
+        "Si le dossier de la classe est relié, Glacis le relit tout seul ; « Importer un .docx » lit un cahier journal écrit ailleurs.",
     },
     {
       avant: () => Preparer.ouvrir("semaine"),
       cible: "#egSem",
       titre: "La semaine",
       texte:
-        "Les jours de la semaine côte à côte, en grille horaire ; une activité déjà écrite porte ✓. L'étiquette de chaque jour donne sa source : « emploi du temps », « préparé dans Glacis » ou « lu dans un cahier journal Word ». Un clic sur une activité ouvre le même panneau, où l'on écrit aussi la séance du jour.",
+        "Les jours de la semaine côte à côte, en grille horaire ; une activité déjà écrite porte ✓. " +
+        "L'étiquette de chaque jour donne sa source : " +
+        "« emploi du temps », « préparé dans Glacis » ou « lu dans un cahier journal Word ». " +
+        "Un clic sur une activité ouvre le même panneau, où l'on écrit aussi la séance du jour.",
     },
     {
       avant: () => Preparer.ouvrir("type"),
       cible: "#egType",
       titre: "L'emploi du temps",
       texte:
-        "Les horaires et activités qui reviennent chaque semaine, en grille. On glisse une activité pour la déplacer, on tire son bord bas pour changer sa durée, un clic ouvre son panneau (titre, matière, horaires, documents…). Les jours pas encore préparés suivent ces changements (code demandé). Au-dessus, les périodes particulières (piscine, sortie…) remplacent quelques activités, du… au…",
+        "Les horaires et activités qui reviennent chaque semaine, en grille. " +
+        "On glisse une activité pour la déplacer, on tire son bord bas pour changer sa durée, " +
+        "un clic ouvre son panneau (titre, matière, horaires, documents…). " +
+        "Les jours pas encore préparés suivent ces changements (code demandé). " +
+        "Au-dessus, les périodes particulières (piscine, sortie…) remplacent quelques activités, du… au…",
     },
     {
       avant: () => Preparer.ouvrir("ecriture"),

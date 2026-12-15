@@ -12,7 +12,7 @@
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { Store } from "../coeur/stockage.js";
 import { Prefs } from "../coeur/preferences.js";
-import { CAL_DEFAUT, Calendrier } from "../calendrier/calendrier.js";
+import { ajouterJours, CAL_DEFAUT, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 
 /** La liste des élèves de la classe, dans l'ordre de l'appel.
  * @returns {string[]} */
@@ -59,10 +59,10 @@ const niveauDe = n => {
 /** La pastille du niveau d'un élève (vide hors cours double).
  * @param {string} n le prénom
  * @returns {string} HTML */
-const badgeDuNiveau = n =>
-  coursDouble()
-    ? `<span class="pastilleNiveau${niveauDe(n) !== niveauxClasse()[0] ? " n2" : ""}">${niveauDe(n)}</span>`
-    : "";
+const badgeDuNiveau = n => {
+  if (!coursDouble()) return "";
+  return `<span class="pastilleNiveau${niveauDe(n) !== niveauxClasse()[0] ? " n2" : ""}">${niveauDe(n)}</span>`;
+};
 /** Garde les élèves d'un niveau.
  * @param {string[]} liste les prénoms
  * @param {string} [niv] un niveau ; vide ou « tous » : la liste entière
@@ -135,13 +135,85 @@ const demiCourante = () => {
  * @returns {string[]} */
 const absents = () => {
   const j = jour(),
-    appelDuJour = j.appel,
-    demiJournee = demiCourante();
-  return (
-    appelDuJour ? (demiJournee === "apm" ? appelDuJour.apm || appelDuJour.matin : appelDuJour.matin).absents : j.absents
-  ).filter(eleve => eleves().includes(eleve));
+    appelDuJour = j.appel;
+  if (!appelDuJour) return j.absents.filter(eleve => eleves().includes(eleve));
+  // l'après-midi, l'appel de l'après-midi s'il est fait, sinon celui du matin
+  const appel = demiCourante() === "apm" ? appelDuJour.apm || appelDuJour.matin : appelDuJour.matin;
+  return appel.absents.filter(eleve => eleves().includes(eleve));
 };
 /* basculerAbsent(nom, demi) : dans eleves/appel.js (absences du matin et de l'après-midi) */
+
+/** Une copie de l'appel du jour (`appelDe`) où l'élève passe d'absent à présent ou l'inverse pour la demi-journée
+ *  « matin » ou « apm » ; sans appel de l'après-midi, il reprend celui du matin ; un absent n'est plus en retard. */
+function appelBascule(appelJour, demi, nom) {
+  const suite = structuredClone(appelJour);
+  if (demi === "apm" && !suite.apm) suite.apm = { absents: [...suite.matin.absents], valide: null };
+  const demiJournee = suite[demi],
+    rang = demiJournee.absents.indexOf(nom);
+  if (rang >= 0) demiJournee.absents.splice(rang, 1);
+  else {
+    demiJournee.absents.push(nom);
+    suite.retards[demi] = suite.retards[demi].filter(eleve => eleve !== nom);
+  }
+  return suite;
+}
+/** Le message à montrer si les dates (AAAA-MM-JJ) d'une absence prévue sont vides, passées, à l'envers ou sur plus
+ *  d'un an, sinon null. */
+function erreurDesDatesPrevues(debut, fin, aujourdhui) {
+  if (!debut || !fin || debut < aujourdhui || fin < debut || fin > texteDeLaDate(ajouterJours(dateDuTexte(debut), 366)))
+    return "Choisissez des dates à partir d’aujourd’hui, dans l’ordre, sur un an au maximum.";
+  return null;
+}
+/** Les jours de classe (AAAA-MM-JJ, bornes comprises) où l'élève est inscrit entre `debut` et `fin`. */
+function joursDeClasseDeLEleve(nom, debut, fin) {
+  const dates = [];
+  for (let date = dateDuTexte(debut); texteDeLaDate(date) <= fin; date = ajouterJours(date, 1))
+    if (Calendrier.estEcole(date) && inscritLe(nom, texteDeLaDate(date))) dates.push(texteDeLaDate(date));
+  return dates;
+}
+/** Une copie de l'appel du jour avec l'absence prévue `{nom, demi, motif, note?}` : l'après-midi est d'abord figé
+ *  (une absence du matin seul ne déborde pas), l'élève n'est plus en retard, l'appel est à valider de nouveau. */
+function appelAvecAbsencePrevue(appelJour, absence) {
+  const suite = structuredClone(appelJour);
+  suite.apm ||= { absents: [...suite.matin.absents], valide: null };
+  for (const demiJournee of absence.demi === "jour" ? ["matin", "apm"] : [absence.demi]) {
+    if (!suite[demiJournee].absents.includes(absence.nom)) suite[demiJournee].absents.push(absence.nom);
+    suite[demiJournee].valide = null;
+    suite.retards[demiJournee] = suite.retards[demiJournee].filter(eleve => eleve !== absence.nom);
+  }
+  suite.motifs[absence.nom] = {
+    ...(suite.motifs[absence.nom] || {}),
+    motif: absence.motif,
+    ...(absence.note ? { note: absence.note } : {}),
+  };
+  return suite;
+}
+/** Le choix de départ de la fenêtre de correction pour une demi-journée : « abs », « ret » ou « ok ». */
+function choixDeLaDemi(appelJour, nom, demiJournee) {
+  const demiAppel = demiJournee === "apm" ? appelJour.apm : appelJour.matin;
+  if (demiAppel?.absents.includes(nom)) return "abs";
+  return appelJour.retards[demiJournee].includes(nom) ? "ret" : "ok";
+}
+/** Une copie de l'appel du jour où l'élève est corrigé selon `choix` {matin, apm} (« abs », « ret », « ok ») ;
+ *  l'après-midi n'est créé que si son choix change ; motif et note ne sont gardés que s'ils disent quelque chose. */
+function appelCorrige(appelJour, nom, choix, { futur, motif, note }) {
+  const suite = structuredClone(appelJour);
+  for (const demiJournee of ["matin", "apm"]) {
+    if (demiJournee === "apm" && !suite.apm) {
+      if (choix.apm === choixDeLaDemi(appelJour, nom, "apm")) continue;
+      suite.apm = { absents: [...suite.matin.absents], valide: null };
+    }
+    const demiAppel = suite[demiJournee];
+    if (futur) demiAppel.valide = null;
+    demiAppel.absents = demiAppel.absents.filter(eleve => eleve !== nom);
+    suite.retards[demiJournee] = suite.retards[demiJournee].filter(eleve => eleve !== nom);
+    if (choix[demiJournee] === "abs") demiAppel.absents.push(nom);
+    if (choix[demiJournee] === "ret") suite.retards[demiJournee].push(nom);
+  }
+  if (motif !== "Non précisé" || note) suite.motifs[nom] = { motif, ...(note ? { note } : {}) };
+  else delete suite.motifs[nom];
+  return suite;
+}
 
 export {
   eleves,
@@ -163,4 +235,10 @@ export {
   ecrireJour,
   demiCourante,
   absents,
+  appelBascule,
+  erreurDesDatesPrevues,
+  joursDeClasseDeLEleve,
+  appelAvecAbsencePrevue,
+  choixDeLaDemi,
+  appelCorrige,
 };

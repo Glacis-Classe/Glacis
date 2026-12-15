@@ -2,18 +2,20 @@
    écrire, synchronisé), le navigateur (IndexedDB : IDB) et ce qui a été fait sans dossier (HorsLigne).
    Couche : socle (coeur/). Emploie appli-bureau.js, les données par défaut et les messages ; employé par presque tous les modules.
    Données : lit et écrit les fichiers du dossier de la classe (le propriétaire de chaque fichier est dans
-     docs/reference/DONNEES.md) ; clés du navigateur MC + « -dossier », « -fichiers-vus », « -horsligne », « -poste »,
-     « -poste-id » et MC + « : » (copie de secours) ; base IndexedDB MC.
-   Accroches : annonce le branchement du dossier (Dossier.declarerSuite).
+     docs/reference/DONNEES.md) et, quand un autre poste a enregistré le même fichier, la copie « ….conflit-… » ;
+     clés du navigateur MC + « -dossier », « -fichiers-vus », « -horsligne », « -poste », « -poste-id » et MC + « : »
+     (copie de secours) ; base IndexedDB MC.
+   Accroches : annonce le branchement du dossier (Dossier.declarerSuite) ; ce qui le précède (Dossier.declarerPrealable).
    Pourquoi ainsi : charger reste lisible en trois étapes nommées (verserHorsLigne, lireCles, garderIllisible). */
 import { DEMO, MC } from "./edition.js";
 import { Crochets } from "./crochets.js";
 import { toutRafraichir } from "./application.js";
 import { esc } from "./page.js";
-import { maintenant, texteDeLaDate } from "./temps.js";
+import { horodatage, maintenant, texteDeLaDate } from "./temps.js";
 import { toast } from "./messages.js";
 import { ConversionNoms } from "./conversion-noms.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { FormatStockage } from "./stockage-format.js";
 import { AppliBureau, DossierBureau } from "./appli-bureau.js";
 import { EDT_DEFAUT, ELEVES_DEFAUT } from "./donnees-par-defaut.js";
 
@@ -43,6 +45,7 @@ const CLES = () => [
   Store.cleJour(),
 ];
 /** Le fichier de chaque donnée du dossier (clé de Store → chemin) ; les modules en ajoutent par declarerDonnee. */
+/** @type {Record<string, string>} */
 const CHEMINS = {
   cantine: "reglages/cantine.json",
   prefs: "reglages/preferences.json",
@@ -51,6 +54,7 @@ const CHEMINS = {
   edt: "reglages/emploi-du-temps.json",
 };
 /** La valeur par défaut de chaque donnée (clé de Store → valeur) ; les modules en ajoutent par declarerDonnee. */
+/** @type {Record<string, *>} */
 const DEFAUTS = {
   cantine: { habitudes: {} },
   prefs: PREFS_DEFAUT,
@@ -69,21 +73,70 @@ function declarerDonnee(cle, chemin, defaut, { gros = false } = {}) {
   DEFAUTS[cle] = defaut;
   if (gros) Store.GROS.add(cle);
 }
-/** Change la valeur par défaut d'une donnée déjà déclarée (l'édition Remplaçant : son emploi du temps). */
+/** Change la valeur par défaut d'une donnée déjà déclarée (l'édition Remplaçant : son emploi du temps).
+ *  @param {string} cle @param {*} defaut */
 function changerDefaut(cle, defaut) {
   DEFAUTS[cle] = defaut;
+}
+
+/** Vrai si le texte est du JSON complet (un fichier à moitié écrit par la synchronisation ne l'est pas).
+ *  @param {string} texte @returns {boolean} */
+function estDuJson(texte) {
+  try {
+    JSON.parse(texte);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Vrai si deux textes JSON disent la même chose, espaces et retours à la ligne mis à part.
+ *  @param {string} premier @param {string} second @returns {boolean} */
+function memeContenu(premier, second) {
+  if (premier === second) return true;
+  try {
+    return JSON.stringify(JSON.parse(premier)) === JSON.stringify(JSON.parse(second));
+  } catch {
+    return false;
+  }
+}
+/** Vrai pour un objet ordinaire ({…}), ni liste ni valeur simple. @param {*} valeur @returns {boolean} */
+const estObjet = valeur => valeur !== null && typeof valeur === "object" && !Array.isArray(valeur);
+/** Réunit deux versions d'une même donnée modifiées chacune de son côté depuis la version de départ, section par
+ *  section (premier niveau : « appel » et « cantine » d'un fichier du jour, « habitudes » et « inscriptions » de la
+ *  cantine…). Une section changée d'un seul côté prend ce changement ; changée des deux côtés de deux façons, la
+ *  réunion est impossible (null). @param {Record<string, *>} depart @param {Record<string, *>} ici
+ *  @param {Record<string, *>} ailleurs @returns {Record<string, *>|null} */
+function reunirSections(depart, ici, ailleurs) {
+  if (![depart, ici, ailleurs].every(estObjet)) return null;
+  /** @param {*} premier @param {*} second */
+  const pareil = (premier, second) => JSON.stringify(premier) === JSON.stringify(second);
+  /** @type {Record<string, *>} */
+  const reunie = {};
+  for (const section of new Set([...Object.keys(ailleurs), ...Object.keys(ici)])) {
+    const changeeIci = !pareil(ici[section], depart[section]),
+      changeeAilleurs = !pareil(ailleurs[section], depart[section]);
+    if (changeeIci && changeeAilleurs && !pareil(ici[section], ailleurs[section])) return null;
+    const valeur = changeeIci ? ici[section] : ailleurs[section];
+    if (valeur !== undefined) reunie[section] = valeur;
+  }
+  return reunie;
 }
 
 /* Les DONNÉES DE LA CLASSE (élèves, appel, cantine, cahier journal, métiers, plans…) vivent dans le dossier
    « Glacis ». Le navigateur n'en garde rien quand le dossier est relié. S'il ne l'est pas (ou s'il est
    momentanément inaccessible), le navigateur garde une copie, versée dans le dossier dès qu'il revient.
    Seuls les réglages de l'appareil (préférences d'affichage, sons, thèmes) restent aussi dans le navigateur. */
+/* Le nom donné d'office à cet ordinateur (Réglages › Dossier), d'après l'identité du navigateur : le premier motif
+   trouvé dans l'ordre de la liste gagne ; Android contient aussi « Linux », il est donc cherché avant. */
+/** @type {Record<string, string>} */
+const NOMS_DE_POSTE = { Windows: "PC Windows", Mac: "Mac", Android: "Ordinateur", Linux: "PC Linux" };
 const NAVIGATEUR_AUSSI = new Set(["prefs", "sons", "themes"]);
+/** Vrai si la donnée est celle de la classe (pas un réglage de l'appareil). @param {string} cle */
 const estClasse = cle => !NAVIGATEUR_AUSSI.has(cle);
 /** Ce qui a été fait sans le dossier (clés à verser au prochain branchement) : liste, ajouter, retirer. */
 const HorsLigne = {
   cle: MC + "-horsligne",
-  /** Les clés à verser (vide si rien n'a été fait sans le dossier). */
+  /** Les clés à verser (vide si rien n'a été fait sans le dossier). @returns {string[]} */
   liste() {
     try {
       return JSON.parse(localStorage.getItem(this.cle) || "[]");
@@ -91,7 +144,7 @@ const HorsLigne = {
       return [];
     }
   },
-  /** Note une clé à verser au prochain branchement du dossier. */
+  /** Note une clé à verser au prochain branchement du dossier. @param {string} cle */
   ajouter(cle) {
     const liste = this.liste();
     if (!liste.includes(cle)) {
@@ -101,7 +154,7 @@ const HorsLigne = {
       } catch {}
     }
   },
-  /** Retire une clé versée ; une liste vide est effacée. */
+  /** Retire une clé versée ; une liste vide est effacée. @param {string} cle */
   retirer(cle) {
     const liste = this.liste();
     if (!liste.includes(cle)) return;
@@ -121,10 +174,12 @@ const HorsLigne = {
 
 /** Le dossier retenu dans le navigateur (IndexedDB) : get, set. */
 const DossierRetenu = {
+  /** @type {IDBDatabase|null} */
   base: null,
   /* une base du navigateur qui ne répond pas (cela arrive sur tablette et téléphone : l'accueil resterait sans bouton
      actif) ne retient personne : passé 3 s, on fait sans elle pour toute la séance (lectures vides, écritures notées) */
   muette: false,
+  /** @type {Promise<IDBDatabase>|null} */
   _ouverture: null,
   /** Ouvre une seule fois la base du navigateur ; abandonne au bout de 3 s si elle ne répond pas. */
   ouvrir() {
@@ -154,7 +209,7 @@ const DossierRetenu = {
       };
     }));
   },
-  /** Lit une valeur de la base du navigateur (undefined si elle manque ou ne répond pas). */
+  /** Lit une valeur de la base du navigateur (undefined si elle manque ou ne répond pas). @param {string} cle */
   async get(cle) {
     try {
       const base = await this.ouvrir();
@@ -167,7 +222,8 @@ const DossierRetenu = {
       return undefined;
     }
   },
-  /** Écrit une valeur dans la base du navigateur ; un échec est noté une fois dans le journal des erreurs. */
+  /** Écrit une valeur dans la base du navigateur ; un échec est noté une fois dans le journal des erreurs.
+   *  @param {string} cle @param {*} valeur */
   async set(cle, valeur) {
     try {
       const base = await this.ouvrir();
@@ -178,8 +234,8 @@ const DossierRetenu = {
         transaction.onerror = resultat;
       });
     } catch (e) {
-      if (this.muette && this._signale) return;
-      this._signale = this.muette;
+      if (this.muette && /** @type {*} */ (this)._signale) return; // _signale : l'échec a déjà été noté (base muette)
+      /** @type {*} */ (this)._signale = this.muette;
       JournalErreurs.rattrapee(e, "navigateur : écriture de " + cle);
     }
   },
@@ -187,6 +243,7 @@ const DossierRetenu = {
 
 /** Les données de la classe : get(clé), set(clé, valeur), declarerDonnee ; la mémoire, le dossier, la copie de secours. */
 const Store = {
+  ...FormatStockage, // le numéro de format et la lecture seule (coeur/stockage-format.js)
   /** Plus aucune écriture à partir d'ici (réinitialisation : demarrage/reinitialisation.js) : les écritures en attente
    *  sont abandonnées. */
   geler() {
@@ -199,22 +256,28 @@ const Store = {
   retablir(etat) {
     Object.assign(this, etat);
   },
+  /** Le dossier de la classe : un dossier du navigateur, de l'application de bureau (DossierBureau) ou son enveloppe en lecture seule ; null : aucun. @type {*} */
   dir: null,
+  /** @type {Record<string, *>} */
   mem: {},
+  /** @type {Set<string>} */
   attente: new Set(),
+  /** @type {*} */
   minuterie: null,
   cleJour(date = maintenant()) {
     return "jour:" + texteDeLaDate(date);
   },
+  /** Le fichier d'une donnée dans le dossier. @param {string} cle @returns {string} */
   chemin(cle) {
     return cle.startsWith("jour:") ? `suivi/${cle.slice(5)}.json` : CHEMINS[cle];
   },
   /** Une donnée lue (fichier, navigateur) passe aux noms entiers des propriétés (décision du 4 décembre
-   *  2026 : les anciens noms courts sont relus). @param {string} k clé de Store @param {*} valeur @returns {*} */
+   *  2026 : les anciens noms courts sont relus). @param {string} cle clé de Store @param {*} valeur @returns {*} */
   convertir(cle, valeur) {
     return ConversionNoms.convertir(ConversionNoms.sourceDeCle(cle), valeur).valeur;
   },
-  /** Une donnée de la classe : en mémoire, sinon la copie du navigateur, sinon la valeur par défaut. */
+  /** Une donnée de la classe : en mémoire, sinon la copie du navigateur, sinon la valeur par défaut.
+   *  @param {string} cle @param {*} [defaut] @returns {*} */
   get(cle, defaut) {
     if (cle in this.mem) return this.mem[cle];
     try {
@@ -226,7 +289,8 @@ const Store = {
   /* les grosses données (collections de thèmes avec photos) dépassent vite la place du stockage local (5 Mo) :
      elles sont gardées dans la base du navigateur (IndexedDB), qui n'a pas cette limite */
   GROS: new Set(["themes"]),
-  /** Garde (ou efface) la copie de la donnée dans le navigateur, selon que le dossier est relié. */
+  /** Garde (ou efface) la copie de la donnée dans le navigateur, selon que le dossier est relié.
+   *  @param {string} cle @param {*} valeur @param {string} [texte] le texte déjà écrit de la donnée */
   cache(cle, valeur, texte) {
     if (this.dir && estClasse(cle) && !HorsLigne.liste().includes(cle)) {
       try {
@@ -268,12 +332,14 @@ const Store = {
     }
   },
   gele: false, // réinitialisation en cours : plus aucune écriture, seulement la mémoire
+  /** @type {Record<string, (avant: *, valeur: *) => void>} */
   gestionnaires: {}, // clés enregistrées autrement (ex. « themes » : un fichier par collection)
+  /** @param {string} cle @param {(avant: *, valeur: *) => void} gestionnaire */
   gerer(cle, gestionnaire) {
     this.gestionnaires[cle] = gestionnaire;
   },
   /** Change une donnée : en mémoire, dans le navigateur, puis dans le dossier un peu plus tard (écritures
-   *  groupées). */
+   *  groupées). @param {string} cle @param {*} valeur */
   set(cle, valeur) {
     if (this.gele) {
       this.mem[cle] = valeur;
@@ -290,23 +356,28 @@ const Store = {
     this.mem[cle] = valeur;
     this.cache(cle, valeur);
     if (!this.dir && estClasse(cle) && Dossier.relie()) HorsLigne.ajouter(cle); // à verser dans le dossier à son retour
-    if (this.dir) {
+    if (this.lectureSeule) this.avertirLectureSeule();
+    else if (this.dir) {
       this.attente.add(cle);
       clearTimeout(this.minuterie);
       this.minuterie = setTimeout(() => this.vider(), 700);
     }
   },
+  /** @type {Set<string>} */
   enCours: new Set(), // clés dont l'écriture dans le dossier n'est pas terminée
   /* Une écriture peut échouer un instant sans que rien soit perdu : dossier synchronisé (Nuage, OneDrive…)
      qui tient encore le fichier précédent, antivirus, clé USB lente. On réessaie donc avant d'alerter, on n'alerte
      qu'une fois par fichier et par panne, et on retente plus tard sans rien demander (30 s, puis de plus en plus
      espacé, 5 min au plus). La cause est notée dans le journal des erreurs. */
   REPRISES: [300, 1000, 2500], // attentes (ms) entre les essais d'une même écriture
+  /** @type {Set<string>} */
   alertees: new Set(), // clés dont l'échec a déjà été signalé
+  /** @type {Set<string>} */
   aReprendre: new Set(), // clés à retenter plus tard (préférences comprises, qui ne sont pas « à verser »)
+  /** @type {*} */
   reprise: null,
   delaiReprise: 30000,
-  /** Écrit un fichier en réessayant plusieurs fois (attentes de REPRISES) avant d'abandonner. */
+  /** Écrit un fichier en réessayant plusieurs fois (attentes de REPRISES) avant d'abandonner. @param {string} chemin @param {string|Uint8Array} texte */
   async ecrireSur(chemin, texte) {
     for (let i = 0; ; i++) {
       try {
@@ -317,7 +388,8 @@ const Store = {
       }
     }
   },
-  /** Une écriture a échoué : la noter, prévenir une fois, garder la donnée et retenter plus tard. */
+  /** Une écriture a échoué : la noter, prévenir une fois, garder la donnée et retenter plus tard.
+   *  @param {string} cle @param {*} e */
   echecEcriture(cle, e) {
     console.warn("écriture", cle, e);
     JournalErreurs.rattrapee(e, "dossier : écriture de " + this.chemin(cle) + " (" + (e?.name || "erreur") + ")");
@@ -331,6 +403,7 @@ const Store = {
     this.aReprendre.add(cle);
     this.reprendrePlusTard();
   },
+  /** @param {string} cle */
   ecritureReussie(cle) {
     this.aReprendre.delete(cle);
     if (this.alertees.delete(cle) && !this.alertees.size) this.delaiReprise = 30000;
@@ -359,16 +432,30 @@ const Store = {
     this.file = promesse.catch(() => true);
     return promesse;
   },
-  /** Écrit chaque donnée en attente dans son fichier ; en cas d'échec, garde une copie dans le navigateur. */
+  /** Écrit chaque donnée en attente dans son fichier ; en cas d'échec, garde une copie dans le navigateur.
+   *  @returns {Promise<boolean>} */
   async viderFile() {
-    const cles = [...this.attente];
-    this.attente.clear();
+    const { cles, plusRecent } = await this.prendreCeQuiAttend();
+    if (plusRecent !== null) return this.garderEnConflit(plusRecent, cles.filter(estClasse), horodatage());
     let toutEcrit = true;
     for (const cle of cles) this.enCours.add(cle);
     for (const cle of cles) {
-      const texte = JSON.stringify(this.mem[cle], null, 2);
+      let texte = JSON.stringify(this.mem[cle], null, 2);
       try {
+        const texteAilleurs = await this.changeAilleurs(cle);
+        if (texteAilleurs != null) {
+          const reunie = this.reunir(cle, texteAilleurs);
+          if (!reunie) {
+            await this.reprendreAilleurs(cle, texteAilleurs);
+            continue;
+          }
+          this.mem[cle] = reunie;
+          texte = JSON.stringify(reunie, null, 2);
+          this.reunions.push(cle);
+          setTimeout(toutRafraichir); // les sections venues de l'autre poste se voient ici
+        }
         await this.ecrireSur(this.chemin(cle), texte);
+        this.connus[cle] = texte;
         this.confirmerEcriture(cle, texte);
         this.ecritureReussie(cle);
       } catch (e) {
@@ -404,14 +491,16 @@ const Store = {
       }
     }
   },
-  /* lecture d'une clé qui n'est pas encore en mémoire (jours passés, pour le rapport) */
+  /** Lecture d'une clé qui n'est pas encore en mémoire (jours passés, pour le rapport). @param {string} cle */
   async lireCle(cle) {
     if (cle in this.mem) return this.mem[cle];
     if (this.dir) {
       const texte = await this.lire(this.chemin(cle));
       if (texte != null) {
         try {
-          return (this.mem[cle] = this.convertir(cle, JSON.parse(texte)));
+          this.mem[cle] = this.convertir(cle, JSON.parse(texte));
+          this.connus[cle] = texte;
+          return this.mem[cle];
         } catch (e) {
           JournalErreurs.rattrapee(e, "fichier illisible : " + this.chemin(cle));
         }
@@ -423,20 +512,123 @@ const Store = {
     } catch {}
     return null;
   },
-  /** Une écriture a réussi : la donnée n'est plus « à verser » et sa copie du navigateur suit. */
+  /** Une écriture a réussi : la donnée n'est plus « à verser » et sa copie du navigateur suit.
+   *  @param {string} cle @param {string} texte */
   confirmerEcriture(cle, texte) {
     // Une modification faite pendant l'écriture attend son propre enregistrement.
     if (JSON.stringify(this.mem[cle], null, 2) !== texte) return;
     HorsLigne.retirer(cle);
     this.cache(cle, this.mem[cle]);
   },
-  /** Le sous-dossier au bout du chemin (liste de noms), créé si demandé. */
+  /* Deux postes sur le même dossier (la maison et l'école, deux fenêtres) : chacun garde sa propre copie des données en
+     mémoire. Pour qu'un poste n'efface jamais sans le savoir ce qu'un autre vient d'enregistrer, Glacis retient le texte
+     de chaque fichier tel qu'il l'a lu ou écrit la dernière fois (connus), et relit le fichier juste avant d'écrire.
+     S'il a changé entre-temps, la version de l'autre poste est reprise ici et celle de ce poste est copiée à côté
+     (« ….conflit-AAAA-MM-JJ-HHMMSS ») : rien n'est écrasé, rien n'est perdu, l'enseignant est prévenu. Quand les deux
+     postes ont changé des sections différentes du fichier (l'appel ici, la cantine là-bas), les deux changements sont
+     simplement réunis, sans avertissement (reunirSections). Le dossier ne se
+     verrouille pas : entre la relecture et l'écriture reste un instant (quelques millisecondes) où rien n'est vérifié. */
+  /** @type {Record<string, string>} */
+  connus: {},
+  /** Retient le texte d'un fichier tel que ce poste l'a lu ou écrit (null : rien à comparer).
+   *  @param {string} cle @param {string|null} texte */
+  retenir(cle, texte) {
+    if (texte == null) delete this.connus[cle];
+    else this.connus[cle] = texte;
+  },
+  /** @type {{cle: string, copie: string}[]} */
+  conflits: [], // les copies gardées à côté pendant cette séance : {cle, copie}
+  /** @type {string[]} */
+  reunions: [], // les clés dont les changements de deux postes ont été réunis pendant cette séance
+  /** Le texte du fichier s'il a changé depuis que ce poste l'a lu ou écrit, sinon null. Un fichier absent ou à moitié
+   *  écrit (synchronisation en cours) n'est pas un changement ; un fichier à moitié écrit est d'abord relu.
+   *  @param {string} cle @returns {Promise<string|null>} */
+  async changeAilleurs(cle) {
+    if (!(cle in this.connus)) return null;
+    let texte = await this.lire(this.chemin(cle), true);
+    for (let i = 0; texte != null && !estDuJson(texte) && i < this.REPRISES.length; i++) {
+      await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
+      texte = await this.lire(this.chemin(cle), true);
+    }
+    if (texte == null || !estDuJson(texte) || memeContenu(texte, this.connus[cle])) return null;
+    return texte;
+  },
+  /** Les changements de ce poste et ceux d'un autre poste réunis, s'ils portent sur des sections différentes ; null
+   *  sinon. @param {string} cle @param {string} texteAilleurs @returns {object|null} */
+  reunir(cle, texteAilleurs) {
+    try {
+      const depart = this.convertir(cle, JSON.parse(this.connus[cle]));
+      return reunirSections(depart, this.mem[cle], this.convertir(cle, JSON.parse(texteAilleurs)));
+    } catch {
+      return null;
+    }
+  },
+  /** Un autre poste a enregistré ce fichier : la version de ce poste est d'abord copiée à côté (si la copie échoue,
+   *  rien n'est remplacé et l'écriture est retentée plus tard), puis celle de l'autre poste est reprise ici.
+   *  @param {string} cle @param {string} texteAilleurs le fichier tel que l'autre poste l'a écrit */
+  async reprendreAilleurs(cle, texteAilleurs) {
+    const copie = this.chemin(cle) + ".conflit-" + horodatage();
+    let texteIci;
+    do {
+      texteIci = JSON.stringify(this.mem[cle], null, 2);
+      await this.ecrire(copie, texteIci);
+    } while (JSON.stringify(this.mem[cle], null, 2) !== texteIci); // modifié pendant la copie : on recopie
+    this.mem[cle] = this.convertir(cle, JSON.parse(texteAilleurs));
+    this.connus[cle] = texteAilleurs;
+    this.attente.delete(cle);
+    HorsLigne.retirer(cle);
+    this.cache(cle, this.mem[cle]);
+    this.ecritureReussie(cle);
+    this.conflits.push({ cle, copie });
+    JournalErreurs.rattrapee(
+      new Error("modifié sur un autre poste"),
+      "dossier : " + this.chemin(cle) + " (copie : " + copie + ")"
+    );
+    const poste = Dossier.autrePoste()?.poste;
+    toast(
+      `« ${esc(this.chemin(cle))} » a été modifié sur ${poste ? "« " + esc(poste) + " »" : "un autre poste"} pendant que vous travailliez ici. Pour ne rien écraser, Glacis reprend cette version ; vos dernières modifications sont gardées à côté, dans « ${esc(copie.split("/").pop())} ».`,
+      "warn",
+      15000
+    );
+    toutRafraichir();
+  },
+  /** Un autre poste est ouvert : les fichiers qu'il a enregistrés depuis sont relus ici, sauf ceux que ce poste est en
+   *  train d'écrire (ceux-là passent par changeAilleurs). @returns {Promise<string[]>} les clés reprises */
+  async relireModifiees() {
+    /** @type {string[]} */
+    const reprises = [];
+    if (!this.dir || this.gele) return reprises;
+    for (const cle of Object.keys(this.connus)) {
+      const occupee = () => this.attente.has(cle) || this.enCours.has(cle) || this.aReprendre.has(cle);
+      if (occupee()) continue;
+      let texte;
+      try {
+        texte = await this.lire(this.chemin(cle), true);
+      } catch (e) {
+        JournalErreurs.rattrapee(e, "dossier : relecture de " + this.chemin(cle));
+        continue;
+      }
+      if (texte == null || !estDuJson(texte) || memeContenu(texte, this.connus[cle]) || occupee()) continue;
+      this.mem[cle] = this.convertir(cle, JSON.parse(texte));
+      this.connus[cle] = texte;
+      this.cache(cle, this.mem[cle]);
+      reprises.push(cle);
+    }
+    if (reprises.length) {
+      const poste = Dossier.autrePoste()?.poste;
+      toast(`Modifications faites sur ${poste ? "« " + esc(poste) + " »" : "un autre poste"} reprises ici.`);
+      toutRafraichir();
+    }
+    return reprises;
+  },
+  /** Le sous-dossier au bout du chemin (liste de noms), créé si demandé. @param {string[]} chemin @param {boolean} creer */
   async sousDossier(chemin, creer) {
     let dossier = this.dir;
     for (const nomSousDossier of chemin) dossier = await dossier.getDirectoryHandle(nomSousDossier, { create: creer });
     return dossier;
   },
-  /** Écrit un texte dans un fichier du dossier de la classe (les sous-dossiers sont créés au besoin). */
+  /** Écrit un texte dans un fichier du dossier de la classe (les sous-dossiers sont créés au besoin).
+   *  @param {string} chemin @param {string|Uint8Array} texte */
   async ecrire(chemin, texte) {
     const parts = chemin.split("/"),
       nom = parts.pop();
@@ -446,7 +638,8 @@ const Store = {
     await ecriture.write(texte);
     await ecriture.close();
   },
-  /** Le texte d'un fichier du dossier (null s'il manque ; strict : une autre erreur est relancée). */
+  /** Le texte d'un fichier du dossier (null s'il manque ; strict : une autre erreur est relancée).
+   *  @param {string} chemin @param {boolean} [strict] @returns {Promise<string|null>} */
   async lire(chemin, strict = false) {
     try {
       const parts = chemin.split("/"),
@@ -454,12 +647,12 @@ const Store = {
       const dossier = await this.sousDossier(parts, false);
       const fichier = await dossier.getFileHandle(nom);
       return await (await fichier.getFile()).text();
-    } catch (e) {
+    } catch (/** @type {*} */ e) {
       if (strict && e.name !== "NotFoundError") throw e;
       return null;
     }
   },
-  /* charger, 1 : ce qui a été fait sans le dossier (clés de HorsLigne) passe d'abord dans le dossier */
+  /** Charger, 1 : ce qui a été fait sans le dossier (clés de HorsLigne) passe d'abord dans le dossier. @param {string[]} aVerser */
   async verserHorsLigne(aVerser) {
     for (const cle of aVerser) {
       const valeur =
@@ -467,7 +660,7 @@ const Store = {
           ? this.mem[cle]
           : (() => {
               try {
-                return this.convertir(cle, JSON.parse(localStorage.getItem(MC + ":" + cle)));
+                return this.convertir(cle, JSON.parse(/** @type {string} */ (localStorage.getItem(MC + ":" + cle))));
               } catch {
                 return null;
               }
@@ -477,6 +670,7 @@ const Store = {
         const texte = JSON.stringify(valeur, null, 2);
         try {
           await this.ecrireSur(this.chemin(cle), texte);
+          this.connus[cle] = texte;
           this.confirmerEcriture(cle, texte);
           this.ecritureReussie(cle);
         } catch (e) {
@@ -485,8 +679,10 @@ const Store = {
       }
     }
   },
-  /* charger, 2 : le texte de chaque fichier (null : absent) ; une erreur de lecture déconnecte le dossier */
+  /** Charger, 2 : le texte de chaque fichier (null : absent) ; une erreur de lecture déconnecte le dossier.
+   *  @param {string[]} cles @param {string[]} aVerser @returns {Promise<Record<string, string|null>>} */
   async lireCles(cles, aVerser) {
+    /** @type {Record<string, string|null>} */
     const textes = {};
     for (const cle of cles) {
       if (aVerser.includes(cle)) continue; // même en échec : ne pas remplacer la copie récente par l'ancien fichier
@@ -504,10 +700,11 @@ const Store = {
     }
     return textes;
   },
-  /* charger, 3 : un fichier qui reste illisible est copié à côté (« ….illisible-AAAA-MM-JJ-HHMM ») avant d'être remplacé */
+  /** Charger, 3 : un fichier qui reste illisible est copié à côté (« ….illisible-AAAA-MM-JJ-HHMM ») avant d'être remplacé.
+   *  @param {string} cle @param {string} texte @param {*} e */
   async garderIllisible(cle, texte, e) {
     const date = new Date(),
-      deuxChiffres = nombre => String(nombre).padStart(2, "0"),
+      deuxChiffres = (/** @type {number} */ nombre) => String(nombre).padStart(2, "0"),
       copie =
         this.chemin(cle) +
         ".illisible-" +
@@ -535,10 +732,10 @@ const Store = {
       9000
     );
   },
-  /** Lit toutes les données du dossier, en prenant garde au dossier synchronisé (étapes ci-dessous). */
+  /** Lit toutes les données du dossier, en prenant garde au dossier synchronisé (étapes ci-dessous). @param {string[]} cles */
   async charger(cles) {
     /* ce qui a été fait sans le dossier passe d'abord dans le dossier (c'est la version la plus récente) */
-    const aVerser = HorsLigne.liste();
+    const aVerser = this.aVerserDansLeDossier(HorsLigne.liste());
     await this.verserHorsLigne(aVerser);
     /* Dossier synchronisé (Nuage, Insync, OneDrive). Pendant que le client de synchronisation remplace un
        fichier, celui-ci peut être un instant absent ou à moitié écrit. Le recréer aussitôt avec les valeurs par défaut
@@ -548,23 +745,19 @@ const Store = {
        démonstration, est créé sans attendre). Un fichier qui reste illisible est d'abord copié à côté
        (« ….illisible-AAAA-MM-JJ-HHMM ») pour que rien ne soit perdu. */
     const textes = await this.lireCles(cles, aVerser);
-    /* Les fichiers écrits avec les anciens noms courts sont copiés dans « sauvegardes/ », puis réécrits avec les noms
-       entiers, avant que les modules ne les lisent (coeur/conversion-noms.js). */
-    const conversion = await ConversionNoms.convertirDossier(textes, {
-      chemin: cle => this.chemin(cle),
-      ecrire: (chemin, texte) => this.ecrire(chemin, texte),
-    });
-    if (conversion.erreur) JournalErreurs.rattrapee(conversion.erreur, "dossier : copie avant la conversion des noms");
+    /* Les fichiers d'un format plus ancien sont copiés dans « sauvegardes/ » puis réécrits (coeur/format-dossier.js). */
+    await this.migrer(textes);
     const cleVus = MC + "-fichiers-vus",
       nomDossier = this.dir.name || "";
+    /** @type {Record<string, string[]>} */
     let tousVus = {};
     try {
-      tousVus = JSON.parse(localStorage.getItem(cleVus)) || {};
+      tousVus = JSON.parse(/** @type {string} */ (localStorage.getItem(cleVus))) || {};
     } catch (e) {
       JournalErreurs.rattrapee(e, "navigateur : fichiers vus du dossier");
     }
     const vus = new Set(tousVus[nomDossier] || []);
-    /** Vrai si le texte lu est du JSON complet. */
+    /** Vrai si le texte lu est du JSON complet. @param {string|null|undefined} texteDuFichier */
     const lisible = texteDuFichier => {
       if (texteDuFichier == null) return false;
       try {
@@ -600,9 +793,14 @@ const Store = {
         const converti = ConversionNoms.convertir(ConversionNoms.sourceDeCle(cle), donnee); // un fichier relu après une reprise
         this.mem[cle] = converti.valeur;
         this.cache(cle, converti.valeur, converti.change ? undefined : texte);
+        this.retenir(cle, converti.change ? null : texte); // un fichier converti sera comparé après sa réécriture
         vus.add(this.chemin(cle));
-      } else {
-        await this.ecrire(this.chemin(cle), JSON.stringify(this.get(cle), null, 2));
+      } else if (this.lectureSeule)
+        delete this.mem[cle]; // la valeur par défaut, sans créer le fichier
+      else {
+        const texteCree = JSON.stringify(this.get(cle), null, 2);
+        await this.ecrire(this.chemin(cle), texteCree);
+        this.connus[cle] = texteCree;
         vus.add(this.chemin(cle));
       } // première fois : on crée le fichier
     }
@@ -640,10 +838,19 @@ const Dossier = {
      (journee/cahier-journal.js), puis l'index des documents (documents/documents.js), puis la sauvegarde automatique
      (coeur/sauvegardes.js). Chacun le déclare (Dossier.declarerSuite) : le stockage ne connaît pas ces modules
      (chacun chez soi). */
+  /** @type {Record<string, Function>} */
   suites: {},
-  /** @param {"cahiers"|"documents"|"sauvegarde"} nom @param {Function} f fonction asynchrone */
+  /** @param {"cahiers"|"documents"|"sauvegarde"} nom @param {Function} suite fonction asynchrone */
   declarerSuite(nom, suite) {
     this.suites[nom] = suite;
+  },
+  /* ce qui doit se faire avant de lire les données du dossier : terminer une restauration interrompue
+     (coeur/sauvegardes.js). Déclaré par son module, comme les suites. */
+  /** @type {Record<string, Function>} */
+  prealables: {},
+  /** @param {"restauration"} nom @param {Function} prealable fonction asynchrone, qui ne lance jamais d'erreur */
+  declarerPrealable(nom, prealable) {
+    this.prealables[nom] = prealable;
   },
   /** Lance une suite déclarée ; son échec est noté dans le journal des erreurs, sans arrêter les suites suivantes.
    *  @param {"cahiers"|"documents"|"sauvegarde"} nom @returns {Promise<void>} */
@@ -655,7 +862,9 @@ const Dossier = {
     }
   },
   supporte: typeof window.showDirectoryPicker === "function" || AppliBureau.actif,
+  /** @type {*} */
   nom: null,
+  /** @type {*} */
   handle: null,
   donneesLues: false, // vrai quand les données de la classe ont été lues dans le dossier (fin de brancher)
   /** Vrai si un dossier a déjà été relié sur ce poste. */
@@ -691,11 +900,8 @@ const Dossier = {
   poste() {
     let nomPoste = localStorage.getItem(MC + "-poste");
     if (!nomPoste) {
-      nomPoste = /Windows/.test(navigator.userAgent)
-        ? "PC Windows"
-        : /Mac/.test(navigator.userAgent)
-          ? "Mac"
-          : "Ordinateur";
+      const motif = Object.keys(NOMS_DE_POSTE).find(nom => navigator.userAgent.includes(nom));
+      nomPoste = motif ? NOMS_DE_POSTE[motif] : "Ordinateur";
       localStorage.setItem(MC + "-poste", nomPoste);
     }
     return nomPoste;
@@ -722,24 +928,28 @@ const Dossier = {
         this.handle = dossierAppli;
         return await this.brancher(dossierAppli);
       }
-      const dossierChoisi = await window.showDirectoryPicker({ id: MC + "", mode: "readwrite" });
+      const dossierChoisi = await /** @type {*} */ (window).showDirectoryPicker({ id: MC + "", mode: "readwrite" });
       await DossierRetenu.set("dossier", dossierChoisi);
       this.handle = dossierChoisi;
       return await this.brancher(dossierChoisi);
-    } catch (e) {
+    } catch (/** @type {*} */ e) {
       if (e.name !== "AbortError") toast("Dossier non accessible : " + e.message, "warn");
       return false;
     }
   },
-  /** Branche le dossier : sous-dossiers, autres postes, lecture des données, puis la suite (cahiers, documents…). */
+  /** Branche le dossier : sous-dossiers, autres postes, lecture des données, puis la suite (cahiers, documents…).
+   *  @param {*} dossier le dossier choisi (navigateur ou application de bureau) */
   async brancher(dossier) {
     /* application : un dossier absent (synchronisation arrêtée, clé débranchée) n'est jamais recréé vide */
     if (dossier instanceof DossierBureau && !(await AppliBureau.appeler("infos", { chemin: dossier.chemin }))?.dossier)
       throw new DOMException("Dossier introuvable : " + dossier.chemin, "NotFoundError");
     Store.dir = dossier;
     this.nom = dossier.name;
-    for (const sousDossier of SOUS_DOSSIERS) await dossier.getDirectoryHandle(sousDossier, { create: true });
+    await Store.verifierFormat(true);
+    if (!Store.lectureSeule)
+      for (const sousDossier of SOUS_DOSSIERS) await dossier.getDirectoryHandle(sousDossier, { create: true });
     await this.verifierVerrou();
+    if (!Store.lectureSeule) for (const prealable of Object.values(this.prealables)) await prealable();
     this.donneesLues = false;
     await Store.charger(CLES());
     this.donneesLues = true;
@@ -748,13 +958,13 @@ const Dossier = {
     } catch {}
     Store.purgerNavigateur();
     this.ecrireVerrou();
-    clearInterval(this._minuterieVerrou);
-    this._minuterieVerrou = setInterval(() => this.ecrireVerrou(), 60000);
+    clearInterval(/** @type {*} */ (this)._minuterieVerrou);
+    /** @type {*} */ (this)._minuterieVerrou = setInterval(() => this.ecrireVerrou(), 60000);
     toutRafraichir();
     this.lancerSuite("cahiers")
       .then(() => this.lancerSuite("documents"))
-      .then(() => this.lancerSuite("sauvegarde"));
-    await Crochets.attendre("dossier:branche", dossier); // thèmes du dossier, archives du cahier journal…
+      .then(/** @type {() => *} */ (() => Store.lectureSeule || this.lancerSuite("sauvegarde")));
+    await Crochets.attendre("dossier:branche", Store.dir); // thèmes du dossier, archives du cahier journal…
     return true;
   },
   /* Deux postes ouverts en même temps : chaque poste écrit chaque minute SON fichier
@@ -764,16 +974,19 @@ const Dossier = {
      reglages/poste-actif.json reste écrit et lu pour les postes qui n'ont pas encore leur propre fichier. L'heure lue est celle de l'autre
      poste : deux horloges très décalées faussent la mesure. */
   ACTIF_MIN: 3,
+  /** @type {{poste: string, vuA: number, fichier: string}[]} */
   autres: [],
+  /** Un autre poste vu depuis moins de 3 minutes (null : aucun). */
   autrePoste() {
     const instant = Date.now();
     return this.autres.find(poste => instant - poste.vuA < this.ACTIF_MIN * 60000) || null;
   },
   /** Lit les fichiers des autres postes ouverts sur ce dossier ; rend le plus récent encore actif. */
   async lirePostes() {
+    /** @type {{poste: string, vuA: number, fichier: string}[]} */
     const vus = [],
       moi = this.posteId(),
-      garder = (fiche, fichier) => {
+      garder = (/** @type {*} */ fiche, /** @type {string} */ fichier) => {
         const instant = Date.parse(fiche?.maj);
         if (instant) vus.push({ poste: String(fiche.poste || "un autre poste"), vuA: instant, fichier });
       };
@@ -811,7 +1024,7 @@ const Dossier = {
   },
   /** Écrit chaque minute le fichier de ce poste (nom, identifiant, heure). */
   ecrireVerrou() {
-    if (!Store.dir) return;
+    if (!Store.dir || Store.lectureSeule) return;
     const fiche = JSON.stringify({ poste: this.poste(), id: this.posteId(), maj: new Date().toISOString() });
     Store.ecrire("reglages/poste-actif.json", fiche).catch(erreur =>
       JournalErreurs.rattrapee(erreur, "postes : écriture de poste-actif.json")
@@ -819,12 +1032,15 @@ const Dossier = {
     Store.ecrire(`reglages/postes/${this.posteId()}.json`, fiche).catch(erreur =>
       JournalErreurs.rattrapee(erreur, "postes : écriture du fichier de ce poste")
     );
-    this.lirePostes();
+    this.lirePostes()
+      .then(autre => autre && Store.relireModifiees())
+      .catch(erreur => JournalErreurs.rattrapee(erreur, "postes : relecture des fichiers d'un autre poste"));
   },
   /** Relit tout le dossier (bouton « Recharger depuis le dossier »). */
   async recharger() {
     if (!Store.dir) return;
     await Store.vider();
+    await Store.verifierFormat();
     await Store.charger(CLES());
     toutRafraichir();
     await this.lancerSuite("cahiers");

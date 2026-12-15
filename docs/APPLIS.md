@@ -90,13 +90,17 @@ Dans la page de l'appli :
 
 - Les chemins sont **relatifs à `Applis/<appli>/donnees/`** ; `..`, `.`, `:` et les caractères interdits par Windows
   sont refusés (erreur). Une appli ne peut **pas** atteindre les données d'une autre.
+- **Erreurs** : une erreur non rattrapée de l'appli (exception, promesse rejetée, écouteur de `MaClasse.sur`) est
+  signalée par le script à Glacis, qui la note dans **Réglages › Mises à jour, à propos › Journal des erreurs**, avec le
+  nom de l'appli (20 au plus par ouverture). Une appli qui ne charge pas le script n'est pas suivie.
 - Glacis n'accepte que les messages de **la page de l'appli affichée** ; chaque demande est rattachée à cette appli
   par le cadre qui l'envoie, jamais par le contenu du message.
 - Toutes les fonctions sont asynchrones et peuvent échouer (dossier débranché, synchronisation arrêtée) : prévoir un
   `try … catch` et un message à l'élève.
 - Protocole (pour une appli qui n'utilise pas ce script) : `parent.postMessage({pont:"ma-classe", n, op, chemin, contenu}, "*")`,
   réponse `{pont:"ma-classe", reponse:n, ok, resultat}` ; opérations `bonjour`, `lire`, `lireOctets`, `ecrire`,
-  `lister`, `supprimer`, `fermer`, `barre` (version 2, voir § 2.2) ; événements de Glacis vers l'appli :
+  `lister`, `supprimer`, `fermer`, `barre` (version 2, voir § 2.2), et `erreur` (`{op:"erreur", message, endroit}`,
+  sans réponse : Glacis la note dans son journal des erreurs, précédée du nom de l'appli) ; événements de Glacis vers l'appli :
   `{pont:"ma-classe", evenement, donnees}` (« mode », « reglages », « aide »).
 
 ### 2.2 Le canevas commun : l'en-tête de l'appli est dans la barre de menus (20 novembre 2026)
@@ -116,7 +120,7 @@ Glacis gardent le même canevas**. Dans Glacis, une appli n'a **pas d'en-tête �
 - Le **canevas** de l'atelier des applis (`_canevas/canevas.js` et `.css`, son script `canevas.py`, modèle `_modele/`) le fait
   pour l'appli et lui donne les composants de la ligne d'options (sélecteur segmenté qui glisse, pastille à témoin, liste,
   bouton, panneau flottant). Ouverte seule, l'appli montre elle-même ce même en-tête.
-- **Aucune voix de synthèse** (décision du 20 novembre 2026) ; le crédit « Conçu par … » (`auteur` de
+- **Aucune voix de synthèse** (décision du 20 novembre 2026, 17 h 41) ; le crédit « Conçu par … » (`auteur` de
   `appli.json`) est dans le menu de l'appli.
 - Une appli qui ne déclare rien (page HTML posée à la main) garde son icône et son nom, bord à bord et la croix.
 
@@ -153,9 +157,9 @@ Glacis est **un dossier**, et rien d'autre.
   (2) aucune citation d'une appli hors de son dossier (liste d'exceptions justifiées, qui ne fait que diminuer).
 - **Scénario `contrat_applis`** : sur une copie du dépôt, la page se construit sans l'un des dossiers ; avec un dossier
   minimal ajouté, l'appli apparaît, s'ouvre et écrit ses données, sans une ligne modifiée dans le reste de `src/`.
-- Les applis **privées** de l'auteur (lecture, vocabulaire, jeux de cartes) restent hors de la page, dans le dépôt
-  `Applis-classe` ; elles suivent la même fiche et le même pont. Les sources de chaque appli intégrée vivent aussi dans
-  ce dépôt : une retouche faite ici s'y recopie.
+- Les applis personnelles de l'auteur (lecture, vocabulaire, jeux de cartes) restent hors de la page et hors de la
+  publication ; elles suivent la même fiche et le même pont. Les sources des applis intégrées vivent dans l'atelier des
+  applis, dans ce dépôt : [`atelier-applis/`](../atelier-applis/LISEZ-MOI.md), sous la même licence GPL-3.0-or-later. Une retouche faite dans `src/applis/integrees/` s'y recopie.
 
 ## 3. Architecture
 
@@ -207,15 +211,15 @@ proposée avec la marque **Essai** ; sinon sa version publiée. Le catalogue n'e
 
 ### 5.2 Publier une appli (procédure)
 
-**Où sont les applis (11 novembre 2026).** Les sources des applis de l'auteur sont dans le dépôt **privé**
-`Applis-classe` (un dossier par appli, `_modele/`,
-ses scripts `nouvelle.py` et `publier.py` (dossier « outils »), journal `JOURNAL.md`) ; les grosses applis
-gardent leur propre dépôt privé. Le dossier `site/applis/` de ce dépôt reste
-la seule vitrine lue par le Store. **Le script `publier.py` d'`Applis-classe` est l'outil de référence** : même format que
+**Où sont les applis.** Les sources des applis intégrées sont dans l'atelier des applis, sous licence
+GPL-3.0-or-later : [`atelier-applis/`](../atelier-applis/LISEZ-MOI.md) dans ce dépôt (sources et `construire.py` de chaque
+appli intégrée, `_canevas/`, `_modele/`, tests). Les applis personnelles de l'auteur et leurs dépôts restent privés et hors de
+ce dépôt. Le dossier `site/applis/` de ce dépôt reste
+la seule vitrine lue par le Store. **Le script `publier.py` de l'atelier est l'outil de référence** : même format que
 `build/publier-applis.py` ci-dessous, avec en plus une **garde** (dossier de l'appli enregistré et poussé, version qui
 ne recule pas), le commit source noté dans l'entrée (`source`, ignoré par Glacis), la date gardée quand le paquet
 ne change pas, `--etat`, et le canal **essai par défaut**. `build/publier-applis.py` et `exemples/applis/essai-pont/`
-restent ici pour la documentation et l'exemple ; « Essai du pont » se publie désormais depuis `Applis-classe`.
+restent ici pour la documentation et l'exemple ; « Essai du pont » se publie désormais depuis l'atelier des applis.
 
 1. Dans le dossier de l'appli, `appli.json` donne au moins `nom` et `version` (`id`, `description`, `couleur`, `icone`,
    `notes`, `maClasseMin`, `entree` facultatifs ; icône de 64 Ko au plus, intégrée au catalogue). Exemple :

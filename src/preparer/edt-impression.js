@@ -22,6 +22,49 @@ import { Preparer } from "./preparer.js";
 import { EdtGrille } from "./edt-grille.js";
 import { EdtPeriodes } from "./edt-periodes.js";
 
+/* la description d'une activité imprimée, sur une ou deux lignes selon la place (rien sans place ou pour une pause) */
+function descriptionImprimeeHtml(creneau, h, estPause) {
+  if (!(creneau.detail && !estPause && h >= 42)) return "";
+  return `<span class="edtImpressionDetail" style="-webkit-line-clamp:${h >= 56 ? 2 : 1}">${esc(creneau.detail)}</span>`;
+}
+
+/* version détaillée : une ligne (titre, horaire, lieu) pour une activité courte ; sinon la description en plus */
+function corpsDetailleHtml({ creneau, h, titreHtml, plage, lieuHtml, alternance, estPause }) {
+  if (h < 40)
+    return (
+      `<b class="edtImpressionTitre edtUnique">${titreHtml}</b>` +
+      `<span class="edtImpressionHoraire edtUnique">${plage}${lieuHtml ? " · " + lieuHtml : ""}</span>`
+    );
+  return (
+    `<b class="edtImpressionTitre">${titreHtml}</b>` +
+    `<span class="edtImpressionHoraire">${plage}</span>${lieuHtml ? `<span class="edtImpressionLieu">${lieuHtml}</span>` : ""}` +
+    `${descriptionImprimeeHtml(creneau, h, estPause)}` +
+    `${alternance && creneau.enSemaineB?.detail && h >= 62 ? `<span class="edtImpressionDetail"><b>B :</b> ${esc(creneau.enSemaineB.detail)}</span>` : ""}`
+  );
+}
+
+/* affichage de classe : icône, titre, et l'horaire s'il y a la place */
+function corpsAffichageHtml({ creneau, h, titreHtml, plage, lieuHtml, teinte }) {
+  let horaire = "";
+  if (h >= 34) horaire = `<span class="edtImpressionHoraire">${plage}${lieuHtml ? " · " + lieuHtml : ""}</span>`;
+  return (
+    `<span class="edtImpressionIcone" style="background:${teinte}">${svg(creneau.icone || "etoile")}</span>` +
+    `<b class="edtImpressionTitre">${titreHtml}</b>${horaire}`
+  );
+}
+
+/* les périodes particulières du pied (six au plus, puis « et N autres ») ; rien s'il n'y en a pas */
+function periodesDuPiedTexte(pers) {
+  if (!pers.length) return "";
+  return `Périodes particulières : ${pers
+    .slice(0, 6)
+    .map(
+      valeur =>
+        `${esc(valeur.nom)} (${esc(EdtPeriodes.resume(valeur))}${valeur.portee === "journee" ? ", toute la journée" : ""})`
+    )
+    .join(" · ")}${pers.length > 6 ? ` · et ${pers.length - 6} autres` : ""}.`;
+}
+
 /** Impression de l'emploi du temps : une page A4 paysage, affichage de classe ou version détaillée. */
 const EdtImpression = {
   version: "classe",
@@ -29,8 +72,16 @@ const EdtImpression = {
   ouvrir() {
     Dialogue.ouvrir(
       `<h3>Imprimer l'emploi du temps</h3><p class="small">Une page A4 paysage, d'après l'emploi du temps de l'année (${Preparer.joursType().join(", ")}).</p>
-      <div class="grilleChamp">Version<span class="boutonsSegmentes" id="edtImpressionVersion"><button class="btn${this.version === "classe" ? " on" : ""}" data-version-impression="classe" title="Titres et pictogrammes, en grand : pour l'afficher en classe">Affichage de classe</button><button class="btn${this.version === "detail" ? " on" : ""}" data-version-impression="detail" title="Descriptions, lieu et intervenant, semaines A et B, périodes particulières : pour un remplaçant ou une inspection">Détaillée</button></span></div>
-      <div class="boutonsDialogue"><button class="btn" data-annuler>Fermer</button><span style="flex:1"></span><button class="btn" data-pdf title="Enregistrer en PDF, dans le dossier de votre choix">${svg("pdf")} PDF</button><button class="btn actionPrincipale" data-imp>${svg("imprimante")} Imprimer</button></div>`,
+      <div class="grilleChamp">Version<span class="boutonsSegmentes" id="edtImpressionVersion">` +
+        `<button class="btn${this.version === "classe" ? " on" : ""}" data-version-impression="classe" title="Titres ` +
+        `et pictogrammes, en grand : pour l'afficher en classe">Affichage de classe</button>` +
+        `<button class="btn${this.version === "detail" ? " on" : ""}" data-version-impression="detail" title="Descriptions, ` +
+        `lieu et intervenant, semaines A et B, périodes particulières : pour un remplaçant ou une ` +
+        `inspection">Détaillée</button></span></div>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Fermer</button><span style="flex:1">` +
+        `</span>` +
+        `<button class="btn" data-pdf title="Enregistrer en PDF, dans le dossier de votre choix">${svg("pdf")} PDF</button>` +
+        `<button class="btn actionPrincipale" data-imp>${svg("imprimante")} Imprimer</button></div>`,
       (dialogue, fermer) => {
         dialogue.classList.add("eiDlg");
         dialogue.querySelectorAll("#edtImpressionVersion [data-version-impression]").forEach(
@@ -113,7 +164,10 @@ const EdtImpression = {
     const bandes = mise.bandes
       .map(bouton => {
         const positionDebut = y(bouton.debut);
-        return `<div class="edtImpressionPause" style="top:${positionDebut + 1}px;height:${Math.max(10, y(bouton.fin) - positionDebut - 2)}px;left:${AXE}px;width:${largeurPage - AXE}px"><b>${esc(bouton.creneau.titre)}</b> ${heureTexte(bouton.debut)} – ${heureTexte(bouton.fin)}</div>`;
+        return (
+          `<div class="edtImpressionPause" style="top:${positionDebut + 1}px;height:${Math.max(10, y(bouton.fin) - positionDebut - 2)}px;left:${AXE}px;width:${largeurPage - AXE}px">` +
+          `<b>${esc(bouton.creneau.titre)}</b> ${heureTexte(bouton.debut)} – ${heureTexte(bouton.fin)}</div>`
+        );
       })
       .join("");
     const tetes = joursType
@@ -126,8 +180,13 @@ const EdtImpression = {
     const pied = this.pied(detail, alternance);
     const annee = Calendrier.data().annee || "";
     return A4.page(
-      `<div class="ficheA4EnTete eiTete"><h1>${esc(this.titre())}<small>${detail ? "Version détaillée" : "Affichage de classe"}${annee ? " · " + esc(annee) : ""}${niveaux.length ? " · " + esc(niveaux.join(", ")) : ""}</small></h1></div>
-      <div class="eiG${detail ? " det" : ""}" style="width:${largeurPage}px"><div class="edtImpressionJours">${tetes}</div><div class="eiCorps" style="height:${mise.total}px"><div class="eiAxe">${lab.join("")}</div><div class="edtImpressionLignes">${lignes.join("")}</div>${bandes}${cartes}</div></div>
+      `<div class="ficheA4EnTete eiTete">` +
+        `<h1>${esc(this.titre())}<small>${detail ? "Version détaillée" : "Affichage de classe"}${annee ? " · " + esc(annee) : ""}` +
+        `${niveaux.length ? " · " + esc(niveaux.join(", ")) : ""}</small></h1></div>
+      <div class="eiG${detail ? " det" : ""}" style="width:${largeurPage}px">` +
+        `<div class="edtImpressionJours">${tetes}</div><div class="eiCorps" style="height:${mise.total}px">` +
+        `<div class="eiAxe">${lab.join("")}</div>` +
+        `<div class="edtImpressionLignes">${lignes.join("")}</div>${bandes}${cartes}</div></div>
       ${pied ? `<p class="eiPied">${pied}</p>` : ""}`,
       "paysage"
     );
@@ -145,34 +204,27 @@ const EdtImpression = {
       plage = `${heureTexte(bloc.debut)} – ${heureTexte(bloc.fin)}`;
     const lieuHtml = [creneau.lieu, creneau.intervenant].filter(Boolean).map(esc).join(" · ");
     /* version détaillée : une ligne (titre, horaire, lieu) pour une activité courte ; sinon la description en plus */
-    const corps = detail
-      ? h < 40
-        ? `<b class="edtImpressionTitre edtUnique">${titreHtml}</b><span class="edtImpressionHoraire edtUnique">${plage}${lieuHtml ? " · " + lieuHtml : ""}</span>`
-        : `<b class="edtImpressionTitre">${titreHtml}</b><span class="edtImpressionHoraire">${plage}</span>${lieuHtml ? `<span class="edtImpressionLieu">${lieuHtml}</span>` : ""}${creneau.detail && !estPause && h >= 42 ? `<span class="edtImpressionDetail" style="-webkit-line-clamp:${h >= 56 ? 2 : 1}">${esc(creneau.detail)}</span>` : ""}${alternance && creneau.enSemaineB?.detail && h >= 62 ? `<span class="edtImpressionDetail"><b>B :</b> ${esc(creneau.enSemaineB.detail)}</span>` : ""}`
-      : `<span class="edtImpressionIcone" style="background:${teinte}">${svg(creneau.icone || "etoile")}</span><b class="edtImpressionTitre">${titreHtml}</b>${h >= 34 ? `<span class="edtImpressionHoraire">${plage}${lieuHtml ? " · " + lieuHtml : ""}</span>` : ""}`;
-    return `<div class="eiC${estPause ? " pz" : ""}${h < 30 ? " xs" : ""}${detail && h < 40 ? " ligne" : ""}${creneau.parallele ? " pll" : ""}" style="top:${positionDebut + 1}px;height:${h}px;left:calc(${(numeroColonne * COL + AXE + bloc.x0 * COL).toFixed(1)}px + 2px);width:calc(${((bloc.x1 - bloc.x0) * COL).toFixed(1)}px - 4px);--c:${teinte}">${corps}</div>`;
+    const cas = { creneau, h, titreHtml, plage, lieuHtml, alternance, estPause, teinte },
+      corps = detail ? corpsDetailleHtml(cas) : corpsAffichageHtml(cas);
+    return (
+      `<div class="eiC${estPause ? " pz" : ""}${h < 30 ? " xs" : ""}${detail && h < 40 ? " ligne" : ""}${creneau.parallele ? " pll" : ""}" ` +
+      `style="top:${positionDebut + 1}px;height:${h}px;left:calc(${(numeroColonne * COL + AXE + bloc.x0 * COL).toFixed(1)}px + 2px);` +
+      `width:calc(${((bloc.x1 - bloc.x0) * COL).toFixed(1)}px - 4px);--c:${teinte}">${corps}</div>`
+    );
   },
   /* le pied de la version détaillée : semaines A et B, périodes particulières */
   pied(detail, alternance) {
     const pers = EdtPeriodes.liste();
-    return detail
-      ? [
-          alternance ? `Semaines A et B : le contenu de semaine B suit la barre oblique (A / <i>B</i>).` : "",
-          pers.length
-            ? `Périodes particulières : ${pers
-                .slice(0, 6)
-                .map(
-                  valeur =>
-                    `${esc(valeur.nom)} (${esc(EdtPeriodes.resume(valeur))}${valeur.portee === "journee" ? ", toute la journée" : ""})`
-                )
-                .join(" · ")}${pers.length > 6 ? ` · et ${pers.length - 6} autres` : ""}.`
-            : "",
-        ]
-          .filter(Boolean)
-          .join(" ")
-      : "";
+    if (!detail) return "";
+    return [
+      alternance ? `Semaines A et B : le contenu de semaine B suit la barre oblique (A / <i>B</i>).` : "",
+      periodesDuPiedTexte(pers),
+    ]
+      .filter(Boolean)
+      .join(" ");
   },
-  CSS: `.eiTete{margin-bottom:2mm}.eiTete h1{font-size:17pt}
+  CSS:
+    `.eiTete{margin-bottom:2mm}.eiTete h1{font-size:17pt}
 .eiG{position:relative;font-family:Glacis Lecture,sans-serif}.edtImpressionJours{position:relative;height:24px;margin-bottom:3px}
 .edtImpressionJours b{position:absolute;top:0;text-align:center;font-size:13pt;color:#1d2733}
 .eiCorps{position:relative}.eiAxe span{position:absolute;left:0;width:44px;text-align:right;transform:translateY(-50%);font-size:8pt;color:#6b7480}
@@ -180,7 +232,8 @@ const EdtImpression = {
 .eiC{position:absolute;box-sizing:border-box;border-radius:6px;border:1px solid color-mix(in srgb,var(--c) 45%,#fff);border-left:5px solid var(--c);
   background:color-mix(in srgb,var(--c) 14%,#fff);padding:2px 5px;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:0 5px;line-height:1.15}
 .eiC.pll{border-left-style:dashed}.eiC.pz{background:#f1f3f5;border-color:#d5dae0;color:#5a6470}
-.edtImpressionIcone{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;color:#fff;flex:none}.edtImpressionIcone svg.iconeSvg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.edtImpressionIcone{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;color:#fff;flex:none}.edtImpressionIcone ` +
+    `svg.iconeSvg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .edtImpressionTitre{font-size:11pt;flex:1 1 60%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.edtImpressionTitre i{font-weight:600;color:#3d4753}
 .edtImpressionHoraire{font-size:7.5pt;color:#5a6470;width:100%}
 .eiC.xs .edtImpressionTitre{font-size:9.5pt}.eiC.xs{align-content:center;flex-wrap:nowrap}

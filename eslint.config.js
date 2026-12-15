@@ -8,28 +8,31 @@
    - no-unused-vars : une variable déclarée mais jamais lue. En AVERTISSEMENT, avec un plafond : les 24 d'aujourd'hui
      (du code mort ancien) seront retirées dossier par dossier aux lots 5 à 12 ; « --max-warnings » dans package.json
      refuse qu'il y en ait une de plus. Ce plafond ne fait que DESCENDRE.
+   Taille et ramification (max-lines, complexity, max-depth, no-nested-ternary, no-empty) : règles standard en erreur,
+     fichiers anciens gelés à leur valeur dans build/plafonds.json (build/plafonds-regles.mjs, npm run plafonds).
    Que chaque import soit exact (ni oublié, ni en trop, ni pris au mauvais module) est vérifié par build/imports.mjs. */
-import globals from "globals";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import { fichiersIgnores, optionsDeLangage } from "./build/eslint-commun.mjs";
+import { reglesStrictes, blocsDesFichiersAnciens } from "./build/plafonds-regles.mjs";
+
+// plafonds des fichiers anciens (absent à la toute première mesure : seuils standard pour tous)
+const fichierPlafonds = fileURLToPath(new URL("./build/plafonds.json", import.meta.url));
+const plafonds = fs.existsSync(fichierPlafonds) ? JSON.parse(fs.readFileSync(fichierPlafonds, "utf8")).plafonds : {};
 
 export default [
-  { ignores: ["dist/**", "vendor/**", "node_modules/**", "tauri/**", "src/applis/integrees/**", "src/applis/pont-applis.js"] },
+  { ignores: fichiersIgnores },
   {
     files: ["src/**/*.js"],
-    languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
-      globals: {
-        ...globals.browser,
-        Geo: "readonly", // cartes du monde (vendor/geo/geo.min.js), chargé par un <script> à part de src/index.html
-        pdfjsLib: "readonly", // pdf.js (vendor/pdfjs), exécuté à la première ouverture d'un PDF (documents/documents.js)
-      },
-    },
+    languageOptions: optionsDeLangage,
     rules: {
       "no-undef": "error",
       "no-unused-vars": ["warn", { args: "none", caughtErrors: "none", varsIgnorePattern: "^_" }],
       "no-redeclare": "error",
       "no-dupe-keys": "error",
       "no-import-assign": "error",
+      ...reglesStrictes,
     },
   },
+  ...blocsDesFichiersAnciens(plafonds),
 ];

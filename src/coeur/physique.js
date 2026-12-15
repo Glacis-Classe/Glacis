@@ -1,5 +1,5 @@
 /* =====================================================================
-   PHYSIQUE COMMUNE DES OUTILS À MANIPULER (17 novembre 2026, premier temps des outils « vivants », demandé ; la Balance des nombres « a réussi à mieux capter l'attention des enfants »).
+   PHYSIQUE COMMUNE DES OUTILS À MANIPULER.
    Un seul endroit pour que tous les outils à glisser-déposer aient le même toucher : la Balance des nombres, les
    Boîtes de 10 et les Réglettes Cuisenaire (outils/reglettes.js) s'en servent ; les lots suivants (Balance à plateaux, Monnaie,
    Tableau de numération, Droite graduée, Tableau des nombres) s'en serviront.
@@ -22,12 +22,18 @@
      accueillir(el) : la place qui reçoit l'objet ondule (case d'une boîte) ;
      secouer(el, {amplitude, duree, axe}) : secousse de refus, amortie (boîte pleine, crochet plein) ;
      aimanter(el, dx, dy, {duree}) : l'objet part de (dx, dy) pixels de sa place et s'y cale en dépassant un peu.
-     arc(el, x1, y1, x2, y2, {hauteur, duree}) : l'objet suit un arc (courbe de Bézier, sommet de 2 × hauteur au-dessus du milieu) de (x1, y1) à (x2, y2), en unités du dessin SVG (écrit avant dans la Droite graduée) ;
-     copieSvg(g, {classe}) : une copie d'un groupe d'un dessin SVG, posée au-dessus de la page à sa place ; doubler(g, copie, lancer) : le vrai objet est caché pendant que la copie joue le geste (tomber, aimanter, arc…), puis réapparaît (écrits avant dans la Numération) ;
+     arc(el, x1, y1, x2, y2, {hauteur, duree}) : l'objet suit un arc (courbe de Bézier, sommet de 2 × hauteur
+       au-dessus du milieu) de (x1, y1) à (x2, y2), en unités du dessin SVG (écrit avant dans la Droite graduée) ;
+     copieSvg(g, {classe}) : une copie d'un groupe d'un dessin SVG, posée au-dessus de la page à sa place ; doubler(g,
+       copie, lancer) : le vrai objet est caché pendant que la copie joue le geste (tomber, aimanter, arc…), puis
+       réapparaît (écrits avant dans la Numération) ;
      versSvg(svg, x, y) : les coordonnées du dessin d'un point de l'écran (écrit avant dans la Balance, la Balance des nombres et la Droite).
-     rejoindre(el, {dx, dy, sx, sy}, {depuis, retard}) : un élément rejoint sa place au ressort (ou la quitte : depuis), avec un petit saut et un léger dépassement ; c'est le geste des « 10 font 1 » et « 1 font 10 » (Tableau de numération, outil Tableau de numération, Monnaie) ;
+     rejoindre(el, {dx, dy, sx, sy}, {depuis, retard}) : un élément rejoint sa place au ressort (ou la quitte :
+       depuis), avec un petit saut et un léger dépassement ; c'est le geste des « 10 font 1 » et « 1 font 10 » (Tableau
+       de numération, outil Tableau de numération, Monnaie) ;
      souder(el, {largeur, hauteur}) : l'objet qui vient d'être formé se tasse puis se détend (un paquet de dix, un nombre posé sur un sommet, le triangle qui atterrit) ;
-     mener({k, zeta, dessiner, fin}) : un nombre qui va de 0 à 1 comme un ressort amorti, pour un dessin qu'on trace image par image (le triangle qui roule ou se retourne) ; dessiner(x) à chaque image, fin() une fois posé.
+     mener({k, zeta, dessiner, fin}) : un nombre qui va de 0 à 1 comme un ressort amorti, pour un dessin qu'on trace
+       image par image (le triangle qui roule ou se retourne) ; dessiner(x) à chaque image, fin() une fois posé.
      secouer et aimanter s'ajoutent à la transformation de l'élément (composite « add ») : ils marchent sur un objet déjà
      tourné ou déplacé par une transformation CSS. Dans un dessin SVG, viser un groupe sans attribut transform
      (l'envelopper au besoin) ; les pixels y sont des unités du dessin.
@@ -210,7 +216,9 @@ const Physique = {
    *  C'est le geste des paquets de dix : les dix éléments filent un à un, avec un décalage de quelques millisecondes.
    *  @param {Element} element l'élément (ou sa copie) qui bouge
    *  @param {{dx: number, dy: number, sx: number, sy: number}} vecteur le déplacement et l'échelle entre la place de départ et la place d'arrivée
-   *  @param {{depuis?: boolean, retard?: number, duree?: number, levee?: number}} [reglages] depuis : l'élément part de la place « vecteur » et revient à la sienne (sinon il va de la sienne à « vecteur ») ; levee : hauteur du petit saut, en pixels
+   *  @param {{depuis?: boolean, retard?: number, duree?: number, levee?: number}} [reglages] depuis : l'élément part de
+   *  la place « vecteur » et revient à la sienne (sinon il va de la sienne à « vecteur ») ; levee : hauteur du petit
+   *  saut, en pixels
    *  @returns {Animation | null} */
   rejoindre(element, vecteur, { depuis = false, retard = 0, duree = 420, levee = 10 } = {}) {
     if (!element || this.reduit()) return null;
@@ -219,7 +227,9 @@ const Physique = {
         part = depuis ? point : avancee,
         saut = -levee * Math.sin(Math.PI * Math.min(1, Math.max(0, avancee)));
       return {
-        transform: `translate(${(vecteur.dx * part).toFixed(2)}px, ${(vecteur.dy * part + saut).toFixed(2)}px) scale(${(1 + (vecteur.sx - 1) * part).toFixed(4)}, ${(1 + (vecteur.sy - 1) * part).toFixed(4)})`,
+        transform:
+          `translate(${(vecteur.dx * part).toFixed(2)}px, ${(vecteur.dy * part + saut).toFixed(2)}px) ` +
+          `scale(${(1 + (vecteur.sx - 1) * part).toFixed(4)}, ${(1 + (vecteur.sy - 1) * part).toFixed(4)})`,
       };
     });
     return element.animate(images, { duration: duree, delay: retard, fill: depuis ? "backwards" : "forwards" });
@@ -293,14 +303,15 @@ const Physique = {
       const avancee = k / nombrePas,
         progres = avancee < 0.5 ? 2 * avancee * avancee : 1 - 2 * (1 - avancee) * (1 - avancee),
         inverse = 1 - progres;
-      images.push({
-        transform: `translate(${(inverse * inverse * x1 + 2 * inverse * progres * milieuX + progres * progres * x2).toFixed(1)}px, ${(inverse * inverse * y1 + 2 * inverse * progres * sommetY + progres * progres * y2).toFixed(1)}px)`,
-      });
+      // le point de la courbe de Bézier (départ, sommet, arrivée) à cet instant
+      const x = inverse * inverse * x1 + 2 * inverse * progres * milieuX + progres * progres * x2,
+        y = inverse * inverse * y1 + 2 * inverse * progres * sommetY + progres * progres * y2;
+      images.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` });
     }
     return element.animate(images, { duration: duree, easing: "linear" });
   },
   /** Copie d'un groupe d'un dessin SVG, posée au-dessus de la page exactement à sa place (un `div` fixe qui reprend son contenu).
-   *  @param {SVGGraphicsElement} g
+   *  @param {SVGGraphicsElement} groupe
    *  @param {{classe?: string}} [o] classes du `div` de la copie
    *  @returns {{g: HTMLElement, r: DOMRect} | null} la copie et la boîte d'origine, ou null si le groupe n'est pas dessiné */
   copieSvg(groupe, { classe = "nmVol" } = {}) {

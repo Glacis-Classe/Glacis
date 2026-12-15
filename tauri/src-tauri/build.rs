@@ -26,6 +26,7 @@ const COMMANDES: &[&str] = &[
     "ouvrir_url",
     "ouvrir_site",
     "installer_paquet",
+    "systeme",
     "licences_rust",
 ];
 

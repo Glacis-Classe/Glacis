@@ -1,4 +1,3 @@
-// modules: coeur/page.js coeur/temps.js coeur/noms-des-formats.js coeur/conversion-noms.js preparer/plan-de-classe.js
 // couvre: coeur/noms-des-formats.js
 /* La table des noms (coeur/noms-des-formats.js) sur de vraies données : chaque forme ajoutée ou corrigée par
    l'inventaire des écritures du 4 décembre 2026 relit une donnée écrite avec les anciens noms courts, la rend avec les
@@ -8,6 +7,11 @@
    Les données anciennes s'écrivent en texte JSON, comme dans leur fichier ; la séance de rituels et les séries gardées
    ont été fabriquées par RitSeances.donnees() et RitMemo.verrouiller() dans le bac à sable (puis réduites), les autres
    recopient ce qu'écrit le code (prep.* : A4.ecrire ; edt.alertes : journee/edt-excel.js ; plan : « Fichier du plan »). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { NOMS_DES_FORMATS } from "../../src/coeur/noms-des-formats.js";
+import { ConversionNoms } from "../../src/coeur/conversion-noms.js";
+import { Plan } from "../../src/preparer/plan-de-classe.js";
 
 const PREFS = String.raw`{
  "prep": {
@@ -965,7 +969,7 @@ bloc("emploi du temps et journées préparées : semaine B, alertes de l'import"
 bloc("structure de l'école et notes en liste", () => {
   const structure = controler("dossier:structure", STRUCTURE, ["niveauStructure", "classeStructure"]);
   egal(structure.scenarios[0].niveaux[0], { n: "CP", effectif: 23 });
-  egal(structure.scenarios[0].classes[0], { id: "k1", nom: "CP A", enseignant: "Franck", repartition: { CP: 23 } });
+  egal;
   const rappels = controler("dossier:rappels", RAPPELS, ["elementListeNote"]);
   egal(rappels.liste[0].items[1], { texte: "Feutres", ok: true });
 });

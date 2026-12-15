@@ -8,7 +8,7 @@
 .dlgFond {
   position: fixed;
   inset: 0;
-  z-index: 600;
+  z-index: calc(var(--rf-z-incrustation) + 200);
   display: grid;
   place-items: center;
 }

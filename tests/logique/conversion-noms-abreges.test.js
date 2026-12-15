@@ -1,8 +1,12 @@
-// modules: coeur/page.js coeur/temps.js coeur/noms-des-formats.js coeur/conversion-noms.js
+// couvre: coeur/page.js coeur/temps.js coeur/noms-des-formats.js coeur/empreinte.js coeur/conversion-noms.js
 /* Conversion des noms abrégés de plus de deux lettres : une donnée écrite avec les anciens noms (« ress », « cur »,
    « nbPer »…) est relue avec les noms entiers de la vraie table (coeur/noms-des-formats.js) ; idempotente, et sans
    toucher ce que la forme ne désigne pas. Les anciennes données s'écrivent ici comme dans leur fichier, en texte JSON :
    leurs noms abrégés ne sont pas ceux du code. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { ConversionNoms } from "../../src/coeur/conversion-noms.js";
+
 const ancienne = texte => JSON.parse(texte);
 const convertir = (source, valeur) => ConversionNoms.convertir(source, valeur);
 /** Vérifie une conversion (ancien texte JSON → nouvelle donnée), puis son idempotence. */

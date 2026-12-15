@@ -1,4 +1,4 @@
-"""Syllabaire (Tableau › Lecture, décision du 3 décembre 2026) : choix « Texte · Syllabaire » ; sans graphème
+"""Syllabaire : choix « Texte · Syllabaire » ; sans graphème
 étudié, une invitation à les cocher ; fenêtre des graphèmes (puces, « Cocher jusqu'à ») qui écrit la liste commune de
 la classe (reglages/graphemes-etudies.json) ; classeur (bas d'une page : avancer, haut : revenir, onglet, flèches),
 avertissement pour une syllabe pas encore lisible ; hasard qui ne tire que des syllabes lisibles, en CV et en CVC ;

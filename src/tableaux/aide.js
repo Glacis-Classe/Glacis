@@ -58,7 +58,9 @@ const BULLES = {
     ["#geoQuad", "Montre ou cache le quadrillage."],
     [
       "#geoAimant",
-      "Les instruments se calent sur le quadrillage ; l'équerre se colle aussi contre la règle, ou contre une droite ou un segment tracé, et glisse le long. Un instrument se prend n'importe où pour le déplacer ; un clic le sélectionne ; glisser dans le vide sélectionne une zone.",
+      "Les instruments se calent sur le quadrillage ; l'équerre se colle aussi contre la règle, ou contre une droite" +
+        " ou un segment tracé, et glisse le long. Un instrument se prend n'importe où pour le déplacer ; un clic le" +
+        " sélectionne ; glisser dans le vide sélectionne une zone.",
     ],
     [
       "#geoTourner",

@@ -1,7 +1,7 @@
 # Fonctionnalités par écran
 
 **En bref.** Ce que l'enseignant voit et fait dans chaque écran de « Glacis » (version **5.0.2**), et où se trouve le
-code correspondant. Pour le détail d'un module :
+code correspondant. Pour l'historique des ajouts : [`../../CHANGELOG.md`](../../CHANGELOG.md). Pour le détail d'un module :
 [`MODULES.md`](MODULES.md).
 
 ---
@@ -210,7 +210,7 @@ Huit rubriques (`RubriquesReglages.LISTE`) : **Apparence** (thème, affichage : 
 **La classe** (configuration un niveau / cours double / triple, élèves, emploi du temps Excel) · **Dossier et
 sauvegardes** (dossier, sauvegardes, ce poste) · **Sites internet** · **Remplaçant** · **Code de protection** ·
 **Aide et raccourcis** (visites guidées, télécommande, raccourcis) · **Mises à jour, à propos** (mises à jour, journal
-des erreurs, À propos avec le crédit de Franck VARAULT). Réinitialisation cachée : 7 clics rapides sur « Version… », code redemandé,
+des erreurs, À propos avec le crédit de Franck VARAULT ; l’aide de l’IA n’est mentionnée que sur la page de présentation publique, depuis le 15 novembre 2026). Réinitialisation cachée : 7 clics rapides sur « Version… », code redemandé,
 saisie de « RÉINITIALISER ». Code : `accompagnement/reglages.js` et les modules qui fournissent chaque section.
 
 ## Mises à jour
@@ -268,7 +268,8 @@ rappels ; en remplacement, sans appel ni cantine. Puis les conseils : trois affi
 priorité, « Voir les autres » montre le reste ; chacun se masque. Une **pastille** sur le robot (même nombre sur l’onglet
 « Conseils ») compte les conseils importants (dossier, appel, rappels, documents, reprises, bilan, nouvelle version),
 recalculés chaque minute même assistant fermé ; ni son ni ouverture automatique. L’assistant reconnaît aussi un site
-intégré, l’écran d’autonomie et chaque outil de Préparer (« Pas encore de tutoriel pour cet écran »). Chaque carte explique « Pourquoi ce conseil ? » et ouvre l’outil existant : appel de la
+intégré, l’écran d’autonomie et chaque outil de Préparer (« Pas encore de tutoriel pour cet écran »). Voir
+`../AUDIT_ASSISTANT.md`. Chaque carte explique « Pourquoi ce conseil ? » et ouvre l’outil existant : appel de la
 demi-journée, rappels, préparation du prochain jour de classe, documents joints
 introuvables ou inaccessibles.
 **Recherche commune et tutoriels (lots 3 et 4, 12 novembre 2026)** : le champ de l’onglet Apprendre cherche aussi les

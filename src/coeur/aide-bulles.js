@@ -15,6 +15,15 @@ import { el, esc } from "./page.js";
 
 const ECART = 8; // espace entre une commande et sa bulle, en pixels
 
+/* deux rectangles {x, y, w, h} qui se touchent ou presque (à moins d'ECART) */
+function seRecouvrent(premier, second) {
+  return (
+    premier.x < second.x + second.w + ECART &&
+    premier.x + premier.w + ECART > second.x &&
+    premier.y < second.y + second.h + ECART &&
+    premier.y + premier.h + ECART > second.y
+  );
+}
 /** Les bulles d'aide : `AideBulles.basculer(racine, bulles)` les pose ou les retire ; `AideBulles.actif()` dit si l'une est posée. */
 const AideBulles = {
   /** @returns {boolean} vrai si des bulles sont posées quelque part */
@@ -64,15 +73,8 @@ const AideBulles = {
       if (enBas || y + h > zone.height - ECART) y = Math.max(ECART, rect.top - zone.top - h - ECART);
       for (const posee of posees) {
         // deux bulles ne se recouvrent pas : la nouvelle descend sous la précédente (monte au-dessus pour une commande du bas)
-        if (
-          x < posee.x + posee.w + ECART &&
-          x + w + ECART > posee.x &&
-          y < posee.y + posee.h + ECART &&
-          y + h + ECART > posee.y
-        )
-          y = enBas
-            ? Math.max(ECART, posee.y - h - ECART)
-            : Math.min(posee.y + posee.h + ECART, zone.height - h - ECART);
+        if (!seRecouvrent({ x, y, w, h }, posee)) continue;
+        y = enBas ? Math.max(ECART, posee.y - h - ECART) : Math.min(posee.y + posee.h + ECART, zone.height - h - ECART);
       }
       bulle.style.left = x + "px";
       bulle.style.top = y + "px";

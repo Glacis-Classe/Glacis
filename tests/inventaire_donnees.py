@@ -10,7 +10,7 @@ effet (expression lue en plus de l'état), telechargement (un PDF est attendu).
 
 Règle des lots d'harmonisation : on peut changer un GESTE (nouveau chemin : c'est la table de correspondance) et la
 façon de LIRE l'état ; jamais la valeur attendue (tests/inventaire-reference.json). Une fonction ne s'enlève que dans
-RETIREES, avec la décision et sa date.
+RETIREES, avec une décision écrite du mainteneur.
 
 Écrans inventoriés d'abord (27 novembre 2026) : Tableau de numération, Droite graduée, Préparer › Horloges, rituel
 Calcul. Chaque lot ajoute l'inventaire des écrans qu'il touche AVANT de les toucher.
@@ -759,6 +759,20 @@ F_RITUEL = [
     ("pratique", "Pratique : apprendre, s'entraîner, revoir", [{"choisir": {"sel": "#rpMode", "valeur": "revoir"}}]),
     ("activite", "Activité : calcul réfléchi, fluence", [{"choisir": {"sel": "#rcFormat", "valeur": "fluence"}}]),
     ("objectif", "Objectif de la séance", [{"choisir": {"sel": "#rpObjectif", "valeur": "doubles"}}]),
+    (
+        "procedure-bouton",
+        "Comment je fais ? : la procédure de l'objectif, en grand",
+        [{"clic": "#procedureBouton"}],
+        ["#procedureBouton"],
+        "!!document.getElementById('procedureVoile')",
+    ),
+    (
+        "procedure-reglage",
+        "Procédure : selon la pratique, sur demande, cachée",
+        [{"choisir": {"sel": "#procedureReglage", "valeur": "cachee"}}],
+        ["#procedureReglage"],
+        "!document.getElementById('procedureBouton')",
+    ),
     ("calculs", "Nombre de calculs", [{"choisir": {"sel": "#rituelNombreCartesChoix", "valeur": "8"}}]),
     ("minuteur", "Minuteur", [{"choisir": {"sel": "#rituelMinuteurChoix", "valeur": "60"}}]),
     ("replier", "Replier les réglages", [{"clic": ".ritReplier"}]),

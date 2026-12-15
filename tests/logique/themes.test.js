@@ -1,6 +1,10 @@
-// modules: coeur/edition.js coeur/construction.js coeur/page.js coeur/temps.js journee/edt-modele.js themes/themes-de-base.js themes/themes-importes.js
+// couvre: coeur/construction.js coeur/page.js coeur/temps.js journee/edt-modele.js themes/themes-de-base.js themes/collection-themes.js themes/themes-importes.js
 /* Fichiers de thèmes (themes/themes-importes.js) : un fichier reçu d'un collègue est contrôlé avant d'entrer dans
    le dossier. Les dessins (nettoyerForme) demandent un vrai analyseur SVG : ils restent testés dans le navigateur. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Themes } from "../../src/themes/themes-importes.js";
+
 const V = o => Themes.validerCollection(o),
   refus = (o, motif) => {
     try {

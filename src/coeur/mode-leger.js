@@ -21,7 +21,8 @@ const ModeLeger = {
   choix() {
     try {
       const valeur = localStorage.getItem(this.cle);
-      return valeur === "1" ? true : valeur === "0" ? false : null;
+      if (valeur === "1") return true;
+      return valeur === "0" ? false : null;
     } catch {
       return null;
     }

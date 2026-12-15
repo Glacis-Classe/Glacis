@@ -14,6 +14,34 @@ import { dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
 import { eleves } from "./eleves-et-appel.js";
 import { Metiers } from "./metiers.js";
 
+/* l'invitation à ajouter une semaine d'avant Glacis, en tête de l'historique par semaine */
+const AJOUTER_UNE_SEMAINE = "Ajouter une semaine passée (pour noter les métiers d'avant l'utilisation de Glacis) :";
+/* l'info-bulle d'un élève qui a déjà un métier cette semaine-là, ou rien */
+const dejaPris = metier => (metier ? "Déjà : " + esc(metier) : "");
+/* le métier déjà tenu cette semaine-là, en petit après le prénom, ou rien */
+const metierDejaPris = metier => (metier ? ` <small>· ${esc(metier)}</small>` : "");
+/* le mode d'emploi de l'historique par semaine */
+const AIDE_DES_SEMAINES =
+  "Cliquez sur un prénom pour le remplacer ou le retirer, sur « + » pour ajouter un élève. Ces corrections comptent pour l'équité des prochains tirages.";
+/** Les semaines enregistrées jusqu'à la semaine en cours comprise, de la plus récente à la plus ancienne.
+ *  @param {{semaines?: Object<string, object>}} donnees les métiers @param {string} courant le lundi de la semaine en cours
+ *  @returns {string[]} les lundis, AAAA-MM-JJ */
+function semainesJusquaCourante(donnees, courant) {
+  return Object.keys(donnees.semaines || {})
+    .filter(cle => cle <= courant)
+    .sort()
+    .reverse();
+}
+/** Pour chaque élève, les métiers qu'il a tenus, semaine après semaine.
+ *  @param {{semaines: Object<string, Object<string, string[]>>}} donnees les métiers @param {string[]} semaines les lundis à lire, dans l'ordre voulu
+ *  @returns {Object<string, Array<{w: string, poste: string}>>} par prénom, la semaine et l'identifiant du métier */
+function metiersParEleve(donnees, semaines) {
+  const par = {};
+  for (const semaine of semaines)
+    for (const [poste, noms] of Object.entries(donnees.semaines[semaine]))
+      for (const nom of noms) (par[nom] ||= []).push({ w: semaine, poste });
+  return par;
+}
 Metiers.declarerPartie({
   hOnglet: "eleve",
   /** Ouvre la fenêtre de l'historique des métiers. */
@@ -34,14 +62,14 @@ Metiers.declarerPartie({
     if (!conteneur?.isConnected) return;
     const donnees = this.data(),
       courant = this.semaine(),
-      sem = Object.keys(donnees.semaines || {})
-        .filter(cle => cle <= courant)
-        .sort()
-        .reverse();
+      sem = semainesJusquaCourante(donnees, courant);
     const postes = donnees.postes,
       pNom = id => postes.find(poste => poste.id === id)?.nom || id;
-    const tabs = `<div class="elTabs"><button class="btn${this.hOnglet === "eleve" ? " on" : ""}" data-h="eleve">Par élève</button><button class="btn${this.hOnglet === "semaine" ? " on" : ""}" data-h="semaine">Par semaine (modifiable)</button>
-      <span style="flex:1"></span><span class="small">${sem.length} semaine${sem.length > 1 ? "s" : ""} enregistrée${sem.length > 1 ? "s" : ""}</span></div>`;
+    const onglet = (cle, texteDuBouton) =>
+        `<button class="btn${this.hOnglet === cle ? " on" : ""}" data-h="${cle}">${texteDuBouton}</button>`,
+      pluriel = sem.length > 1 ? "s" : "";
+    const tabs = `<div class="elTabs">${onglet("eleve", "Par élève")}${onglet("semaine", "Par semaine (modifiable)")}
+      <span style="flex:1"></span><span class="small">${sem.length} semaine${pluriel} enregistrée${pluriel}</span></div>`;
     const corps =
       this.hOnglet === "eleve"
         ? this.corpsHistEleve(donnees, sem, postes, pNom)
@@ -51,52 +79,65 @@ Metiers.declarerPartie({
   },
   /* historique par élève : combien de fois chaque élève a tenu chaque métier, et ses dernières semaines */
   corpsHistEleve(donnees, sem, postes, pNom) {
-    const par = {};
-    for (const w of sem)
-      for (const [poste, noms] of Object.entries(donnees.semaines[w]))
-        for (const n of noms) (par[n] ||= []).push({ w, poste: poste });
+    const par = metiersParEleve(donnees, sem);
     const noms = [...eleves(), ...Object.keys(par).filter(cle => !eleves().includes(cle))];
-    return `<table class="tableauRegistre"><thead><tr><th>Élève</th>${postes.map(poste => `<th title="${esc(poste.nom)}"><span class="metiersHistoriqueIcone">${svg(poste.icone)}</span>${esc(poste.nom)}</th>`).join("")}<th>Total</th><th>Dernières semaines</th></tr></thead><tbody>
-        ${noms
-          .map(eleve => {
-            const h = par[eleve] || [],
-              ancien = !eleves().includes(eleve),
-              sans = (donnees.exclus || []).includes(eleve);
-            return `<tr class="${ancien ? "ancien" : ""}"><td><b>${esc(eleve)}</b>${ancien ? ' <span class="small">(ancien élève)</span>' : sans ? ' <span class="small">(sans métier)</span>' : ""}</td>
-            ${postes
-              .map(poste => {
-                const k = h.filter(attribution => attribution.poste === poste.id).length;
-                return `<td class="celluleNombreRegistre${k ? "" : " zero"}">${k || "·"}</td>`;
-              })
-              .join("")}
-            <td class="celluleNombreRegistre"><b>${h.length}</b></td>
-            <td class="metiersHistoriqueSemainesBoutons">${h
-              .slice(0, 6)
-              .map(
-                attribution =>
-                  `<button class="metiersHistoriqueSemaine" data-semaine-aller="${attribution.w}" title="Voir la semaine du ${this.courte(attribution.w)}">${this.courte(attribution.w)} · ${esc(pNom(attribution.poste))}</button>`
-              )
-              .join("")}${h.length > 6 ? `<span class="small">+${h.length - 6}</span>` : ""}</td></tr>`;
-          })
-          .join("")}
+    const colonne = poste =>
+      `<th title="${esc(poste.nom)}"><span class="metiersHistoriqueIcone">${svg(poste.icone)}</span>${esc(poste.nom)}</th>`;
+    return `<table class="tableauRegistre"><thead><tr><th>Élève</th>${postes.map(colonne).join("")}<th>Total</th><th>Dernières semaines</th></tr></thead><tbody>
+        ${noms.map(eleve => this.ligneHistEleveHtml(eleve, par[eleve] || [], donnees, postes, pNom)).join("")}
         </tbody></table>`;
+  },
+  /* une ligne de l'historique par élève : prénom (ancien élève, sans métier), nombre de fois par métier, total, dernières semaines */
+  ligneHistEleveHtml(eleve, h, donnees, postes, pNom) {
+    const ancien = !eleves().includes(eleve),
+      sans = (donnees.exclus || []).includes(eleve);
+    let mention = "";
+    if (ancien) mention = ' <span class="small">(ancien élève)</span>';
+    else if (sans) mention = ' <span class="small">(sans métier)</span>';
+    const fois = poste => {
+      const k = h.filter(attribution => attribution.poste === poste.id).length;
+      return `<td class="celluleNombreRegistre${k ? "" : " zero"}">${k || "·"}</td>`;
+    };
+    const semaine = attribution => {
+      const date = this.courte(attribution.w);
+      return `<button class="metiersHistoriqueSemaine" data-semaine-aller="${attribution.w}" title="Voir la semaine du ${date}">${date} · ${esc(pNom(attribution.poste))}</button>`;
+    };
+    return `<tr class="${ancien ? "ancien" : ""}"><td><b>${esc(eleve)}</b>${mention}</td>
+            ${postes.map(fois).join("")}
+            <td class="celluleNombreRegistre"><b>${h.length}</b></td>
+            <td class="metiersHistoriqueSemainesBoutons">${h.slice(0, 6).map(semaine).join("")}${h.length > 6 ? `<span class="small">+${h.length - 6}</span>` : ""}</td></tr>`;
   },
   /* historique par semaine : un prénom par métier, modifiable (remplacer, retirer, ajouter, supprimer la semaine) */
   corpsHistSemaine(donnees, sem, postes, courant) {
-    return `<div class="ligne"><span class="small">Ajouter une semaine passée (pour noter les métiers d'avant l'utilisation de Glacis) :</span><input type="date" id="mhDate" max="${courant}"><button class="btn" id="metiersHistoriqueAjouter">Ajouter</button></div>
-        <p class="small" style="margin:.2rem 0 .6rem">Cliquez sur un prénom pour le remplacer ou le retirer, sur « + » pour ajouter un élève. Ces corrections comptent pour l'équité des prochains tirages.</p>
-        <table class="tableauRegistre tableauRegistreSemaines"><thead><tr><th>Semaine</th>${postes.map(poste => `<th><span class="metiersHistoriqueIcone">${svg(poste.icone)}</span>${esc(poste.nom)}</th>`).join("")}<th></th></tr></thead><tbody>
-        ${
-          sem
-            .map(semaine => {
-              const semaineNoms = donnees.semaines[semaine] || {};
-              return `<tr id="mhw-${semaine}" class="${this.hSel === semaine ? "elementChoisi" : ""}"><td><b>${this.courte(semaine)}</b>${semaine === courant ? ' <span class="etiquetteEnCours">en cours</span>' : ""}</td>
-            ${postes.map(poste => `<td>${(semaineNoms[poste.id] || []).map(eleve => `<button class="tag mini" data-semaine-metier="${semaine}" data-poste-metier="${poste.id}" data-eleve-metier="${esc(eleve)}">${esc(eleve)}</button>`).join("")}${(semaineNoms[poste.id] || []).length < poste.nombre ? `<button class="mhPlus" data-semaine-metier="${semaine}" data-poste-metier="${poste.id}" title="Ajouter un élève">${svg("ajouter")}</button>` : ""}</td>`).join("")}
-            <td><button class="btn mini" data-sup="${semaine}" title="Supprimer cette semaine de l'historique">${svg("fermer")}</button></td></tr>`;
-            })
-            .join("") || `<tr><td colspan="${postes.length + 2}" class="small">Aucune semaine enregistrée.</td></tr>`
-        }
+    const colonne = poste =>
+      `<th><span class="metiersHistoriqueIcone">${svg(poste.icone)}</span>${esc(poste.nom)}</th>`;
+    const lignes =
+      sem
+        .map(semaine => this.ligneHistSemaineHtml(semaine, donnees.semaines[semaine] || {}, postes, courant))
+        .join("") || `<tr><td colspan="${postes.length + 2}" class="small">Aucune semaine enregistrée.</td></tr>`;
+    return `<div class="ligne"><span class="small">${AJOUTER_UNE_SEMAINE}</span><input type="date" id="mhDate" max="${courant}"><button class="btn" id="metiersHistoriqueAjouter">Ajouter</button></div>
+        <p class="small" style="margin:.2rem 0 .6rem">${AIDE_DES_SEMAINES}</p>
+        <table class="tableauRegistre tableauRegistreSemaines"><thead><tr><th>Semaine</th>${postes.map(colonne).join("")}<th></th></tr></thead><tbody>
+        ${lignes}
         </tbody></table>`;
+  },
+  /* une ligne de l'historique par semaine : la date, les prénoms de chaque métier (avec « + » s'il reste une place), supprimer */
+  ligneHistSemaineHtml(semaine, semaineNoms, postes, courant) {
+    // une case : les prénoms qui tiennent ce métier, et « + » s'il reste une place
+    const metier = poste => {
+      const noms = semaineNoms[poste.id] || [];
+      const prenom = eleve =>
+        `<button class="tag mini" data-semaine-metier="${semaine}" data-poste-metier="${poste.id}" data-eleve-metier="${esc(eleve)}">${esc(eleve)}</button>`;
+      const plus =
+        noms.length < poste.nombre
+          ? `<button class="mhPlus" data-semaine-metier="${semaine}" data-poste-metier="${poste.id}" title="Ajouter un élève">${svg("ajouter")}</button>`
+          : "";
+      return `<td>${noms.map(prenom).join("")}${plus}</td>`;
+    };
+    const enCours = semaine === courant ? ' <span class="etiquetteEnCours">en cours</span>' : "";
+    return `<tr id="mhw-${semaine}" class="${this.hSel === semaine ? "elementChoisi" : ""}"><td><b>${this.courte(semaine)}</b>${enCours}</td>
+            ${postes.map(metier).join("")}
+            <td><button class="btn mini" data-sup="${semaine}" title="Supprimer cette semaine de l'historique">${svg("fermer")}</button></td></tr>`;
   },
   /* gestes de l'historique : onglets, aller à une semaine, choisir un élève, supprimer une semaine, ajouter une semaine passée */
   brancherHist(conteneur, courant) {
@@ -194,7 +235,7 @@ Metiers.declarerPartie({
           .filter(eleve => eleve !== nom)
           .map(
             eleve =>
-              `<button class="tag${occ[eleve] ? " vu" : ""}" data-eleve-metier="${esc(eleve)}" title="${occ[eleve] ? "Déjà : " + esc(occ[eleve]) : ""}">${esc(eleve)}${occ[eleve] ? ` <small>· ${esc(occ[eleve])}</small>` : ""}</button>`
+              `<button class="tag${occ[eleve] ? " vu" : ""}" data-eleve-metier="${esc(eleve)}" title="${dejaPris(occ[eleve])}">${esc(eleve)}${metierDejaPris(occ[eleve])}</button>`
           )
           .join("")}</div>
         ${nom ? `<div class="boutonsDialogue"><button class="btn" id="metiersHistoriqueRetirer">Retirer ${esc(nom)} de ce métier</button></div>` : ""}`;
@@ -235,3 +276,5 @@ Metiers.declarerPartie({
     );
   },
 });
+
+export { semainesJusquaCourante, metiersParEleve };

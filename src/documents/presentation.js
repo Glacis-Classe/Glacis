@@ -19,7 +19,8 @@ import { AppliBureau } from "../coeur/appli-bureau.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { libelleDocument } from "./documents.js";
 
-/** Le mode présentation : un PDF projeté page par page en plein écran (clavier, télécommande, clic, miniatures). `Presentation.ouvrir(f)` présente la fenêtre `f` ; `Presentation.actif` dit si elle est ouverte. */
+/** Le mode présentation : un PDF projeté page par page en plein écran (clavier, télécommande, clic, miniatures).
+ *  `Presentation.ouvrir(f)` présente la fenêtre `f` ; `Presentation.actif` dit si elle est ouverte. */
 const Presentation = {
   actif: false,
   pdf: null,
@@ -163,8 +164,6 @@ const Presentation = {
       evenement.preventDefault();
       return;
     }
-    const suivant = ["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"],
-      precedent = ["ArrowLeft", "ArrowUp", "PageUp", "Backspace"];
     if (k === "Enter" && this.saisie) {
       const n = +this.saisie;
       this.saisie = "";
@@ -175,40 +174,31 @@ const Presentation = {
     this.saisie = "";
     if (k === "Escape") {
       evenement.preventDefault();
-      if (mini) return this.miniatures(false);
-      if (this.ov.classList.contains("noir")) return this.basculer("noir", false);
-      return this.fermer();
+      return this.echap(mini);
     }
     if (mini && ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Enter", " "].includes(k)) return; // les miniatures se parcourent comme des boutons
-    if (suivant.includes(k)) {
-      evenement.preventDefault();
-      return this.aller(this.n + 1);
-    }
-    if (precedent.includes(k)) {
-      evenement.preventDefault();
-      return this.aller(this.n - 1);
-    }
-    if (k === "Home") {
-      evenement.preventDefault();
-      return this.aller(1);
-    }
-    if (k === "End") {
-      evenement.preventDefault();
-      return this.aller(this.pdf.numPages);
-    }
+    const action = this.actionDeLaTouche(k);
+    if (!action) return;
+    evenement.preventDefault();
+    return action();
+  },
+  /* Échap ferme d'abord les miniatures, puis l'écran noir, puis la présentation */
+  echap(mini) {
+    if (mini) return this.miniatures(false);
+    if (this.ov.classList.contains("noir")) return this.basculer("noir", false);
+    return this.fermer();
+  },
+  /* ce que fait une touche : changer de page, écran noir, pointeur, miniatures (rien pour une autre touche) */
+  actionDeLaTouche(k) {
     const minuscule = k.toLowerCase();
-    if (minuscule === "n" || minuscule === "b" || k === ".") {
-      evenement.preventDefault();
-      return this.basculer("noir");
-    }
-    if (minuscule === "l") {
-      evenement.preventDefault();
-      return this.basculer("ptr");
-    }
-    if (minuscule === "m") {
-      evenement.preventDefault();
-      return this.miniatures();
-    }
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) return () => this.aller(this.n + 1);
+    if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) return () => this.aller(this.n - 1);
+    if (k === "Home") return () => this.aller(1);
+    if (k === "End") return () => this.aller(this.pdf.numPages);
+    if (minuscule === "n" || minuscule === "b" || k === ".") return () => this.basculer("noir");
+    if (minuscule === "l") return () => this.basculer("ptr");
+    if (minuscule === "m") return () => this.miniatures();
+    return null;
   },
   /* la barre apparaît au mouvement de la souris, puis s'efface ; le pointeur suit la souris */
   bouger(evenement) {

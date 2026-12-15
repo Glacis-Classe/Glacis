@@ -1,4 +1,4 @@
-/* Tutoriels de l'assistant, le moteur : le catalogue (TUTORIELS, rempli par les cinq modules tutoriels-*.js), ce qui
+/* Tutoriels de l'assistant, le moteur : le catalogue (TUTORIELS, rempli par les six modules tutoriels-*.js), ce qui
    concerne l'écran affiché (contexte, correspond, pourEcran), la liste de l'onglet « Apprendre » de l'assistant (rendre,
    avec les accès directs de la recherche commune) et le lancement d'un tutoriel (lancer : accompagnement/visites-guidees.js,
    Tour). Le moteur Tour garde la présentation commune avec la visite de découverte.
@@ -8,7 +8,7 @@
    Données : aucune qui lui soit propre ; un tutoriel protégé demande le code (Code.exiger).
    Accroches : aucune (l'assistant redessine la liste : AideAssistant.rendre).
    Pourquoi ainsi : catalogue et moteur sont séparés (ensemble, une seule fonction de 3 065 lignes) ; le catalogue est
-     coupé en cinq modules par domaine, chargés juste après celui-ci et dans l'ordre d'avant (l'ordre des tutoriels dans
+     coupé en six modules par domaine, chargés juste après celui-ci et dans l'ordre d'avant (l'ordre des tutoriels dans
      la liste) ; l'assistant s'inscrit au lieu d'être importé, pour que le moteur et lui ne forment pas de boucle. */
 
 import { DEMO } from "../coeur/edition.js";
@@ -82,7 +82,116 @@ const essaiTutoriel = (id, titre, e) => {
   if (!x) throw new Error("Essai sans étape : " + id + " · " + titre);
   x.essai = e;
 };
-/** Les tutoriels de l'assistant : le catalogue (guides, CATEGORIES), l'écran affiché (contexte, pourEcran), la liste de l'onglet « Apprendre » (rendre), aller à un accès direct, lancer un tutoriel. */
+/* les fenêtres que l'assistant reconnaît, par leur identifiant */
+const NOMS_DES_PANNEAUX = new Map([
+  ["appel", "Appel"],
+  ["apHist", "Registre d’appel"],
+  ["cantine", "Cantine"],
+  ["tirage", "Élèves"],
+  ["documents", "Documents"],
+  ["rappels", "Rappels"],
+  ["reglages", "Réglages"],
+  ["outils", "Outils"],
+]);
+
+/* la fenêtre au premier plan, si c'est un outil ou une fenêtre que l'assistant connaît (null sinon) */
+function contexteDuPanneau() {
+  const panneau = [...document.querySelectorAll(".panel[id]:not(.reduit)")]
+    .filter(element => element.getClientRects().length)
+    .sort((premier, second) => +second.style.zIndex - +premier.style.zIndex)[0];
+  if (!panneau) return null;
+  const id = panneau.id.slice(2),
+    outil = OUTILS.find(outil => outil.id === id);
+  if (outil) return { cle: "outil:" + id, nom: outil.nom };
+  if (NOMS_DES_PANNEAUX.get(id))
+    return { cle: id === "outils" ? "outils" : "panneau:" + id, nom: NOMS_DES_PANNEAUX.get(id) };
+  return null;
+}
+
+/* un site intégré, l'écran d'autonomie et les outils de Préparer autres que « Ma journée » sont des écrans à part : ils
+   n'empruntent pas les tutoriels de l'Accueil ou de la journée (null pour les autres écrans) */
+function contexteDUnEcranAPart() {
+  if (vue === "site") return { cle: "site", nom: Sites.courant?.nom || "Site internet" };
+  if (vue === "auto") return { cle: "auto", nom: "Écran d’autonomie" };
+  if (vue === "atelier") return { cle: "atelier", nom: "Atelier" };
+  if (vue === "prep" && Preparer.outil !== "journee")
+    return { cle: "preparer:" + Preparer.outil, nom: Preparer.OUTILS[Preparer.outil]?.nom || "Préparer" };
+  return null;
+}
+
+/* chaque mot cherché se trouve dans le nom, la description, les écrans, la catégorie ou le texte des étapes */
+function correspondALaRecherche(tutoriel, recherche) {
+  if (!recherche) return true;
+  const texte = texteDeRecherche(
+    tutoriel.nom +
+      " " +
+      tutoriel.description +
+      " " +
+      tutoriel.contextes.join(" ") +
+      " " +
+      CATEGORIES_TUTORIELS[tutoriel.categorie] +
+      " " +
+      tutoriel.etapes.map(etape => etape.texte).join(" ")
+  );
+  return recherche.split(" ").every(mot => texte.includes(mot));
+}
+
+/* « 2 accès directs · 5 tutoriels trouvés », « 12 tutoriels à explorer », « 3 tutoriels pour cet écran » */
+function nombreDeResultats(acces, liste, recherche, tout) {
+  let accesDirects = "";
+  if (acces.length) accesDirects = `${acces.length} accès direct${acces.length > 1 ? "s" : ""} · `;
+  let suite = " pour cet écran";
+  if (recherche) suite = " trouvé" + (liste.length > 1 ? "s" : "");
+  else if (tout) suite = " à explorer";
+  return `${accesDirects}${liste.length} tutoriel${liste.length > 1 ? "s" : ""}${suite}`;
+}
+
+/* une description d'accès direct de plus de 70 caractères est coupée (« … ») */
+function descriptionCourte(texte) {
+  return texte.length > 70 ? texte.slice(0, 68).trimEnd() + "…" : texte;
+}
+
+/* les accès directs trouvés par la recherche commune, puis le titre « Tutoriels » s'il y en a (rien sans accès) */
+function accesDirectsHtml(acces, liste) {
+  if (!acces.length) return "";
+  return (
+    `<div class="asAcces" role="group" aria-label="Aller à"><h3>Aller ` +
+    `à</h3>${acces
+      .map(
+        (acces, i) =>
+          `<button class="asAller" data-as-acces="${i}">${svg(acces.icone || "loupe")}<span><strong>${esc(acces.nom)}</strong>` +
+          `<small>${esc(acces.source)}${acces.desc ? " · " + esc(descriptionCourte(acces.desc)) : ""}</small></span></button>`
+      )
+      .join("")}</div>${liste.length ? `<h3 class="asTitreListe">Tutoriels</h3>` : ""}`
+  );
+}
+
+/* « à essayer » : un tutoriel dont une étape se fait pour de vrai (ici, ou dans la classe de démonstration) */
+function aEssayerTexte(tutoriel) {
+  if (!tutoriel.etapes.some(etape => etape.essai)) return "";
+  return DEMO ? " · à essayer ici" : " · à essayer en démonstration";
+}
+
+/* le bouton d'un tutoriel : nom, description, nombre d'étapes, accès protégé, à essayer */
+function boutonDuTutorielHtml(tutoriel) {
+  return (
+    `<button class="asGuide" data-as-guide="${tutoriel.id}">${svg(tutoriel.icone)}<span>` +
+    `<strong>${esc(tutoriel.nom)}</strong><small>${esc(tutoriel.description)}</small><em>${tutoriel.etapes.length} ` +
+    `étapes${tutoriel.protege ? " · accès protégé" : ""}${aEssayerTexte(tutoriel)}</em></span></button>`
+  );
+}
+
+/* la liste des tutoriels, ou une phrase quand rien ne correspond (rien si seuls des accès directs sont trouvés) */
+function tutorielsTrouvesHtml(acces, liste, recherche, tout) {
+  if (acces.length && !liste.length) return "";
+  const boutons = liste.map(boutonDuTutorielHtml).join("");
+  if (boutons) return boutons;
+  if (recherche || tout) return `<p>Rien ne correspond. Essayez un autre mot ou « Tout explorer ».</p>`;
+  return `<p>Pas encore de tutoriel pour cet écran. « Tout explorer » montre tous les autres.</p>`;
+}
+
+/** Les tutoriels de l'assistant : le catalogue (guides, CATEGORIES), l'écran affiché (contexte, pourEcran), la liste
+ *  de l'onglet « Apprendre » (rendre), aller à un accès direct, lancer un tutoriel. */
 const AideAssistant = {
   CATEGORIES: CATEGORIES_TUTORIELS,
   guides: TUTORIELS,
@@ -106,34 +215,12 @@ const AideAssistant = {
   contexte() {
     /* le panneau Applis passe devant tout ; une appli lancée occupe la vue « appli » (application Windows) */
     if (typeof Applis !== "undefined" && Applis.ouvert) return { cle: "applis", nom: "Explorer" };
-    const panneau = [...document.querySelectorAll(".panel[id]:not(.reduit)")]
-      .filter(element => element.getClientRects().length)
-      .sort((premier, second) => +second.style.zIndex - +premier.style.zIndex)[0];
-    if (panneau) {
-      const id = panneau.id.slice(2),
-        outil = OUTILS.find(outil => outil.id === id);
-      if (outil) return { cle: "outil:" + id, nom: outil.nom };
-      const noms = {
-        appel: "Appel",
-        apHist: "Registre d’appel",
-        cantine: "Cantine",
-        tirage: "Élèves",
-        documents: "Documents",
-        rappels: "Rappels",
-        reglages: "Réglages",
-        outils: "Outils",
-      };
-      if (noms[id]) return { cle: id === "outils" ? "outils" : "panneau:" + id, nom: noms[id] };
-    }
+    const panneau = contexteDuPanneau();
+    if (panneau) return panneau;
     if (vue === "appli")
       return { cle: "appli", nom: (typeof Applis !== "undefined" && Applis.scene?.appli.nom) || "Appli" };
-    /* un site intégré, l'écran d'autonomie et les outils de Préparer autres que « Ma journée » sont des écrans à part :
-         ils n'empruntent plus les tutoriels de l'Accueil ou de la journée (audit de l'assistant, 12 novembre 2026) */
-    if (vue === "site") return { cle: "site", nom: Sites.courant?.nom || "Site internet" };
-    if (vue === "auto") return { cle: "auto", nom: "Écran d’autonomie" };
-    if (vue === "atelier") return { cle: "atelier", nom: "Atelier" };
-    if (vue === "prep" && Preparer.outil !== "journee")
-      return { cle: "preparer:" + Preparer.outil, nom: Preparer.OUTILS[Preparer.outil]?.nom || "Préparer" };
+    const ecran = contexteDUnEcranAPart();
+    if (ecran) return ecran;
     if (vue === "tab")
       return { cle: "tab:" + Tableau.prefs().type, nom: TYPES_TAB[Tableau.prefs().type] || "Tableaux" };
     if (vue === "rit")
@@ -171,30 +258,14 @@ const AideAssistant = {
     $("#asCategorieLabel").hidden = !tout;
     const liste = this.disponibles().filter(
       tutoriel =>
-        (!recherche ||
-          recherche
-            .split(" ")
-            .every(mot =>
-              texteDeRecherche(
-                tutoriel.nom +
-                  " " +
-                  tutoriel.description +
-                  " " +
-                  tutoriel.contextes.join(" ") +
-                  " " +
-                  CATEGORIES_TUTORIELS[tutoriel.categorie] +
-                  " " +
-                  tutoriel.etapes.map(etape => etape.texte).join(" ")
-              ).includes(mot)
-            )) &&
+        correspondALaRecherche(tutoriel, recherche) &&
         (tout
           ? !assistant.categorie || tutoriel.categorie === assistant.categorie
           : this.correspond(tutoriel, contexte))
     );
     /* recherche commune (accompagnement/recherche.js) : écrans, outils, sites, réglages et actions s'ouvrent directement */
     const acces = (this.acces = recherche ? Recherche.chercher(assistant.recherche, { max: 6 }) : []);
-    $("#asNombre").textContent =
-      `${acces.length ? `${acces.length} accès direct${acces.length > 1 ? "s" : ""} · ` : ""}${liste.length} tutoriel${liste.length > 1 ? "s" : ""}${recherche ? " trouvé" + (liste.length > 1 ? "s" : "") : tout ? " à explorer" : " pour cet écran"}`;
+    $("#asNombre").textContent = nombreDeResultats(acces, liste, recherche, tout);
     const signature = JSON.stringify([
       contexte.cle,
       recherche,
@@ -205,28 +276,10 @@ const AideAssistant = {
     ]);
     if (zone.dataset.signature === signature) return;
     zone.dataset.signature = signature;
-    const court = texte => (texte.length > 70 ? texte.slice(0, 68).trimEnd() + "…" : texte);
-    /* la prise en main (accompagnement/prise-en-main.js, inscrite par declarerPriseEnMain), en tête de la liste sans recherche */
-    const pem =
-      !recherche && this.priseEnMain
-        ? `<button class="asGuide asPem" data-as-pem>${svg("ampoule")}<span><strong>Prise en main</strong><small>Les premières étapes : dossier, élèves, emploi du temps, apparence, mode TBI, code.</small><em>${this.priseEnMain.reste()} à faire</em></span></button>`
-        : "";
     zone.innerHTML =
-      pem +
-      (acces.length
-        ? `<div class="asAcces" role="group" aria-label="Aller à"><h3>Aller à</h3>${acces.map((acces, i) => `<button class="asAller" data-as-acces="${i}">${svg(acces.icone || "loupe")}<span><strong>${esc(acces.nom)}</strong><small>${esc(acces.source)}${acces.desc ? " · " + esc(court(acces.desc)) : ""}</small></span></button>`).join("")}</div>${liste.length ? `<h3 class="asTitreListe">Tutoriels</h3>` : ""}`
-        : "") +
-      (acces.length && !liste.length
-        ? ""
-        : liste
-            .map(
-              tutoriel =>
-                `<button class="asGuide" data-as-guide="${tutoriel.id}">${svg(tutoriel.icone)}<span><strong>${esc(tutoriel.nom)}</strong><small>${esc(tutoriel.description)}</small><em>${tutoriel.etapes.length} étapes${tutoriel.protege ? " · accès protégé" : ""}${tutoriel.etapes.some(etape => etape.essai) ? (DEMO ? " · à essayer ici" : " · à essayer en démonstration") : ""}</em></span></button>`
-            )
-            .join("") ||
-          (recherche || tout
-            ? `<p>Rien ne correspond. Essayez un autre mot ou « Tout explorer ».</p>`
-            : `<p>Pas encore de tutoriel pour cet écran. « Tout explorer » montre tous les autres.</p>`));
+      this.priseEnMainHtml(recherche) +
+      accesDirectsHtml(acces, liste) +
+      tutorielsTrouvesHtml(acces, liste, recherche, tout);
     zone
       .querySelectorAll("[data-as-acces]")
       .forEach(bouton => (bouton.onclick = () => this.aller(+bouton.dataset.asAcces)));
@@ -235,6 +288,15 @@ const AideAssistant = {
       .forEach(bouton => (bouton.onclick = () => this.lancer(bouton.dataset.asGuide)));
     const boutonPriseEnMain = zone.querySelector("[data-as-pem]");
     if (boutonPriseEnMain) boutonPriseEnMain.onclick = () => this.priseEnMain.ouvrir();
+  },
+  /* la prise en main (accompagnement/prise-en-main.js, inscrite par declarerPriseEnMain), en tête de la liste sans recherche */
+  priseEnMainHtml(recherche) {
+    if (recherche || !this.priseEnMain) return "";
+    return (
+      `<button class="asGuide asPem" data-as-pem>${svg("ampoule")}<span><strong>Prise en main</strong>` +
+      `<small>Les premières étapes : dossier, élèves, emploi du temps, apparence, mode TBI, code.</small>` +
+      `<em>${this.priseEnMain.reste()} à faire</em></span></button>`
+    );
   },
   /** La prise en main s'inscrit (accompagnement/prise-en-main.js) : ouvrir(), reste(). @param {object} priseEnMain */
   declarerPriseEnMain(priseEnMain) {

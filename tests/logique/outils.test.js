@@ -1,8 +1,17 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/preferences.js coeur/nombres-en-lettres.js outils/numeration-noms.js outils/numeration-aides.js outils/droite-graduee.js outils/horloge.js outils/conversion.js
 // couvre: coeur/nombres-en-lettres.js outils/numeration-noms.js outils/numeration-aides.js
 /* Outils (lot 5) : la logique sans écran. Nombres en lettres (orthographe rectifiée, décision D1), noms des
    rangs de la numération, format français des nombres (droite graduée), phrase de l'heure (horloge), cases significatives
    du tableau de conversion. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Prefs } from "../../src/coeur/preferences.js";
+import { enLettres } from "../../src/coeur/nombres-en-lettres.js";
+import { rangAuSingulier, rangAvecArticle } from "../../src/outils/numeration-noms.js";
+import { Horloge } from "../../src/outils/horloge.js";
+import { Conversion } from "../../src/outils/conversion.js";
+import { aidesHtml } from "../../src/outils/numeration-aides.js";
+import { nombreEcritEnFrancais } from "../../src/outils/droite-graduee.js";
+
 bloc("nombres en lettres : de 0 à 99", () => {
   const att = {
     0: "zéro",

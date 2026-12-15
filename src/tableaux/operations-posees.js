@@ -144,7 +144,8 @@ function introAddition(feuille, x, y, k) {
     .filter(terme => terme.k < k)
     .map(terme => `${ecrire(terme.v, terme.k)} devient ${ecrire(ech(terme, k), k)}`);
   return feuille.etape(
-    `Les virgules sont alignées : unités sous unités, dixièmes sous dixièmes. Je place la virgule du résultat sous les virgules.${comp.length ? ` Je complète avec des zéros : ${comp.join(", ")}.` : ""}`
+    `Les virgules sont alignées : unités sous unités, dixièmes sous dixièmes. Je place la virgule du résultat ` +
+      `sous les virgules.${comp.length ? ` Je complète avec des zéros : ${comp.join(", ")}.` : ""}`
   );
 }
 /* modèle de l'illustration (cubes, barres…) : nombres entiers jusqu'à 9 999 */
@@ -367,6 +368,30 @@ function colonneSansCassage(
   const e = feuille.etape(phrase);
   if (j < garde) feuille.pose(ligneSomme, colonne(j), ligne, e, "res", { saisie: true });
 }
+/* l'illustration de la soustraction par compensation : les chiffres du haut et du bas de chaque colonne */
+function illustrerLaCompensation(feuille, premier, second, chiffresA) {
+  feuille.illustrer({
+    type: "comp",
+    colonnes: Array.from({ length: chiffresA }, (_, j) => ({
+      haut: chiffre(premier, j),
+      bas: chiffre(second, j),
+      plusH: 0,
+      plusB: 0,
+      fait: false,
+      actif: false,
+    })),
+  });
+}
+/* dans l'illustration : 10 de plus en haut de la colonne j, 1 de plus en bas de la colonne suivante */
+function compenserDansLIllustration(colonnes, j) {
+  colonnes[j].haut += 10;
+  colonnes[j].plusH = 10;
+  colonnes[j].ech = true;
+  if (colonnes[j + 1]) {
+    colonnes[j + 1].bas += 1;
+    colonnes[j + 1].plusB = 1;
+  }
+}
 /* ---------- soustraction par compensation (10 en haut, 1 en bas) ---------- */
 function compensation(depart1, depart2) {
   // mise en place (nombres, virgules, signe −, trait, illustration), puis calcul colonne par colonne des unités vers la gauche
@@ -393,18 +418,7 @@ function compensation(depart1, depart2) {
   feuille.deco.push({ type: "bar", ligne: ligneTrait, colonneDebut: 0, colonneFin: nombreCols - 1 });
   const garde = Math.max(difference === 0 ? 1 : nombreCh(difference), k + 1);
   let ret = 0;
-  if (!k && premier <= 9999)
-    feuille.illustrer({
-      type: "comp",
-      colonnes: Array.from({ length: chiffresA }, (_, j) => ({
-        haut: chiffre(premier, j),
-        bas: chiffre(second, j),
-        plusH: 0,
-        plusB: 0,
-        fait: false,
-        actif: false,
-      })),
-    });
+  if (!k && premier <= 9999) illustrerLaCompensation(feuille, premier, second, chiffresA);
   for (let j = 0; j < chiffresA; j++) {
     const chiffreA = chiffre(premier, j),
       chiffreB = chiffre(second, j),
@@ -421,17 +435,11 @@ function compensation(depart1, depart2) {
       const basCase = basCases[j + 1] || (basCases[j + 1] = feuille.pose(ligneB, colonne(j + 1), "", 0, "vide"));
       basCase.sub = { texte: "+1", et: e };
       ligne = chiffreA + 10 - bas;
-      if (feuille.ill.modeleCourant) {
-        const colonnes = feuille.ill.modeleCourant.colonnes;
-        colonnes[j].haut += 10;
-        colonnes[j].plusH = 10;
-        colonnes[j].ech = true;
-        if (colonnes[j + 1]) {
-          colonnes[j + 1].bas += 1;
-          colonnes[j + 1].plusB = 1;
-        }
-      }
-      phrase += `${chiffreA} − ${bas}, c'est impossible. J'ajoute 10 ${rang(numeroRang)} en haut : ${chiffreA + 10}. Pour compenser, j'ajoute 1 ${rang1(numeroRang + 1)} en bas. ${chiffreA + 10} − ${bas} = ${ligne}.`;
+      if (feuille.ill.modeleCourant) compenserDansLIllustration(feuille.ill.modeleCourant.colonnes, j);
+      phrase +=
+        `${chiffreA} − ${bas}, c'est impossible. J'ajoute 10 ${rang(numeroRang)} en haut ` +
+        `: ${chiffreA + 10}. Pour compenser, j'ajoute 1 ${rang1(numeroRang + 1)} en ` +
+        `bas. ${chiffreA + 10} − ${bas} = ${ligne}.`;
       ret = 1;
     } else {
       ligne = chiffreA - bas;
@@ -525,6 +533,13 @@ function multiplication(x, y) {
   feuille.etape(`Résultat : ${enonce} = ${ecrire(produit, decimalesProduit)}.`);
   return { ...feuille, resultat: produit, k: decimalesProduit, titre: enonce };
 }
+/* ce que dit l'étape d'un chiffre du produit : le calcul (avec la retenue), puis ce qu'on écrit et ce qu'on retient */
+function phraseDuProduit(chiffreMult, chiffreHaut, ret, position, dern) {
+  const calcul = `${chiffreMult} × ${chiffreHaut} = ${chiffreMult * chiffreHaut}${ret ? `, plus la retenue ${ret} : ${position}` : ""}. `;
+  if (dern) return calcul + `C'est le dernier chiffre : j'écris ${position}.`;
+  if (position >= 10) return calcul + `J'écris ${position % 10} et je retiens ${Math.floor(position / 10)}.`;
+  return calcul + `J'écris ${position}.`;
+}
 /* la ligne du produit par le chiffre de rang i du multiplicateur : zéros de décalage, puis chiffre par chiffre avec ses
    retenues ; rend ce produit partiel */
 function ligneDuProduit(feuille, { premier, second, i, lignesProduits, rRet, colonne: colonne }) {
@@ -535,7 +550,9 @@ function ligneDuProduit(feuille, { premier, second, i, lignesProduits, rRet, col
   // au rang i > 0, on écrit d'abord i zéros à droite (on multiplie par des dizaines, des centaines…)
   if (i > 0) {
     const e = feuille.etape(
-      `Je multiplie maintenant par le chiffre des ${rang(i)} (${chiffreMult}), c'est-à-dire par ${chiffreMult * 10 ** i} : j'écris d'abord ${i > 1 ? i + " zéros" : "un 0"} au rang des ${i > 1 ? "unités et des dizaines" : "unités"}.`
+      `Je multiplie maintenant par le chiffre des ${rang(i)} (${chiffreMult}), c'est-à-dire ` +
+        `par ${chiffreMult * 10 ** i} : j'écris d'abord ${i > 1 ? i + " zéros" : "un 0"} au rang ` +
+        `des ${i > 1 ? "unités et des dizaines" : "unités"}.`
     );
     for (let colonneZero = 0; colonneZero < i; colonneZero++)
       feuille.pose(lignesProduits[i], colonne(colonneZero), "0", e, cls + " zero", { saisie: true });
@@ -555,13 +572,7 @@ function ligneDuProduit(feuille, { premier, second, i, lignesProduits, rRet, col
     const chiffreHaut = chiffre(premier, indice),
       position = chiffreMult * chiffreHaut + ret,
       dern = indice === nombreCh(premier) - 1;
-    let phrase = `${chiffreMult} × ${chiffreHaut} = ${chiffreMult * chiffreHaut}${ret ? `, plus la retenue ${ret} : ${position}` : ""}. `;
-    phrase += dern
-      ? `C'est le dernier chiffre : j'écris ${position}.`
-      : position >= 10
-        ? `J'écris ${position % 10} et je retiens ${Math.floor(position / 10)}.`
-        : `J'écris ${position}.`;
-    const e = feuille.etape(phrase);
+    const e = feuille.etape(phraseDuProduit(chiffreMult, chiffreHaut, ret, position, dern));
     feuille.pose(lignesProduits[i], colonne(indice + i), position % 10, e, cls, { saisie: true });
     // au dernier chiffre, le résultat s'écrit en entier sur la ligne ; sinon la retenue va sur la ligne des retenues
     if (dern && position >= 10)
@@ -582,7 +593,8 @@ function additionnerPartiels(feuille, { partiels, P: produit, rTot, rRS, colonne
     const total = termes.reduce((cumul, valeur) => cumul + valeur, 0) + ret,
       dern = j === n - 1;
     const e = feuille.etape(
-      `Colonne des ${rang(j)} : ${[ret || null, ...termes].filter(valeur => valeur != null).join(" + ") || "0"} = ${total}. ${total >= 10 && !dern ? `J'écris ${total % 10} et je retiens ${Math.floor(total / 10)}.` : `J'écris ${total}.`}`
+      `Colonne des ${rang(j)} : ${[ret || null, ...termes].filter(valeur => valeur != null).join(" + ") || "0"} ` +
+        `= ${total}. ${total >= 10 && !dern ? `J'écris ${total % 10} et je retiens ${Math.floor(total / 10)}.` : `J'écris ${total}.`}`
     );
     feuille.pose(rTot, colonne(j), total % 10, e, "res", { saisie: true });
     if (total >= 10 && !dern) feuille.pose(rRS, colonne(j + 1), Math.floor(total / 10), e, "ret", { saisie: true });
@@ -590,14 +602,24 @@ function additionnerPartiels(feuille, { partiels, P: produit, rTot, rRS, colonne
     ret = total >= 10 && !dern ? Math.floor(total / 10) : 0;
   }
 }
+/* où sont les chiffres après la virgule : dans les deux facteurs, ou dans celui qui en a */
+function decimalesDesFacteurs(x, y, premier, second, decimalesProduit) {
+  const pluriel = n => (n > 1 ? "s" : "");
+  if (x.k && y.k)
+    return (
+      `${x.k} chiffre${pluriel(x.k)} après la virgule dans ${ecrire(premier, x.k)} ` +
+      `et ${y.k} dans ${ecrire(second, y.k)} : `
+    );
+  const facteur = x.k ? ecrire(premier, x.k) : ecrire(second, y.k);
+  return `${decimalesProduit} chiffre${pluriel(decimalesProduit)} après la virgule dans ${facteur} : `;
+}
 /* la virgule du produit : autant de chiffres après la virgule que dans les deux facteurs réunis */
 function virguleDuProduit(feuille, { x, y, premier, second, P: produit, decimalesProduit, rFin, colonne: colonne }) {
-  const det =
-    x.k && y.k
-      ? `${x.k} chiffre${x.k > 1 ? "s" : ""} après la virgule dans ${ecrire(premier, x.k)} et ${y.k} dans ${ecrire(second, y.k)} : `
-      : `${decimalesProduit} chiffre${decimalesProduit > 1 ? "s" : ""} après la virgule dans ${x.k ? ecrire(premier, x.k) : ecrire(second, y.k)} : `;
+  const det = decimalesDesFacteurs(x, y, premier, second, decimalesProduit);
   const e = feuille.etape(
-    `Je place la virgule. Il y a ${det}le produit a ${decimalesProduit} chiffre${decimalesProduit > 1 ? "s" : ""} après la virgule.${nombreCh(produit) <= decimalesProduit ? " J'ajoute des zéros devant pour pouvoir placer la virgule." : ""}`
+    `Je place la virgule. Il y a ${det}le produit a ${decimalesProduit} ` +
+      `chiffre${decimalesProduit > 1 ? "s" : ""} après la ` +
+      `virgule.${nombreCh(produit) <= decimalesProduit ? " J'ajoute des zéros devant pour pouvoir placer la virgule." : ""}`
   );
   for (let j = nombreCh(produit); j <= decimalesProduit; j++) feuille.pose(rFin, colonne(j), "0", e, "res");
   virgules(feuille, decimalesProduit, colonne, [rFin], e);
@@ -726,7 +748,8 @@ function premierPartage(etat) {
   } = etat;
   let phrase =
     rangDepart > 1
-      ? `Je cherche le premier nombre à partager : ${dig.slice(0, rangDepart - 1).join("")} est trop petit (plus petit que ${diviseur}), je prends ${dig.slice(0, rangDepart).join("")}${nomPart(etat, rangDepart - 1)}.`
+      ? `Je cherche le premier nombre à partager : ${dig.slice(0, rangDepart - 1).join("")} est trop petit ` +
+        `(plus petit que ${diviseur}), je prends ${dig.slice(0, rangDepart).join("")}${nomPart(etat, rangDepart - 1)}.`
       : `Je commence par ${dig[0]} ${rang(chiffresEntiers - 1)} : dans ${dig[0]}, il y a au moins une fois ${diviseur}.`;
   const etapeDebut = feuille.etapes.length + 1;
   for (let position = reel; position < rangDepart; position++) ajouterZero(etat, position, etapeDebut);
@@ -774,7 +797,9 @@ function partager(etat) {
       prod = quotient * diviseur,
       rest = part - prod;
     const etapeQuotient = feuille.etape(
-      `Dans ${part}${nomPart(etat, position)}, combien de fois ${diviseur} ? ${quotient} fois, car ${quotient} × ${diviseur} = ${prod}${quotient < 9 ? ` et ${quotient + 1} × ${diviseur} = ${(quotient + 1) * diviseur}, c'est trop` : ""}. J'écris ${quotient} au quotient.`
+      `Dans ${part}${nomPart(etat, position)}, combien de fois ${diviseur} ? ${quotient} fois, ` +
+        `car ${quotient} × ${diviseur} ` +
+        `= ${prod}${quotient < 9 ? ` et ${quotient + 1} × ${diviseur} = ${(quotient + 1) * diviseur}, c'est trop` : ""}. J'écris ${quotient} au quotient.`
     );
     feuille.pose(ligneQuotient, colonneQ(position), quotient, etapeQuotient, "quo", { saisie: true });
     const etapeSoustraction = feuille.etape(

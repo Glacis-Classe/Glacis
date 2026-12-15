@@ -1,10 +1,18 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js calendrier/calendrier.js resultats/programme-cp.js resultats/programmes-niveaux.js resultats/resultats.js resultats/resultats-saisie.js resultats/propositions.js resultats/appreciations.js
+// couvre: coeur/page.js coeur/temps.js calendrier/calendrier.js resultats/programme-cp.js resultats/programmes-niveaux.js resultats/resultats.js resultats/resultats-saisie.js resultats/propositions.js resultats/appreciations.js resultats/reglages-resultats.js
 /* Résultats (resultats/) : positionnement, bilan d'un élève, périodes du livret, propositions d'appréciations.
    Élèves fictifs ; une grille fabriquée ici, jamais de données de classe. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Store } from "../../src/coeur/stockage.js";
+import { PROG_PAR_ID } from "../../src/resultats/programme-cp.js";
+import { CAL_DEFAUT } from "../../src/calendrier/calendrier.js";
+import { LSU_LIM, Resultats } from "../../src/resultats/resultats.js";
+import "../../src/resultats/resultats-saisie.js";
+import { Propositions, tranche } from "../../src/resultats/propositions.js";
+import "../../src/resultats/reglages-resultats.js";
+
 const ELEVES = ["Alice", "Bruno", "Chloé"];
-function eleves() {
-  return ELEVES;
-} // eleves/eleves-et-appel.js n'est pas chargé
+Store.mem.eleves = { liste: [...ELEVES] }; // la classe de trois élèves (lue par eleves() de eleves/eleves-et-appel.js)
 Store.mem.cal = structuredClone(CAL_DEFAUT);
 const R = Resultats,
   P = Propositions;
@@ -201,7 +209,7 @@ bloc(
   }
 );
 
-/* --- lot 7 : la saisie (resultats-saisie.js) et les réglages (appreciations.js), découpés en petites méthodes --- */
+/* --- lot 7 : la saisie (resultats-saisie.js) et les réglages (reglages-resultats.js), découpés en petites méthodes --- */
 bloc("saisie : échanger une compétence avec sa voisine de la même discipline", () => {
   grille([C("a", "maths", "a"), C("b", "francais", "b"), C("c", "maths", "c"), C("d", "maths", "d")], {});
   const ids = () =>

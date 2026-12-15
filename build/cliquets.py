@@ -1,10 +1,8 @@
 """Cliquets de propreté (audit de sécurité et de propreté du 13 novembre 2026).
 
 Comme build/valeurs.py pour les couleurs et les rayons, on compte dans chaque module de src/ :
-  - catch-vide (modules .js) : les « catch {} » et « catch (e) {} » vides, qui font disparaître une erreur sans trace.
-    Une erreur qui cache un problème de données se note par JournalErreurs.rattrapee(e, "où") ; un « catch {} » reste
-    permis pour ce qui peut échouer sans conséquence (stockage du navigateur plein, focus, police absente…), mais pas
-    au-delà du nombre d'aujourd'hui ;
+  (Les « catch {} » vides ne sont plus comptés ici : la règle ESLint « no-empty » les couvre, avec un plafond par fichier
+  dans build/plafonds.json ; voir build/plafonds.mjs.)
   - important (feuilles .css) : les déclarations « !important » ;
   - plan (feuilles .css) : les z-index écrits en nombre à partir de 10 (les six plans communs sont des variables
     --rf-z-* de src/styles/charte.css ; un petit z-index local, de 0 à 9, reste libre) ;
@@ -55,7 +53,6 @@ PICTO = re.compile(r'viewBox="0 0 24 24"|\bICONES\.[A-Za-z_$][\w$]*\s*(?:\|\|)?=
 REGLE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 FORME = re.compile(r"(?:^|;)\s*(?:min-)?(?:height|padding(?:-[a-z]+)?|border-radius|background(?:-color)?)\s*:")
 
-CATCH_VIDE = re.compile(r"\bcatch\s*(?:\(\s*[\w$]*\s*\))?\s*\{\s*\}")
 OBSERVATEUR = re.compile(r"\bnew\s+MutationObserver\b")
 IMPORTANT = re.compile(r"!\s*important\b")
 PLAN = re.compile(r"z-index\s*:\s*(-?\d+)")
@@ -103,7 +100,6 @@ def compter(module, texte):
     """{mesure: nombre} pour un module."""
     if module.endswith(".js"):
         return {
-            "catch-vide": len(CATCH_VIDE.findall(texte)),
             "observateur": len(OBSERVATEUR.findall(texte)),
             "emoji": emojis(texte),
             "pictogramme": 0 if module in PICTOS_PERMIS else len(PICTO.findall(sans_commentaires_js(texte))),
@@ -142,7 +138,7 @@ def verifier(textes, chemin):
 
 
 ENTETE = """# Cliquets de propreté (voir build/cliquets.py) : « module mesure nombre ». Ces nombres ne peuvent que DIMINUER.
-# catch-vide : « catch {} » des modules .js ; observateur : « new MutationObserver » (lot 4) ; important : « !important » des feuilles ; plan : z-index en nombre >= 10.
+# observateur : « new MutationObserver » (lot 4) ; important : « !important » des feuilles ; plan : z-index en nombre >= 10.
 # emoji : symboles dans les commandes (.js) ; pictogramme : dessin d'icône hors de coeur/icones.js (.js) ; bouton : forme de bouton hors de styles/composants.css (.css) (lot H0).
 # console-sans-journal : « console.warn » sans JournalErreurs.rattrapee dans les trois lignes qui suivent (.js).
 # Après un nettoyage : « python build/construire.py --abaisser-valeurs ». Un module absent n'a droit à rien.

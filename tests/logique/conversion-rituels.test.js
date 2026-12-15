@@ -1,8 +1,11 @@
-// modules: coeur/page.js coeur/temps.js coeur/noms-des-formats.js coeur/conversion-noms.js
 // couvre: coeur/noms-des-formats.js
 /* Conversion des noms des rituels, avec la vraie table (coeur/noms-des-formats.js) : une donnée écrite avec les anciens
    noms courts est relue avec les noms entiers, sans rien perdre, et une seconde lecture ne change plus rien. Les données
    anciennes s'écrivent en texte JSON, comme dans leur fichier. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { ConversionNoms } from "../../src/coeur/conversion-noms.js";
+
 const convertirRituels = (source, texte) => ConversionNoms.convertir(source, JSON.parse(texte));
 
 bloc(

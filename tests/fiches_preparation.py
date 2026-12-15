@@ -1,4 +1,4 @@
-"""Fiches de préparation simplifiées (demande du 12 novembre 2026) : sous-onglet « Fiches de préparation » de
+"""Fiches de préparation simplifiées : sous-onglet « Fiches de préparation » de
 Préparer › Ma journée, à part des trois niveaux ; fiche écrite dans l'éditeur (titre, objectif, les quatre phases, durées,
 consignes), enregistrée dans preparer/fiches-de-preparation.json et relue après rechargement ; aperçu A4, impression et
 mise en pages d'une fiche longue ; fiche liée à une activité (« Lier à une activité », « Joindre › Fiche ») ; « En ce

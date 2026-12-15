@@ -19,21 +19,23 @@ import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
 import { AccesRapides } from "../coeur/acces-rapides.js";
 import { coursDouble, jour, NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { groupeSeances, itemSeance, PAGES_COUL } from "../tableaux/pages-enregistrees.js";
-import { choix, REPS, ritMasquer, ritPrefs, ritRegler, ritRemplacer } from "./rituels.js";
+import { REPS, ritMasquer, ritPrefs, ritRegler, ritRemplacer } from "./rituels.js";
 import { Profils } from "./profils-niveaux.js";
-import { FLR_PETALES, RitFleur } from "./fleur-des-nombres.js";
+import { PALIERS, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
 import { RitMemo } from "./garder-imprimer.js";
-import { RitOrganisation } from "./organisation.js";
-import { ecrireMotDuJour, Probleme, Rituels } from "./problemes.js";
 import { RIT_CALCULS, RIT_PROBLEMES } from "./progression-banque.js";
-import { RitProblemes } from "./progression-problemes.js";
 import { RitProgression } from "./progression.js";
-import { RitCalcul } from "./rituel-calcul.js";
+import { RitCartes } from "./cartes-des-rituels.js";
 import { RitFluence } from "./rituel-fluence.js";
-import { RitLecture } from "./rituel-lecture.js";
+import { FLR_PETALES, RitFleur } from "./fleur-des-nombres.js";
+import { RitOrganisation } from "./organisation.js";
 import { RitNombre } from "./rituel-nombre.js";
-import { PALIERS, RitCartes, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { Probleme } from "./problemes.js";
+import { RitLecture } from "./rituel-lecture.js";
+import { RitCalcul } from "./rituel-calcul.js";
 import { RITUELS } from "./rituels-registre.js";
+import { ecrireMotDuJour } from "./rituel-mot.js";
 
 /* un objet simple (ni liste ni null), comme on en attend d'une séance enregistrée */
 const estObjet = x => x && typeof x === "object" && !Array.isArray(x);
@@ -94,16 +96,9 @@ const RitSeances = {
       series.fleur = RitFleur.preparer();
     }
     if (visibles.includes("pb")) {
-      // le problème en mémoire, sinon un nouveau tiré parmi les objectifs possibles ; l'état du rituel Problèmes est ensuite remis comme avant
-      const ids = RitProgression.candidats("problemes"),
-        avant = { problemeCourant: Probleme.problemeCourant, nombreTires: Probleme.nombreTires, phase: Probleme.phase };
-      try {
-        series.pb = ids.length
-          ? RitMemo.prendre("pb", RitProgression.scope("pb"), () => RitProblemes.tirer(choix(ids)))
-          : null;
-      } finally {
-        Probleme.retablir(avant);
-      }
+      // le problème en mémoire, sinon un nouveau tiré parmi les objectifs possibles, sans changer le rituel Problèmes
+      const ids = RitProgression.candidats("problemes");
+      series.pb = ids.length ? Probleme.problemeGardeHorsAffichage(ids) : null;
     }
     if (visibles.includes("lecture")) {
       // la liste de mots : celle déjà verrouillée, sinon celle affichée, sinon une liste mélangée
@@ -788,7 +783,7 @@ const RitSeances = {
       '<span>Séances</span><span class="rsCompte">' +
       liste.length +
       '</span><svg class="rsChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
-    /* rangées par niveau et période (demande du 14 novembre 2026) : le niveau et la période affichés d'abord,
+    /* rangées par niveau et période : le niveau et la période affichés d'abord,
        présentées comme les séances des tableaux et « Lier une séance » de Préparer (tableaux/pages-enregistrees.js) */
     const ordreN = ["GS", "CP", "CE1", "CE2", "CM1", "CM2"],
       rangN = n => {

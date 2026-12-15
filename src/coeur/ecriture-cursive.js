@@ -106,11 +106,15 @@ const Ecriture = {
     }[accent[1]];
     return { w, d: descente + glypheAccent };
   },
-  /* mise en place d'une ligne : morceaux cursifs et majuscules bâtons, positions en px */
+  /** Mise en place d'une ligne : morceaux cursifs et majuscules bâtons, positions en px.
+   *  @typedef {{i: number, x: number, w: number, t?: string, g?: {w: number, d: string}, gl?: number, u?: number}}
+   *    MorceauDeLigne i : premier caractère ; x, w : position et largeur ; t : texte cursif ; g : majuscule bâton
+   *    dessinée (gl : marge à gauche, u : unité) */
   disposer(texte, taillePolice, hauteurLettre, baton = this.baton()) {
     const unite = 0.3 * hauteurLettre,
       margeGauche = 0.22 * hauteurLettre,
       margeDroite = 0.32 * hauteurLettre,
+      /** @type {MorceauDeLigne[]} */
       parts = [];
     let x = 0,
       morceauCourant = "",
@@ -163,7 +167,12 @@ const Ecriture = {
         Math.max(1, ...lignes.map(ligne => this.largeur(ligne, taillePolice, hauteurLettre))) + 0.3 * hauteurLettre
       ),
       hauteurBloc = Math.ceil(lignes.length * interligne);
-    return `<svg class="ecrSvg" width="${largeurBloc}" height="${hauteurBloc}" viewBox="0 0 ${largeurBloc} ${hauteurBloc}" style="overflow:visible;display:block">${lignes.map((ligne, indice) => this.svg(ligne, 0, indice * interligne + 1.58 * taillePolice, taillePolice, hauteurLettre, { gras })).join("")}</svg>`;
+    const ligneSvg = (ligne, indice) =>
+      this.svg(ligne, 0, indice * interligne + 1.58 * taillePolice, taillePolice, hauteurLettre, { gras });
+    return (
+      `<svg class="ecrSvg" width="${largeurBloc}" height="${hauteurBloc}" viewBox="0 0 ${largeurBloc} ${hauteurBloc}" ` +
+      `style="overflow:visible;display:block">${lignes.map(ligneSvg).join("")}</svg>`
+    );
   },
   largeur(texte, taillePolice, hauteurLettre) {
     return this.disposer(texte, taillePolice, hauteurLettre).w;
@@ -190,13 +199,18 @@ const Ecriture = {
     for (const morceau of disposition.parts) {
       if (morceau.g) {
         if (morceau.i < reste)
-          dessin += `<path d="${morceau.g.d}" transform="translate(${departX + morceau.x + morceau.gl} ${y - 10 * morceau.u}) scale(${morceau.u})" fill="none" stroke="${fill}" stroke-width="${(((gras ? 0.25 : 0.17) * hauteurLettre) / morceau.u).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          dessin +=
+            `<path d="${morceau.g.d}" transform="translate(${departX + morceau.x + morceau.gl} ${y - 10 * morceau.u}) scale(${morceau.u})" ` +
+            `fill="none" stroke="${fill}" stroke-width="${(((gras ? 0.25 : 0.17) * hauteurLettre) / morceau.u).toFixed(3)}" stroke-linecap="round" stroke-linejoin="round"/>`;
         continue;
       }
       const n = Math.max(0, Math.min(morceau.t.length, reste - morceau.i)),
         vis = morceau.t.slice(0, n),
         cach = morceau.t.slice(n);
-      dessin += `<text x="${departX + morceau.x}" y="${y}" font-family="Marelle" font-size="${taillePolice}" style="white-space:pre"><tspan fill="${fill}">${esc(vis)}</tspan>${cach ? `<tspan fill="transparent">${esc(cach)}</tspan>` : ""}</text>`;
+      const cache = cach ? `<tspan fill="transparent">${esc(cach)}</tspan>` : "";
+      dessin +=
+        `<text x="${departX + morceau.x}" y="${y}" font-family="Marelle" font-size="${taillePolice}" style="white-space:pre">` +
+        `<tspan fill="${fill}">${esc(vis)}</tspan>${cache}</text>`;
     }
     return dessin;
   },

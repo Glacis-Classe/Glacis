@@ -91,6 +91,57 @@ const PL_REGLES = {
   zone: "Zone",
   fixe: "Place fixe (sa place actuelle)",
 };
+/* la forme d'un meuble : ronde ou rectangulaire (les coins des tapis sont plus arrondis, leur bord en pointillés) */
+function formeDuMeubleHtml(gabarit) {
+  if (gabarit.rond) return `<circle r="${gabarit.w / 2}" fill="#f3e3c4" stroke="#8a6a3e" stroke-width="2.5"/>`;
+  let contour = gabarit.fond ? "#7d8793" : "#8a6a3e";
+  if (gabarit.tapis) contour = "#d9b85a";
+  return (
+    `<rect x="${-gabarit.w / 2}" y="${-gabarit.h / 2}" width="${gabarit.w}" height="${gabarit.h}" ` +
+    `rx="${gabarit.tapis ? 18 : 4}" fill="${gabarit.fond || "#f3e3c4"}" stroke="${contour}" ` +
+    `stroke-width="${gabarit.tapis ? 3 : 2.5}"${gabarit.tapis ? ' stroke-dasharray="10 7"' : ""}/>`
+  );
+}
+
+/* un meuble sans place (tableau, porte…) affiche son nom, écrit droit malgré la rotation du meuble */
+function nomDuMeubleHtml(meuble, gabarit) {
+  const nom = meuble.label || gabarit.nom;
+  const petit = meuble.type === "tableau" || meuble.type === "porte" || meuble.type === "fenetre";
+  return (
+    `<text transform="rotate(${-meuble.rotation})" text-anchor="middle" dominant-baseline="central" ` +
+    `font-size="${petit ? 11 : 17}" fill="${gabarit.txt || "#3a4552"}" font-weight="700">${esc(nom)}</text>`
+  );
+}
+
+/* une place d'élève : son nom (réduit s'il est long, « G » pour un gaucher à l'écran) ; une place vide est en pointillés */
+function placeDEleveHtml(plan, meuble, i, [placeX, placeY], ecran) {
+  const nom = meuble.places[i],
+    taillePolice = nom ? Math.min(15, 108 / Math.max(4, nom.length)) : 11,
+    gaucher = (plan.gauchers || []).includes(nom);
+  let contour = ecran ? "#c9b48e" : "none";
+  if (nom) contour = "#b8c2cc";
+  const cadre =
+    `<rect x="-30" y="-21" width="60" height="42" rx="6" fill="${nom ? "#fff" : "transparent"}" ` +
+    `stroke="${contour}" stroke-width="1.5"${nom ? "" : ' stroke-dasharray="4 3"'}/>`;
+  return (
+    `<g class="planPlace" data-meuble="${meuble.id}" data-place-plan="${i}" transform="translate(${placeX} ${placeY})">` +
+    cadre +
+    (nom ? nomDeLaPlaceHtml(meuble, nom, taillePolice, gaucher && ecran) : "") +
+    `</g>`
+  );
+}
+
+/* le nom d'un élève sur sa place, écrit droit, et la marque « G » d'un gaucher */
+function nomDeLaPlaceHtml(meuble, nom, taillePolice, marquerGaucher) {
+  const marque = marquerGaucher
+    ? `<text transform="rotate(${-meuble.rotation}) translate(-24 -13)" font-size="9" fill="#8e44ad">G</text>`
+    : "";
+  return (
+    `<text transform="rotate(${-meuble.rotation})" text-anchor="middle" dominant-baseline="central" ` +
+    `font-size="${taillePolice}" font-weight="700" fill="#1d2733">${esc(nom)}</text>${marque}`
+  );
+}
+
 /** Préparer › Plan de classe : les tables, les élèves et leurs places. */
 const Plan = {
   mode: "eleves",
@@ -327,7 +378,8 @@ const Plan = {
     // le dessin du plan : une feuille SVG, la salle vue du dessus (avec 20 de marge autour)
     const salle = plan.salle,
       dessin = [
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 ${salle.largeur + 40} ${salle.profondeur + 40}" class="plSvg" font-family="${plan.police === "cursive" ? "Marelle" : "Glacis Lecture"}">`,
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 ${salle.largeur + 40} ${salle.profondeur + 40}"` +
+          ` class="plSvg" font-family="${plan.police === "cursive" ? "Marelle" : "Glacis Lecture"}">`,
       ];
     dessin.push(
       `<rect x="0" y="0" width="${salle.largeur}" height="${salle.profondeur}" fill="#fbfaf6" stroke="#3a4552" stroke-width="5"/>`
@@ -351,33 +403,12 @@ const Plan = {
         `<g class="plM${selection ? " elementChoisi" : ""}" data-meuble="${meuble.id}" transform="translate(${meuble.x} ${meuble.y}) rotate(${meuble.rotation})">`
       );
       // forme ronde ou rectangulaire (les coins des tapis sont plus arrondis)
-      if (gabarit.rond)
-        dessin.push(`<circle r="${gabarit.w / 2}" fill="#f3e3c4" stroke="#8a6a3e" stroke-width="2.5"/>`);
-      else
-        dessin.push(
-          `<rect x="${-gabarit.w / 2}" y="${-gabarit.h / 2}" width="${gabarit.w}" height="${gabarit.h}" rx="${gabarit.tapis ? 18 : 4}" fill="${gabarit.fond || "#f3e3c4"}" stroke="${gabarit.tapis ? "#d9b85a" : gabarit.fond ? "#7d8793" : "#8a6a3e"}" stroke-width="${gabarit.tapis ? 3 : 2.5}"${gabarit.tapis ? ' stroke-dasharray="10 7"' : ""}/>`
-        );
+      dessin.push(formeDuMeubleHtml(gabarit));
       // un meuble sans place (tableau, porte…) affiche son nom, écrit droit malgré la rotation du meuble
-      if (!gabarit.places.length) {
-        const lab = meuble.label || gabarit.nom,
-          taillePolice = meuble.type === "tableau" || meuble.type === "porte" || meuble.type === "fenetre" ? 11 : 17;
-        dessin.push(
-          `<text transform="rotate(${-meuble.rotation})" text-anchor="middle" dominant-baseline="central" font-size="${taillePolice}" fill="${gabarit.txt || "#3a4552"}" font-weight="700">${esc(lab)}</text>`
-        );
-      }
+      if (!gabarit.places.length) dessin.push(nomDuMeubleHtml(meuble, gabarit));
       // chaque place d'élève : son nom (réduit s'il est long) ; les places vides ne se voient qu'à l'écran
-      gabarit.places.forEach(([placeX, placeY], i) => {
-        const nom = meuble.places[i],
-          taillePolice = nom ? Math.min(15, 108 / Math.max(4, nom.length)) : 11,
-          gaucher = (plan.gauchers || []).includes(nom);
-        if (ecran || nom)
-          dessin.push(
-            `<g class="planPlace" data-meuble="${meuble.id}" data-place-plan="${i}" transform="translate(${placeX} ${placeY})"><rect x="-30" y="-21" width="60" height="42" rx="6" fill="${nom ? "#fff" : "transparent"}" stroke="${nom ? "#b8c2cc" : ecran ? "#c9b48e" : "none"}" stroke-width="1.5"${nom ? "" : ' stroke-dasharray="4 3"'}/>` +
-              (nom
-                ? `<text transform="rotate(${-meuble.rotation})" text-anchor="middle" dominant-baseline="central" font-size="${taillePolice}" font-weight="700" fill="#1d2733">${esc(nom)}</text>${gaucher && ecran ? `<text transform="rotate(${-meuble.rotation}) translate(-24 -13)" font-size="9" fill="#8e44ad">G</text>` : ""}`
-                : "") +
-              `</g>`
-          );
+      gabarit.places.forEach((position, i) => {
+        if (ecran || meuble.places[i]) dessin.push(placeDEleveHtml(plan, meuble, i, position, ecran));
       });
       dessin.push(`</g>`);
     }
@@ -388,9 +419,19 @@ const Plan = {
   rendre(zone) {
     this.zone = zone;
     if (!this.data().plans.length) this.nouveau("Mon plan de classe");
-    zone.innerHTML = `<div class="grillePlan"><div class="card planFormulaire" id="plForm"></div><div class="card planApercu"><div class="plBar" id="planBarre"></div><div class="plZone" id="plZone"></div>
-      <div class="plBas">${BarreSortie.imprimer("plImp", "Imprimer le plan", "Plan de classe", { prim: false })}<button class="btn" id="planImagePng">${svg("exporter", "iconeSvg iconeDansTexte")}Image (PNG)</button><button class="btn" id="planEtiquettes">${svg("etiquette", "iconeSvg iconeDansTexte")}Étiquettes prénoms</button>
-        <span style="flex:1"></span><button class="btn mini" id="planExporter" title="Fichier de ce plan, à rouvrir sur un autre ordinateur">${svg("exporter", "iconeSvg iconeDansTexte")}Fichier du plan</button><button class="btn mini" id="plImpF">${svg("importer", "iconeSvg iconeDansTexte")}Ouvrir un fichier</button><input type="file" id="planImporter" accept=".json" class="hidden"></div></div></div>`;
+    // la page : le formulaire, la barre, le plan et ses boutons de sortie
+    zone.innerHTML =
+      `<div class="grillePlan"><div class="card planFormulaire" id="plForm"></div>` +
+      `<div class="card planApercu"><div class="plBar" id="planBarre"></div><div class="plZone" id="plZone"></div>
+      <div class="plBas">${BarreSortie.imprimer("plImp", "Imprimer le plan", "Plan de classe", { prim: false })}` +
+      `<button class="btn" id="planImagePng">${svg("exporter", "iconeSvg iconeDansTexte")}Image ` +
+      `(PNG)</button>` +
+      `<button class="btn" id="planEtiquettes">${svg("etiquette", "iconeSvg iconeDansTexte")}Étiquettes prénoms</button>
+        <span style="flex:1"></span><button class="btn mini" id="planExporter" title="Fichier de ce plan, à ` +
+      `rouvrir sur un autre ordinateur">${svg("exporter", "iconeSvg iconeDansTexte")}Fichier du plan</button>` +
+      `<button class="btn mini" id="plImpF">${svg("importer", "iconeSvg iconeDansTexte")}Ouvrir un fichier</button>` +
+      `<input type="file" id="planImporter" accept=".json" class="hidden"></div></div></div>`;
+    // les sorties : imprimer, image, étiquettes, fichier du plan (l'enregistrer, en ouvrir un)
     $("#plImp", zone).onclick = () => this.imprimer();
     $("#planImagePng", zone).onclick = () => this.png();
     $("#planEtiquettes", zone).onclick = () => this.etiquettes();
@@ -435,15 +476,11 @@ const Plan = {
     const barre = $("#planBarre", this.zone),
       plan = this.courant(),
       meuble = plan?.meubles.find(candidat => candidat.id === this.meubleChoisi);
-    barre.innerHTML = `<div class="ppSeg"><button class="${this.mode === "eleves" ? "on" : ""}" data-mode-plan="eleves">${svg("personne", "iconeSvg iconeDansTexte")}Placer les élèves</button><button class="${this.mode === "meubles" ? "on" : ""}" data-mode-plan="meubles">${svg("main", "iconeSvg iconeDansTexte")}Déplacer les meubles</button></div>
-      ${
-        this.mode === "meubles"
-          ? meuble
-            ? `<b>${esc(meuble.label || PL_MEUBLES[meuble.type].nom)}</b><button class="btn mini" data-a="rot" title="Tourner d'un quart de tour (touche R)">${svg("actualiser")} Tourner</button><button class="btn mini" data-a="rot45">${svg("actualiser")} 45°</button><button class="btn mini" data-a="dup">Dupliquer</button>${PL_MEUBLES[meuble.type].places.length ? "" : `<button class="btn mini" data-a="nom">Renommer</button>`}<button class="btn mini" data-a="sup">${svg("fermer")} Supprimer</button>`
-            : `<span class="small">Cliquez sur un meuble pour le choisir, tirez-le pour le déplacer.</span>`
-          : `<span class="small">Tirez un prénom (à gauche ou dans le plan) vers une place ; sur une place occupée, les deux élèves s'échangent.</span>`
-      }
-      <span style="flex:1"></span><span class="small">${plan ? `${this.places(plan).filter(place => place.nom).length} élève${this.places(plan).filter(place => place.nom).length > 1 ? "s" : ""} placés · ${this.placesLibres(plan)} place${this.placesLibres(plan) > 1 ? "s" : ""} libre${this.placesLibres(plan) > 1 ? "s" : ""}` : ""}</span>`;
+    barre.innerHTML =
+      `<div class="ppSeg"><button class="${this.mode === "eleves" ? "on" : ""}" data-mode-plan="eleves">${svg("personne", "iconeSvg iconeDansTexte")}Placer les élèves</button>` +
+      `<button class="${this.mode === "meubles" ? "on" : ""}" data-mode-plan="meubles">${svg("main", "iconeSvg iconeDansTexte")}Déplacer les meubles</button></div>
+      ${this.outilsDuModeHtml(meuble)}
+      <span style="flex:1"></span><span class="small">${this.compteDesPlacesHtml(plan)}</span>`;
     barre.querySelectorAll("[data-mode-plan]").forEach(
       element =>
         (element.onclick = () => {
@@ -454,6 +491,28 @@ const Plan = {
         })
     );
     barre.querySelectorAll("[data-a]").forEach(element => (element.onclick = () => this.action(element.dataset.a)));
+  },
+  /* au milieu de la barre : les gestes du meuble choisi, ou une aide selon le mode */
+  outilsDuModeHtml(meuble) {
+    if (this.mode !== "meubles")
+      return `<span class="small">Tirez un prénom (à gauche ou dans le plan) vers une place ; sur une place occupée, les deux élèves s'échangent.</span>`;
+    if (!meuble) return `<span class="small">Cliquez sur un meuble pour le choisir, tirez-le pour le déplacer.</span>`;
+    const renommer = PL_MEUBLES[meuble.type].places.length
+      ? ""
+      : `<button class="btn mini" data-a="nom">Renommer</button>`;
+    return (
+      `<b>${esc(meuble.label || PL_MEUBLES[meuble.type].nom)}</b>` +
+      `<button class="btn mini" data-a="rot" title="Tourner d'un quart de tour (touche R)">${svg("actualiser")} Tourner</button>` +
+      `<button class="btn mini" data-a="rot45">${svg("actualiser")} 45°</button><button class="btn mini" data-a="dup">Dupliquer</button>` +
+      `${renommer}<button class="btn mini" data-a="sup">${svg("fermer")} Supprimer</button>`
+    );
+  },
+  /* à droite de la barre : combien d'élèves sont placés et combien de places restent libres */
+  compteDesPlacesHtml(plan) {
+    if (!plan) return "";
+    const places = this.places(plan).filter(place => place.nom).length;
+    const libres = this.placesLibres(plan);
+    return `${places} élève${places > 1 ? "s" : ""} placés · ${libres} place${libres > 1 ? "s" : ""} libre${libres > 1 ? "s" : ""}`;
   },
   /** Réagit à une commande de la barre (renommer, copier, supprimer…). */
   async action(commande) {

@@ -26,20 +26,40 @@ import { creneaux, planDuJour } from "./edt-modele.js";
 import { Deroule, entreeBilan, etatJournee, STATUTS } from "./deroule.js";
 import { hhmm, mdVersHtml, Rapport } from "./rapport.js";
 
+/* la bulle de la case « faite » d'une activité, selon son bilan */
+const BULLES_DES_CASES = new Map([
+  ["fait", "Faite : cliquer pour décocher"],
+  ["partiel", "Faite en partie : cliquer pour la marquer faite"],
+  ["nonfait", "Pas faite : cliquer pour la marquer faite"],
+  ["passe", "Créneau passé : cliquer pour la marquer faite"],
+]);
+/* « s » au pluriel */
+function sAuPluriel(nombre) {
+  return nombre > 1 ? "s" : "";
+}
+/* la ligne « Plan suivi » du rapport : le plan, le remplaçant, le nombre d'absents */
+function lignePlanSuivi(planDuJourLu, j) {
+  const source = planDuJourLu ? planDuJourLu.source : "emploi du temps type";
+  const remplacant = j.remplacant ? " · journée assurée par un·e remplaçant·e" : "";
+  const absents = j.absents?.length ? ` · ${j.absents.length} absent${sAuPluriel(j.absents.length)}` : "";
+  return `Plan suivi : ${source}${remplacant}${absents}`;
+}
+/* la ligne « Bilan » du rapport ; compter(k) : le nombre d'activités du bilan k (fait, partiel, nonfait, passe, rien) */
+function ligneDuBilanDuRapport(compter, faites, total) {
+  const partiel = compter("partiel") ? ` · ${compter("partiel")} en partie` : "";
+  const nonFait = compter("nonfait") ? ` · ${compter("nonfait")} pas faite${sAuPluriel(compter("nonfait"))}` : "";
+  const finDeCreneau = compter("passe") > 1 ? "x" : "";
+  const passe = compter("passe")
+    ? ` · ${compter("passe")} créneau${finDeCreneau} passé${sAuPluriel(compter("passe"))}`
+    : "";
+  const rien = compter("rien") ? ` · ${compter("rien")} non cochée${sAuPluriel(compter("rien"))}` : "";
+  return `Bilan : ${faites} activité${sAuPluriel(faites)} faite${sAuPluriel(faites)} sur ${total}${partiel}${nonFait}${passe}${rien}.`;
+}
 /** Les cases « faite » de la journée et le rapport du jour (texte, ouvrir, ecrire). */
 const JourneeFaites = {
   /* la case d'une ligne de la frise */
   caseHtml(statut) {
-    const texte =
-      statut === "fait"
-        ? "Faite : cliquer pour décocher"
-        : statut === "partiel"
-          ? "Faite en partie : cliquer pour la marquer faite"
-          : statut === "nonfait"
-            ? "Pas faite : cliquer pour la marquer faite"
-            : statut === "passe"
-              ? "Créneau passé : cliquer pour la marquer faite"
-              : "Cocher quand l'activité est faite";
+    const texte = BULLES_DES_CASES.get(statut) ?? "Cocher quand l'activité est faite";
     return `<label class="rowCk${statut ? " " + statut : ""}" title="${esc(texte)}"><input type="checkbox"${statut === "fait" ? " checked" : ""} aria-label="Activité faite"><i></i></label>`;
   },
   /** Place la case à cocher sur chaque ligne de la journée. */
@@ -89,7 +109,7 @@ const JourneeFaites = {
       "",
       `Généré par Glacis le ${dateTexte(maintenant())} à ${heureTexte(maintenant().getHours() * 60 + maintenant().getMinutes())}.`,
       "",
-      `Plan suivi : ${planDuJourLu ? planDuJourLu.source : "emploi du temps type"}${j.remplacant ? " · journée assurée par un·e remplaçant·e" : ""}${j.absents?.length ? ` · ${j.absents.length} absent${j.absents.length > 1 ? "s" : ""}` : ""}`,
+      lignePlanSuivi(planDuJourLu, j),
       ""
     );
     const acts = plan.map((creneau, i) => ({ s: creneau, i })).filter(entree => entree.s.type !== "pause");
@@ -103,18 +123,17 @@ const JourneeFaites = {
     const n = k => groupes[k].length,
       faites = n("fait"),
       total = acts.length;
-    lignes.push(
-      `Bilan : ${faites} activité${faites > 1 ? "s" : ""} faite${faites > 1 ? "s" : ""} sur ${total}${n("partiel") ? ` · ${n("partiel")} en partie` : ""}${n("nonfait") ? ` · ${n("nonfait")} pas faite${n("nonfait") > 1 ? "s" : ""}` : ""}${n("passe") ? ` · ${n("passe")} créneau${n("passe") > 1 ? "x" : ""} passé${n("passe") > 1 ? "s" : ""}` : ""}${n("rien") ? ` · ${n("rien")} non cochée${n("rien") > 1 ? "s" : ""}` : ""}.`,
-      ""
-    );
+    lignes.push(ligneDuBilanDuRapport(n, faites, total), "");
     lignes.push("| Prévu | Activité | Contenu prévu | Statut | Réel | Note |", "|---|---|---|---|---|---|");
     acts.forEach(({ s: creneau, i }) => {
       const e = ent(creneau, i),
         statutLigne = e?.statut ? STATUTS[e.statut] : null;
       const reel = e?.debut && e?.fin ? `${hhmm(e.debut)} – ${hhmm(e.fin)}` : "",
         note = [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
+      const statutTexte = statutLigne ? statutLigne.icone + " " + statutLigne.nom : "? non cochée";
       lignes.push(
-        `| ${plage(creneau)} | ${cell(creneau.titre)} | ${cell(creneau.contenu || creneau.detail)} | ${statutLigne ? statutLigne.icone + " " + statutLigne.nom : "? non cochée"} | ${reel} | ${cell(note)} |`
+        `| ${plage(creneau)} | ${cell(creneau.titre)} | ${cell(creneau.contenu || creneau.detail)} ` +
+          `| ${statutTexte} | ${reel} | ${cell(note)} |`
       );
     });
     /** Écrit une liste d'activités sous un titre. */
@@ -152,9 +171,11 @@ const JourneeFaites = {
       return false;
     }
   },
+  /* le jour du rapport par défaut : la journée en cours ou finie (rien sur un aperçu ou hors des jours de classe) */
   jourDefaut() {
     const e = etatJournee();
-    return e.apercu ? null : ["cours", "apres"].includes(e.type) ? e.jour || maintenant() : null;
+    if (e.apercu || !["cours", "apres"].includes(e.type)) return null;
+    return e.jour || maintenant();
   },
   /** Ouvre le rapport du jour. */
   async ouvrir(date) {
@@ -184,12 +205,18 @@ const JourneeFaites = {
     const jourRapport = this.d,
       texte = await this.texte(jourRapport);
     // le panneau : date avec flèches, texte du rapport, boutons Copier, Télécharger, Enregistrer
-    corps.innerHTML = `<div class="panneauEnColonne">
-      <div class="enTeteNavigation"><button class="btn" data-saut-jours="-1" title="Jour de classe précédent">‹</button><b>${majuscule(dateTexte(jourRapport))}</b><button class="btn" data-saut-jours="1" title="Jour de classe suivant">›</button>
+    const ouEstLeRapportHtml = Store.dir
+      ? `Enregistré dans <b>${esc(this.nomFichier(jourRapport))}</b>.`
+      : "Dossier non connecté : utilisez « Télécharger ».";
+    corps.innerHTML =
+      `<div class="panneauEnColonne">
+      <div class="enTeteNavigation"><button class="btn" data-saut-jours="-1" title="Jour de classe précédent">‹</button>` +
+      `<b>${majuscule(dateTexte(jourRapport))}</b><button class="btn" data-saut-jours="1" title="Jour de classe suivant">›</button>
         <span style="flex:1"></span><button class="btn mini" id="boutonRapportSemaine" title="Le rapport de toute la semaine">Rapport de la semaine</button></div>
       <div class="rpTxt">${mdVersHtml(texte)}</div>
-      <div class="rangeeBoutonsBas"><span class="small">${Store.dir ? `Enregistré dans <b>${esc(this.nomFichier(jourRapport))}</b>.` : "Dossier non connecté : utilisez « Télécharger »."} Cochez ou décochez dans la journée : le rapport suit.</span><span style="flex:1"></span>
-        <button class="btn" id="boutonCopierRapportJour">Copier le texte</button><button class="btn" id="boutonTelechargerRapportJour">Télécharger</button><button class="btn actionPrincipale" id="boutonValiderRapportJour">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
+      <div class="rangeeBoutonsBas"><span class="small">${ouEstLeRapportHtml} Cochez ou décochez dans la journée : le rapport suit.</span><span style="flex:1"></span>
+        <button class="btn" id="boutonCopierRapportJour">Copier le texte</button><button class="btn" id="boutonTelechargerRapportJour">Télécharger</button>` +
+      `<button class="btn actionPrincipale" id="boutonValiderRapportJour">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
     // flèches : jour de classe précédent ou suivant (les jours sans activité sont sautés, 60 jours au plus)
     corps.querySelectorAll("[data-saut-jours]").forEach(
       element =>

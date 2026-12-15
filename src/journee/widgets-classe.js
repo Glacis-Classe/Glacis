@@ -64,6 +64,23 @@ const WidgetRaccourcis = {
       }));
     return [...applis, ...sites];
   },
+  /* les raccourcis : un bouton par site ou appli (icône et nom) */
+  grilleHtml(elements) {
+    const boutons = elements.map(
+      (element, i) =>
+        `<button type="button" class="wgRaccB" data-indice="${i}" title="Ouvrir ${esc(element.nom)}">` +
+        `${element.icone}<span>${esc(element.nom)}</span></button>`
+    );
+    return `<div class="wgRaccG">${boutons.join("")}</div>`;
+  },
+  /* aucun raccourci : où les ajouter (les applis, seulement dans l'application de bureau) */
+  aucunRaccourciHtml() {
+    const applis = AppliBureau.actif ? ", les applis par l'écran « Applis »" : "";
+    return (
+      `<div class="wgVide">${svg("applis")}<span>Aucun raccourci. ` +
+      `Les sites s'ajoutent dans Réglages › Sites internet${applis}.</span></div>`
+    );
+  },
   /** Met à jour le widget des raccourcis. */
   maj(force) {
     const carte = Widgets.types.raccourcis._el;
@@ -79,9 +96,7 @@ const WidgetRaccourcis = {
       cle = elements.map(element => element.cle + element.nom).join("|");
     if (!force && cle === this.cle) return;
     this.cle = cle;
-    carte.innerHTML = elements.length
-      ? `<div class="wgRaccG">${elements.map((element, i) => `<button type="button" class="wgRaccB" data-indice="${i}" title="Ouvrir ${esc(element.nom)}">${element.icone}<span>${esc(element.nom)}</span></button>`).join("")}</div>`
-      : `<div class="wgVide">${svg("applis")}<span>Aucun raccourci. Les sites s'ajoutent dans Réglages › Sites internet${AppliBureau.actif ? ", les applis par l'écran « Applis »" : ""}.</span></div>`;
+    carte.innerHTML = elements.length ? this.grilleHtml(elements) : this.aucunRaccourciHtml();
     carte
       .querySelectorAll("[data-indice]")
       .forEach(bouton => (bouton.onclick = () => elements[+bouton.dataset.indice].ouvrir(bouton)));
@@ -105,6 +120,15 @@ Widgets.declarer("raccourcis", {
    notées dans prefs.accueil.notes.ids (sinon : les épinglées, puis les plus récentes). L'ancien texte du post-it
    (prefs.accueil.postit) devient une note au premier affichage. Remplaçant : seulement les notes que l'enseignant a
    posées sur l'Accueil (ou l'ancien post-it), en lecture, sans accès aux autres. */
+/* un élément d'une note en liste : sa case à cocher et son texte (en lecture seule si l'Accueil est restreint) */
+function elementDeLaListeHtml(item, indice, restreint) {
+  return (
+    `<div class="wgNtIt${item.ok ? " ok" : ""}"><input type="checkbox" data-iok="${indice}"${item.ok ? " checked" : ""}` +
+    `${restreint ? " disabled" : ""} aria-label="Fait"><input type="text" class="wgNtItT champBrut" ` +
+    `data-element-liste="${indice}" value="${esc(item.texte)}" maxlength="200" placeholder="Élément"` +
+    `${restreint ? " readonly" : ""}></div>`
+  );
+}
 const WG_NOTE_COUL = "#fff4b8";
 const WG_POSTIT_COUL = { jaune: "#fff4b8", rose: "#fbd0dc", bleu: "#cfe6ff", vert: "#d6f2d0" };
 /** Le widget Notes de l'Accueil (l'ancien Post-it). */
@@ -288,6 +312,19 @@ const WidgetNotes = {
     PiecesJointes.placer(fenetre, bouton);
     fenetre.querySelector("button")?.focus({ preventScroll: true });
   },
+  /* le menu « Ouvrir une note » : une ligne par note (épinglée, sur l'Accueil ou dans les Rappels) */
+  notesAOuvrirHtml(liste, aff) {
+    if (!liste.length) return `<p class="small wgNtMenuV">Aucune note pour l'instant.</p>`;
+    return liste
+      .map(
+        note =>
+          `<button type="button" class="choixPieceJointe" data-ouv="${esc(note.id)}">` +
+          `<i style="--c:${esc(note.couleur || "var(--rf-papier)")}">${svg(note.items ? "liste" : "notes")}</i>` +
+          `<span><b>${esc(Rappels.libelle(note))}</b><small>${note.epingle ? "épinglée · " : ""}` +
+          `${aff.has(note.id) ? "sur l'Accueil" : "dans les Rappels"}</small></span></button>`
+      )
+      .join("");
+  },
   /** Ouvre le menu d'ouverture des notes. */
   menuOuvrir(bouton) {
     const aff = new Set(this.affichees().map(note => note.id)),
@@ -298,8 +335,10 @@ const WidgetNotes = {
       );
     this.menu(
       bouton,
-      `<div class="wgNtMenuT">Ouvrir une note</div>${liste.length ? liste.map(note => `<button type="button" class="choixPieceJointe" data-ouv="${esc(note.id)}"><i style="--c:${esc(note.couleur || "var(--rf-papier)")}">${svg(note.items ? "liste" : "notes")}</i><span><b>${esc(Rappels.libelle(note))}</b><small>${note.epingle ? "épinglée · " : ""}${aff.has(note.id) ? "sur l'Accueil" : "dans les Rappels"}</small></span></button>`).join("") : `<p class="small wgNtMenuV">Aucune note pour l'instant.</p>`}
-      <button type="button" class="choixPieceJointe" data-ouv-nv><i>${svg("ajouter")}</i><span><b>Nouvelle note</b></span></button><button type="button" class="choixPieceJointe" data-ouv-rap><i>${svg("cloche")}</i><span><b>Toutes les notes</b><small>Rappels › Notes</small></span></button>`,
+      `<div class="wgNtMenuT">Ouvrir une note</div>${this.notesAOuvrirHtml(liste, aff)}
+      <button type="button" class="choixPieceJointe" data-ouv-nv><i>${svg("ajouter")}</i><span><b>Nouvelle note</b></span></button>` +
+        `<button type="button" class="choixPieceJointe" data-ouv-rap><i>${svg("cloche")}</i>` +
+        `<span><b>Toutes les notes</b><small>Rappels › Notes</small></span></button>`,
       note => {
         note.querySelectorAll("[data-ouv]").forEach(
           element =>
@@ -327,7 +366,12 @@ const WidgetNotes = {
     const x = this.affichees().find(note => note?.id === id);
     this.menu(
       bouton,
-      `<div class="wgNtMenuT">Couleur de la note</div><div class="wgNtCoul">${NT_COULEURS.map(([choixCouleur, nomCouleur]) => `<button type="button" class="pastilleCouleurNote${(x?.couleur || "") === choixCouleur ? " on" : ""}" data-couleur-note="${choixCouleur}" style="--c:${choixCouleur || "#fff"}" title="${nomCouleur}" aria-label="${nomCouleur}"></button>`).join("")}</div>`,
+      `<div class="wgNtMenuT">Couleur de la note</div><div class="wgNtCoul">${NT_COULEURS.map(
+        ([choixCouleur, nomCouleur]) =>
+          `<button type="button" class="pastilleCouleurNote${(x?.couleur || "") === choixCouleur ? " on" : ""}" ` +
+          `data-couleur-note="${choixCouleur}" style="--c:${choixCouleur || "#fff"}" title="${nomCouleur}" ` +
+          `aria-label="${nomCouleur}"></button>`
+      ).join("")}</div>`,
       note => {
         note.querySelectorAll("[data-couleur-note]").forEach(
           valeur =>
@@ -340,15 +384,53 @@ const WidgetNotes = {
       }
     );
   },
+  /* les boutons d'une note : couleur, ouvrir dans les Rappels, retirer de l'Accueil (s'il y a la place pour plusieurs) */
+  actionsDeLaNoteHtml() {
+    const retirerHtml =
+      this.place() > 1
+        ? `<button type="button" class="wgNtB" data-ret title="Retirer de l'Accueil (la note reste dans les Rappels)" ` +
+          `aria-label="Retirer de l'Accueil">${svg("fermer")}</button>`
+        : "";
+    return (
+      `<span class="wgNtAct"><button type="button" class="wgNtB" data-coul title="Couleur" aria-label="Couleur de la note">` +
+      `${svg("palette")}</button><button type="button" class="wgNtB" data-rap ` +
+      `title="Ouvrir dans les Rappels (rappel visuel, épingle, archive)" aria-label="Ouvrir dans les Rappels">` +
+      `${svg("crayonEdit")}</button>${retirerHtml}</span>`
+    );
+  },
+  /* une note en liste : ses éléments à cocher */
+  listeDeLaNoteHtml(x, restreint) {
+    return `<div class="wgNtLi">${x.items.map((item, indice) => elementDeLaListeHtml(item, indice, restreint)).join("")}</div>`;
+  },
+  /* une note en texte : sa zone d'écriture */
+  texteDeLaNoteHtml(x, restreint) {
+    return (
+      `<textarea class="wgPtTx wgNtTx champBrut" placeholder="Écrire ici…" maxlength="2000" ` +
+      `aria-label="Texte de la note"${restreint ? " readonly" : ""}>${esc(x.texte || "")}</textarea>`
+    );
+  },
   /** Écrit le contenu d'une note en HTML. */
   carte(x, restreint) {
     const liste = Array.isArray(x.items);
-    const corps = liste
-      ? `<div class="wgNtLi">${x.items.map((item, indice) => `<div class="wgNtIt${item.ok ? " ok" : ""}"><input type="checkbox" data-iok="${indice}"${item.ok ? " checked" : ""}${restreint ? " disabled" : ""} aria-label="Fait"><input type="text" class="wgNtItT champBrut" data-element-liste="${indice}" value="${esc(item.texte)}" maxlength="200" placeholder="Élément"${restreint ? " readonly" : ""}></div>`).join("")}</div>`
-      : `<textarea class="wgPtTx wgNtTx champBrut" placeholder="Écrire ici…" maxlength="2000" aria-label="Texte de la note"${restreint ? " readonly" : ""}>${esc(x.texte || "")}</textarea>`;
+    const corps = liste ? this.listeDeLaNoteHtml(x, restreint) : this.texteDeLaNoteHtml(x, restreint);
     return `<article class="notePostit" data-id="${esc(x.id)}" style="--ntc:${esc(x.couleur || "#fff")}">
       <div class="wgNtH"><input type="text" class="wgNtTi champBrut" value="${esc(x.titre || "")}" placeholder="Titre" maxlength="120" aria-label="Titre de la note"${restreint ? " readonly" : ""}>
-        ${restreint ? "" : `<span class="wgNtAct"><button type="button" class="wgNtB" data-coul title="Couleur" aria-label="Couleur de la note">${svg("palette")}</button><button type="button" class="wgNtB" data-rap title="Ouvrir dans les Rappels (rappel visuel, épingle, archive)" aria-label="Ouvrir dans les Rappels">${svg("crayonEdit")}</button>${this.place() > 1 ? `<button type="button" class="wgNtB" data-ret title="Retirer de l'Accueil (la note reste dans les Rappels)" aria-label="Retirer de l'Accueil">${svg("fermer")}</button>` : ""}</span>`}</div>${corps}</article>`;
+        ${restreint ? "" : this.actionsDeLaNoteHtml()}</div>${corps}</article>`;
+  },
+  /* la barre des notes : Nouvelle note, Ouvrir une note */
+  barreHtml() {
+    return (
+      `<div class="wgNtBar"><button type="button" class="wgNtB" data-nouvelle-note-ou-alarme title="Nouvelle note" ` +
+      `aria-label="Nouvelle note">${svg("ajouter")}</button><button type="button" class="wgNtB" data-ouvrir ` +
+      `title="Ouvrir une note" aria-label="Ouvrir une note" aria-haspopup="true">${svg("liste")}</button></div>`
+    );
+  },
+  /* aucune note sur l'Accueil (comment en écrire une, sauf si l'Accueil est restreint) */
+  aucuneNoteHtml(restreint) {
+    const messageHtml = restreint
+      ? "Aucune note."
+      : "Aucune note : « ＋ » en écrit une ; elle est aussi dans Rappels › Notes.";
+    return `<div class="wgVide">${svg("notes")}<span>${messageHtml}</span></div>`;
   },
   /** Branche les gestes sur une note. */
   brancherCarte(zone, x) {
@@ -442,8 +524,8 @@ const WidgetNotes = {
     this.cle = this.cleDe(liste, restreint);
     carte.classList.toggle("lecture", restreint);
     carte.dataset.nombreNotes = liste.length;
-    carte.innerHTML = `${restreint ? "" : `<div class="wgNtBar"><button type="button" class="wgNtB" data-nouvelle-note-ou-alarme title="Nouvelle note" aria-label="Nouvelle note">${svg("ajouter")}</button><button type="button" class="wgNtB" data-ouvrir title="Ouvrir une note" aria-label="Ouvrir une note" aria-haspopup="true">${svg("liste")}</button></div>`}
-      ${liste.length ? `<div class="wgNtG">${liste.map(note => this.carte(note, restreint)).join("")}</div>` : `<div class="wgVide">${svg("notes")}<span>${restreint ? "Aucune note." : "Aucune note : « ＋ » en écrit une ; elle est aussi dans Rappels › Notes."}</span></div>`}`;
+    carte.innerHTML = `${restreint ? "" : this.barreHtml()}
+      ${liste.length ? `<div class="wgNtG">${liste.map(note => this.carte(note, restreint)).join("")}</div>` : this.aucuneNoteHtml(restreint)}`;
     $("[data-nouvelle-note-ou-alarme]", carte)?.addEventListener("click", () => this.nouvelle());
     $("[data-ouvrir]", carte)?.addEventListener("click", evenement => this.menuOuvrir(evenement.currentTarget));
     carte.querySelectorAll(".notePostit").forEach(zone => {
@@ -470,11 +552,15 @@ const WidgetMinuteur = {
   /** Crée le widget du minuteur. */
   creer() {
     const carte = el("div", { class: "card wgCarte wgMin" });
-    carte.innerHTML = `<button type="button" class="wgMinDisc" title="Ouvrir le minuteur (couleur, son, détacher)"><svg viewBox="0 0 100 100" aria-hidden="true">
+    carte.innerHTML =
+      `<button type="button" class="wgMinDisc" title="Ouvrir le minuteur (couleur, son, détacher)"><svg viewBox="0 0 100 100" aria-hidden="true">
         <circle class="wgMinFond" cx="50" cy="50" r="44"/><circle class="wgMinArc" cx="50" cy="50" r="44" pathLength="100"/></svg><b class="wgMinDg"></b></button>
       <div class="wgMinCote">
-        <div class="wgMinCtrl"><button type="button" class="btn actionPrincipale wgMinGo"></button><button type="button" class="btnIc wgMinRaz" title="Recommencer" aria-label="Recommencer">${svg("annuler")}</button></div>
-        <div class="wgMinDur">${[1, 3, 5, 10].map(minutes => `<button type="button" class="btn" data-minutes="${minutes}">${minutes} min</button>`).join("")}<button type="button" class="btn" data-fin title="Jusqu'à la fin de l'activité en cours">${svg("drapeau", "iconeSvg iconeDansTexte")}Fin de l'activité</button></div>
+        <div class="wgMinCtrl"><button type="button" class="btn actionPrincipale wgMinGo"></button>` +
+      `<button type="button" class="btnIc wgMinRaz" title="Recommencer" aria-label="Recommencer">${svg("annuler")}</button></div>
+        <div class="wgMinDur">${[1, 3, 5, 10].map(minutes => `<button type="button" class="btn" data-minutes="${minutes}">${minutes} min</button>`).join("")}` +
+      `<button type="button" class="btn" data-fin title="Jusqu'à la fin de l'activité en cours">` +
+      `${svg("drapeau", "iconeSvg iconeDansTexte")}Fin de l'activité</button></div>
       </div>`;
     const apres = suite => () => {
       suite();
@@ -488,6 +574,11 @@ const WidgetMinuteur = {
       .forEach(bouton => (bouton.onclick = apres(() => Minuteur.regler(+bouton.dataset.minutes * 60000))));
     $("[data-fin]", carte).onclick = apres(() => Minuteur.jusquaFin(false));
     return carte;
+  },
+  /* le bouton principal : Pause en marche ; sinon Reprendre (minuteur entamé) ou Démarrer */
+  boutonHtml(minuteur, reste) {
+    if (minuteur.fin) return `${svg("pauseMedia")}<span>Pause</span>`;
+    return `${svg("lectureMedia")}<span>${reste > 0 && reste < minuteur.total ? "Reprendre" : "Démarrer"}</span>`;
   },
   /** Met à jour le widget du minuteur. */
   maj(force) {
@@ -506,9 +597,7 @@ const WidgetMinuteur = {
     $(".wgMinDg", carte).textContent = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
     carte.style.setProperty("--tcol", couleurMinuteur);
     carte.style.setProperty("--p", minuteur.total ? (reste / minuteur.total).toFixed(4) : 0);
-    $(".wgMinGo", carte).innerHTML = minuteur.fin
-      ? `${svg("pauseMedia")}<span>Pause</span>`
-      : `${svg("lectureMedia")}<span>${reste > 0 && reste < minuteur.total ? "Reprendre" : "Démarrer"}</span>`;
+    $(".wgMinGo", carte).innerHTML = this.boutonHtml(minuteur, reste);
     carte.classList.toggle("marche", !!minuteur.fin);
     carte.classList.toggle("fini", !minuteur.fin && reste <= 0);
     carte.classList.toggle("alerte", !!minuteur.fin && reste > 0 && reste <= 60000);
@@ -633,8 +722,11 @@ const WidgetMetiers = {
   },
   /* chaque métier, son image et ses élèves de la semaine (absents barrés, suivis de leur remplaçant du jour) */
   htmlDesPostes(postes, semaine, abs, remplacements) {
-    const nom = n =>
-      abs.includes(n) ? `<s>${esc(n)}</s>${remplacements[n] ? ` ${esc(remplacements[n])}` : ""}` : esc(n);
+    /* un élève de la semaine : barré s'il est absent, suivi de son remplaçant du jour */
+    const nom = n => {
+      if (!abs.includes(n)) return esc(n);
+      return `<s>${esc(n)}</s>${remplacements[n] ? ` ${esc(remplacements[n])}` : ""}`;
+    };
     return `<div class="wgMetG">${postes
       .map(
         poste => `<div class="wgMetC" title="${esc(poste.nom)}"><span class="wgMetI${imageDuMetier(poste.icone) ? " wgMetImg" : ""}">${iconeDuMetier(poste.icone)}</span>
@@ -675,8 +767,11 @@ const WidgetRappels = {
       "sonne",
       liste.some(rappel => rappel.e === "sonne")
     );
-    const ligne = ligne =>
-      `<li class="${ligne.e}">${ligne.x.type === "alarme" ? `<span class="h">${Rappels.heure(ligne.x.heure)}</span>` : `<span class="h">${svg("notes")}</span>`}<span class="t">${esc(Rappels.libelle(ligne.x))}</span></li>`;
+    /* un rappel du jour : l'heure d'une alarme (ou le dessin d'une note), puis son texte */
+    const ligne = ligne => {
+      const heureHtml = ligne.x.type === "alarme" ? Rappels.heure(ligne.x.heure) : svg("notes");
+      return `<li class="${ligne.e}"><span class="h">${heureHtml}</span><span class="t">${esc(Rappels.libelle(ligne.x))}</span></li>`;
+    };
     carte.innerHTML =
       `<div class="wgRapT">${svg("cloche")}<b>Rappels du jour</b>${liste.length ? `<span class="wgRapN">${liste.length}</span>` : ""}</div>` +
       (liste.length

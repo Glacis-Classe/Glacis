@@ -88,7 +88,7 @@ const Navigation = {
     });
     for (const x of [languette, barre]) {
       x.addEventListener("pointerenter", () => clearTimeout(this._minuterieFermeture));
-      x.addEventListener("pointerleave", evenement => {
+      x.addEventListener("pointerleave", (/** @type {PointerEvent} */ evenement) => {
         if (evenement.pointerType === "mouse" && this.ouverte) this.fermerBientot();
       });
     }

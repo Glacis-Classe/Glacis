@@ -1,5 +1,5 @@
 /* Renommer sans rien casser : donne un vrai nom aux variables d'une ou deux lettres d'un module et écrit le commentaire
-   de ses fonctions, en prouvant que le programme reste le même .
+   de ses fonctions, en prouvant que le programme reste le même (lots D3 et D4 de docs/LISIBILITE_DEBUTANT.md).
 
        node build/renommer.mjs --lister outils/chronometre.js      ce qu'il reste à nommer et à commenter
                                   … --tous                         avec les noms libres (i, x, e, n…) et ceux de trois lettres

@@ -7,15 +7,15 @@ Les éditeurs, ESLint et tout développeur lisent ainsi les dépendances.
 Depuis le 26 novembre 2026, c'est esbuild qui fabrique le programme de la page en suivant ces import
 (build/fabriquer.mjs) : chaque module y garde sa portée. Le texte sans import / export ne sert plus à assembler la page ;
 il sert aux contrôles qui lisent le code de chaque module (build/couches.py, build/cliquets.py, build/reperes.py, appelés
-par build/construire.py), aux tests rapides (tests/logique/lanceur.mjs) et à l'analyse des dépendances
-(build/dependances.mjs). Avant esbuild, la construction mettait ces textes bout à bout dans l'ordre de
+par build/construire.py) et à l'analyse des dépendances (build/dependances.mjs, build/imports.mjs, build/donnees.mjs).
+Les tests de logique importent les vrais modules, avec leurs import / export (tests/logique/). Avant esbuild, la construction mettait ces textes bout à bout dans l'ordre de
 build/modules.txt.
 
 Forme attendue, et seule admise (sinon la construction s'arrête en le disant) :
   - un seul bloc d'« import { … } from "…"; » consécutifs, suivi d'une ligne vide (en général juste après l'en-tête) ;
   - un seul « export { … }; » à la toute fin du fichier, précédé d'une ligne vide ;
   - aucune autre ligne qui commence par « import » ou « export ».
-Le même retrait existe en JavaScript (build/modules-standard.mjs) pour les tests rapides et l'analyse des dépendances ;
+Le même retrait existe en JavaScript (build/modules-standard.mjs) pour l'analyse des dépendances ;
 tests/logique.py vérifie que les deux donnent le même texte pour chaque module."""
 
 import re
@@ -26,7 +26,7 @@ AUTRE = re.compile(r"^(?:import|export)\b", re.M)
 
 
 def sans_import_export(texte, nom="module"):
-    """Le texte du module sans ses import et son export : celui que lisent les contrôles et les tests rapides."""
+    """Le texte du module sans ses import et son export : celui que lisent les contrôles et l'analyse."""
     texte_nu = IMPORTS.sub("", texte, count=1)
     texte_nu = EXPORTS.sub("\n", texte_nu, count=1)
     intrus = AUTRE.search(texte_nu)

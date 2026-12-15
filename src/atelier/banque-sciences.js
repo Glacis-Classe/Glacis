@@ -458,7 +458,8 @@ import { AtelierBanque } from "./banque.js";
               0,
               0,
               largeurPage,
-              "De la glace à l'eau liquide : ....................\nDe l'eau liquide à la glace : ....................\nDe l'eau liquide à la vapeur : ....................\nDe la vapeur à l'eau liquide : ....................",
+              "De la glace à l'eau liquide : ....................\nDe l'eau liquide à la glace : ....................\nDe" +
+                " l'eau liquide à la vapeur : ....................\nDe la vapeur à l'eau liquide : ....................",
               { taille: estA4 ? 16 : 14, interligne: 2 }
             ),
           ],

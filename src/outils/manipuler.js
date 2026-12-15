@@ -6,8 +6,7 @@
    Accroches : les trois autres outils s'inscrivent ici (Manipuler.declarerOutil) ; Manipuler.glisser est le
      glisser-déposer employé aussi par la droite graduée, le tableau des nombres et le tableau de numération.
    Pourquoi ainsi (demandes et décisions d'origine) :
-   OUTILS À MANIPULER (17 novembre 2026 ; rangés dans
-   le menu Outils le jour même : « Ils doivent être dans Outils pas un tableau à part ») : trois fenêtres d'outil
+   OUTILS À MANIPULER : trois fenêtres d'outil
    indépendantes, à glisser-déposer au doigt ou à la souris :
    · Boîtes de 10 (ce module) : des jetons de couleur à glisser depuis la réserve dans les cases ; le jeton « tombe »
      dans sa case (petite chute, puis il s'écrase et rebondit) ; boîtes en ligne de 10 ou en double colonne de 5 ;
@@ -42,7 +41,8 @@ declarerIcones({
   manipuler:
     '<circle cx="6.5" cy="6.5" r="3"/><circle cx="6.5" cy="17.5" r="3"/><path d="M17 3.5 21.5 11h-9z"/><path d="M13 15h8M13 19h8"/>',
   boitesDix:
-    '<rect x="2.5" y="7.5" width="19" height="9" rx="1.6"/><path d="M6.3 7.5v9M10.1 7.5v9M13.9 7.5v9M17.7 7.5v9"/><circle cx="4.4" cy="12" r="1.1" fill="currentColor"/><circle cx="8.2" cy="12" r="1.1" fill="currentColor"/>',
+    '<rect x="2.5" y="7.5" width="19" height="9" rx="1.6"/><path d="M6.3 7.5v9M10.1 7.5v9M13.9 7.5v9M17.7 7.5v9"/>' +
+    '<circle cx="4.4" cy="12" r="1.1" fill="currentColor"/><circle cx="8.2" cy="12" r="1.1" fill="currentColor"/>',
   triangleOps: '<path d="M12 3.5 21.5 19.5h-19z"/><path d="M10 14.5h4M12 12.5v4"/>',
   balanceNb:
     '<path d="M12 5v14M8 20h8M3 8h18"/><path d="M6 8v3M18 8v5"/><rect x="4" y="11" width="4" height="4" rx="1"/><rect x="16" y="13" width="4" height="4" rx="1"/>',
@@ -118,22 +118,18 @@ const MP_DEFAUT = {
     comparer: false,
   },
 };
-/* réglages relus et bornés (un fichier de séance peut venir d'ailleurs) */
-function mpPrefs(reglages) {
-  reglages = reglages && typeof reglages === "object" ? reglages : {};
-  const ent = (nombre, mini, maxi, defaut) =>
-    Number.isInteger(nombre) && nombre >= mini && nombre <= maxi ? nombre : defaut;
-  // chaque outil part de ses réglages par défaut, complétés par ceux du fichier
-  const reglBoites = { ...MP_DEFAUT.boites, ...(reglages.boites || {}) },
-    reglBalance = { ...MP_DEFAUT.balance, ...(reglages.balance || {}) },
-    reglTriangle = { ...MP_DEFAUT.triangle, ...(reglages.triangle || {}) };
+/* un nombre entier entre deux bornes, sinon la valeur par défaut */
+const entierBorne = (nombre, mini, maxi, defaut) =>
+  Number.isInteger(nombre) && nombre >= mini && nombre <= maxi ? nombre : defaut;
+/* les réglages des boîtes de 10, bornés */
+function bornerLesBoites(reglBoites) {
   // Boîtes de 10 : de 1 à 10 boîtes, en ligne ou en colonnes, et au moins une couleur de jeton
-  reglBoites.n = ent(reglBoites.n, 1, 10, 2);
+  reglBoites.n = entierBorne(reglBoites.n, 1, 10, 2);
   reglBoites.forme = reglBoites.forme === "colonnes" ? "colonnes" : "ligne";
   reglBoites.couleurs = [
     ...new Set(
       (Array.isArray(reglBoites.couleurs) ? reglBoites.couleurs : []).filter(
-        teinte => ent(teinte, 0, MP_COUL.length - 1, -1) >= 0
+        teinte => entierBorne(teinte, 0, MP_COUL.length - 1, -1) >= 0
       )
     ),
   ];
@@ -143,30 +139,50 @@ function mpPrefs(reglages) {
   reglBoites.cases = Array.from({ length: reglBoites.n }, (_, i) =>
     Array.from({ length: 10 }, (_, k) => {
       const pastille = cases[i]?.[k];
-      return ent(pastille, 0, MP_COUL.length - 1, null);
+      return entierBorne(pastille, 0, MP_COUL.length - 1, null);
     })
   );
   // les jetons lâchés hors des boîtes : leur place est une part de la zone (entre 0 et 1), 200 au plus
   reglBoites.libres = (Array.isArray(reglBoites.libres) ? reglBoites.libres : [])
-    .filter(j => j && Number.isFinite(j.x) && Number.isFinite(j.y) && ent(j.couleur, 0, MP_COUL.length - 1, -1) >= 0)
+    .filter(
+      j => j && Number.isFinite(j.x) && Number.isFinite(j.y) && entierBorne(j.couleur, 0, MP_COUL.length - 1, -1) >= 0
+    )
     .slice(0, 200)
     .map(j => ({ x: Math.max(0, Math.min(1, j.x)), y: Math.max(0, Math.min(1, j.y)), couleur: j.couleur }));
   reglBoites.voir = !!reglBoites.voir;
+}
+/* les réglages de la balance des nombres, bornés */
+function bornerLaBalance(reglBalance) {
   // Balance des nombres : jusqu'à 60 poids, de 1 à 10, de chaque côté
-  const cote = liste => (Array.isArray(liste) ? liste : []).filter(nombre => ent(nombre, 1, 10, 0)).slice(0, 60);
+  const cote = liste =>
+    (Array.isArray(liste) ? liste : []).filter(nombre => entierBorne(nombre, 1, 10, 0)).slice(0, 60);
   reglBalance.gauche = cote(reglBalance.gauche);
   reglBalance.droite = cote(reglBalance.droite);
   reglBalance.cale = !!reglBalance.cale;
   reglBalance.voir = reglBalance.voir !== false;
+}
+/* les réglages du triangle des opérations, bornés */
+function bornerLeTriangle(reglTriangle) {
   // Triangle des opérations : additions ou multiplications, triangle roulé (0 à 2) et retourné (0 ou 1), nombres jusqu'à 9999 ou « ? »
   reglTriangle.ops = reglTriangle.ops === "mul" ? "mul" : "add";
-  reglTriangle.rotation = ent(reglTriangle.rotation, 0, 2, 0);
-  reglTriangle.estRetourne = ent(reglTriangle.estRetourne, 0, 1, 0);
+  reglTriangle.rotation = entierBorne(reglTriangle.rotation, 0, 2, 0);
+  reglTriangle.estRetourne = entierBorne(reglTriangle.estRetourne, 0, 1, 0);
   reglTriangle.valeurs = Array.from({ length: 3 }, (_, i) => {
     const valeur = Array.isArray(reglTriangle.valeurs) ? reglTriangle.valeurs[i] : null;
-    return valeur === "?" ? "?" : ent(valeur, 0, 9999, null);
+    return valeur === "?" ? "?" : entierBorne(valeur, 0, 9999, null);
   });
   reglTriangle.autre = /^\d{0,4}$/.test(String(reglTriangle.autre ?? "")) ? String(reglTriangle.autre ?? "") : "";
+}
+/* réglages relus et bornés (un fichier de séance peut venir d'ailleurs) */
+function mpPrefs(reglages) {
+  reglages = reglages && typeof reglages === "object" ? reglages : {};
+  // chaque outil part de ses réglages par défaut, complétés par ceux du fichier
+  const reglBoites = { ...MP_DEFAUT.boites, ...(reglages.boites || {}) },
+    reglBalance = { ...MP_DEFAUT.balance, ...(reglages.balance || {}) },
+    reglTriangle = { ...MP_DEFAUT.triangle, ...(reglages.triangle || {}) };
+  bornerLesBoites(reglBoites);
+  bornerLaBalance(reglBalance);
+  bornerLeTriangle(reglTriangle);
   // les réglettes ont leur propre bornage, inscrit par l'outil lui-même
   return {
     boites: reglBoites,
@@ -175,6 +191,19 @@ function mpPrefs(reglages) {
     reglettes: OUTILS_INSCRITS.reglettes.normaliser(reglages.reglettes),
   };
 }
+/* un bouton de la capsule d'un outil : l'action principale avec son nom, les autres en icône */
+const boutonDAction = action => {
+  const allume = action.on ? " on" : "";
+  if (action.prim)
+    return (
+      `<button type="button" class="btn actionPrincipale${allume}" id="${action.id}" ` +
+      `title="${esc(action.title)}">${svg(action.icone, "iconeSvg iconeDansTexte")}${esc(action.nom)}</button>`
+    );
+  return (
+    `<button type="button" class="btnIc${allume}" id="${action.id}" title="${esc(action.title)}" ` +
+    `aria-label="${esc(action.nom)}">${svg(action.icone)}</button>`
+  );
+};
 /** La fenêtre commune des outils à manipuler, et leur glisser-déposer. `Manipuler.declarerOutil` y inscrit un outil ; `Manipuler.glisser` déplace un élément au doigt ou à la souris. */
 const Manipuler = {
   reglagesLus: null,
@@ -203,13 +232,10 @@ const Manipuler = {
   /* ce que ↶ remet (pas l'affichage du nombre ou de l'égalité, ni les couleurs de la réserve) */
   contenu(outil, reglages = this.lireReglages()) {
     const x = reglages[outil];
-    return outil === "boites"
-      ? { n: x.n, forme: x.forme, cases: x.cases, libres: x.libres }
-      : outil === "balance"
-        ? { gauche: x.gauche, droite: x.droite, cale: x.cale }
-        : outil === "reglettes"
-          ? { reglettes: x.reglettes }
-          : { valeurs: x.valeurs, rotation: x.rotation, estRetourne: x.estRetourne, ops: x.ops };
+    if (outil === "boites") return { n: x.n, forme: x.forme, cases: x.cases, libres: x.libres };
+    if (outil === "balance") return { gauche: x.gauche, droite: x.droite, cale: x.cale };
+    if (outil === "reglettes") return { reglettes: x.reglettes };
+    return { valeurs: x.valeurs, rotation: x.rotation, estRetourne: x.estRetourne, ops: x.ops };
   },
   /** Modifie les réglages (« modification » reçoit leur objet), garde de quoi annuler (↶) et enregistre. */
   regler(modification) {
@@ -334,16 +360,7 @@ const Manipuler = {
     const fenetre = this.fenetre(outil);
     if (!fenetre) return;
     const actions = this.def(outil).actions?.() || [];
-    Panneaux.capsule(
-      fenetre,
-      actions
-        .map(action =>
-          action.prim
-            ? `<button type="button" class="btn actionPrincipale${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}">${svg(action.icone, "iconeSvg iconeDansTexte")}${esc(action.nom)}</button>`
-            : `<button type="button" class="btnIc${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}" aria-label="${esc(action.nom)}">${svg(action.icone)}</button>`
-        )
-        .join("")
-    );
+    Panneaux.capsule(fenetre, actions.map(boutonDAction).join(""));
     actions.forEach(action => {
       const x = fenetre.querySelector("#" + action.id);
       if (x) x.onclick = () => action.faire();
@@ -456,6 +473,11 @@ const Manipuler = {
 };
 
 /* ---------- Boîtes de 10 ---------- */
+/* « 3 rouges » : le nombre de jetons d'une couleur, son nom accordé */
+const jetonsDeCouleur = (nombre, numero) => {
+  const nom = MP_COUL_NOM[numero];
+  return `${nombre} ${nom}${nombre > 1 && !/s$/.test(nom) ? "s" : ""}`;
+};
 /** Les boîtes de 10 jetons (outil de manipulation, dans Manipuler). */
 const Boites10 = {
   lireReglages() {
@@ -468,13 +490,35 @@ const Boites10 = {
   jeton(teinte, cls = "", attrs = "", style = "") {
     return `<i class="manipulerJeton${cls}" style="--j:${MP_COUL[teinte]}${style}"${attrs}></i>`;
   },
+  /* une case d'une boîte : vide, ou avec son jeton (qu'on peut reprendre) */
+  caseDeBoite(teinte, boite, indice) {
+    const jeton = teinte == null ? "" : this.jeton(teinte, "", ` data-boite-numero="${boite}" data-k="${indice}"`);
+    return `<div class="mpCase" data-k="${indice}">${jeton}</div>`;
+  },
   /** Dessine la fenêtre des boîtes : réserve de jetons, boîtes et total. */
   rendre(fond) {
     const reglages = this.lireReglages();
-    fond.innerHTML = `<div class="manipulerBoites" data-tour="manipuler.boites">
-      <div class="mpRes" role="group" aria-label="Réserve de jetons">${reglages.couleurs.map(teinte => `<button type="button" class="mpPile" data-pile-couleur="${teinte}" title="Jeton ${MP_COUL_NOM[teinte]} : le glisser dans une case (un clic : la case libre suivante)" aria-label="Jeton ${MP_COUL_NOM[teinte]}">${this.jeton(teinte)}${this.jeton(teinte)}${this.jeton(teinte)}</button>`).join("")}
+    fond.innerHTML =
+      `<div class="manipulerBoites" data-tour="manipuler.boites">
+      <div class="mpRes" role="group" aria-label="Réserve de ` +
+      `jetons">${reglages.couleurs
+        .map(
+          teinte =>
+            `<button type="button" class="mpPile" ` +
+            `data-pile-couleur="${teinte}" ` +
+            `title="Jeton ${MP_COUL_NOM[teinte]} : le glisser dans une case (un clic : la case libre suivante)" ` +
+            `aria-label="Jeton ${MP_COUL_NOM[teinte]}">${this.jeton(teinte)}${this.jeton(teinte)}${this.jeton(teinte)}</button>`
+        )
+        .join("")}
         <span class="mpResN">Réserve</span></div>
-      <div class="mpScene"><div class="mpBoites ${reglages.forme}">${reglages.cases.map((rangee, i) => `<div class="mpBoite" data-boite-numero="${i}" role="group" aria-label="Boîte ${i + 1} : ${rangee.filter(teinte => teinte != null).length} jetons">${rangee.map((teinte, indice) => `<div class="mpCase" data-k="${indice}">${teinte == null ? "" : this.jeton(teinte, "", ` data-boite-numero="${i}" data-k="${indice}"`)}</div>`).join("")}</div>`).join("")}</div>
+      <div class="mpScene"><div class="mpBoites ${reglages.forme}">${reglages.cases
+        .map(
+          (rangee, i) =>
+            `<div class="mpBoite" data-boite-numero="${i}" ` +
+            `role="group" aria-label="Boîte ${i + 1} : ${rangee.filter(teinte => teinte != null).length} ` +
+            `jetons">${rangee.map((teinte, indice) => this.caseDeBoite(teinte, i, indice)).join("")}</div>`
+        )
+        .join("")}</div>
         <div class="mpTotal${reglages.voir ? "" : " cache"}" aria-live="polite">${reglages.voir ? this.phrase() : ""}</div></div>
       <div class="mpLibres">${reglages.libres.map((j, i) => this.jeton(j.couleur, " libre", ` data-jeton-libre="${i}"`, `;left:${j.x * 100}%;top:${j.y * 100}%`)).join("")}</div>
     </div>`;
@@ -683,12 +727,10 @@ const Boites10 = {
         `${accorder(pleines, "boîte pleine", "boîtes pleines")}${seuls ? ` et ${accorder(seuls, "jeton", "jetons")}` : ""}`
       );
     if (reglages.libres.length) parts.push(`${accorder(reglages.libres.length, "jeton", "jetons")} hors des boîtes`);
-    const detailCouleurs = n
-      .map((nombre, numero) =>
-        nombre ? `${nombre} ${MP_COUL_NOM[numero]}${nombre > 1 && !/s$/.test(MP_COUL_NOM[numero]) ? "s" : ""}` : ""
-      )
-      .filter(Boolean);
-    return `<b>${total}</b><span>${total > 1 ? "jetons" : "jeton"}</span>${parts.length ? `<span class="mpTotS">${parts.join(" · ")}</span>` : ""}${detailCouleurs.length > 1 ? `<span class="mpTotS">${detailCouleurs.join(" et ")}</span>` : ""}`;
+    const detailCouleurs = n.map((nombre, numero) => (nombre ? jetonsDeCouleur(nombre, numero) : "")).filter(Boolean);
+    const detailDesBoites = parts.length ? `<span class="mpTotS">${parts.join(" · ")}</span>` : "",
+      detailDesCouleurs = detailCouleurs.length > 1 ? `<span class="mpTotS">${detailCouleurs.join(" et ")}</span>` : "";
+    return `<b>${total}</b><span>${total > 1 ? "jetons" : "jeton"}</span>${detailDesBoites}${detailDesCouleurs}`;
   },
   /** Les réglages du tiroir : nombre de boîtes, forme, couleurs des jetons, nombre affiché. */
   options(tiroir) {
@@ -696,9 +738,23 @@ const Boites10 = {
     // trois réglages : nombre de boîtes (1 à 10), forme et couleurs des jetons
     tiroir.insertAdjacentHTML(
       "beforeend",
-      `<span class="numerationGroupeReglage"><span class="libelleReglage">Boîtes</span><span class="pasApas"><button type="button" class="btnIc" id="manipulerBoiteMoins" aria-label="Une boîte de moins" title="Une boîte de moins"${reglages.n <= 1 ? " disabled" : ""}>${svg("moins")}</button><b class="manipulerNombreBoites">${reglages.n}</b><button type="button" class="btnIc" id="manipulerBoitePlus" aria-label="Une boîte de plus" title="Une boîte de plus"${reglages.n >= 10 ? " disabled" : ""}>${svg("ajouter")}</button></span></span>
-      <span class="numerationGroupeReglage"><span class="libelleReglage">Forme</span><span class="boutonsSegmentes"><button class="btn${reglages.forme === "ligne" ? " on" : ""}" data-mpf="ligne" title="Une ligne de 10 cases">Ligne de 10</button><button class="btn${reglages.forme === "colonnes" ? " on" : ""}" data-mpf="colonnes" title="Deux colonnes de 5 cases">2 colonnes de 5</button></span></span>
-      <span class="numerationGroupeReglage"><span class="libelleReglage">Jetons</span><span class="mpCoul">${MP_COUL.map((teinte, i) => `<button type="button" class="manipulerCouleurJeton${reglages.couleurs.includes(i) ? " on" : ""}" data-mpc="${i}" style="--j:${teinte}" aria-pressed="${reglages.couleurs.includes(i)}" title="Jetons ${MP_COUL_NOM[i]}s dans la réserve" aria-label="Jetons ${MP_COUL_NOM[i]}s"></button>`).join("")}</span></span>`
+      `<span class="numerationGroupeReglage"><span class="libelleReglage">Boîtes</span><span class="pasApas">` +
+        `<button type="button" class="btnIc" id="manipulerBoiteMoins" aria-label="Une boîte de moins" title="Une boîte de moins"${reglages.n <= 1 ? " disabled" : ""}>${svg("moins")}</button>` +
+        `<b class="manipulerNombreBoites">${reglages.n}</b>` +
+        (`<button type="button" class="btnIc" id="manipulerBoitePlus" aria-label="Une boîte de plus" ` +
+          `title="Une boîte de plus"${reglages.n >= 10 ? " disabled" : ""}>${svg("ajouter")}</button></span></span>
+      <span class="numerationGroupeReglage"><span class="libelleReglage">Forme</span>`) +
+        `<span class="boutonsSegmentes">` +
+        `<button class="btn${reglages.forme === "ligne" ? " on" : ""}" data-mpf="ligne" title="Une ligne de 10 cases">Ligne de 10</button>` +
+        `<button class="btn${reglages.forme === "colonnes" ? " on" : ""}" data-mpf="colonnes" title="Deux colonnes de 5 cases">2 colonnes de 5</button></span></span>
+      <span class="numerationGroupeReglage"><span class="libelleReglage">Jetons</span>` +
+        `<span class="mpCoul">${MP_COUL.map(
+          (teinte, i) =>
+            `<button type="button" class="manipulerCouleurJeton${reglages.couleurs.includes(i) ? " on" : ""}" ` +
+            `data-mpc="${i}" style="--j:${teinte}" aria-pressed="${reglages.couleurs.includes(i)}" ` +
+            `title="Jetons ${MP_COUL_NOM[i]}s dans la réserve" ` +
+            `aria-label="Jetons ${MP_COUL_NOM[i]}s"></button>`
+        ).join("")}</span></span>`
     );
     // une boîte de moins : les jetons de la boîte retirée disparaissent
     $("#manipulerBoiteMoins", tiroir).onclick = () => {
@@ -803,7 +859,8 @@ declarerIconesIllustrees({
             `<path d="M${x} 21.5v7" stroke="#fffdf9" stroke-width="1.6"/><rect x="${x - 3.6}" y="28.5" width="7.2" height="9" rx="2" fill="#27323d"/>`
         )
         .join("") +
-      `<text x="54.4" y="47" font-size="8" font-weight="700" text-anchor="middle" fill="#fffdf9">8</text><text x="21" y="47" font-size="8" font-weight="700" text-anchor="middle" fill="#fffdf9">3+5</text>`,
+      (`<text x="54.4" y="47" font-size="8" font-weight="700" text-anchor="middle" fill="#fffdf9">8</text>` +
+        `<text x="21" y="47" font-size="8" font-weight="700" text-anchor="middle" fill="#fffdf9">3+5</text>`),
   },
   triangleOps: {
     fond: ["#ff7a6b", "#de4639"],

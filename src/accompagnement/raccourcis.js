@@ -20,14 +20,26 @@ import { VueCal } from "../calendrier/calendrier.js";
 import { Docs } from "../documents/documents.js";
 import { Tableau } from "../tableaux/tableaux.js";
 import { Tirage } from "../eleves/tirage.js";
-import { Rituels } from "../rituels/problemes.js";
+import { Rituels } from "../rituels/onglet-rituels.js";
 import { Projecteur } from "../outils/projecteur.js";
+
+/* la ou les touches d'une action (« — » si elle n'en a pas) */
+function touchesAffichees(lettre, lettreAutre) {
+  if (!lettre) return "—";
+  return lettre + (lettreAutre ? " ou " + lettreAutre : "");
+}
+
+/* le message après un changement de touche ; l'action qui la cède prend l'ancienne touche */
+function messageDeTouche(k, action, cede, ancienne) {
+  if (!cede) return `Touche ${k} : « ${esc(action.nom)} ».`;
+  return `Touche ${k} : « ${esc(action.nom)} ». « ${esc(cede.nom)} » prend ${ancienne ? "la touche " + ancienne : "aucune touche"}.`;
+}
 
 /** Une seule table pour la touche, le nom au survol de la navigation et l'aide des Réglages.
    (audit d'ergonomie du 11 novembre 2026, lot A : Préparer, Résultats et Réglages n'avaient pas de touche, l'aide disait encore
    « journée », et seule l'infobulle des Documents rappelait la sienne). Une rubrique masquée (édition ou mode remplaçant) ne
    répond pas à sa touche : on passe par son bouton de navigation, seulement s'il est affiché.
-   Touches modifiables (20 novembre 2026) : Réglages › Aide et raccourcis, un clic sur la touche puis la nouvelle lettre (A à Z) ; Suppr : aucune
+   Touches modifiables : Réglages › Aide et raccourcis, un clic sur la touche puis la nouvelle lettre (A à Z) ; Suppr : aucune
    touche ; Échap : annuler. Une lettre déjà prise est échangée avec l'action qui l'avait. Les touches choisies sont dans
    prefs.raccourcis ({id: "K"}, "" = aucune touche ; seules les touches changées y sont), avec la classe (dossier). */
 const Raccourcis = {
@@ -142,11 +154,22 @@ const Raccourcis = {
       const lettre = this.touche(action),
         lettreAutre = this.autre(action),
         perso = action.id in this.perso();
-      return `<button type="button" class="rgTouche${perso ? " perso" : ""}" data-rac="${action.id}" title="Changer la touche de « ${esc(action.nom)} »" aria-label="${esc(action.nom)} : ${lettre ? "touche " + lettre : "aucune touche"}${lettreAutre ? " ou " + lettreAutre : ""}. Changer la touche"><kbd${lettre ? "" : ' class="vide"'}>${lettre ? lettre + (lettreAutre ? " ou " + lettreAutre : "") : "—"}</kbd></button><span>${esc(action.nom)}</span>`;
+      return (
+        `<button type="button" class="rgTouche${perso ? " perso" : ""}" data-rac="${action.id}" title="Changer ` +
+        `la touche de « ${esc(action.nom)} »" aria-label="${esc(action.nom)} ` +
+        `: ${lettre ? "touche " + lettre : "aucune touche"}${lettreAutre ? " ou " + lettreAutre : ""}. Changer la ` +
+        `touche">` +
+        `<kbd${lettre ? "" : ' class="vide"'}>${touchesAffichees(lettre, lettreAutre)}</kbd>` +
+        `</button><span>${esc(action.nom)}</span>`
+      );
     });
-    return `<p class="small" style="margin-top:0">Un clic sur une touche, puis la nouvelle lettre (de A à Z). Suppr : aucune touche ; Échap : annuler. Une lettre déjà prise est échangée avec l'autre action.</p>
-      <div class="rgTouches" data-tour="reglages.raccourcis">${modif.join("")}<p class="rgTFixes">Touches fixes</p>${fixes.map(([touches, fixe]) => `<kbd>${esc(touches)}</kbd><span>${esc(fixe)}</span>`).join("")}</div>
-      <div class="ligne"><button class="btn" id="rgRacX"${Object.keys(this.perso()).length ? "" : " disabled"}>Revenir aux touches d'origine</button></div>`;
+    return (
+      `<p class="small" style="margin-top:0">Un clic sur une touche, puis la nouvelle lettre (de A à Z). ` +
+      `Suppr : aucune touche ; Échap : annuler. Une lettre déjà prise est échangée avec l'autre action.</p>
+      <div class="rgTouches" data-tour="reglages.raccourcis">${modif.join("")}<p class="rgTFixes">Touches ` +
+      `fixes</p>${fixes.map(([touches, fixe]) => `<kbd>${esc(touches)}</kbd><span>${esc(fixe)}</span>`).join("")}</div>
+      <div class="ligne"><button class="btn" id="rgRacX"${Object.keys(this.perso()).length ? "" : " disabled"}>Revenir aux touches d'origine</button></div>`
+    );
   },
   /* brancher l'aide (Réglages) ; rendre : redessiner les Réglages */
   brancher(conteneur, rendre) {
@@ -195,11 +218,7 @@ const Raccourcis = {
         return toast("Choisissez une lettre, de A à Z.", "warn");
       const ancienne = this.touche(action),
         cede = this.regler(id, k);
-      toast(
-        cede
-          ? `Touche ${k} : « ${esc(action.nom)} ». « ${esc(cede.nom)} » prend ${ancienne ? "la touche " + ancienne : "aucune touche"}.`
-          : `Touche ${k} : « ${esc(action.nom)} ».`
-      );
+      toast(messageDeTouche(k, action, cede, ancienne));
       fin();
     };
     const ailleurs = evenement => {

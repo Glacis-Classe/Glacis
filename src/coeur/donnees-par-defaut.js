@@ -11,8 +11,7 @@ const ELEVES_DEFAUT = { liste: CONSTRUCTION.eleves, horsTirage: CONSTRUCTION.hor
 
 /* Types : rituel, francais, maths, eps, anglais, musique, arts, qlm, emc, pause
    icone : un des pictogrammes ci-dessus.
-   Le détail reste vide : seul le nom de la matière est donné, chacun écrit le sien sans être influencé (11
-   décembre 2026). */
+   Le détail reste vide : seul le nom de la matière est donné, chacun écrit le sien sans être influencé. */
 function creneauModele(debut, fin, titre, type, icone) {
   return { debut, fin, titre, type, icone, detail: "" };
 }

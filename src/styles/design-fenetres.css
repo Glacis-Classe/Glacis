@@ -280,7 +280,7 @@
 }
 /* copie d'une fenêtre qui se ferme (coeur/animations.js), le temps de l'animation : au-dessus de tout, quel que soit le z-index de la fenêtre */
 .panelSortie {
-  z-index: 9999 !important;
+  z-index: var(--rf-z-menu) !important;
 }
 
 /* ouvertures */

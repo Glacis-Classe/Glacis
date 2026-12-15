@@ -1,5 +1,5 @@
 /* =====================================================================
-   ICÔNES ILLUSTRÉES des outils et des fonctions (14 novembre 2026 ; référence donnée : le Dock de macOS).
+   ICÔNES ILLUSTRÉES des outils et des fonctions.
    · un seul gabarit : tuile arrondie (23 %), grille de 64, reflet et ombre communs (styles/design.css › .outIllu) ;
    · mais un dessin par icône : son objet, à plat, en plusieurs couleurs, sur un fond qui lui est propre
      (clair, sombre ou coloré) ; deux icônes n'ont jamais la même silhouette ni le même fond côte à côte ;
@@ -46,7 +46,8 @@ const illuReperes = (centreX, centreY, rayonInterieur, rayonExterieur, n, teinte
       const angle = (i * 2 * Math.PI) / n,
         sinus = Math.sin(angle),
         k = -Math.cos(angle);
-      return `M${(centreX + sinus * rayonInterieur).toFixed(2)} ${(centreY + k * rayonInterieur).toFixed(2)}L${(centreX + sinus * rayonExterieur).toFixed(2)} ${(centreY + k * rayonExterieur).toFixed(2)}`;
+      const point = rayon => `${(centreX + sinus * rayon).toFixed(2)} ${(centreY + k * rayon).toFixed(2)}`;
+      return `M${point(rayonInterieur)}L${point(rayonExterieur)}`;
     }).join(""),
     teinte,
     w,
@@ -58,7 +59,7 @@ const ILLU_CLAIR = ["#ffffff", "#e9edf2"],
 /** Les icônes illustrées des fonctions et des outils (dock, Explorer) : identifiant → {fond: dégradé, dessin: SVG}. */
 const ICONES_ILLUSTREES = {
   /* ---------- fonctions (dock de navigation, Explorer) ---------- */
-  /* l'accueil (30 novembre 2026, maquette « imp_2 » retenue) : une maison à toit rouge arrondi sur un ciel
+  /* l'accueil : une maison à toit rouge arrondi sur un ciel
      pâle, posée sur la pelouse. Le fond est clair pour que le toit se détache (contraste de 3 à 4 ; sur l'ancien fond
      bleu, le rouge ne s'en distinguait que par sa teinte, contraste de 1,1 à 1,8). */
   accueil: {
@@ -151,14 +152,25 @@ const ICONES_ILLUSTREES = {
       illuTrait("M44 26.500l5.500 17", "#c7ced7", 3.6) +
       illuTrait("M52 26.500l-5.500 17", "#eef1f5", 3.6) +
       illuRond(48, 39.5, 1.5, ILLU_K.encre) +
-      `<circle cx="43.5" cy="50.5" r="4.300" fill="none" stroke="${ILLU_K.rouge}" stroke-width="3.200"/><circle cx="52.5" cy="50.5" r="4.300" fill="none" stroke="${ILLU_K.rouge}" stroke-width="3.200"/></g>`,
+      `<circle cx="43.5" cy="50.5" r="4.300" fill="none" stroke="${ILLU_K.rouge}" stroke-width="3.200"/>` +
+      `<circle cx="52.5" cy="50.5" r="4.300" fill="none" stroke="${ILLU_K.rouge}" stroke-width="3.200"/></g>`,
   },
-  /* la boîte à outils (languette « Outils » du bord gauche, 20 novembre 2026, piste C retenue) : une caisse
+  /* la boîte à outils : une caisse
        rouge ouverte d'où sortent une règle bleue et un crayon jaune ; dessin sur une grille de 32, doublé ici */
   /* (30 novembre 2026, choix retenu) un marteau remplace le crayon jaune, déjà dans Préparer */
   boiteOutils: {
     fond: ["#eaf2ff", "#b9d1fb"],
-    dessin: `<g transform="scale(2)"><g transform="rotate(-16 11 13)"><rect x="8.2" y="2.5" width="5.6" height="17" rx="1" fill="${ILLU_K.bleu}"/><path d="M8.2 5.5h2.4M8.2 8.5h1.6M8.2 11.5h2.4M8.2 14.5h1.6" stroke="${ILLU_K.papier}" stroke-width="1.1"/></g><g transform="rotate(14 21 12)"><rect x="19.6" y="7" width="3.2" height="13" rx="1.2" fill="#b9763a"/><rect x="14.5" y="2.8" width="13" height="5.2" rx="1.4" fill="${ILLU_K.gris}"/><rect x="14.5" y="2.8" width="13" height="1.8" rx="1" fill="${ILLU_K.clair}"/></g><rect x="2.5" y="15" width="27" height="14.5" rx="3.2" fill="${ILLU_K.rouge}"/><path d="M5.7 15h20.6a3.2 3.2 0 0 1 3.2 3.2V21h-27v-2.8A3.2 3.2 0 0 1 5.7 15Z" fill="#c23d2c"/><rect x="13.4" y="18.6" width="5.2" height="4.8" rx="1.3" fill="${ILLU_K.jaune}"/><rect x="15.2" y="20.2" width="1.6" height="1.8" rx=".5" fill="${ILLU_K.encre}"/></g>`,
+    dessin:
+      `<g transform="scale(2)"><g transform="rotate(-16 11 13)">` +
+      `<rect x="8.2" y="2.5" width="5.6" height="17" rx="1" fill="${ILLU_K.bleu}"/>` +
+      `<path d="M8.2 5.5h2.4M8.2 8.5h1.6M8.2 11.5h2.4M8.2 14.5h1.6" stroke="${ILLU_K.papier}" stroke-width="1.1"/></g>` +
+      `<g transform="rotate(14 21 12)"><rect x="19.6" y="7" width="3.2" height="13" rx="1.2" fill="#b9763a"/>` +
+      `<rect x="14.5" y="2.8" width="13" height="5.2" rx="1.4" fill="${ILLU_K.gris}"/>` +
+      `<rect x="14.5" y="2.8" width="13" height="1.8" rx="1" fill="${ILLU_K.clair}"/></g>` +
+      `<rect x="2.5" y="15" width="27" height="14.5" rx="3.2" fill="${ILLU_K.rouge}"/>` +
+      `<path d="M5.7 15h20.6a3.2 3.2 0 0 1 3.2 3.2V21h-27v-2.8A3.2 3.2 0 0 1 5.7 15Z" fill="#c23d2c"/>` +
+      `<rect x="13.4" y="18.6" width="5.2" height="4.8" rx="1.3" fill="${ILLU_K.jaune}"/>` +
+      `<rect x="15.2" y="20.2" width="1.6" height="1.8" rx=".5" fill="${ILLU_K.encre}"/></g>`,
   },
   resultats: {
     fond: ILLU_SOMBRE,
@@ -168,7 +180,7 @@ const ICONES_ILLUSTREES = {
       illuRect(42.5, 14, 11.5, 41, 3, ILLU_K.vert) +
       illuRect(7, 54, 50, 2.6, 1.3, ILLU_K.papier, ' fill-opacity=".42"'),
   },
-  /* Outils (30 novembre 2026, choix retenu) : équerre et compas, sans crayon (le crayon jaune est celui de Préparer ;
+  /* Outils : équerre et compas, sans crayon (le crayon jaune est celui de Préparer ;
      la boîte à outils, voisine, n'a plus de crayon non plus) */
   outils: {
     fond: ["#f3efff", "#dcd2fb"],
@@ -257,7 +269,7 @@ const ICONES_ILLUSTREES = {
       illuRond(32, 47, 7.2, ILLU_K.rouge) +
       illuTrait("M44.5 14h6M44.5 21h4M44.5 28h6M44.5 35h4", ILLU_K.papier, 2.4, ' stroke-opacity=".95"'),
   },
-  /* Tableau de conversion (30 novembre 2026, choix retenu) : les trois grandeurs de l'outil, longueurs, masses et
+  /* Tableau de conversion : les trois grandeurs de l'outil, longueurs, masses et
      contenances (une règle, une masse « kg », un bécher) ; l'ancien compteur à rouleaux « 1 2 5 0 » se lisait comme un compteur */
   conversion: {
     fond: ["#bb99f3", "#8253d6"],
@@ -320,7 +332,7 @@ const ICONES_ILLUSTREES = {
       illuRond(53, 27.6, 3.9, ILLU_K.jaune) +
       illuRond(32, 21.8, 4.2, ILLU_K.jaune),
   },
-  /* Table de multiplication (30 novembre 2026, choix retenu) : une grille 3 × 3 avec un « × » dans la case centrale,
+  /* Table de multiplication : une grille 3 × 3 avec un « × » dans la case centrale,
      sur un fond corail (l'ancienne grille rose sur fond clair ressemblait à Explorer) */
   multiplication: {
     fond: ["#ff8a78", "#e0443a"],
@@ -383,7 +395,10 @@ const ICONES_ILLUSTREES = {
 };
 /** la tuile illustrée d'une fonction ou d'un outil : fond en dégradé (styles/design.css › .outIllu) et dessin plein cadre */
 function tuileIllustree(tuile, classe = "") {
-  return `<span class="dessinOutil outTuile outIllu${classe ? " " + classe : ""}" style="--g1:${tuile.fond[0]};--g2:${tuile.fond[1]}"><svg viewBox="0 0 64 64" aria-hidden="true">${typeof tuile.dessin === "function" ? tuile.dessin() : tuile.dessin}</svg></span>`;
+  return (
+    `<span class="dessinOutil outTuile outIllu${classe ? " " + classe : ""}" style="--g1:${tuile.fond[0]};--g2:${tuile.fond[1]}">` +
+    `<svg viewBox="0 0 64 64" aria-hidden="true">${typeof tuile.dessin === "function" ? tuile.dessin() : tuile.dessin}</svg></span>`
+  );
 }
 
 /** icône d'un outil : sa tuile illustrée s'il en a une (le piano de lecture garde la sienne tant que son pictogramme est

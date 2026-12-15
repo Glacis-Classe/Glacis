@@ -567,8 +567,7 @@ function autresDuMoment(creneau, dListe) {
     });
   return autres;
 }
-/* cours double (20 novembre 2026, demande : la journée plus lisible quand plusieurs niveaux travaillent en
-   même temps) : une colonne par niveau, son nom en tête, ses activités l'une sous l'autre ; null : pas de colonnes */
+/* cours double : une colonne par niveau, son nom en tête, ses activités l'une sous l'autre ; null : pas de colonnes */
 function colonnesDesNiveaux(creneau, autres) {
   const niveaux = niveauxClasse(),
     parNiv = coursDouble() && autres.some(autre => autre.niveau && autre.niveau !== creneau.niveau);
@@ -665,7 +664,7 @@ const MARQUE_NOTE = ' <span class="noteI" title="Note">✎</span>';
 const aUneNote = entree => entree?.note || entree?.noteRemplacant;
 /* vrai si une activité du même moment n'a pas tout à fait le même horaire */
 const horaireDifferent = (x, creneau) => x.debut !== creneau.debut || x.fin !== creneau.fin;
-/* LE TEXTE DE « EN CE MOMENT » POSÉ SUR LES LIGNES DU CAHIER (20 novembre 2026). La carte est une feuille Seyès (.seyes, styles/base.css : une ligne fine tous
+/* LE TEXTE DE « EN CE MOMENT » POSÉ SUR LES LIGNES DU CAHIER. La carte est une feuille Seyès (.seyes, styles/base.css : une ligne fine tous
    les quarts de --sey, comptés depuis le haut de la carte). Chaque bloc de texte reçoit une hauteur de ligne multiple de
    l'interligne, puis un petit décalage (moins d'un interligne) pour que ses lettres se posent sur une ligne ; ses lignes
    suivantes tombent alors juste. Ce qui flotte sur la feuille garde sa place : étiquette, icône, boutons, barre de temps,

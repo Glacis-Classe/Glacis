@@ -1,0 +1,64 @@
+{
+  "exclus": [],
+  "semaines": {
+    "2026-11-09": {
+      "distrib": [
+        "Hugo",
+        "Chloé"
+      ],
+      "ramass": [
+        "Farid",
+        "Bruno"
+      ],
+      "rang": [
+        "Alice",
+        "David"
+      ],
+      "effaceur": [
+        "Emma"
+      ],
+      "facteur": [
+        "Gaëlle"
+      ],
+      "date": []
+    }
+  },
+  "postes": [
+    {
+      "id": "distrib",
+      "nom": "Distributeurs",
+      "nombre": 2,
+      "icone": "distrib"
+    },
+    {
+      "id": "ramass",
+      "nom": "Ramasseurs",
+      "nombre": 2,
+      "icone": "panier"
+    },
+    {
+      "id": "rang",
+      "nom": "Chefs de rang",
+      "nombre": 2,
+      "icone": "rang"
+    },
+    {
+      "id": "effaceur",
+      "nom": "Effaceur du tableau",
+      "nombre": 1,
+      "icone": "gomme"
+    },
+    {
+      "id": "facteur",
+      "nom": "Facteurs",
+      "nombre": 2,
+      "icone": "lettre"
+    },
+    {
+      "id": "date",
+      "nom": "Date",
+      "nombre": 1,
+      "icone": "calendrier"
+    }
+  ]
+}

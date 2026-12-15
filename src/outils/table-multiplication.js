@@ -92,7 +92,9 @@ const TableMult = {
   /** Dessine le tiroir des réglages : jusqu'à quelle table aller (5, 10 ou 12). */
   dessinerTiroir(zone) {
     const n = this.prefs().n;
-    zone.innerHTML = `<div class="grpNom">Jusqu'à</div><select id="multiplicationTableMax" aria-label="Jusqu'à quelle table">${[5, 10, 12].map(limite => `<option${limite === n ? " selected" : ""}>${limite}</option>`).join("")}</select>`;
+    zone.innerHTML =
+      `<div class="grpNom">Jusqu'à</div>` +
+      `<select id="multiplicationTableMax" aria-label="Jusqu'à quelle table">${[5, 10, 12].map(limite => `<option${limite === n ? " selected" : ""}>${limite}</option>`).join("")}</select>`;
     $("#multiplicationTableMax", zone).onchange = evenement => {
       this.regler(x => {
         x.n = +evenement.target.value;
@@ -152,7 +154,9 @@ const TableMult = {
       `<button type="button" class="btnIc" id="tmTout" title="Tout montrer" aria-label="Tout montrer">${svg("oeil")}</button>
        <button type="button" class="btnIc" id="tmRien" title="Tout cacher" aria-label="Tout cacher">${svg("cache")}</button>
        <button type="button" class="btnIc" id="tmTrous" title="Cacher une case sur trois, au hasard, dans les tables choisies" aria-label="Des trous">${svg("de")}</button>
-       <button type="button" class="btn actionPrincipale" id="multiplicationHasard" title="Une multiplication au hasard dans les tables choisies (espace : la suivante)">${svg("eclair", "iconeSvg iconeDansTexte")}Flash</button>`
+       <button type="button" class="btn actionPrincipale" id="multiplicationHasard" title="Une multiplication ` +
+        `au hasard dans les tables choisies (espace : la ` +
+        `suivante)">${svg("eclair", "iconeSvg iconeDansTexte")}Flash</button>`
     );
     const fenetre = this.fenetre;
     $("#tmTout", fenetre).onclick = () => {
@@ -206,6 +210,30 @@ const TableMult = {
       document.addEventListener("keydown", this._clavier, true);
     }
   },
+  /* l'en-tête d'une table (ligne ou colonne), allumé s'il est choisi */
+  enTeteHtml(numero) {
+    return (
+      `<button class="multiplicationCase enTeteTable${this.surl === numero ? " on" : ""}" ` +
+      `data-multiplication-entete="${numero}">${numero}</button>`
+    );
+  },
+  /* une case de produit ; elle est cachée si elle est dans la liste des cases cachées ; celle du Flash l'est tant que la
+     réponse n'est pas montrée */
+  produitHtml(i, j, question) {
+    const k = i + "x" + j,
+      cible = question && question.premier === i && question.second === j,
+      cache = cible ? !this.montre : this.caches.has(k);
+    // classes de la case : surlignée sur la ligne ou la colonne choisie, « carre » sur la diagonale (i = j), « cible » pour la question du Flash
+    const cls = [
+      "multiplicationCase",
+      "produitTable",
+      cache ? "cache" : "",
+      this.surl && (i === this.surl || j === this.surl) ? "surl" : "",
+      i === j ? "carre" : "",
+      cible ? "cible" : "",
+    ].join(" ");
+    return `<button class="${cls}" data-multiplication-case="${k}">${cache ? "" : i * j}</button>`;
+  },
   /** Dessine la grille de multiplication : cases cachées, ligne ou colonne surlignée, case du Flash. */
   grille() {
     const plateau = $("#multiplicationGrille", this.corps);
@@ -214,27 +242,11 @@ const TableMult = {
       question = this.question;
     // le coin « × », puis les en-têtes des colonnes
     let h = `<div class="multiplicationCase multiplicationCoin">×</div>`;
-    for (let j = 1; j <= n; j++)
-      h += `<button class="multiplicationCase enTeteTable${this.surl === j ? " on" : ""}" data-multiplication-entete="${j}">${j}</button>`;
+    for (let j = 1; j <= n; j++) h += this.enTeteHtml(j);
     // une rangée par table : son en-tête, puis les produits
     for (let i = 1; i <= n; i++) {
-      h += `<button class="multiplicationCase enTeteTable${this.surl === i ? " on" : ""}" data-multiplication-entete="${i}">${i}</button>`;
-      for (let j = 1; j <= n; j++) {
-        // une case est cachée si elle est dans la liste des cases cachées ; celle du Flash l'est tant que la réponse n'est pas montrée
-        const k = i + "x" + j,
-          cible = question && question.premier === i && question.second === j,
-          cache = cible ? !this.montre : this.caches.has(k);
-        // classes de la case : surlignée sur la ligne ou la colonne choisie, « carre » sur la diagonale (i = j), « cible » pour la question du Flash
-        const cls = [
-          "multiplicationCase",
-          "produitTable",
-          cache ? "cache" : "",
-          this.surl && (i === this.surl || j === this.surl) ? "surl" : "",
-          i === j ? "carre" : "",
-          question && question.premier === i && question.second === j ? "cible" : "",
-        ].join(" ");
-        h += `<button class="${cls}" data-multiplication-case="${k}">${cache ? "" : i * j}</button>`;
-      }
+      h += this.enTeteHtml(i);
+      for (let j = 1; j <= n; j++) h += this.produitHtml(i, j, question);
     }
     plateau.innerHTML = h;
     // un clic sur une case la cache ou la montre
@@ -272,6 +284,11 @@ const TableMult = {
     this.rendreFlash();
     this.grille();
   },
+  /* sous la réponse : un carré se dit, sinon on montre l'autre multiplication qui donne le même produit */
+  autreFacon(premier, second) {
+    if (premier === second) return "Un carré : " + premier + " fois " + premier + ".";
+    return `Aussi : ${second} × ${premier} = ${premier * second}.`;
+  },
   /** Dessine le Flash : la multiplication, la réponse cachée ou montrée, le bouton pour continuer. */
   rendreFlash() {
     const carte = $("#multiplicationFlash", this.corps);
@@ -279,9 +296,12 @@ const TableMult = {
     carte.classList.toggle("hidden", !this.question);
     if (!this.question) return;
     const { premier: premier, second: second } = this.question;
-    carte.innerHTML = `<button class="btn mini multiplicationFermerFlash" title="Fermer le flash">${svg("fermer")}</button><div class="multiplicationQuestion">${premier} × ${second} = <b class="${this.montre ? "" : "cache"}">${this.montre ? premier * second : "?"}</b></div>
-      ${this.montre ? `<p class="small">${premier === second ? "Un carré : " + premier + " fois " + premier + "." : `Aussi : ${second} × ${premier} = ${premier * second}.`}</p>` : ""}
-      <button class="btn actionPrincipale" id="multiplicationRevele">${this.montre ? svg("suivant", "iconeSvg iconeDansTexte") + "Suivante" : svg("oeil", "iconeSvg iconeDansTexte") + "Réponse"} <span class="small">(espace)</span></button>`;
+    carte.innerHTML =
+      `<button class="btn mini multiplicationFermerFlash" title="Fermer le flash">${svg("fermer")}</button>` +
+      `<div class="multiplicationQuestion">${premier} × ${second} = <b class="${this.montre ? "" : "cache"}">${this.montre ? premier * second : "?"}</b></div>
+      ${this.montre ? `<p class="small">${this.autreFacon(premier, second)}</p>` : ""}
+      <button class="btn actionPrincipale" id="multiplicationRevele">${this.montre ? svg("suivant", "iconeSvg iconeDansTexte") + "Suivante" : svg("oeil", "iconeSvg iconeDansTexte") + "Réponse"} ` +
+      `<span class="small">(espace)</span></button>`;
     $(".multiplicationFermerFlash", carte).onclick = () => {
       this.question = null;
       this.rendreFlash();

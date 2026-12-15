@@ -1,5 +1,5 @@
 /* Banque de fiches de l'Atelier : le classement et les outils pour écrire les fiches.
-   Demande du 20 novembre 2026.
+   Les fiches sont organisées par domaines (les fiches enregistrées aussi).
    Couche : fonctions (atelier/). Emploie preparer/edt-horaires.js (les domaines de l'emploi du temps).
    Données : NIVEAUX (de la GS au CM2, CM1 et CM2 séparés), PARTIES (un découpage fixe de chaque domaine : nombres, calcul…
      écriture, code…), les thèmes ajoutés par les modules de banque*.js. Un thème est une fiche courte A5 et une fiche
@@ -10,6 +10,14 @@
      à la main ; « note » est pour l'enseignant (corrigé, mots à dicter, graphèmes supposés connus), affichée dans la banque
      et dans les réglages de la fiche, jamais imprimée. */
 import { EdtHoraires } from "../preparer/edt-horaires.js";
+
+/* le résultat d'un calcul de la banque (les signes sont ceux qu'on écrit en classe) */
+function resultatDuCalcul(nombreA, operateur, nombreB) {
+  if (operateur === "+") return nombreA + nombreB;
+  if (operateur === "−") return nombreA - nombreB;
+  if (operateur === "×") return nombreA * nombreB;
+  return nombreA / nombreB;
+}
 
 /* le classement des fiches de la banque (niveaux, parties des domaines, thèmes) et les outils pour les écrire */
 /** La banque de fiches de l'Atelier : niveaux, parties des domaines, thèmes (chacun une fiche A5 et une fiche A4) et, dans
@@ -150,15 +158,8 @@ const AtelierBanque = {
     },
     /* calcul : « 8 + 5 = ........ » et sa réponse (pour la note) */
     calc: (nombreA, operateur, nombreB) => {
-      const reglages =
-        operateur === "+"
-          ? nombreA + nombreB
-          : operateur === "−"
-            ? nombreA - nombreB
-            : operateur === "×"
-              ? nombreA * nombreB
-              : nombreA / nombreB;
-      return [`${nombreA} ${operateur} ${nombreB} = ........`, `${nombreA} ${operateur} ${nombreB} = ${reglages}`];
+      const resultat = resultatDuCalcul(nombreA, operateur, nombreB);
+      return [`${nombreA} ${operateur} ${nombreB} = ........`, `${nombreA} ${operateur} ${nombreB} = ${resultat}`];
     },
     pts: (n = 12) => ".".repeat(n),
     /* des objets posés à la suite sur une largeur W, à la ligne quand ils ne tiennent plus : [[largeur, hauteur, (dx, dy) => objet]] */

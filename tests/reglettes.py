@@ -14,7 +14,7 @@ ADRESSE = url()
 
 
 async def reglages(page, *choix):
-    """Les réglages de l'outil sont dans le tiroir ⚙ (décision du 27 novembre 2026) : on l'ouvre, on touche, on le referme
+    """Les réglages de l'outil sont dans le tiroir ⚙ : on l'ouvre, on touche, on le referme
     (il recouvre le bord droit du tapis)."""
     await page.click("#p-reglettes .boutonReglagesPanneau")
     await page.wait_for_timeout(250)

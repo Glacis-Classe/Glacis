@@ -41,6 +41,18 @@ Calcul réfléchi et fluence. On choisit un **objectif** (ici « Compléter à 1
 la **pratique** (s'entraîner…), les **nombres jusqu'à** et un **minuteur**. Un clic sur une carte retourne sa réponse.
 **Un exemple pour aider** montre la méthode.
 
+![« Comment je fais ? » : la procédure en grand, étape par étape](images/rituel-calcul-procedure.png)
+
+Le bouton **Comment je fais ?** affiche en grand la **procédure** de l'objectif, lisible du fond de la classe : ce
+qu'on **regarde** dans les nombres (« 8 est tout près de 10 »), la **phrase à dire**, un **dessin** (boîtes de 10,
+barres de dizaines), puis l'**exemple en étapes**, comme sur l'ardoise : **Étape suivante** les montre une à une,
+**Tout montrer** d'un coup. Une ligne **Attention** rappelle l'erreur fréquente ; au palier **Approfondir**, une
+**autre façon** de faire le même calcul est proposée, à comparer. En mode **Revoir**, le bouton devient **Mes
+procédures** : la liste des procédures déjà vues, pour choisir celle qui convient aux nombres.
+
+Le réglage **Procédure** dit quand l'afficher : **Selon la pratique** (en « Apprendre », le panneau s'ouvre seul à
+l'arrivée sur l'objectif ; sinon, il attend le bouton), **Sur demande** (toujours le bouton) ou **Cachée**.
+
 ## Flash Maths
 
 ![Flash Maths](images/rituel-flash.png)

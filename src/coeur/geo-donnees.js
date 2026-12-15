@@ -15,7 +15,7 @@ const GeoDonnees = {
     return (this._donnees ||= JSON.parse(document.getElementById("geoDonnees").textContent));
   },
   /** Remet un polygone dans le sens attendu par d3-geo (un anneau qui couvrirait plus d'une demi-sphère est retourné).
-   *  @param {object} f une entité ou une géométrie GeoJSON (modifiée sur place) @returns {object} f */
+   *  @param {object} forme une entité ou une géométrie GeoJSON (modifiée sur place) @returns {object} f */
   remettre(forme) {
     const geometrie = forme.geometry || forme,
       inv = anneaux =>

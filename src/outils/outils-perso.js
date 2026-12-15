@@ -160,6 +160,32 @@ const OutilsPerso = {
       }
     );
   },
+  /* les onglets d'un outil à plusieurs images, puis le cadenas qui passe en mode « verrouiller » */
+  ongletsHtml(outil, suivi) {
+    const titreDuCadenas = suivi.verrous
+      ? "Terminer : les onglets s'ouvrent de nouveau d'un clic"
+      : "Verrouiller ou déverrouiller des onglets (un onglet verrouillé ne s'ouvre pas)";
+    return (
+      outil.faces.map(onglet => this.ongletHtml(onglet, suivi)).join("") +
+      `<button class="btn${suivi.verrous ? " on" : ""}" data-verrous aria-pressed="${!!suivi.verrous}" ` +
+      `title="${titreDuCadenas}" aria-label="Verrouiller des onglets">${svg("verrou", "iconeSvg")}</button>`
+    );
+  },
+  /* un onglet : choisi ou non, verrouillé ou non ; en mode « verrouiller », un clic change son verrou */
+  ongletHtml(onglet, suivi) {
+    const geste = onglet.verrou ? "déverrouiller" : "verrouiller",
+      icone = onglet.verrou ? "verrou" : "deverrou";
+    const bulleDeLOnglet = suivi.verrous
+      ? `Clic : ${geste} cet onglet`
+      : "Clic droit, ou le cadenas : verrouiller / déverrouiller un onglet";
+    const cadenas = onglet.verrou || suivi.verrous ? svg(icone, "iconeSvg iconeDansTexte") : "";
+    return (
+      `<button class="btn${onglet.id === suivi.face && !suivi.verrous ? " on" : ""}${onglet.verrou ? " verrou" : ""}" ` +
+      `data-onglet-identifiant="${onglet.id}" ` +
+      `aria-pressed="${suivi.verrous ? !!onglet.verrou : onglet.id === suivi.face}" ` +
+      `title="${bulleDeLOnglet}">${cadenas}${esc(onglet.nom || "Sans nom")}</button>`
+    );
+  },
   /** Dessine la fenêtre d'un outil : onglets, image, repères ; branche le verrouillage des onglets (le cadenas
    *  fait passer les onglets en mode « verrouiller » ; le clic droit reste possible). */
   async rendre(id) {
@@ -174,17 +200,7 @@ const OutilsPerso = {
       url = face ? await this.image(id, face.id) : null;
     corps.innerHTML = `<div class="outilPersoCorps">
       <div class="pnTabs" data-tour="perso.faces">
-        ${
-          outil.faces.length > 1
-            ? outil.faces
-                .map(
-                  onglet =>
-                    `<button class="btn${onglet.id === suivi.face && !suivi.verrous ? " on" : ""}${onglet.verrou ? " verrou" : ""}" data-onglet-identifiant="${onglet.id}" aria-pressed="${suivi.verrous ? !!onglet.verrou : onglet.id === suivi.face}" title="${suivi.verrous ? `Clic : ${onglet.verrou ? "déverrouiller" : "verrouiller"} cet onglet` : "Clic droit, ou le cadenas : verrouiller / déverrouiller un onglet"}">${onglet.verrou || suivi.verrous ? svg(onglet.verrou ? "verrou" : "deverrou", "iconeSvg iconeDansTexte") : ""}${esc(onglet.nom || "Sans nom")}</button>`
-                )
-                .join("") +
-              `<button class="btn${suivi.verrous ? " on" : ""}" data-verrous aria-pressed="${!!suivi.verrous}" title="${suivi.verrous ? "Terminer : les onglets s'ouvrent de nouveau d'un clic" : "Verrouiller ou déverrouiller des onglets (un onglet verrouillé ne s'ouvre pas)"}" aria-label="Verrouiller des onglets">${svg("verrou", "iconeSvg")}</button>`
-            : ""
-        }
+        ${outil.faces.length > 1 ? this.ongletsHtml(outil, suivi) : ""}
         <span class="small pnAide">Clic : montrer un endroit · double-clic : effacer</span>
         <button class="btn pnImp" data-outil-modifier data-tour="perso.modifier" title="Nom, icône, images">${svg("rouage", "iconeSvg iconeDansTexte")}Modifier l'outil</button>
       </div>
@@ -314,20 +330,28 @@ const OutilsPerso = {
   /* l'adresse temporaire de l'image de chaque onglet (fichier choisi, ou image déjà enregistrée) */
   async vignettes(outil) {
     const vig = {};
-    for (const onglet of outil.faces)
-      vig[onglet.id] = this.attente[onglet.id]
-        ? URL.createObjectURL(this.attente[onglet.id])
-        : this.nouveau
-          ? null
-          : await this.image(outil.id, onglet.id);
+    for (const onglet of outil.faces) {
+      if (this.attente[onglet.id]) vig[onglet.id] = URL.createObjectURL(this.attente[onglet.id]);
+      else vig[onglet.id] = this.nouveau ? null : await this.image(outil.id, onglet.id);
+    }
     return vig;
+  },
+  /* le nom d'un onglet et sa case « Verrouillé » (seulement s'il y a plusieurs onglets) */
+  nomEtVerrouHtml(onglet, i) {
+    return (
+      `<input type="text" data-onglet-nom="${i}" placeholder="Nom de l'onglet ${i + 1}" value="${esc(onglet.nom)}">` +
+      `<label class="small editeurOutilVerrou" title="Onglet verrouillé : il ne s'ouvre pas tant qu'il n'est pas déverrouillé (ou clic droit sur l'onglet)">` +
+      `<input type="checkbox" data-onglet-verrou="${i}" ${onglet.verrou ? "checked" : ""}>${svg("verrou", "iconeSvg iconeDansTexte")}Verrouillé</label>`
+    );
   },
   /** Le formulaire : nom, description, icône, une image par onglet, boutons. */
   formulaireHtml(outil, vig) {
     const plusieurs = outil.faces.length > 1;
-    return `<div class="editeurOutil">
+    return (
+      `<div class="editeurOutil">
       <div><h4>Nom affiché</h4><input type="text" id="editeurOutilNom" maxlength="40" placeholder="Ex. Affiche des sons, Frise du temps, Carte de France…" value="${esc(outil.nom)}"></div>
-      <div><h4>Description <span class="small">(sous le nom, dans Outils)</span></h4><input type="text" id="oeDesc" maxlength="60" placeholder="Ex. Les sons de la période 2" value="${esc(outil.desc || "")}"></div>
+      <div><h4>Description <span class="small">(sous le nom, dans Outils)</span></h4>` +
+      `<input type="text" id="oeDesc" maxlength="60" placeholder="Ex. Les sons de la période 2" value="${esc(outil.desc || "")}"></div>
       <div><h4>Icône</h4><div class="editeurOutilIcones">${ICONES_OUTILS.filter(icone => ICONES[icone])
         .map(
           icone =>
@@ -339,15 +363,19 @@ const OutilsPerso = {
           .map(
             (onglet, i) => `<div class="editeurOutilOnglet">
           <span class="vignetteImage" style="${vig[onglet.id] ? `background-image:url('${vig[onglet.id]}')` : ""}">${vig[onglet.id] ? "" : "aucune"}</span>
-          ${plusieurs ? `<input type="text" data-onglet-nom="${i}" placeholder="Nom de l'onglet ${i + 1}" value="${esc(onglet.nom)}"><label class="small editeurOutilVerrou" title="Onglet verrouillé : il ne s'ouvre pas tant qu'il n'est pas déverrouillé (ou clic droit sur l'onglet)"><input type="checkbox" data-onglet-verrou="${i}" ${onglet.verrou ? "checked" : ""}>${svg("verrou", "iconeSvg iconeDansTexte")}Verrouillé</label>` : `<span style="flex:1"></span>`}
+          ${plusieurs ? this.nomEtVerrouHtml(onglet, i) : `<span style="flex:1"></span>`}
           <button class="btn" data-img="${i}">${vig[onglet.id] ? "Changer…" : "Choisir l'image…"}</button>
           ${plusieurs ? `<button class="btn" data-del="${i}" title="Retirer cet onglet" aria-label="Retirer cet onglet">${svg("corbeille", "iconeSvg")}</button>` : ""}</div>`
           )
           .join("")}</div>
-        <div class="editeurOutilBoutons" style="margin-top:.45rem"><button class="btn" id="oeFace">+ Ajouter une autre image (onglet)</button><span class="small">Plusieurs pages ou faces. Cadenas : onglet verrouillé.</span></div>
+        <div class="editeurOutilBoutons" style="margin-top:.45rem">` +
+      `<button class="btn" id="oeFace">+ Ajouter une autre image (onglet)</button>` +
+      `<span class="small">Plusieurs pages ou faces. Cadenas : onglet verrouillé.</span></div>
         <input type="file" id="editeurOutilImage" accept="image/*" class="hidden"></div>
       <div class="editeurOutilBoutons">${this.nouveau ? "" : `<button class="btn" id="editeurOutilSupprimer" style="color:#a8323a">Supprimer l'outil</button>`}<span style="flex:1"></span>
-        <button class="btn" id="editeurOutilAnnuler">Annuler</button><button class="btn actionPrincipale" id="editeurOutilValider">${this.nouveau ? "Créer l'outil" : "Enregistrer"}</button></div></div>`;
+        <button class="btn" id="editeurOutilAnnuler">Annuler</button>` +
+      `<button class="btn actionPrincipale" id="editeurOutilValider">${this.nouveau ? "Créer l'outil" : "Enregistrer"}</button></div></div>`
+    );
   },
   /* recopie les champs du formulaire dans le brouillon, avant tout redessin */
   lireFormulaire(corps, outil) {
@@ -477,9 +505,18 @@ function sectionLiens(contenu) {
   /** Dessine la liste des sites et le formulaire d'ajout. */
   const rendre = () => {
     const liens = Prefs.lire().liens || [];
-    zone.innerHTML = `<div class="applis lnListe">${liens.length ? "" : '<div class="small">Aucun site enregistré.</div>'}</div>
-      <div class="ligne"><input type="text" id="lienNom" placeholder="Nom (ex. Mon ENT)" style="min-width:11rem"><input type="text" id="lienAdresse" placeholder="Adresse : https://…" style="flex:1;min-width:14rem"><button class="btn" id="lienAjouter">Ajouter</button></div>
-      <p class="small">Un clic sur le premier bouton change la façon d'ouvrir le site : ↗ navigateur : le navigateur de l'ordinateur (Chrome, Edge…), pas Glacis (c'est le choix des nouveaux sites) · ▣ ici : dans Glacis (les 2 derniers ouverts restent en arrière-plan) · ⧉ fenêtre : dans sa propre fenêtre (si un site refuse de s'afficher dans Glacis). 🎤 : autoriser le micro et la caméra · 📋 : autoriser le site à lire le presse-papiers (son bouton « Coller » ; Ctrl+V colle toujours) · 📌 : dans le menu « Sites » de la barre du haut · clic sur l'icône : la changer (icône, couleur ou lettres). Un site se garde aussi dans le dock : clic droit sur lui dans Explorer ou dans le menu « Sites ».</p>`;
+    zone.innerHTML =
+      `<div class="applis lnListe">${liens.length ? "" : '<div class="small">Aucun site enregistré.</div>'}</div>
+      <div class="ligne"><input type="text" id="lienNom" placeholder="Nom (ex. Mon ENT)" style="min-width:11rem">` +
+      `<input type="text" id="lienAdresse" placeholder="Adresse : https://…" style="flex:1;min-width:14rem">` +
+      `<button class="btn" id="lienAjouter">Ajouter</button></div>
+      <p class="small">Un clic sur le premier bouton change la façon d'ouvrir le site : ↗ navigateur : le ` +
+      `navigateur de l'ordinateur (Chrome, Edge…), pas Glacis (c'est le choix des nouveaux sites) · ▣ ici : dans ` +
+      `Glacis (les 2 derniers ouverts restent en arrière-plan) · ⧉ fenêtre : dans sa propre fenêtre (si un site ` +
+      `refuse de s'afficher dans Glacis). 🎤 : autoriser le micro et la caméra · 📋 : autoriser le site à lire le ` +
+      `presse-papiers (son bouton « Coller » ; Ctrl+V colle toujours) · 📌 : dans le menu « Sites » de la barre du ` +
+      `haut · clic sur l'icône : la changer (icône, couleur ou lettres). Un site se garde aussi dans le dock : clic ` +
+      `droit sur lui dans Explorer ou dans le menu « Sites ».</p>`;
     const grille = $(".applis", zone);
     liens.forEach((lien, i) => grille.append(ligneLien(lien, i)));
     /** Enregistre la liste modifiée par « modification », puis redessine tout. */
@@ -498,7 +535,18 @@ function ligneLien(lien, i) {
   return el(
     "div",
     { class: "appli" },
-    `<button class="boutonChoixIcone" data-ico="${i}" title="Changer l'icône">${iconeLien(lien)}</button><span style="flex:1">${esc(lien.nom)}</span><button class="btn mini" data-mode="${i}" title="S'ouvre : ${esc(OUVERTURES_LIEN[modeLien(lien)].aide)} (cliquer pour changer)">${OUVERTURES_LIEN[modeLien(lien)].court}</button><button class="btn mini epingle${Sites.micro(lien) ? " on" : ""}" data-micro="${i}" title="${Sites.micro(lien) ? "Interdire" : "Autoriser"} le micro et la caméra pour ce site" aria-pressed="${Sites.micro(lien)}">${svg("audio")}</button><button class="btn mini epingle${Sites.papier(lien) ? " on" : ""}" data-papier="${i}" title="${Sites.papier(lien) ? "Interdire" : "Autoriser"} la lecture du presse-papiers par ce site (bouton « Coller » du site ; Ctrl+V colle toujours)" aria-pressed="${Sites.papier(lien)}">${svg("dupliquer")}</button><button class="btn mini epingle${lien.barre ? " on" : ""}" data-pin="${i}" title="${lien.barre ? "Retirer du" : "Ajouter au"} menu « Sites » de la barre du haut">${svg("epingle")}</button><button class="btn mini" data-del="${i}" title="Supprimer">${svg("fermer")}</button>`
+    `<button class="boutonChoixIcone" data-ico="${i}" title="Changer l'icône">${iconeLien(lien)}</button>` +
+      `<span style="flex:1">${esc(lien.nom)}</span><button class="btn mini" data-mode="${i}" title="S'ouvre ` +
+      `: ${esc(OUVERTURES_LIEN[modeLien(lien)].aide)} (cliquer pour ` +
+      `changer)">${OUVERTURES_LIEN[modeLien(lien)].court}</button>` +
+      `<button class="btn mini epingle${Sites.micro(lien) ? " on" : ""}" data-micro="${i}" title="${Sites.micro(lien) ? "Interdire" : "Autoriser"} ` +
+      `le micro et la caméra pour ce site" aria-pressed="${Sites.micro(lien)}">${svg("audio")}</button>` +
+      `<button class="btn mini epingle${Sites.papier(lien) ? " on" : ""}" data-papier="${i}" title="${Sites.papier(lien) ? "Interdire" : "Autoriser"} ` +
+      `la lecture du presse-papiers par ce site (bouton « Coller » du site ; Ctrl+V colle ` +
+      `toujours)" aria-pressed="${Sites.papier(lien)}">${svg("dupliquer")}</button>` +
+      `<button class="btn mini epingle${lien.barre ? " on" : ""}" data-pin="${i}" title="${lien.barre ? "Retirer du" : "Ajouter au"} ` +
+      `menu « Sites » de la barre du haut">${svg("epingle")}</button>` +
+      `<button class="btn mini" data-del="${i}" title="Supprimer">${svg("fermer")}</button>`
   );
 }
 /* les gestes de la liste ; maj_ enregistre une nouvelle liste puis redessine */

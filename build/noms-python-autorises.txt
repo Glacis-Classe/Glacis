@@ -12,6 +12,7 @@ tests/audit/outils.py fonction-longue 1
 tests/audit/outils_contenus.py fonction-longue 1
 tests/cibles.py nom-court 1
 tests/cibles.py fonction-longue 1
+tests/couverture.py fonction-longue 1
 tests/geometrie_instruments.py nom-court 7
 tests/numeration_couleurs.py nom-court 1
 tests/raccourcis_perso.py nom-court 1

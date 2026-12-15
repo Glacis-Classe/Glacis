@@ -1,5 +1,17 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js calendrier/calendrier.js
+// couvre: coeur/page.js coeur/temps.js calendrier/calendrier.js
 /* Calendrier de l'année 2026-2027, zone B, semaine de 4 jours (calendrier/calendrier.js). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Store } from "../../src/coeur/stockage.js";
+import {
+  ANNEE_CAL,
+  ANNEE_CAL_CONNUE,
+  anneeScolaire,
+  CAL_DEFAUT,
+  Calendrier,
+  dateDuTexte,
+} from "../../src/calendrier/calendrier.js";
+
 Store.mem.cal = structuredClone(CAL_DEFAUT);
 const J = s => dateDuTexte(s);
 bloc("année scolaire d'une date (bascule en août)", () => {

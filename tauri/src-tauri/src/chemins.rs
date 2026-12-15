@@ -126,6 +126,26 @@ pub fn version_signee(commentaire: &str) -> Option<Numero> {
     })
 }
 
+/// Format d'installation d'un paquet de Glacis, d'après le nom du fichier signé : « nsis » (installateur Windows
+/// « …_x64-setup….exe »), « deb » (paquet Debian, Ubuntu, Zorin OS : « …_amd64.deb ») ou « appimage » (fichier unique
+/// pour toutes les distributions Linux : « …_amd64.AppImage »). Une signature valide ne suffit pas : l'application
+/// n'installe que le format sous lequel elle a elle-même été installée (application Linux, 29 novembre 2026).
+pub fn format_signe(commentaire: &str) -> Option<&'static str> {
+    let fichier = commentaire.split('\t').find_map(|x| x.strip_prefix("file:"))?;
+    if !fichier.starts_with("Glacis_") {
+        return None;
+    }
+    if fichier.ends_with(".exe") && fichier.contains("_x64-setup") {
+        Some("nsis")
+    } else if fichier.ends_with(".deb") {
+        Some("deb")
+    } else if fichier.ends_with(".AppImage") {
+        Some("appimage")
+    } else {
+        None
+    }
+}
+
 /// « 5.2.33 » → [5, 2, 33] ; « 6.0.0-beta.3 » → [6, 0, 0] et ["beta", "3"] ; un numéro de build (« +42 ») est ignoré.
 pub fn numeros(v: &str) -> Option<Numero> {
     let v = v.trim().split('+').next()?;
@@ -357,6 +377,27 @@ mod tests {
         assert_eq!(avec_barre_de_lecteur("ab"), "ab");
         assert_eq!(avec_barre_de_lecteur(""), "");
         assert_eq!(avec_barre_de_lecteur(":"), ":");
+    }
+
+    #[test]
+    fn formats_de_paquet() {
+        let c = |f: &str| format!("timestamp:1764000000\tfile:{f}");
+        assert_eq!(format_signe(&c("Glacis_6.0.0_x64-setup.exe")), Some("nsis"));
+        assert_eq!(
+            format_signe(&c("Glacis_6.0.0-beta.3_x64-setup-essai.exe")),
+            Some("nsis")
+        );
+        assert_eq!(format_signe(&c("Glacis_6.0.0_amd64.deb")), Some("deb"));
+        assert_eq!(format_signe(&c("Glacis_6.0.0-beta.3_amd64-essai.deb")), Some("deb"));
+        assert_eq!(format_signe(&c("Glacis_6.0.0_amd64.AppImage")), Some("appimage"));
+        // la version se lit de la même façon quel que soit le format
+        let v = version_signee(&c("Glacis_6.0.0-beta.3_amd64.AppImage")).unwrap();
+        assert_eq!(v.to_string(), "6.0.0-beta.3");
+        // autre application, format inconnu, commentaire sans fichier : rien
+        assert_eq!(format_signe(&c("Ma.classe_5.2.0_amd64.deb")), None);
+        assert_eq!(format_signe(&c("Glacis_6.0.0_amd64.rpm")), None);
+        assert_eq!(format_signe(&c("Glacis_6.0.0.exe")), None);
+        assert_eq!(format_signe("timestamp:1764000000"), None);
     }
 
     #[test]

@@ -131,19 +131,74 @@ const CAL_DEFAUT = {
 };
 declarerDonnee("cal", `calendrier/calendrier-${CAL_DEFAUT.annee}.json`, CAL_DEFAUT);
 
+/* le bouton qui ramène le calendrier au mois d'aujourd'hui (capsule de la fenêtre) */
+const BOUTON_AUJOURD_HUI = `<button type="button" class="btn actionPrincipale" id="calAuj" title="Revenir au mois d'aujourd'hui">Aujourd'hui</button>`;
+/* « Encore 5 jours d'école avant les vacances de Noël » (colonne de côté du calendrier) */
+function encoreAvantLesVacances(avantVac) {
+  const vacances = esc(avantVac.vac.nom.replace(/^Vacances /, "vacances "));
+  return `Encore <b style="font-size:1.6rem;color:var(--accent)">${avantVac.n}</b> jour${avantVac.n > 1 ? "s" : ""} d'école avant les ${vacances}`;
+}
+/* un événement à venir (colonne de côté) : le jour, la date, ses étiquettes */
+function evenementHtml(evenement) {
+  const date = evenement.date;
+  const quand = `${JOURS[date.getDay()]}<b>${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS_COURTS[date.getMonth()]}</b>`;
+  return `<div class="calendrierEvenement" data-date-jour="${texteDeLaDate(date)}"><div class="d">${quand}</div>
+        <div class="calendrierEtiquettes">${evenement.tags.map(etiquette => Calendrier.tagHtml(etiquette)).join("")}</div></div>`;
+}
+/* la croix rouge tracée sur un jour coché (jour passé) */
+const CROIX_DU_JOUR_COCHE =
+  '<svg class="croix" viewBox="0 0 100 100" preserveAspectRatio="none">' +
+  '<path d="M16 18 Q48 50 84 84 M84 16 Q50 50 16 84" fill="none" stroke="rgba(200,40,50,.55)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
 const MOIS_PIC = [
-  /* janvier */ '<circle cx="24" cy="33" r="11" fill="#fff" stroke="#8fb0d8" stroke-width="2"/><circle cx="24" cy="16" r="7.5" fill="#fff" stroke="#8fb0d8" stroke-width="2"/><rect x="17.5" y="3" width="13" height="6" rx="1" fill="#2d3a4a"/><rect x="14.5" y="8" width="19" height="2.6" rx="1" fill="#2d3a4a"/><path d="M15.5 23.5h17" stroke="#d23b3b" stroke-width="3.6" stroke-linecap="round"/><circle cx="21.5" cy="15" r="1.3" fill="#2d3a4a"/><circle cx="26.5" cy="15" r="1.3" fill="#2d3a4a"/><path d="M24 17.2l4.5 1.6-4.5 1.1z" fill="#e8742a"/><circle cx="24" cy="31" r="1.3" fill="#2d3a4a"/><circle cx="24" cy="36" r="1.3" fill="#2d3a4a"/>',
-  /* février */ '<path d="M5 18c6-4 13-4 19 0 6-4 13-4 19 0-1 10-7 14-12 14-3 0-5-2-7-5-2 3-4 5-7 5-5 0-11-4-12-14z" fill="#7a43b8"/><ellipse cx="15" cy="22" rx="4" ry="3" fill="#fff"/><ellipse cx="33" cy="22" rx="4" ry="3" fill="#fff"/><circle cx="9" cy="10" r="2.2" fill="#f3c64d"/><circle cx="40" cy="9" r="2.6" fill="#e78ac3"/><circle cx="24" cy="8" r="2" fill="#2a8f51"/><rect x="31" y="38" width="4" height="4" rx="1" transform="rotate(20 33 40)" fill="#2f6fd6"/><rect x="11" y="38" width="4" height="4" rx="1" transform="rotate(-25 13 40)" fill="#e8742a"/>',
-  /* mars */ '<path d="M24 28v16" stroke="#2f7d3a" stroke-width="3" stroke-linecap="round"/><path d="M24 41c-7 0-10-3.5-11-8 6 0 10 2.5 11 8z" fill="#3c9a4a"/><g fill="#f6c94a"><circle cx="24" cy="12" r="6.5"/><circle cx="31.6" cy="17.5" r="6.5"/><circle cx="28.7" cy="26.5" r="6.5"/><circle cx="19.3" cy="26.5" r="6.5"/><circle cx="16.4" cy="17.5" r="6.5"/></g><circle cx="24" cy="20" r="4.5" fill="#e8742a"/>',
-  /* avril */ '<path d="M5 24c6-9 18-11 28-4l9-6v20l-9-6C23 35 11 33 5 24z" fill="#e8742a"/><circle cx="13" cy="22" r="2.2" fill="#2d3a4a"/><path d="M20 17c2.5 4 2.5 9 0 14M26 18c2 3.5 2 8 0 12" stroke="#f6c08a" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
-  /* mai */ '<path d="M19 45C19 31 23 17 31 9" stroke="#3c7d2e" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M9 45c0-14 6-25 13-29-2 11-5 21-7 29z" fill="#5aa64a"/><g fill="#fff" stroke="#a9b8a5" stroke-width="1.2"><path d="M28 12a4 4 0 0 1 8 0c0 2-1 3-1 4h-6c0-1-1-2-1-4z"/><path d="M23.5 20a4 4 0 0 1 8 0c0 2-1 3-1 4h-6c0-1-1-2-1-4z"/><path d="M20 28a4 4 0 0 1 8 0c0 2-1 3-1 4h-6c0-1-1-2-1-4z"/></g>',
-  /* juin */ '<circle cx="24" cy="24" r="9.5" fill="#f6c34a"/><g stroke="#f0a821" stroke-width="3.2" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g>',
-  /* juillet */ '<path d="M15.5 22l8.5 24 8.5-24z" fill="#e0b071"/><path d="M18 26l12 6M17.5 32l10-6M20 38l7-4" stroke="#c8925a" stroke-width="1.4"/><circle cx="18.5" cy="18" r="7" fill="#f0a7c2"/><circle cx="29.5" cy="18" r="7" fill="#f6e3a1"/><circle cx="24" cy="10" r="7" fill="#9fd39a"/>',
-  /* août */ '<path d="M5 22a19 14 0 0 1 38 0z" fill="#d23b3b"/><path d="M11 22c0-8 6-13 13-14 7 1 13 6 13 14" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M24 8v32" stroke="#5a4a3a" stroke-width="2.6"/><path d="M3 45c9-5 33-5 42 0z" fill="#f3c64d"/>',
-  /* septembre */ '<rect x="8" y="16" width="32" height="26" rx="5" fill="#2a62c4"/><path d="M8 25h32" stroke="#1b4590" stroke-width="2.2"/><rect x="20" y="22" width="8" height="6.5" rx="1.6" fill="#f3c64d"/><path d="M17 16v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" fill="none" stroke="#1b4590" stroke-width="3.2"/>',
-  /* octobre */ '<ellipse cx="24" cy="29" rx="18" ry="14" fill="#e8742a"/><ellipse cx="24" cy="29" rx="7.5" ry="14" fill="#f08a3c"/><path d="M24 15c0-4 2-6 5.5-7" stroke="#3c7d2e" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M14 33c5 3.5 15 3.5 20 0" stroke="#a24a14" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
-  /* novembre */ '<path d="M8 40C8 20 20 8 40 8c0 20-12 32-32 32z" fill="#b5531a"/><path d="M8 40L30 18M17 31h9M23 25v-9" stroke="#f3c08a" stroke-width="2.3" fill="none" stroke-linecap="round"/>',
-  /* décembre */ '<path d="M24 5l11 14h-6l9 11h-7l9 11H8l9-11h-7l9-11h-6z" fill="#2f7d3a"/><rect x="21" y="41" width="6" height="5" fill="#7a5236"/><circle cx="18" cy="33" r="2" fill="#e04848"/><circle cx="29" cy="25" r="2" fill="#f3c64d"/><circle cx="28" cy="36" r="2" fill="#f3c64d"/><circle cx="20" cy="22" r="1.8" fill="#e04848"/>',
+  /* janvier */
+  '<circle cx="24" cy="33" r="11" fill="#fff" stroke="#8fb0d8" stroke-width="2"/>' +
+    '<circle cx="24" cy="16" r="7.5" fill="#fff" stroke="#8fb0d8" stroke-width="2"/><rect x="17.5" y="3" width="13" height="6" rx="1" fill="#2d3a4a"/>' +
+    '<rect x="14.5" y="8" width="19" height="2.6" rx="1" fill="#2d3a4a"/>' +
+    '<path d="M15.5 23.5h17" stroke="#d23b3b" stroke-width="3.6" stroke-linecap="round"/><circle cx="21.5" cy="15" r="1.3" fill="#2d3a4a"/>' +
+    '<circle cx="26.5" cy="15" r="1.3" fill="#2d3a4a"/><path d="M24 17.2l4.5 1.6-4.5 1.1z" fill="#e8742a"/><circle cx="24" cy="31" r="1.3" fill="#2d3a4a"/>' +
+    '<circle cx="24" cy="36" r="1.3" fill="#2d3a4a"/>',
+  /* février */
+  '<path d="M5 18c6-4 13-4 19 0 6-4 13-4 19 0-1 10-7 14-12 14-3 0-5-2-7-5-2 3-4 5-7 5-5 0-11-4-12-14z" fill="#7a43b8"/>' +
+    '<ellipse cx="15" cy="22" rx="4" ry="3" fill="#fff"/><ellipse cx="33" cy="22" rx="4" ry="3" fill="#fff"/>' +
+    '<circle cx="9" cy="10" r="2.2" fill="#f3c64d"/><circle cx="40" cy="9" r="2.6" fill="#e78ac3"/><circle cx="24" cy="8" r="2" fill="#2a8f51"/>' +
+    '<rect x="31" y="38" width="4" height="4" rx="1" transform="rotate(20 33 40)" fill="#2f6fd6"/>' +
+    '<rect x="11" y="38" width="4" height="4" rx="1" transform="rotate(-25 13 40)" fill="#e8742a"/>',
+  /* mars */
+  '<path d="M24 28v16" stroke="#2f7d3a" stroke-width="3" stroke-linecap="round"/><path d="M24 41c-7 0-10-3.5-11-8 6 0 10 2.5 11 8z" fill="#3c9a4a"/>' +
+    '<g fill="#f6c94a"><circle cx="24" cy="12" r="6.5"/><circle cx="31.6" cy="17.5" r="6.5"/><circle cx="28.7" cy="26.5" r="6.5"/>' +
+    '<circle cx="19.3" cy="26.5" r="6.5"/><circle cx="16.4" cy="17.5" r="6.5"/></g><circle cx="24" cy="20" r="4.5" fill="#e8742a"/>',
+  /* avril */
+  '<path d="M5 24c6-9 18-11 28-4l9-6v20l-9-6C23 35 11 33 5 24z" fill="#e8742a"/><circle cx="13" cy="22" r="2.2" fill="#2d3a4a"/>' +
+    '<path d="M20 17c2.5 4 2.5 9 0 14M26 18c2 3.5 2 8 0 12" stroke="#f6c08a" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+  /* mai */
+  '<path d="M19 45C19 31 23 17 31 9" stroke="#3c7d2e" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+    '<path d="M9 45c0-14 6-25 13-29-2 11-5 21-7 29z" fill="#5aa64a"/><g fill="#fff" stroke="#a9b8a5" stroke-width="1.2">' +
+    '<path d="M28 12a4 4 0 0 1 8 0c0 2-1 3-1 4h-6c0-1-1-2-1-4z"/><path d="M23.5 20a4 4 0 0 1 8 0c0 2-1 3-1 4h-6c0-1-1-2-1-4z"/>' +
+    '<path d="M20 28a4 4 0 0 1 8 0c0 2-1 3-1 4h-6c0-1-1-2-1-4z"/></g>',
+  /* juin */
+  '<circle cx="24" cy="24" r="9.5" fill="#f6c34a"/><g stroke="#f0a821" stroke-width="3.2" stroke-linecap="round">' +
+    '<path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g>',
+  /* juillet */
+  '<path d="M15.5 22l8.5 24 8.5-24z" fill="#e0b071"/><path d="M18 26l12 6M17.5 32l10-6M20 38l7-4" stroke="#c8925a" stroke-width="1.4"/>' +
+    '<circle cx="18.5" cy="18" r="7" fill="#f0a7c2"/><circle cx="29.5" cy="18" r="7" fill="#f6e3a1"/><circle cx="24" cy="10" r="7" fill="#9fd39a"/>',
+  /* août */
+  '<path d="M5 22a19 14 0 0 1 38 0z" fill="#d23b3b"/><path d="M11 22c0-8 6-13 13-14 7 1 13 6 13 14" fill="none" stroke="#fff" stroke-width="2.2"/>' +
+    '<path d="M24 8v32" stroke="#5a4a3a" stroke-width="2.6"/><path d="M3 45c9-5 33-5 42 0z" fill="#f3c64d"/>',
+  /* septembre */
+  '<rect x="8" y="16" width="32" height="26" rx="5" fill="#2a62c4"/><path d="M8 25h32" stroke="#1b4590" stroke-width="2.2"/>' +
+    '<rect x="20" y="22" width="8" height="6.5" rx="1.6" fill="#f3c64d"/>' +
+    '<path d="M17 16v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" fill="none" stroke="#1b4590" stroke-width="3.2"/>',
+  /* octobre */
+  '<ellipse cx="24" cy="29" rx="18" ry="14" fill="#e8742a"/><ellipse cx="24" cy="29" rx="7.5" ry="14" fill="#f08a3c"/>' +
+    '<path d="M24 15c0-4 2-6 5.5-7" stroke="#3c7d2e" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
+    '<path d="M14 33c5 3.5 15 3.5 20 0" stroke="#a24a14" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+  /* novembre */
+  '<path d="M8 40C8 20 20 8 40 8c0 20-12 32-32 32z" fill="#b5531a"/>' +
+    '<path d="M8 40L30 18M17 31h9M23 25v-9" stroke="#f3c08a" stroke-width="2.3" fill="none" stroke-linecap="round"/>',
+  /* décembre */
+  '<path d="M24 5l11 14h-6l9 11h-7l9 11H8l9-11h-7l9-11h-6z" fill="#2f7d3a"/><rect x="21" y="41" width="6" height="5" fill="#7a5236"/>' +
+    '<circle cx="18" cy="33" r="2" fill="#e04848"/><circle cx="29" cy="25" r="2" fill="#f3c64d"/><circle cx="28" cy="36" r="2" fill="#f3c64d"/>' +
+    '<circle cx="20" cy="22" r="1.8" fill="#e04848"/>',
 ];
 /** Initiales des jours, du lundi au dimanche (« L », « Ma », « Me », « J », « V », « S », « D »). */
 const JOURS_COURTS = ["L", "Ma", "Me", "J", "V", "S", "D"];
@@ -328,7 +383,7 @@ const VueCal = {
     );
     Panneaux.capsule(
       fenetre,
-      `${bouton("calPrec", "Mois précédent", "precedent")}<button type="button" class="btn actionPrincipale" id="calAuj" title="Revenir au mois d'aujourd'hui">Aujourd'hui</button>${bouton("calSuiv", "Mois suivant", "suivant")}
+      `${bouton("calPrec", "Mois précédent", "precedent")}${BOUTON_AUJOURD_HUI}${bouton("calSuiv", "Mois suivant", "suivant")}
        <span class="filet"></span>${bouton("calCocher", "Cocher tous les jours passés de ce mois", "coche")}`
     );
   },
@@ -412,42 +467,48 @@ const VueCal = {
     if (!ecole) cls.push("off");
     if (ecole && !defaut.ecole) cls.push("ecoleplus");
     if (memeJour(date, auj)) cls.push("today");
-    let lab = "";
-    if (!ecole && defaut.libelle) {
-      const veille = ajouterJours(date, -1);
-      const debutLigne =
-        i % 7 === 0 || n === 1 || Calendrier.defaut(veille).libelle !== defaut.libelle || Calendrier.estEcole(veille);
-      if (defaut.ferie || debutLigne)
-        lab = `<div class="lab${defaut.ferie ? " ferie" : ""}">${esc(defaut.libelle)}</div>`;
-    }
-    if (ecole && !defaut.ecole) lab = `<div class="lab">Jour de classe ajouté</div>`;
-    if (!ecole && defaut.ecole && typeof j.ecole === "boolean") lab = `<div class="lab">Pas de classe</div>`;
+    const lab = this.libelleDuJourHtml(date, i, n, { defaut, j, ecole });
     /* étiquettes du jour, puis les périodes particulières de l'emploi du temps qui s'y appliquent (preparer/edt-periodes.js) */
     const tags = [
       ...(j.tags || []),
       ...(ecole ? Calendrier.edt.periodesDu(date).map(periode => ({ per: periode })) : []),
     ];
     const complet = tags.length === 1 || (tags.length === 2 && semaines <= 5 && !lab);
-    const vis = complet
-      ? tags
-          .map(etiquette => (etiquette.per ? Calendrier.edt.tag(etiquette.per) : Calendrier.tagHtml(etiquette)))
-          .join("")
-      : tags.length
-        ? `<div class="tgrow">${tags
-            .slice(0, 5)
-            .map(etiquette => {
-              if (etiquette.per)
-                return `<span class="calendrierEtiquetteIcone tgPer" title="Période particulière « ${esc(etiquette.per.nom)} »">${svg("calendrier")}</span>`;
-              const genre = Calendrier.type(etiquette.type);
-              return `<span class="calendrierEtiquetteIcone" style="background:${genre.couleur}" title="${esc(etiquette.texte || genre.nom)}">${svg(genre.icone)}</span>`;
-            })
-            .join(
-              ""
-            )}${tags.length > 5 ? `<span class="calendrierPlusEtiquettes">+${tags.length - 5}</span>` : ""}</div>`
-        : "";
+    const vis = complet ? this.etiquettesEntieresHtml(tags) : this.etiquettesEnIconesHtml(tags);
     return `<div class="${cls.join(" ")}" data-date-jour="${texteDeLaDate(date)}">${lab}${vis}${this.edition && j.note ? '<span class="note"></span>' : ""}
-        ${j.coche ? '<svg class="croix" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M16 18 Q48 50 84 84 M84 16 Q50 50 16 84" fill="none" stroke="rgba(200,40,50,.55)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' : ""}
+        ${j.coche ? CROIX_DU_JOUR_COCHE : ""}
         <span class="num">${n}</span></div>`;
+  },
+  /* le libellé d'une case : vacances ou férié (en début de ligne ou de période), jour de classe ajouté, classe retirée */
+  libelleDuJourHtml(date, i, n, { defaut, j, ecole }) {
+    if (ecole && !defaut.ecole) return `<div class="lab">Jour de classe ajouté</div>`;
+    if (!ecole && defaut.ecole && typeof j.ecole === "boolean") return `<div class="lab">Pas de classe</div>`;
+    if (ecole || !defaut.libelle) return "";
+    // un libellé de vacances ne se répète pas : seulement au début d'une ligne ou d'une période
+    const veille = ajouterJours(date, -1);
+    const debutLigne =
+      i % 7 === 0 || n === 1 || Calendrier.defaut(veille).libelle !== defaut.libelle || Calendrier.estEcole(veille);
+    if (!defaut.ferie && !debutLigne) return "";
+    return `<div class="lab${defaut.ferie ? " ferie" : ""}">${esc(defaut.libelle)}</div>`;
+  },
+  /* les étiquettes d'une case, en entier (quand il y a la place) */
+  etiquettesEntieresHtml(tags) {
+    return tags
+      .map(etiquette => (etiquette.per ? Calendrier.edt.tag(etiquette.per) : Calendrier.tagHtml(etiquette)))
+      .join("");
+  },
+  /* les étiquettes d'une case en petites icônes (cinq au plus, puis « +n ») ; rien s'il n'y en a pas */
+  etiquettesEnIconesHtml(tags) {
+    if (!tags.length) return "";
+    // une période particulière a l'icône du calendrier ; une étiquette, celle et la couleur de son genre
+    const icone = etiquette => {
+      if (etiquette.per)
+        return `<span class="calendrierEtiquetteIcone tgPer" title="Période particulière « ${esc(etiquette.per.nom)} »">${svg("calendrier")}</span>`;
+      const genre = Calendrier.type(etiquette.type);
+      return `<span class="calendrierEtiquetteIcone" style="background:${genre.couleur}" title="${esc(etiquette.texte || genre.nom)}">${svg(genre.icone)}</span>`;
+    };
+    const plus = tags.length > 5 ? `<span class="calendrierPlusEtiquettes">+${tags.length - 5}</span>` : "";
+    return `<div class="tgrow">${tags.slice(0, 5).map(icone).join("")}${plus}</div>`;
   },
   /* les clics du mois affiché : boutons du haut, jours (cocher ou modifier) et événements à venir */
   brancherJours(fenetreVue, auj) {
@@ -528,16 +589,10 @@ const VueCal = {
         return prochain ? `<div class="sous">Retour en classe : ${dateTexte(prochain)}</div>` : "";
       })()}`;
     let vac = "";
-    if (avantVac && avantVac.n > 0)
-      vac = `<div style="margin-top:.8rem">Encore <b style="font-size:1.6rem;color:var(--accent)">${avantVac.n}</b> jour${avantVac.n > 1 ? "s" : ""} d'école avant les ${esc(avantVac.vac.nom.replace(/^Vacances /, "vacances "))}</div>`;
+    if (avantVac && avantVac.n > 0) vac = `<div style="margin-top:.8rem">${encoreAvantLesVacances(avantVac)}</div>`;
     const evs = Calendrier.prochainsEvenements(auj);
     const liste = evs.length
-      ? evs
-          .map(
-            evenement => `<div class="calendrierEvenement" data-date-jour="${texteDeLaDate(evenement.date)}"><div class="d">${JOURS[evenement.date.getDay()]}<b>${evenement.date.getDate() === 1 ? "1er" : evenement.date.getDate()} ${MOIS_COURTS[evenement.date.getMonth()]}</b></div>
-        <div class="calendrierEtiquettes">${evenement.tags.map(etiquette => Calendrier.tagHtml(etiquette)).join("")}</div></div>`
-          )
-          .join("")
+      ? evs.map(evenementHtml).join("")
       : `<div class="small">Aucun événement prévu. Utilisez « Modifier » pour en ajouter.</div>`;
     return `<div class="card cpt">${haut}${vac}</div><div class="card avenir"><h3>À venir</h3>${liste}</div>`;
   },
@@ -576,16 +631,29 @@ const EditeurJour = {
       j = Calendrier.jour(date),
       ecole = Calendrier.estEcole(date);
     const types = Calendrier.data().types;
+    // les morceaux de la fenêtre : école ou pas, calendrier officiel, étiquettes du jour, genres d'étiquettes
+    const ecoleOuPas =
+      `<button class="btn${ecole ? " on" : ""}" data-choix-ecole="1">École</button>` +
+      `<button class="btn${!ecole ? " on" : ""}" data-choix-ecole="0">Pas d'école</button>`;
+    let officiel = "jour de classe";
+    if (!defaut.ecole) officiel = "pas de classe" + (defaut.libelle ? ` (${esc(defaut.libelle)})` : "");
+    const ligneEtiquette = (etiquette, i) =>
+      `<div class="calendrierEtiquetteLigne">${Calendrier.tagHtml(etiquette)}<button data-x="${i}" title="Retirer">${svg("fermer")}</button></div>`;
+    const boutonGenre = genre => {
+      const pastille = `<span class="calendrierPastille" style="background:${genre.couleur}">${svg(genre.icone)}</span>`;
+      return `<button class="boutonTypeEvenement${genre.id === this.typeChoisi ? " on" : ""}" data-genre-evenement="${genre.id}">${pastille}${esc(genre.nom)}</button>`;
+    };
+    const indication = `Texte (facultatif) : ${esc(Calendrier.type(this.typeChoisi).nom)}`;
     corps.innerHTML = `<div class="calendrierEdition">
       <section><h3>Ce jour-là</h3>
-        <div class="groupeTroisBoutons"><button class="btn${ecole ? " on" : ""}" data-choix-ecole="1">École</button><button class="btn${!ecole ? " on" : ""}" data-choix-ecole="0">Pas d'école</button>
+        <div class="groupeTroisBoutons">${ecoleOuPas}
         ${typeof j.ecole === "boolean" ? `<button class="btn" data-choix-ecole="r">Revenir au calendrier officiel</button>` : ""}</div>
-        <p class="small">Calendrier officiel : ${defaut.ecole ? "jour de classe" : "pas de classe" + (defaut.libelle ? ` (${esc(defaut.libelle)})` : "")}.</p>
+        <p class="small">Calendrier officiel : ${officiel}.</p>
       </section>
       <section><h3>Étiquettes</h3>
-        <div class="liste">${(j.tags || []).map((etiquette, i) => `<div class="calendrierEtiquetteLigne">${Calendrier.tagHtml(etiquette)}<button data-x="${i}" title="Retirer">${svg("fermer")}</button></div>`).join("") || '<span class="small">Aucune étiquette.</span>'}</div>
-        <div class="types">${types.map(genre => `<button class="boutonTypeEvenement${genre.id === this.typeChoisi ? " on" : ""}" data-genre-evenement="${genre.id}"><span class="calendrierPastille" style="background:${genre.couleur}">${svg(genre.icone)}</span>${esc(genre.nom)}</button>`).join("")}</div>
-        <div class="ligne"><input type="text" id="edTexte" placeholder="Texte (facultatif) : ${esc(Calendrier.type(this.typeChoisi).nom)}"><button class="btn actionPrincipale" id="edAjout">Ajouter</button></div>
+        <div class="liste">${(j.tags || []).map(ligneEtiquette).join("") || '<span class="small">Aucune étiquette.</span>'}</div>
+        <div class="types">${types.map(boutonGenre).join("")}</div>
+        <div class="ligne"><input type="text" id="edTexte" placeholder="${indication}"><button class="btn actionPrincipale" id="edAjout">Ajouter</button></div>
       </section>
       <section><h3>Note personnelle</h3>
         <textarea id="edNote" placeholder="Visible seulement ici, en mode modification.">${esc(j.note || "")}</textarea>

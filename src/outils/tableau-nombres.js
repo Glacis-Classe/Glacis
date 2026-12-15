@@ -38,6 +38,10 @@ const TN_COULEURS = [
   ["#ffa8c8", "rose"],
   ["#ffb36b", "orange"],
 ];
+/* un bouton de la capsule, en icône, allumé s'il est actif */
+const boutonDeCapsule = (att, nom, icone, actif) =>
+  `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${esc(nom)}" aria-label="${esc(nom)}">` +
+  `${svg(icone)}</button>`;
 /** Le tableau des nombres (outil) : cases à colorier, à cacher, à révéler. */
 const TabNombres = {
   caches: new Set(),
@@ -144,7 +148,13 @@ const TabNombres = {
   /* le tiroir : jusqu'où va le tableau, et par quel nombre commence la première ligne */
   dessinerTiroir(tiroir) {
     const preferences = this.prefs();
-    tiroir.innerHTML = `<div class="grpNom">Jusqu'à</div><span class="boutonsSegmentes" role="group" aria-label="Jusqu'à">${[59, 79, 99, 100].map(limite => `<button class="btn${preferences.max === limite ? " on" : ""}" data-max="${limite}" title="Nombres jusqu'à ${limite}">≤ ${limite}</button>`).join("")}</span>
+    // un bouton par limite, allumé sur celle du tableau
+    const boutonDeLimite = limite =>
+      `<button class="btn${preferences.max === limite ? " on" : ""}" data-max="${limite}" ` +
+      `title="Nombres jusqu'à ${limite}">≤ ${limite}</button>`;
+    tiroir.innerHTML =
+      `<div class="grpNom">Jusqu'à</div>` +
+      `<span class="boutonsSegmentes" role="group" aria-label="Jusqu'à">${[59, 79, 99, 100].map(boutonDeLimite).join("")}</span>
       <div class="grpNom">Premier nombre</div><span class="boutonsSegmentes" role="group" aria-label="Premier nombre">${[
         [0, "dès 0"],
         [1, "dès 1"],
@@ -197,19 +207,45 @@ const TabNombres = {
   },
   /* la capsule : le nombre mystère (action principale), cacher et montrer ; selon le mode, les couleurs ou la croix */
   capsuleHtml() {
-    const bouton = (att, nom, icone, actif) =>
-      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
-    const paletteCouleurs =
-      this.mode === "colorier"
-        ? `<span class="filet"></span><span class="tnCoul">${TN_COULEURS.map(([teinte, nom]) => `<button class="tableauNombresCouleur${this.couleur === teinte ? " on" : ""}" data-coul="${teinte}" style="--c:${teinte}" title="${esc(nom)}" aria-label="Colorier en ${esc(nom)}"></button>`).join("")}</span>`
-        : "";
-    const croix =
-      this.mode === "croix"
-        ? `<span class="filet"></span><button type="button" class="valeur${this.croixVoir ? " on" : ""}" id="tnCxVoir" aria-pressed="${this.croixVoir}" title="Seule la croix est visible : le reste du tableau est caché (sinon, la croix cache ses cinq nombres : les retrouver avec +1, −1, +10, −10)">${svg("oeil", "iconeSvg iconeDansTexte")}Ne voir que la croix</button>
-          ${this.croixVoir ? "" : bouton('id="tableauNombresLever"', this.croixLevee ? "Reposer la croix" : "Soulever la croix pour voir ses nombres (un appui sur la croix fait de même)", this.croixLevee ? "cache" : "oeil", this.croixLevee)}`
-        : "";
-    return `<button class="btn actionPrincipale" id="tnMyst" title="Un nombre au hasard est remplacé par « ? » : à trouver, puis clic pour le montrer">${svg("de", "iconeSvg iconeDansTexte")}Nombre mystère</button>
-      ${bouton('id="tableauNombresHasard"', "Cacher au hasard : dix nombres", "casesCachees")}${bouton('id="tableauNombresToutCacher"', "Tout cacher", "cache")}${bouton('id="tableauNombresToutMontrer"', "Tout montrer", "oeil")}${paletteCouleurs}${croix}`;
+    const bouton = boutonDeCapsule;
+    return (
+      `<button class="btn actionPrincipale" id="tnMyst" ` +
+      `title="Un nombre au hasard est remplacé par « ? » : à trouver, puis clic pour le montrer">` +
+      `${svg("de", "iconeSvg iconeDansTexte")}Nombre mystère</button>
+      ` +
+      bouton('id="tableauNombresHasard"', "Cacher au hasard : dix nombres", "casesCachees") +
+      bouton('id="tableauNombresToutCacher"', "Tout cacher", "cache") +
+      bouton('id="tableauNombresToutMontrer"', "Tout montrer", "oeil") +
+      this.paletteHtml() +
+      this.croixHtml()
+    );
+  },
+  /* en mode « colorier » : les couleurs à choisir */
+  paletteHtml() {
+    if (this.mode !== "colorier") return "";
+    const couleur = ([teinte, nom]) =>
+      `<button class="tableauNombresCouleur${this.couleur === teinte ? " on" : ""}" data-coul="${teinte}" ` +
+      `style="--c:${teinte}" title="${esc(nom)}" aria-label="Colorier en ${esc(nom)}"></button>`;
+    return `<span class="filet"></span><span class="tnCoul">${TN_COULEURS.map(couleur).join("")}</span>`;
+  },
+  /* en mode « croix » : ne voir que la croix, ou soulever la croix pour voir ses nombres */
+  croixHtml() {
+    if (this.mode !== "croix") return "";
+    const lever = boutonDeCapsule(
+      'id="tableauNombresLever"',
+      this.croixLevee
+        ? "Reposer la croix"
+        : "Soulever la croix pour voir ses nombres (un appui sur la croix fait de même)",
+      this.croixLevee ? "cache" : "oeil",
+      this.croixLevee
+    );
+    return (
+      `<span class="filet"></span><button type="button" class="valeur${this.croixVoir ? " on" : ""}" id="tnCxVoir" ` +
+      `aria-pressed="${this.croixVoir}" title="Seule la croix est visible : le reste du tableau est caché (sinon, la ` +
+      `croix cache ses cinq nombres : les retrouver avec +1, −1, +10, −10)">` +
+      `${svg("oeil", "iconeSvg iconeDansTexte")}Ne voir que la croix</button>
+          ${this.croixVoir ? "" : lever}`
+    );
   },
   /** Branche les réglages du tiroir : jusqu'où va le tableau, début à 0 ou 1. */
   brancherReglages(corps) {
@@ -299,9 +335,27 @@ const TabNombres = {
     const rangees = this.lignes(),
       { debut } = this.prefs();
     const unites = Array.from({ length: 10 }, (_, k) => (debut + k) % 10);
+    // la grille : en-têtes de colonnes (chiffre des unités), puis chaque ligne avec son en-tête
     grille.style.setProperty("--lig", rangees.length);
-    grille.innerHTML = `<button class="tableauNombresEntete tnCoin" title="Tout montrer" aria-label="Tout montrer" data-tout>${svg("oeil", "iconeSvg")}</button>${unites.map((chiffre, indice) => `<button class="tableauNombresEntete" data-col="${indice}" title="Cacher ou montrer la colonne des nombres terminés par ${chiffre}">${chiffre}</button>`).join("")}
-      ${rangees.map((row, i) => `<button class="tableauNombresEntete" data-lig="${i}" title="Cacher ou montrer la ligne de ${row[0]} à ${row.filter(nombre => nombre != null).at(-1)}">${row[0]}</button>${row.map(nombre => (nombre == null ? `<span class="tableauNombresCase vide"></span>` : this.cellule(nombre))).join("")}`).join("")}`;
+    grille.innerHTML =
+      `<button class="tableauNombresEntete tnCoin" title="Tout montrer" aria-label="Tout ` +
+      `montrer" data-tout>${svg("oeil", "iconeSvg")}</button>${unites
+        .map(
+          (chiffre, indice) =>
+            `<button class="tableauNombresEntete" ` +
+            `data-col="${indice}" ` +
+            `title="Cacher ou montrer la colonne des nombres terminés par ${chiffre}">${chiffre}</button>`
+        )
+        .join("")}
+      ${rangees
+        .map(
+          (row, i) =>
+            `<button class="tableauNombresEntete" data-lig="${i}" ` +
+            `title="Cacher ou montrer la ligne de ${row[0]} à ${row.filter(nombre => nombre != null).at(-1)}">` +
+            `${row[0]}</button>${row.map(nombre => this.caseHtml(nombre)).join("")}`
+        )
+        .join("")}`;
+    // un clic sur une case, une ligne ou une colonne la cache ou la montre
     grille
       .querySelectorAll("[data-nombre-case]")
       .forEach(cellule => (cellule.onclick = () => this.clic(+cellule.dataset.nombreCase)));
@@ -329,7 +383,12 @@ const TabNombres = {
   },
   /* ce qu'une case montre : « ? » (mystère), rien (cachée, ou voilée par la croix), sinon son nombre */
   contenu(n) {
-    return this.mystere === n ? "?" : this.caches.has(n) || this.voile(n) ? "" : String(n);
+    if (this.mystere === n) return "?";
+    return this.caches.has(n) || this.voile(n) ? "" : String(n);
+  },
+  /* une case de la grille : vide au bout d'une ligne courte, sinon la cellule de son nombre */
+  caseHtml(nombre) {
+    return nombre == null ? `<span class="tableauNombresCase vide"></span>` : this.cellule(nombre);
   },
   /** Le HTML d'une cellule : caché, voilé, mystère ou colorié. */
   cellule(n) {
@@ -337,7 +396,11 @@ const TabNombres = {
       myst = this.mystere === n,
       voile = this.voile(n),
       teinte = this.couleurs.get(n);
-    return `<button class="tableauNombresCase${cache ? " cache" : ""}${voile ? " voile" : ""}${myst ? " myst" : ""}" data-nombre-case="${n}" style="${teinte ? `--fc:${teinte}` : ""}" aria-label="${cache || myst || voile ? "nombre caché" : n}">${this.contenu(n)}</button>`;
+    return (
+      `<button class="tableauNombresCase${cache ? " cache" : ""}${voile ? " voile" : ""}${myst ? " myst" : ""}" ` +
+      `data-nombre-case="${n}" style="${teinte ? `--fc:${teinte}` : ""}" ` +
+      `aria-label="${cache || myst || voile ? "nombre caché" : n}">${this.contenu(n)}</button>`
+    );
   },
   /* tout caché → tout montrer ; sinon tout cacher */
   basculer(nombres) {
@@ -546,7 +609,10 @@ const TabNombres = {
       .map(([numero, texte]) => {
         const cadre = this.cellEl(numero)?.getBoundingClientRect();
         if (!cadre) return "";
-        return `<div class="tnCxB${numero === n ? " centre" : ""}" style="left:${cadre.left - cadreZone.left}px;top:${cadre.top - cadreZone.top}px;width:${cadre.width}px;height:${cadre.height}px">${levee && texte ? `<i>${esc(texte)}</i>` : ""}</div>`;
+        return (
+          `<div class="tnCxB${numero === n ? " centre" : ""}" ` +
+          `style="left:${cadre.left - cadreZone.left}px;top:${cadre.top - cadreZone.top}px;width:${cadre.width}px;height:${cadre.height}px">${levee && texte ? `<i>${esc(texte)}</i>` : ""}</div>`
+        );
       })
       .join("");
     zoneCroix.innerHTML = `<div class="tnCxP${levee ? " levee" : ""}${this.croixVoir ? " seule" : ""}">${blocs}</div>`;

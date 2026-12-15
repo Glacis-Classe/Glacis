@@ -89,7 +89,7 @@ async def dossier_ancien(navigateur):
     )
     nom = resultat["sauvegarde"]
     copie = await page.evaluate(
-        f"(async () => [(await Sauvegarde.liste()).includes('{nom}'), await Sauvegarde.contenu('{nom}')])()"
+        f"(async () => [(await Sauvegarde.liste()).includes('{nom}'), (await Sauvegarde.contenu('{nom}')).map(({{chemin, contenu}}) => ({{chemin, texte: contenu}}))])()"
     )
     verifier(
         copie[0] and copie[1] == [{"chemin": "reglages/metiers.json", "texte": ancien}],

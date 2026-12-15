@@ -11,6 +11,14 @@ import { ICONES } from "../coeur/icones.js";
 import { Tableau } from "./tableaux.js";
 import { HistoTab } from "./historique.js";
 
+/* le passage de la gomme : un point seul, ou un trait qui suit le geste */
+function traitDeGomme(pointsRelatifs) {
+  if (pointsRelatifs.length === 1)
+    return `<circle cx="${pointsRelatifs[0][0]}" cy="${pointsRelatifs[0][1]}" r="1" stroke="none"/>`;
+  return `<path d="M${pointsRelatifs.map(point => point.join(" ")).join("L")}" fill="none"/>`;
+}
+/* la pointe de chaque curseur dessiné (l'endroit qui touche le tableau) */
+const POINTES_DES_CURSEURS = { gomme: "16 16", crayon: "5 27", stylo: "7 28" };
 /** Le calque de dessin et la gomme des tableaux (membres de Tableau). */
 Tableau.declarerPartie({
   /* Découpes de gomme vectorielles : le masque retire seulement les pixels parcourus,
@@ -25,10 +33,20 @@ Tableau.declarerPartie({
           points = effacement.trajet || [];
         if (!rayonX || !rayonY || !points.length) return "";
         const pointsRelatifs = points.map(([x, y]) => [(x * largeur) / rayonX, (y * hauteur) / rayonY]);
-        return `<g transform="scale(${rayonX} ${rayonY})" fill="black" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pointsRelatifs.length === 1 ? `<circle cx="${pointsRelatifs[0][0]}" cy="${pointsRelatifs[0][1]}" r="1" stroke="none"/>` : `<path d="M${pointsRelatifs.map(point => point.join(" ")).join("L")}" fill="none"/>`}</g>`;
+        return (
+          `<g transform="scale(${rayonX} ${rayonY})" fill="black" stroke="black" stroke-width="2" ` +
+          `stroke-linecap="round" ` +
+          `stroke-linejoin="round">${traitDeGomme(pointsRelatifs)}</g>`
+        );
       })
       .join("");
-    return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="${limites.x}" y="${limites.y}" width="${Math.max(1, limites.w)}" height="${Math.max(1, limites.h)}" style="mask-type:luminance"><rect x="${limites.x}" y="${limites.y}" width="${Math.max(1, limites.w)}" height="${Math.max(1, limites.h)}" fill="white" stroke="none"/>${traces}</mask></defs><g mask="url(#${id})">${dessinSvg}</g>`;
+    return (
+      `<defs><mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="${limites.x}" ` +
+      `y="${limites.y}" width="${Math.max(1, limites.w)}" ` +
+      `height="${Math.max(1, limites.h)}" style="mask-type:luminance">` +
+      `<rect x="${limites.x}" y="${limites.y}" width="${Math.max(1, limites.w)}" height="${Math.max(1, limites.h)}" fill="white" stroke="none"/>${traces}</mask>` +
+      `</defs><g mask="url(#${id})">${dessinSvg}</g>`
+    );
   },
   /** Distance du point au segment [début, fin]. */
   distanceSegment(point, debut, fin) {
@@ -85,9 +103,11 @@ Tableau.declarerPartie({
   },
   /** Dessine le curseur d'un outil (crayon, gomme…) en SVG. */
   curseurOutil(nom, couleur = "#1d2733") {
-    const k = nom === "crayon" ? "crayon" : nom === "gomme" ? "gomme" : "stylo",
-      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><g fill="none" stroke="${esc(couleur)}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</g></svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${k === "gomme" ? "16 16" : k === "crayon" ? "5 27" : "7 28"}, ${k === "gomme" ? "cell" : "crosshair"}`;
+    const k = ["crayon", "gomme"].includes(nom) ? nom : "stylo",
+      svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">` +
+        `<g fill="none" stroke="${esc(couleur)}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</g></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${POINTES_DES_CURSEURS[k]}, ${k === "gomme" ? "cell" : "crosshair"}`;
   },
   masquerApercuGomme() {
     document.getElementById("tbGommeZone")?.remove();

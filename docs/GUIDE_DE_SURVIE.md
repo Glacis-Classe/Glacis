@@ -1,18 +1,18 @@
 # Guide de survie
 
 **C'est la seule porte d'entrée pour qui débute** : lisez ce guide en premier, il renvoie ensuite à tout le reste
-(`README.md`, `LISEZ-MOI.md` et le guide de reprise s'adressent à d'autres lecteurs).
+(`README.md`, `AGENTS.md`, `LISEZ-MOI.md` et le guide de reprise s'adressent à d'autres lecteurs).
 
 **En bref.** Ce qu'il faut savoir faire seul, sans aide : installer les outils, fabriquer la page, vérifier que tout va
 bien, voir ce qui a changé, annuler, et que faire quand quelque chose casse. Une page, en français simple ; les mots
 marqués d'un ↗ sont expliqués dans le [glossaire](GLOSSAIRE.md#mots-du-métier). Écrit le 29 novembre 2026 pour un Mac
 (la classe utilise un PC Windows, mais on développe sur le Mac).
 
-> Les étapes 1 à 3 ont été essayées sur une machine Linux, **pas encore sur le Mac** : notez
+> Les étapes 1 à 3 ont été essayées sur la machine de travail des assistants (Linux), **pas encore sur le Mac** : notez
 > ce qui coince, c'est ainsi qu'on améliore ce guide.
 
 Toutes les commandes se tapent dans le **Terminal** (Applications › Utilitaires › Terminal), dans le dossier du
-dépôt ↗ : `cd` suivi du chemin du dossier, par exemple `cd ~/Documents/Glacis`.
+dépôt ↗ : `cd` suivi du chemin du dossier, par exemple `cd ~/Documents/Ma-classe`.
 
 ## 1. Installer les outils (une fois)
 

@@ -6,5 +6,6 @@
   "trailingComma": "es5",
   "arrowParens": "avoid",
   "bracketSpacing": true,
-  "endOfLine": "lf"
+  "endOfLine": "lf",
+  "overrides": [{ "files": ["*.js", "*.mjs"], "options": { "embeddedLanguageFormatting": "off" } }]
 }

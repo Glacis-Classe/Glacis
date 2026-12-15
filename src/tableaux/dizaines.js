@@ -36,8 +36,12 @@ const FORMES_BOITES = {
   carre: { nom: "Carrés", svg: teinte => `<rect x="1.3" y="1.3" width="7.4" height="7.4" rx=".9" fill="${teinte}"/>` },
   cube: {
     nom: "Cubes",
+    /* un petit cube en relief : la face, le dessus et le côté plus clairs, puis le contour */
     svg: teinte =>
-      `<rect x="1.2" y="2.6" width="6.2" height="6.2" fill="${teinte}"/><path d="M1.2 2.6L2.6 1.2h6.2L7.4 2.6z" fill="${teinte}" opacity=".6"/><path d="M7.4 2.6l1.4-1.4v6.2L7.4 8.8z" fill="${teinte}" opacity=".8"/><path d="M1.2 2.6L2.6 1.2h6.2v6.2L7.4 8.8H1.2z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".35"/>`,
+      `<rect x="1.2" y="2.6" width="6.2" height="6.2" fill="${teinte}"/>` +
+      `<path d="M1.2 2.6L2.6 1.2h6.2L7.4 2.6z" fill="${teinte}" opacity=".6"/>` +
+      `<path d="M7.4 2.6l1.4-1.4v6.2L7.4 8.8z" fill="${teinte}" opacity=".8"/>` +
+      `<path d="M1.2 2.6L2.6 1.2h6.2v6.2L7.4 8.8H1.2z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".35"/>`,
   },
   etoile: {
     nom: "Étoiles",
@@ -98,7 +102,7 @@ function orienterDessin(largeurTotale, hauteurTotale, dessin, tourner) {
 }
 /* images des pièces et billets de l'outil Monnaie (coeur/monnaie-images.js), converties une seule fois en adresses
    courtes « blob: » : chaque élément dessiné ne recopie pas les données de l'image */
-/* Repli (21 novembre 2026, capture d'écran : pièces et billets en images cassées) : une page dont la politique de
+/* Repli : une page dont la politique de
    sécurité refuse les images « blob: » (aperçu d'un fichier dans une autre application, site qui ne les permet pas)
    reçoit les adresses « data: » d'origine. Détecté au chargement (sonder) ou au premier refus (securitypolicyviolation) ;
    le tableau ouvert est alors redessiné. */
@@ -187,7 +191,8 @@ const PATRON = {
 /* couleur de l'élément i d'une dizaine : st.coulsI (couleurs gardées des unités d'un paquet, tableaux/manipulation.js), sinon
    la couleur du rang, ou la 2ᵉ couleur pour les 5 suivantes (« Deux couleurs : 5 + 5 ») */
 const couleurElement = (style, i) => style.coulsI?.[i] || (style.cinq && i >= 5 ? style.couleur2 : style.couleur);
-/** Un jeton dessiné (forme du style), en texte SVG. @param {object} st style @param {number} k rang de l'élément dans la dizaine (pour sa couleur) @param {number} x @param {number} y @returns {string} */
+/** Un jeton dessiné (forme du style), en texte SVG. @param {object} st style @param {number} k rang de l'élément dans
+ *  la dizaine (pour sa couleur) @param {number} x @param {number} y @returns {string} */
 const jeton = (style, k, x, y) =>
   `<g transform="translate(${x} ${y})">${(FORMES_BOITES[style.forme] || FORMES_BOITES.rond).svg(couleurElement(style, k))}</g>`;
 /** Une dizaine (ou un groupe d'unités) dessinée : k éléments (10 pour une dizaine complète) ; rend {w, h, svg} en cases.
@@ -207,7 +212,12 @@ function dessinBarre(style, k, unites, h, fond) {
       const teinte = couleurElement(style, i);
       const x = h ? i * 13 : 0,
         y = h ? 0 : i * 13;
-      return `<g transform="translate(${x} ${y})"><rect x="1" y="3" width="8" height="8" fill="${teinte}" stroke="#1d2733" stroke-width=".6"/><path d="M1 3l2-2h8l-2 2z" fill="${teinte}" opacity=".65" stroke="#1d2733" stroke-width=".4"/><path d="M9 3l2-2v8l-2 2z" fill="${teinte}" opacity=".8" stroke="#1d2733" stroke-width=".4"/></g>`;
+      return (
+        `<g transform="translate(${x} ${y})">` +
+        `<rect x="1" y="3" width="8" height="8" fill="${teinte}" stroke="#1d2733" stroke-width=".6"/>` +
+        `<path d="M1 3l2-2h8l-2 2z" fill="${teinte}" opacity=".65" stroke="#1d2733" stroke-width=".4"/>` +
+        `<path d="M9 3l2-2v8l-2 2z" fill="${teinte}" opacity=".8" stroke="#1d2733" stroke-width=".4"/></g>`
+      );
     };
     const longueur = k * 13 - 1;
     let dessin = "";
@@ -223,25 +233,47 @@ function dessinBarre(style, k, unites, h, fond) {
       ? `<rect x="${1 + i * 10}" y="3" width="10" height="10" fill="${teinte}" stroke="#1d2733" stroke-width=".6"/>`
       : `<rect x="1" y="${3 + i * 10}" width="10" height="10" fill="${teinte}" stroke="#1d2733" stroke-width=".6"/>`;
   }
-  /* faces du dessus et du côté : une par cube quand chaque cube a sa couleur */
-  const couleursPerso = style.coulsI
-    ? Array.from({ length: 10 }, (_, i) =>
-        h
-          ? `<path d="M${1 + i * 10} 3l2-2h10l-2 2z" fill="${couleurElement(style, i)}" opacity=".6" stroke="#1d2733" stroke-width=".3"/>` +
-            (i === 9
-              ? `<path d="M101 3l2-2v10l-2 2z" fill="${couleurElement(style, 9)}" opacity=".8" stroke="#1d2733" stroke-width=".5"/>`
-              : "")
-          : `<path d="M11 ${3 + i * 10}l2-2v10l-2 2z" fill="${couleurElement(style, i)}" opacity=".8" stroke="#1d2733" stroke-width=".3"/>` +
-            (i === 0
-              ? `<path d="M1 3l2-2h10l-2 2z" fill="${couleurElement(style, 0)}" opacity=".6" stroke="#1d2733" stroke-width=".5"/>`
-              : "")
-      ).join("")
-    : h
-      ? `<path d="M1 3l2-2h100l-2 2z" fill="${style.couleur}" opacity=".6" stroke="#1d2733" stroke-width=".5"/><path d="M101 3l2-2v10l-2 2z" fill="${style.cinq ? style.couleur2 : style.couleur}" opacity=".8" stroke="#1d2733" stroke-width=".5"/>`
-      : `<path d="M1 3l2-2h10l-2 2z" fill="${style.couleur}" opacity=".6" stroke="#1d2733" stroke-width=".5"/><path d="M11 3l2-2v100l-2 2z" fill="${style.couleur}" opacity=".8" stroke="#1d2733" stroke-width=".5"/>`;
+  const couleursPerso = facesDeLaBarre(style, h);
   return h
     ? { w: 10.4, h: 1.4, svg: `<svg viewBox="0 0 104 14">${dessin}${couleursPerso}</svg>` }
     : { w: 1.4, h: 10.4, svg: `<svg viewBox="0 0 14 104">${dessin}${couleursPerso}</svg>` };
+}
+/* barre couchée : le dessus d'un cube (et le bout droit de la barre après le dernier) */
+function dessusDuCube(style, i) {
+  const dessus =
+    `<path d="M${1 + i * 10} 3l2-2h10l-2 2z" fill="${couleurElement(style, i)}" opacity=".6" ` +
+    `stroke="#1d2733" stroke-width=".3"/>`;
+  if (i !== 9) return dessus;
+  return (
+    dessus +
+    `<path d="M101 3l2-2v10l-2 2z" fill="${couleurElement(style, 9)}" opacity=".8" stroke="#1d2733" stroke-width=".5"/>`
+  );
+}
+/* barre debout : le côté d'un cube (et le dessus de la barre au-dessus du premier) */
+function coteDuCube(style, i) {
+  const cote =
+    `<path d="M11 ${3 + i * 10}l2-2v10l-2 2z" fill="${couleurElement(style, i)}" opacity=".8" ` +
+    `stroke="#1d2733" stroke-width=".3"/>`;
+  if (i !== 0) return cote;
+  return (
+    cote +
+    `<path d="M1 3l2-2h10l-2 2z" fill="${couleurElement(style, 0)}" opacity=".6" stroke="#1d2733" stroke-width=".5"/>`
+  );
+}
+/* faces du dessus et du côté d'une barre : une par cube quand chaque cube a sa couleur, sinon une seule pour la barre */
+function facesDeLaBarre(style, h) {
+  if (style.coulsI)
+    return Array.from({ length: 10 }, (_, i) => (h ? dessusDuCube(style, i) : coteDuCube(style, i))).join("");
+  if (h)
+    return (
+      `<path d="M1 3l2-2h100l-2 2z" fill="${style.couleur}" opacity=".6" stroke="#1d2733" stroke-width=".5"/>` +
+      `<path d="M101 3l2-2v10l-2 2z" fill="${style.cinq ? style.couleur2 : style.couleur}" opacity=".8" ` +
+      `stroke="#1d2733" stroke-width=".5"/>`
+    );
+  return (
+    `<path d="M1 3l2-2h10l-2 2z" fill="${style.couleur}" opacity=".6" stroke="#1d2733" stroke-width=".5"/>` +
+    `<path d="M11 3l2-2v100l-2 2z" fill="${style.couleur}" opacity=".8" stroke="#1d2733" stroke-width=".5"/>`
+  );
 }
 /** Dessine des bûchettes (paquets de dix et unités). */
 function dessinBuchettes(style, k, unites, h, fond) {
@@ -254,7 +286,9 @@ function dessinBuchettes(style, k, unites, h, fond) {
   let dessin = "";
   for (let i = 0; i < k; i++) {
     const x = 1 + i * pas;
-    dessin += `<rect x="${x}" y="1" width="${epaisseur}" height="${longueur}" rx="1.2" fill="${style.coulsI ? couleurElement(style, i) : style.couleur}" stroke="#1d2733" stroke-width=".45"/><rect x="${x + 0.55}" y="2.2" width=".7" height="${longueur - 2.4}" rx=".35" fill="#fff" opacity=".35"/>`;
+    dessin +=
+      `<rect x="${x}" y="1" width="${epaisseur}" height="${longueur}" rx="1.2" fill="${style.coulsI ? couleurElement(style, i) : style.couleur}" stroke="#1d2733" stroke-width=".45"/>` +
+      `<rect x="${x + 0.55}" y="2.2" width=".7" height="${longueur - 2.4}" rx=".35" fill="#fff" opacity=".35"/>`;
   }
   if (!unites)
     dessin += `<rect x=".3" y="${longueur / 2 - 0.7}" width="${largeurTotale - 0.6}" height="3.4" rx="1.6" fill="${style.cinq ? style.couleur2 : "#1d2733"}" stroke="#1d2733" stroke-width=".4"/>`;
@@ -330,7 +364,9 @@ const DESSINS_DIZ = {
   constellation: dessinConstellation,
 };
 /* affiche d dizaines complètes et u unités dans la zone */
-/** Affiche d dizaines complètes et u unités dans la zone, à la taille qui la remplit. @param {HTMLElement} zone @param {number} d @param {number} u @param {object} [style] @param {object} [opts] max (taille de case), vide, total, detail */
+/** Affiche d dizaines complètes et u unités dans la zone, à la taille qui la remplit. @param {HTMLElement} zone
+ *  @param {number} d @param {number} u @param {object} [style] @param {object} [opts] max (taille de case), vide,
+ *  total, detail */
 function dizaines(zone, nombreDiz, nombreUnites, style = styleBoites(), options = {}) {
   // limites : de 0 à 10 dizaines, de 0 à 9 unités
   nombreDiz = Math.max(0, Math.min(10, nombreDiz | 0));
@@ -357,7 +393,7 @@ function dizaines(zone, nombreDiz, nombreUnites, style = styleBoites(), options 
       el(
         "div",
         { class: "dizainesTotal" },
-        `${total}${options.detail !== false && nombreDiz ? ` <small>= ${nombreDiz} dizaine${nombreDiz > 1 ? "s" : ""}${nombreUnites ? ` et ${nombreUnites} unité${nombreUnites > 1 ? "s" : ""}` : ""}</small>` : ""}`
+        `${total}${options.detail !== false && nombreDiz ? decompositionHtml(nombreDiz, nombreUnites) : ""}`
       )
     );
   // la taille se calcule après l'affichage, quand la zone a ses vraies dimensions
@@ -427,7 +463,9 @@ function dessinCentaine(style, cells) {
   return {
     w: 10.2,
     h: 10.2,
-    svg: `<svg viewBox="0 0 102 102">${fond}<g stroke="#fff" stroke-opacity=".55" stroke-width=".8">${dessin}</g><rect x="1" y="1" width="100" height="100" rx="1.5" fill="none" stroke="#1d2733" stroke-width="1.6"/></svg>`,
+    svg:
+      `<svg viewBox="0 0 102 102">${fond}<g stroke="#fff" stroke-opacity=".55" stroke-width=".8">${dessin}</g>` +
+      `<rect x="1" y="1" width="100" height="100" rx="1.5" fill="none" stroke="#1d2733" stroke-width="1.6"/></svg>`,
   };
 }
 /* cells : couleurs gardées d'un millier fait de centaines de couleurs (cells[centaine][dizaine][unité]) : les centaines sont
@@ -441,7 +479,11 @@ function dessinMillier(style, cells) {
     return {
       w: 8.6,
       h: 5.4,
-      svg: `<svg viewBox="0 0 86 54">${[0, 1, 2].map(i => ImgMonnaie.image("10000", i * 4, i * 4, 74, 40)).join("")}<rect x="30" y="7" width="14" height="44" rx="2" fill="#f2e3b3" stroke="#1d2733" stroke-width=".8"/><text x="37" y="29" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 37 29)" font-size="8.5" font-weight="800" fill="#1d2733" font-family="sans-serif">1 000 €</text></svg>`,
+      svg:
+        `<svg viewBox="0 0 86 54">${[0, 1, 2].map(i => ImgMonnaie.image("10000", i * 4, i * 4, 74, 40)).join("")}<rect ` +
+        `x="30" y="7" width="14" height="44" rx="2" fill="#f2e3b3" stroke="#1d2733" stroke-width=".8"/>` +
+        (`<text x="37" y="29" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 37 29)" ` +
+          `font-size="8.5" font-weight="800" fill="#1d2733" font-family="sans-serif">1 000 €</text></svg>`),
     };
   const teinte = couleurDuRang(style, "m");
   let dessin = "",
@@ -488,13 +530,16 @@ function dessinMillier(style, cells) {
   return {
     w: 12.6,
     h: 12.6,
-    svg: `<svg viewBox="-1 -1 102 102">${avant}${dessus}<path d="M0 20L20 0H100L80 20z" fill="#fff" fill-opacity=".38"/>
+    svg:
+      `<svg viewBox="-1 -1 102 102">${avant}${dessus}<path d="M0 20L20 0H100L80 20z" fill="#fff" fill-opacity=".38"/>
     ${cote}<path d="M80 20L100 0V80L80 100z" fill="#000" fill-opacity=".22"/>
-    <g stroke="#fff" stroke-opacity=".5" stroke-width=".6">${dessin}</g><path d="M0 20H80V100H0zM0 20L20 0H100L80 20M80 100L100 80V0" fill="none" stroke="#1d2733" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    <g stroke="#fff" stroke-opacity=".5" stroke-width=".6">${dessin}</g>` +
+      `<path d="M0 20H80V100H0zM0 20L20 0H100L80 20M80 100L100 80V0" fill="none" stroke="#1d2733" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
   };
 }
 /* affiche un nombre en blocs : une rangée par ordre (milliers, centaines, dizaines, unités) */
-/** Affiche un nombre en blocs (milliers, centaines, dizaines, unités) dans la zone. @param {HTMLElement} zone @param {{u: number, d: number, c: number, m: number}} ch chiffres @param {object} [style] @param {object} [opts] */
+/** Affiche un nombre en blocs (milliers, centaines, dizaines, unités) dans la zone. @param {HTMLElement} zone @param
+ *  {{u: number, d: number, c: number, m: number}} ch chiffres @param {object} [style] @param {object} [opts] */
 function blocsNombre(zone, chiffres, style = styleBoites(), options = {}) {
   if (!chiffres.m && !chiffres.c) return dizaines(zone, chiffres.d, chiffres.u, style, options);
   const groupes = [];
@@ -570,6 +615,58 @@ function blocsNombre(zone, chiffres, style = styleBoites(), options = {}) {
     });
   });
 }
+/* sous le total : « = 3 dizaines et 4 unités » */
+function decompositionHtml(nombreDiz, nombreUnites) {
+  const pluriel = n => (n > 1 ? "s" : ""),
+    unites = nombreUnites ? ` et ${nombreUnites} unité${pluriel(nombreUnites)}` : "";
+  return ` <small>= ${nombreDiz} dizaine${pluriel(nombreDiz)}${unites}</small>`;
+}
+/* une pastille de couleur d'une rangée (marquée si c'est la couleur actuelle) */
+const pastilleHtml = (nom, cle, teinte, actuelle) =>
+  `<button class="echantillonCouleur${actuelle === teinte ? " on" : ""}" data-${cle}="${teinte}" style="background:${teinte}" ` +
+  `title="${esc(nom)}" aria-label="${esc(nom)} : ${teinte}" aria-pressed="${actuelle === teinte}"></button>`;
+/* la petite image d'une représentation, pour le bouton qui la choisit */
+function apercuDeRepresentation(style, niveauRang) {
+  const piece = dessinDiz({ ...style, repr: niveauRang, sens: SENS_REPR[niveauRang] || "h" }, 10, false);
+  return `<span class="dizainesAspectApercu" style="aspect-ratio:${piece.w}/${piece.h}">${piece.svg}</span>`;
+}
+/* un bouton par représentation de la dizaine, avec son aperçu */
+const boutonsDeRepresentation = style =>
+  Object.entries(REPRES_DIZ)
+    .map(
+      ([cle, valeur]) =>
+        `<button class="btn${style.repr === cle ? " on" : ""}" data-representation="${cle}">` +
+        `${apercuDeRepresentation(style, cle)}<span>${valeur}</span></button>`
+    )
+    .join("");
+/* jetons et perles : le choix de leur forme */
+function formesDesJetonsHtml(style) {
+  if (!["boite", "constellation", "perles"].includes(style.repr)) return "";
+  return `<h4>${style.repr === "perles" ? "Perles" : "Jetons"}</h4><div class="dizainesAspectFormes">${Object.entries(
+    FORMES_BOITES
+  )
+    .map(
+      ([cle, forme]) =>
+        `<button class="btn${style.forme === cle ? " on" : ""}" data-forme-jeton="${cle}"><svg viewBox="0 0 10 10">${forme.svg(couleurDuRang(style, "d"))}</svg>${esc(forme.nom)}</button>`
+    )
+    .join("")}</div>`;
+}
+/* les noms des deux sens (couché, debout) selon la représentation */
+const SENS_DES_REPRESENTATIONS = new Map([
+  ["barre", ["Barres couchées", "Barres debout"]],
+  ["buchettes", ["Fagots couchés", "Fagots debout"]],
+  ["perles", ["Tiges couchées", "Tiges debout"]],
+]);
+/* le choix du sens des éléments (rien pour la monnaie) */
+function sensDesElementsHtml(style) {
+  if (style.repr === "monnaie") return "";
+  const sens = SENS_DES_REPRESENTATIONS.get(style.repr) || ["Couchée", "Debout"];
+  return (
+    `<div class="groupeTroisBoutons">` +
+    `<button class="btn${style.sens !== "v" ? " on" : ""}" data-s="h">${sens[0]}</button>` +
+    `<button class="btn${style.sens === "v" ? " on" : ""}" data-s="v">${sens[1]}</button></div>`
+  );
+}
 /** panneau « Aspect des éléments » : représentation de la dizaine, jetons, couleur de chaque rang, 2ᵉ couleur du 5 + 5,
    fond des boîtes ; chaque couleur se choisit dans la palette ou avec « Autre » (sélecteur de couleur du système) */
 const AspectBoites = {
@@ -600,7 +697,14 @@ const AspectBoites = {
   rangee(nom, cle, liste, actuelle) {
     const hex = /^#[0-9a-f]{6}$/i.test(actuelle) ? actuelle : "#d23b3b",
       perso = !liste.includes(actuelle);
-    return `<div class="dizainesAspectLigne" data-ligne="${cle}"><span class="dizainesAspectNom">${esc(nom)}</span><span class="dizainesAspectCouleurs">${liste.map(teinte => `<button class="echantillonCouleur${actuelle === teinte ? " on" : ""}" data-${cle}="${teinte}" style="background:${teinte}" title="${esc(nom)}" aria-label="${esc(nom)} : ${teinte}" aria-pressed="${actuelle === teinte}"></button>`).join("")}<label class="dizainesAspectPerso${perso ? " on" : ""}" title="Autre couleur"><input type="color" data-${cle}-p value="${hex}" aria-label="${esc(nom)} : autre couleur"><span>Autre</span></label></span></div>`;
+    return (
+      `<div class="dizainesAspectLigne" data-ligne="${cle}">` +
+      `<span class="dizainesAspectNom">${esc(nom)}</span>` +
+      (`<span class="dizainesAspectCouleurs">${liste.map(teinte => pastilleHtml(nom, cle, teinte, actuelle)).join("")}<label ` +
+        `class="dizainesAspectPerso${perso ? " on" : ""}" title="Autre `) +
+      `couleur"><input type="color" data-${cle}-p value="${hex}" aria-label="${esc(nom)} : autre couleur">` +
+      `<span>Autre</span></label></span></div>`
+    );
   },
   /** Dessine la fenêtre des réglages d'aspect. */
   rendre() {
@@ -613,53 +717,29 @@ const AspectBoites = {
   },
   /* le panneau : représentations (avec leur aperçu), jetons, couleurs de chaque rang, sens, total */
   html(style, couleurs) {
-    // petite image de chaque représentation, pour le bouton qui la choisit
-    const apercu = niveauRang => {
-      const piece = dessinDiz({ ...style, repr: niveauRang, sens: SENS_REPR[niveauRang] || "h" }, 10, false);
-      return `<span class="dizainesAspectApercu" style="aspect-ratio:${piece.w}/${piece.h}">${piece.svg}</span>`;
-    };
-    // ce qui change selon la représentation : choix de la forme (jetons, perles), fond des boîtes, monnaie à couleurs fixes
-    const jetons = ["boite", "constellation", "perles"].includes(style.repr),
-      boites = ["boite", "constellation"].includes(style.repr),
-      monnaie = style.repr === "monnaie";
-    // noms des deux sens (couché, debout) selon la représentation
-    const SENS = {
-      barre: ["Barres couchées", "Barres debout"],
-      buchettes: ["Fagots couchés", "Fagots debout"],
-      perles: ["Tiges couchées", "Tiges debout"],
-    }[style.repr] || ["Couchée", "Debout"];
-    // le panneau : représentation, forme, couleurs, sens, affichage du nombre
     return `<div class="dizainesAspect">
-      <h4>Représentation</h4><div class="dizainesAspectRepresentations">${Object.entries(REPRES_DIZ)
-        .map(
-          ([cle, valeur]) =>
-            `<button class="btn${style.repr === cle ? " on" : ""}" data-representation="${cle}">${apercu(cle)}<span>${valeur}</span></button>`
-        )
-        .join("")}</div>
-      ${
-        jetons
-          ? `<h4>${style.repr === "perles" ? "Perles" : "Jetons"}</h4><div class="dizainesAspectFormes">${Object.entries(
-              FORMES_BOITES
-            )
-              .map(
-                ([cle, forme]) =>
-                  `<button class="btn${style.forme === cle ? " on" : ""}" data-forme-jeton="${cle}"><svg viewBox="0 0 10 10">${forme.svg(couleurDuRang(style, "d"))}</svg>${esc(forme.nom)}</button>`
-              )
-              .join("")}</div>`
-          : ""
-      }
+      <h4>Représentation</h4><div class="dizainesAspectRepresentations">${boutonsDeRepresentation(style)}</div>
+      ${formesDesJetonsHtml(style)}
       <h4>Couleurs des éléments</h4>
-      ${
-        monnaie
-          ? `<p class="small">La monnaie garde les vraies couleurs des pièces et des billets.</p>`
-          : `<div class="aspCR">${this.RANGS_C.map(([niveauRang, valeur]) => this.rangee(valeur, "cr-" + niveauRang, COULEURS_BOITES, couleurDuRang(style, niveauRang))).join("")}
-        ${style.cinq ? this.rangee(style.repr === "buchettes" ? "Élastique" : "5 suivantes", "aspect-couleur-deux", COULEURS_BOITES, style.couleur2) : ""}
-        ${boites ? this.rangee("Fond des boîtes", "aspect-fond", FONDS_BOITES, style.fond || "#ffffff") : ""}</div>
-      <div class="aspRap"><button class="btn" id="asColonnes" title="${esc(couleurs.nom)}">Comme les colonnes du tableau</button><button class="btn" id="dizainesAspectUneCouleur" title="Toutes les couleurs comme celle des dizaines">Une seule couleur</button></div>
-      <label class="boutonBascule"><input type="checkbox" id="asCinq" ${style.cinq ? "checked" : ""}> ${style.repr === "buchettes" ? "Élastique de couleur" : "Deux couleurs : 5 + 5"}</label>`
-      }
-      ${monnaie ? "" : `<div class="groupeTroisBoutons"><button class="btn${style.sens !== "v" ? " on" : ""}" data-s="h">${SENS[0]}</button><button class="btn${style.sens === "v" ? " on" : ""}" data-s="v">${SENS[1]}</button></div>`}
+      ${this.couleursDesElementsHtml(style, couleurs)}
+      ${sensDesElementsHtml(style)}
       <label class="boutonBascule"><input type="checkbox" id="dizainesAspectTotal" ${style.total ? "checked" : ""}> Afficher le nombre sous les dizaines</label></div>`;
+  },
+  /* les couleurs de chaque rang, de la 2ᵉ couleur (5 + 5) et du fond des boîtes ; la monnaie garde ses couleurs */
+  couleursDesElementsHtml(style, couleurs) {
+    if (style.repr === "monnaie")
+      return `<p class="small">La monnaie garde les vraies couleurs des pièces et des billets.</p>`;
+    // ce qui change selon la représentation : 2ᵉ couleur des bûchettes (l'élastique), fond des boîtes
+    const nomDesCinq = style.repr === "buchettes" ? "Élastique" : "5 suivantes",
+      boites = ["boite", "constellation"].includes(style.repr);
+    return (
+      `<div class="aspCR">${this.RANGS_C.map(([niveauRang, valeur]) => this.rangee(valeur, "cr-" + niveauRang, COULEURS_BOITES, couleurDuRang(style, niveauRang))).join("")}
+        ${style.cinq ? this.rangee(nomDesCinq, "aspect-couleur-deux", COULEURS_BOITES, style.couleur2) : ""}
+        ${boites ? this.rangee("Fond des boîtes", "aspect-fond", FONDS_BOITES, style.fond || "#ffffff") : ""}</div>
+      <div class="aspRap"><button class="btn" id="asColonnes" title="${esc(couleurs.nom)}">Comme les colonnes du tableau</button>` +
+      `<button class="btn" id="dizainesAspectUneCouleur" title="Toutes les couleurs comme celle des dizaines">Une seule couleur</button></div>
+      <label class="boutonBascule"><input type="checkbox" id="asCinq" ${style.cinq ? "checked" : ""}> ${style.repr === "buchettes" ? "Élastique de couleur" : "Deux couleurs : 5 + 5"}</label>`
+    );
   },
   /** Branche les boutons de la fenêtre d'aspect. */
   brancher(conteneur, couleurs) {

@@ -1,0 +1,14 @@
+{
+  "nom": "Nouvelle appli",
+  "version": "0.1.0",
+  "description": "Ce que fait l'appli, en une phrase",
+  "couleur": "#3b6fd4",
+  "icone": "icone.svg",
+  "notes": [
+    "Première version."
+  ],
+  "auteur": "Franck VARAULT",
+  "licence": "GPL-3.0-or-later",
+  "entree": "index.html",
+  "hors_ligne": true
+}

@@ -1,4 +1,4 @@
-"""Les métiers en images (eleves/metiers-images.js ; demande du 2 décembre 2026, maquette validée) :
+"""Les métiers en images :
 dix-huit images dessinées en code, un contraste d'au moins 3 entre l'objet et son fond, le distributeur sans main ;
 les six pictogrammes des métiers du départ montrent d'office leur image, un autre pictogramme garde son dessin au trait ;
 le widget Métiers (taille moyenne : image et prénoms, nom au survol ; grande : image, nom et prénoms), le panneau des

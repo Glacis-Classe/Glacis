@@ -1,5 +1,5 @@
 /* =====================================================================
-   ÉDITION : CLASSE OU REMPLAÇANT, DANS UNE SEULE PAGE (lot D de l'audit, décision du 12 novembre 2026)
+   ÉDITION : CLASSE OU REMPLAÇANT, DANS UNE SEULE PAGE
    Avant, l'édition remplaçant était un fichier à part (zip pour la clé USB). Désormais la même page sert aux deux ;
    l'édition se décide au démarrage :
    · dans l'application Windows : toujours « classe » ;
@@ -16,12 +16,13 @@
    Données : lit et écrit les clés communes « gl-edition: » (édition choisie) et « gl-panneaux », et « glacis-leger » ;
      lit la balise <meta name="glacis-publication"> (version en ligne ou non).
    Accroches : aucune. */
-/** VERSION EN LIGNE (demande du 5 décembre 2026) : la page construite par « python3 build/construire.py
+/** VERSION EN LIGNE : la page construite par « python3 build/construire.py
    --en-ligne », faite pour être ouverte sur le site comme version d'essai. Elle est toujours une classe de démonstration
    (voir DEMO) : aucun dossier, aucun prénom de la classe ; les fonctions de la version installée y sont grisées
    (coeur/en-ligne.js). La construction écrit « en-ligne » dans la balise <meta name="glacis-publication"> ;
    l'adresse ne peut pas l'allumer ni l'éteindre. */
-const EN_LIGNE = document.querySelector('meta[name="glacis-publication"]')?.content === "en-ligne";
+const EN_LIGNE =
+  /** @type {?HTMLMetaElement} */ (document.querySelector('meta[name="glacis-publication"]'))?.content === "en-ligne";
 /** CLASSE DE DÉMONSTRATION (audit de l'assistant, 12 novembre 2026) : « ?classe-demo » dans l'adresse, ou la version en
    ligne. La page est alors une classe fictive (accompagnement/demonstration.js) : édition « classe », sans rien retenir
    pour cette page ; clés du navigateur sous le préfixe « gldemo », vidées à chaque ouverture ; jamais le dossier retenu
@@ -54,7 +55,7 @@ if (DEMO) {
       if (valeurLue != null) localStorage.setItem(vers, valeurLue);
     } catch {}
 }
-/** ÉDITION REMPLAÇANT HORS 6.0 (décision du 22 novembre 2026) : la page est toujours l'édition « classe ». Le code de l'édition Remplaçant est
+/** ÉDITION REMPLAÇANT HORS 6.0 : la page est toujours l'édition « classe ». Le code de l'édition Remplaçant est
    gardé tel quel pour sa refonte (remplacant/edition-remplacant.js, branches EDITION === "remplacant") ; il suffit de
    passer REMPLACANT_DISPONIBLE à true pour le retrouver. Le mode remplaçant DE LA CLASSE (« Je suis remplaçant·e » sur
    la page de l'enseignant : notice, message) n'est pas concerné : il fait partie de l'édition « classe ». */
@@ -72,7 +73,9 @@ const EDITION = (() => {
   })();
   const cle = "gl-edition:" + chemin,
     parametres = new URLSearchParams(location.search);
-  let e = parametres.has("remplacant") ? "remplacant" : parametres.has("classe") ? "classe" : "";
+  let e = "";
+  if (parametres.has("classe")) e = "classe";
+  if (parametres.has("remplacant")) e = "remplacant";
   try {
     if (e) localStorage.setItem(cle, e);
     else e = localStorage.getItem(cle) || "";
@@ -81,7 +84,10 @@ const EDITION = (() => {
   return e === "remplacant" ? "remplacant" : "classe";
 })();
 /** préfixe des clés du navigateur (données séparées) et nom du dossier dans les textes */
-const MC = DEMO ? "gldemo" : EDITION === "remplacant" ? "glremp" : "glacis";
+const MC = (() => {
+  if (DEMO) return "gldemo";
+  return EDITION === "remplacant" ? "glremp" : "glacis";
+})();
 /** Le nom du dossier de la classe dans les textes : « Glacis » (« Données » pour le remplaçant). */
 const DOSSIER_NOM = EDITION === "remplacant" ? "Données" : "Glacis";
 /** Changer d'édition (changer) et ce qui en dépend (actif, nom). */
@@ -109,7 +115,7 @@ const Edition = {
 /** Le mode remplaçant de la classe (remplacant/mode-remplacant.js) déclare ici s'il est actif (le socle et les écrans le demandent ici, sans connaître le module du mode remplaçant). */
 const ModeRemplacant = {
   _actif: null,
-  /** @param {Function} f vrai pendant le mode remplaçant */
+  /** @param {Function} fonction vrai pendant le mode remplaçant */
   declarer(fonction) {
     this._actif = fonction;
   },

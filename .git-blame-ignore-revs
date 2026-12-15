@@ -1,0 +1,11 @@
+# Envois de pure mise en forme : « git blame » les ignore, pour que chaque ligne garde son vrai auteur et sa vraie date.
+# GitHub lit ce fichier tout seul. En local, une fois : git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Règle : un envoi de mise en forme ne contient QUE de la mise en forme (docs/REGLES_DU_CODE.md § 3) ; on l'inscrit ici.
+
+# Lot 1 de la restructuration (25 novembre 2026) : Prettier 3.10.1 sur tout le JavaScript et le CSS de src/.
+f2735aae44d4e3e8dfe8b49ed7360231d40cf5f8
+
+# Lot 14 de la restructuration (26 novembre 2026) : Prettier sur les scripts JavaScript de tests/ et build/ et sur les deux applis intégrées, black sur le Python de tests/, build/ et themes/, cargo fmt sur l application. Aucun autre changement.
+d2b2cb5574a99bb4339d34ab595bad0a84ecf349
+# Lot 14 (suite) : le Python de build/, que black excluait par défaut. Aucun autre changement.
+45794095ddeb56c403777af6d7ae160df962357d

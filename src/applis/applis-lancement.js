@@ -6,7 +6,7 @@
      change (Applis.deposer), sans jamais toucher à leur dossier « donnees ». Ne garde rien d'autre.
    Accroches : afficherVue pour la vue « appli » ; Lanceur.rendre et Lanceur.retenirRetour (la tuile de l'appli ouverte,
      sous « Explorer », dans le dock) ; AccesRapides.poser (la barre de menus de l'appli).
-   Pourquoi ainsi : les applis sont intégrées à Glacis (20 novembre 2026, décision), rangées dans la page par build/construire.py depuis
+   Pourquoi ainsi : les applis sont intégrées à Glacis, rangées dans la page par build/construire.py depuis
      src/applis/integrees/. Dans un navigateur, l'appli s'ouvre depuis la page (adresse blob:, le pont glissé dans sa page) ;
      dans l'application Windows, Glacis la dépose dans « Applis/<dossier> » et l'ouvre à l'adresse appli://… (Rust :
      src-tauri/src/lib.rs). Plusieurs applis restent ouvertes et vivantes quand on va aux Tableaux ou aux Rituels : chacune
@@ -31,6 +31,10 @@ const PERMISSIONS_DE_BASE = ["fullscreen", "autoplay", "clipboard-write", "scree
 /** Ce qu'une appli n'a que si sa fiche le demande (« permissions » d'appli.json, docs/APPLIS.md § 2.3). */
 const PERMISSIONS_A_DEMANDER = ["microphone", "camera", "clipboard-read"];
 
+/* les fichiers d'icône qu'une appli peut avoir, dans l'ordre : celui que nomme sa fiche, puis les noms habituels */
+function iconesPossibles(fiche) {
+  return [fiche.icone, "icone.png", "icone.svg", "icone.webp", "icone.jpg", "icon.png", "icon.svg"];
+}
 /** Les permissions demandées par une fiche d'appli : celles de la liste permise, ou null si la fiche n'en dit rien.
  *  @param {object} fiche @returns {string[] | null} */
 function permissionsDemandees(fiche) {
@@ -44,6 +48,42 @@ function permissionsDemandees(fiche) {
 function autorisationsDuCadre(appli) {
   const demandees = appli.permissions ?? (appli.integree ? [] : PERMISSIONS_A_DEMANDER);
   return [...PERMISSIONS_DE_BASE, ...demandees].join("; ");
+}
+/* la barre d'une appli : ses modes en onglets (rien si elle n'en déclare pas) */
+function modesDeLaBarreHtml(barre) {
+  if (!barre.modes.length) return "";
+  const onglet = mode =>
+    `<button type="button" class="ppOut${mode.id === barre.mode ? " on" : ""}" role="tab" aria-selected="${mode.id === barre.mode}" ` +
+    `data-mode="${esc(mode.id)}" title="${esc(mode.nom)}">${mode.icone ? svg(mode.icone) : ""}<span>${esc(mode.nom)}</span></button>`;
+  return `<span class="apSep" aria-hidden="true"></span><div class="ppOuts" role="tablist" aria-label="Modes de l'appli">${barre.modes.map(onglet).join("")}</div>`;
+}
+/* la barre d'une appli, à droite : ses réglages et son aide (si elle les déclare), bord à bord, quitter */
+function actionsDeLaBarreHtml(barre) {
+  const reglages = `<button type="button" class="appliBarreMenuBouton" id="apbReg" title="${esc(barre.reglages)}" aria-label="${esc(barre.reglages)}">${svg("rouage")}</button>`;
+  const aide = `<button type="button" class="appliBarreMenuBouton" id="apbAide" title="${esc(barre.aide)}" aria-label="${esc(barre.aide)}">${svg("aide")}</button>`;
+  const quitter =
+    `<button type="button" class="apFermer" id="appliBarreQuitter" title="Quitter l'appli : elle se ferme et quitte le dock (ce qu'elle a enregistré est gardé)" ` +
+    `aria-label="Quitter l'appli">${svg("fermer")}</button>`;
+  return `<div class="rsBarre apActs"><span class="apSep" aria-hidden="true"></span>
+        ${barre.reglages ? reglages : ""}
+        ${barre.aide ? aide : ""}
+        ${barre.reglages || barre.aide ? '<span class="apSep" aria-hidden="true"></span>' : ""}
+        <button type="button" class="appliBarreMenuBouton" id="apbBord" title="Bord à bord : l'appli sur tout l'écran" aria-label="Bord à bord">${svg("pleinEcran")}</button>
+        ${quitter}</div>`;
+}
+/* le menu de l'appli : les applis ouvertes (s'il y en a plusieurs), celle qu'on regarde cochée */
+function applisOuvertesHtml(scenes, scene) {
+  if (scenes.length <= 1) return "";
+  const ligne = autreScene =>
+    `<button type="button" role="menuitemradio" aria-checked="${autreScene === scene}" data-m="ap" data-appli-ouverte="${esc(autreScene.appli.id)}">` +
+    `<span class="apMenuCoche">${autreScene === scene ? svg("coche") : ""}</span>${esc(autreScene.appli.nom)}</button>`;
+  return `<span class="apMenuT">Applis ouvertes</span>${scenes.map(ligne).join("")}<hr>`;
+}
+/* le menu de l'appli, en haut : son icône, son nom, sa version et son auteur */
+function aProposHtml(appli, image) {
+  const version = appli.version ? "version " + esc(appli.version) : "appli";
+  const auteur = appli.auteur ? " · Conçu par " + esc(appli.auteur) : "";
+  return `<div class="apPropos">${image}<span><b>${esc(appli.nom)}</b><small>${version}${auteur}</small></span></div><hr>`;
 }
 Applis.declarerPartie({
   /* ---------- applis du dossier « Applis » ---------- */
@@ -89,45 +129,54 @@ Applis.declarerPartie({
         continue;
       }
       if (h.kind !== "directory") continue;
-      const fichiers = [];
-      for await (const [n, x] of h.entries()) if (x.kind === "file") fichiers.push(n);
-      let fiche = {};
-      if (fichiers.includes("appli.json"))
-        try {
-          fiche = JSON.parse(await (await (await h.getFileHandle("appli.json")).getFile()).text()) || {};
-        } catch (e) {
-          console.warn("appli.json illisible", nom, e);
-          JournalErreurs.rattrapee(e, "applis : appli.json illisible");
-        }
-      let entree = typeof fiche.entree === "string" && fichiers.includes(fiche.entree) ? fiche.entree : null;
-      entree ||=
-        fichiers.find(fichier => /^index\.html?$/i.test(fichier)) ||
-        fichiers.find(fichier => /\.html?$/i.test(fichier));
-      if (!entree) continue; // un dossier sans page (ex. ancien « donnees ») n'est pas une appli
-      const fichierIcone = [
-        fiche.icone,
-        "icone.png",
-        "icone.svg",
-        "icone.webp",
-        "icone.jpg",
-        "icon.png",
-        "icon.svg",
-      ].find(nom => typeof nom === "string" && fichiers.includes(nom));
-      out.push({
-        id: nom,
-        dossier: nom,
-        entree,
-        nom: String(fiche.nom || this.joli(nom)).slice(0, 60),
-        description: String(fiche.description || "").slice(0, 200),
-        version: /^\d+(\.\d+){0,3}$/.test(String(fiche.version || "")) ? String(fiche.version) : "",
-        auteur: String(fiche.auteur || "").slice(0, 60),
-        couleur: /^#[0-9a-f]{6}$/i.test(fiche.couleur || "") ? fiche.couleur : "",
-        permissions: permissionsDemandees(fiche),
-        iconeFichier: fichierIcone || "",
-        h,
-      });
+      const appli = await this.appliDuDossier(nom, h);
+      if (appli) out.push(appli);
     }
     return (this.liste = tri(out));
+  },
+  /* une appli posée dans son dossier : sa fiche « appli.json » si elle en a une, sa page d'entrée et son icône ; rien
+     pour un dossier sans page (ex. ancien « donnees ») */
+  async appliDuDossier(nom, h) {
+    const fichiers = [];
+    for await (const [n, x] of h.entries()) if (x.kind === "file") fichiers.push(n);
+    const fiche = await this.ficheDeLAppli(nom, h, fichiers);
+    let entree = typeof fiche.entree === "string" && fichiers.includes(fiche.entree) ? fiche.entree : null;
+    entree ||=
+      fichiers.find(fichier => /^index\.html?$/i.test(fichier)) || fichiers.find(fichier => /\.html?$/i.test(fichier));
+    if (!entree) return null;
+    const fichierIcone = iconesPossibles(fiche).find(
+      nomIcone => typeof nomIcone === "string" && fichiers.includes(nomIcone)
+    );
+    return {
+      id: nom,
+      dossier: nom,
+      entree,
+      ...this.champsDeLaFiche(fiche, nom),
+      permissions: permissionsDemandees(fiche),
+      iconeFichier: fichierIcone || "",
+      h,
+    };
+  },
+  /* ce que la fiche dit de l'appli, borné et vérifié : nom, description, version, auteur, couleur */
+  champsDeLaFiche(fiche, nom) {
+    return {
+      nom: String(fiche.nom || this.joli(nom)).slice(0, 60),
+      description: String(fiche.description || "").slice(0, 200),
+      version: /^\d+(\.\d+){0,3}$/.test(String(fiche.version || "")) ? String(fiche.version) : "",
+      auteur: String(fiche.auteur || "").slice(0, 60),
+      couleur: /^#[0-9a-f]{6}$/i.test(fiche.couleur || "") ? fiche.couleur : "",
+    };
+  },
+  /* la fiche « appli.json » d'une appli posée à la main (vide si elle n'en a pas ou si elle est illisible) */
+  async ficheDeLAppli(nom, h, fichiers) {
+    if (!fichiers.includes("appli.json")) return {};
+    try {
+      return JSON.parse(await (await (await h.getFileHandle("appli.json")).getFile()).text()) || {};
+    } catch (e) {
+      console.warn("appli.json illisible", nom, e);
+      JournalErreurs.rattrapee(e, "applis : appli.json illisible");
+      return {};
+    }
   },
   /** Une teinte (0 à 359) calculée d'après l'identifiant de l'appli, pour sa pastille de lettres. */
   teinte(appli) {
@@ -159,15 +208,11 @@ Applis.declarerPartie({
   idDonnees(appli) {
     return appli.dossier || appli.id.replace(/\.html?$/i, "");
   },
-  /* adresse de la page : celle de l'application (appli://…), sinon (essais dans un navigateur) une copie de la page seule */
-  texteB64(base64) {
-    return new TextDecoder().decode(Uint8Array.from(atob(base64), octet => octet.charCodeAt(0)));
-  },
   /* la page d'une appli intégrée, ouverte depuis la page de Glacis : le pont (servi à /_ma-classe/pont.js par l'application)
-     est glissé dans la page */
+     est glissé dans la page ; la page est rangée en texte dans la construction, sans transformation à défaire */
   pageIntegree(appli) {
     const pont = $("#pontApplis")?.textContent || "";
-    return this.texteB64(appli.integree.html).replace(
+    return appli.integree.html.replace(
       /<script\b[^>]*\bsrc=["']\/_ma-classe\/pont\.js["'][^>]*>\s*<\/script>/i,
       () => "<script>" + pont + "</" + "script>"
     );
@@ -198,10 +243,7 @@ Applis.declarerPartie({
       await w.write(contenu);
       await w.close();
     };
-    await ecrire(
-      x.entree,
-      Uint8Array.from(atob(x.html), octet => octet.charCodeAt(0))
-    );
+    await ecrire(x.entree, new TextEncoder().encode(x.html));
     if (x.iconeNom && x.icone)
       await ecrire(
         x.iconeNom,
@@ -283,7 +325,7 @@ Applis.declarerPartie({
       } catch {}
     }, 60);
   },
-  /* UN SEUL EN-TÊTE, CANEVAS COMMUN (20 novembre 2026, piste A de la maquette) : la barre
+  /* UN SEUL EN-TÊTE, CANEVAS COMMUN : la barre
      de menus devient la barre de l'appli, comme celle d'un tableau :
        · l'icône et le nom de l'appli, qui ouvrent son menu (à propos et crédit, réglages, aide, applis ouvertes,
          recharger, quitter) ;
@@ -301,14 +343,12 @@ Applis.declarerPartie({
       ? `<img class="apBarIc" src="${esc(scene.icone)}" alt="">`
       : this.iconeAppli(appli).replace('class="vignetteAppli', 'class="vignetteAppli apBarIc');
     const rang = el("div", { class: "tbRang apRang" });
-    rang.innerHTML = `<button type="button" class="apAppli" id="apbAppli" aria-haspopup="menu" title="${esc(appli.nom)} : à propos, applis ouvertes, recharger, quitter">${image}<span>${esc(appli.nom)}</span>${svg("bas")}</button>
-      ${barre.modes.length ? `<span class="apSep" aria-hidden="true"></span><div class="ppOuts" role="tablist" aria-label="Modes de l'appli">${barre.modes.map(mode => `<button type="button" class="ppOut${mode.id === barre.mode ? " on" : ""}" role="tab" aria-selected="${mode.id === barre.mode}" data-mode="${esc(mode.id)}" title="${esc(mode.nom)}">${mode.icone ? svg(mode.icone) : ""}<span>${esc(mode.nom)}</span></button>`).join("")}</div>` : ""}
-      <div class="rsBarre apActs"><span class="apSep" aria-hidden="true"></span>
-        ${barre.reglages ? `<button type="button" class="appliBarreMenuBouton" id="apbReg" title="${esc(barre.reglages)}" aria-label="${esc(barre.reglages)}">${svg("rouage")}</button>` : ""}
-        ${barre.aide ? `<button type="button" class="appliBarreMenuBouton" id="apbAide" title="${esc(barre.aide)}" aria-label="${esc(barre.aide)}">${svg("aide")}</button>` : ""}
-        ${barre.reglages || barre.aide ? '<span class="apSep" aria-hidden="true"></span>' : ""}
-        <button type="button" class="appliBarreMenuBouton" id="apbBord" title="Bord à bord : l'appli sur tout l'écran" aria-label="Bord à bord">${svg("pleinEcran")}</button>
-        <button type="button" class="apFermer" id="appliBarreQuitter" title="Quitter l'appli : elle se ferme et quitte le dock (ce qu'elle a enregistré est gardé)" aria-label="Quitter l'appli">${svg("fermer")}</button></div>`;
+    const nomDeLAppli =
+      `<button type="button" class="apAppli" id="apbAppli" aria-haspopup="menu" title="${esc(appli.nom)} : à propos, applis ouvertes, recharger, quitter">` +
+      `${image}<span>${esc(appli.nom)}</span>${svg("bas")}</button>`;
+    rang.innerHTML = `${nomDeLAppli}
+      ${modesDeLaBarreHtml(barre)}
+      ${actionsDeLaBarreHtml(barre)}`;
     rang.querySelectorAll("[data-mode]").forEach(
       element =>
         (element.onclick = () => {
@@ -344,7 +384,10 @@ Applis.declarerPartie({
     $("#appliBarreQuitter", rang).onclick = () => this.quitterScene(true);
     AccesRapides.poser(rang, "vApplis");
     const cap = $("#appliBar");
-    cap.innerHTML = `<button type="button" class="appliBarreMenuBouton" id="apfBord" title="Revenir à l'affichage habituel (barre du haut, navigation)">${svg("reduireEcran")}<span>Sortir du bord à bord</span></button>
+    const sortir =
+      `<button type="button" class="appliBarreMenuBouton" id="apfBord" title="Revenir à l'affichage habituel (barre du haut, navigation)">` +
+      `${svg("reduireEcran")}<span>Sortir du bord à bord</span></button>`;
+    cap.innerHTML = `${sortir}
       <button type="button" class="apFermer" id="appliFlottantQuitter" title="Quitter l'appli" aria-label="Quitter l'appli">${svg("fermer")}</button>`;
     $("#apfBord", cap).onclick = bord;
     $("#appliFlottantQuitter", cap).onclick = () => this.quitterScene(true);
@@ -358,14 +401,11 @@ Applis.declarerPartie({
     const appli = scene.appli,
       barre = scene.barre || {},
       image = scene.icone ? `<img src="${esc(scene.icone)}" alt="">` : this.iconeAppli(appli);
-    const autres =
-      this.scenes.length > 1
-        ? `<span class="apMenuT">Applis ouvertes</span>${this.scenes.map(autreScene => `<button type="button" role="menuitemradio" aria-checked="${autreScene === scene}" data-m="ap" data-appli-ouverte="${esc(autreScene.appli.id)}"><span class="apMenuCoche">${autreScene === scene ? svg("coche") : ""}</span>${esc(autreScene.appli.nom)}</button>`).join("")}<hr>`
-        : "";
+    const autres = applisOuvertesHtml(this.scenes, scene);
     const menu = el(
       "div",
       { class: "navMenu apMenu", role: "menu", "aria-label": "Menu de " + appli.nom },
-      `<div class="apPropos">${image}<span><b>${esc(appli.nom)}</b><small>${appli.version ? "version " + esc(appli.version) : "appli"}${appli.auteur ? " · Conçu par " + esc(appli.auteur) : ""}</small></span></div><hr>` +
+      aProposHtml(appli, image) +
         (barre.reglages
           ? `<button type="button" role="menuitem" data-m="reglages">${svg("rouage")}${esc(barre.reglages)}…</button>`
           : "") +

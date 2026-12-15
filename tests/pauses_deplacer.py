@@ -1,4 +1,4 @@
-"""Récréations et pause méridienne qui se déplacent (demande du 15 novembre 2026) : règles de Creneaux
+"""Récréations et pause méridienne qui se déplacent : règles de Creneaux
 (bornesPause, bougerPause, deplacerPause) ; emploi du temps en grille : la bande commune glissée (tous les jours à la
 fois, l'activité juste avant et celle juste après suivent, jamais au-delà), un clic sur la bande (titre, horaires,
 retirer de tous les jours), Annuler ; Le jour : la pause glissée entre deux lignes, sans sauter une autre pause ;

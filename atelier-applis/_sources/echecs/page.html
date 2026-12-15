@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="Glacis — Échecs @@VERSION@@">
+<meta name="author" content="Franck VARAULT">
+<!-- Échecs — © 2026 Franck VARAULT. Logiciel libre, licence GNU GPL version 3 ou ultérieure (SPDX : GPL-3.0-or-later) : texte dans licences/GPL-3.0.txt. -->
+<title>Échecs</title>
+<!-- Pont vers le dossier de la classe : présent seulement quand l'appli est ouverte dans Glacis (application Windows). -->
+<script src="/_ma-classe/pont.js"></script>
+<style>
+@@CANEVASCSS@@
+@@CSS@@
+</style>
+<body>
+<!-- canevas commun des applis de Glacis : l'en-tête n'est montré que si l'appli est ouverte seule (dans Glacis, il est
+     dans la barre de menus) ; la ligne d'options porte les options du mode affiché -->
+<template id="iconeEchecs">@@ICONE@@</template>
+<header class="cvTete"></header>
+<div class="cvLigne" id="ligne"><div class="cvOpts" id="options"></div><div class="cvDroite" id="droite"></div></div>
+<main id="zone"></main>
+<script>
+@@CANEVASJS@@
+@@REGLES@@
+@@ROBOT@@
+@@APPLI@@
+</script>
+</body>
+</html>

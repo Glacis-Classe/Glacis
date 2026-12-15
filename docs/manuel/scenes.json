@@ -378,6 +378,28 @@
   "attente": 1.2,
   "reperes": []
  },
+ "rituel-calcul-procedure": {
+  "ouvrir": "Rituels.ouvrir('calcul'); await new Promise(fin => setTimeout(fin, 600)); document.querySelector('#procedureBouton')?.click(); document.querySelector('[data-procedure=\"tout\"]')?.click()",
+  "attente": 0.8,
+  "reperes": [
+   {
+    "cible": ".procedureRegarde",
+    "numero": 1
+   },
+   {
+    "cible": ".procedureDire",
+    "numero": 2
+   },
+   {
+    "cible": ".procedureDessin",
+    "numero": 3
+   },
+   {
+    "cible": ".procedureEtapes",
+    "numero": 4
+   }
+  ]
+ },
  "rituel-flash": {
   "ouvrir": "Rituels.ouvrir('flash')",
   "attente": 1.2,

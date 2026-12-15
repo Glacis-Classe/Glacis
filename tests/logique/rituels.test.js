@@ -1,6 +1,23 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/preferences.js eleves/eleves-et-appel.js rituels/rituels.js rituels/problemes-donnees.js rituels/problemes-enonces.js rituels/problemes.js rituels/problemes-dessins.js rituels/rituels-multi-niveaux.js rituels/rituel-date.js rituels/rituel-nombre.js rituels/rituel-fluence.js rituels/rituel-calcul.js rituels/rituel-lecture.js rituels/rituels-registre.js rituels/garder-imprimer.js outils/numeration-dessin.js outils/fleur-dessins.js rituels/fleur-des-nombres.js rituels/progression-banque.js rituels/progression.js rituels/progression-problemes.js rituels/organisation.js rituels/seances.js
+// couvre: coeur/page.js coeur/temps.js coeur/preferences.js eleves/eleves-et-appel.js rituels/rituels.js rituels/problemes-donnees.js rituels/problemes-enonces.js rituels/problemes.js rituels/problemes-dessins.js rituels/rituels-multi-niveaux.js rituels/rituel-date.js rituels/rituel-nombre.js rituels/rituel-fluence.js rituels/rituel-calcul.js rituels/rituel-lecture.js rituels/rituels-registre.js rituels/garder-imprimer.js outils/numeration-dessin.js outils/fleur-dessins.js rituels/fleur-des-nombres.js rituels/progression-banque.js rituels/progression.js rituels/progression-problemes.js rituels/organisation.js rituels/seances.js rituels/onglet-rituels.js rituels/serie-de-cartes.js rituels/cartes-des-rituels.js rituels/procedures-calcul.js rituels/rituel-mot.js rituels/problemes-manipuler.js
 /* Rituels de maths (rituels/) : les cartes de calcul et les problèmes fabriqués au hasard sont justes et restent dans
    les nombres de la période ; une séance enregistrée dans le dossier est contrôlée avant d'être reprise. */
+import "./page-glacis.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Store } from "../../src/coeur/stockage.js";
+import { PB_NOMS_TYPES, PB_OBJETS } from "../../src/rituels/problemes-donnees.js";
+import { alea, choix } from "../../src/rituels/rituels.js";
+import { contexteEnonce, ENONCES } from "../../src/rituels/problemes-enonces.js";
+import { ritNiveau } from "../../src/rituels/rituels-multi-niveaux.js";
+import { RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES } from "../../src/rituels/progression-banque.js";
+import { RitProgression } from "../../src/rituels/progression.js";
+import { RitFluence } from "../../src/rituels/rituel-fluence.js";
+import { Probleme } from "../../src/rituels/problemes.js";
+import { RitProblemes } from "../../src/rituels/progression-problemes.js";
+import { RITUELS } from "../../src/rituels/rituels-registre.js";
+import "../../src/rituels/problemes-dessins.js";
+import { RitSeances } from "../../src/rituels/seances.js";
+
+/* un calcul écrit en toutes lettres (× ÷ :, moitié, double) traduit en opérations de JavaScript */
 const lire = t =>
   String(t)
     .replace(/(\d)\s(?=\d{3}\b)/g, "$1")

@@ -4,7 +4,7 @@
    Données : écrit la section « liens » des préférences (sites enregistrés) : le seul module qui l'écrit.
    Accroches : s'inscrit au dock (Lanceur.declarerSource, sites « s: »). */
 import { MC, modeRestreint } from "./edition.js";
-import { $, el, esc } from "./page.js";
+import { $, el, esc, html } from "./page.js";
 import { toast } from "./messages.js";
 import { ICONES, svg } from "./icones.js";
 import { AppliBureau } from "./appli-bureau.js";
@@ -86,35 +86,36 @@ function siteWebPermis(adresse) {
     return false;
   }
 }
-/** L'icône d'un site (pictogramme, couleur ou lettres). @param {object} l le site @param {string} [cls] @returns {string} du HTML */
+/** L'icône d'un site (pictogramme, couleur ou lettres) : un morceau html`…` (coeur/page.js), qui échappe seul les
+ *  lettres et la classe. @param {object} lien le site @param {string} [cls] @returns {string} un morceau html`…` */
 function iconeLien(lien, cls = "iconeSvg") {
   const teinte = couleurLienSure(lien.couleur),
-    fond = teinte ? `<rect x=".5" y=".5" width="23" height="23" rx="6" fill="${teinte}" stroke="none"/>` : "";
+    fond = teinte ? html`<rect x=".5" y=".5" width="23" height="23" rx="6" fill="${teinte}" stroke="none"/>` : "";
   if (lien.lettres) {
-    const lettres = esc(lien.lettres.slice(0, 3)),
+    const lettres = lien.lettres.slice(0, 3),
       taillePolice = lettres.length > 2 ? 8.2 : lettres.length > 1 ? 10 : 13;
-    return `<svg class="${cls} iconeLienSite" viewBox="0 0 24 24">${fond || `<rect x="1.5" y="1.5" width="21" height="21" rx="5.5"/>`}<text x="12" y="${12 + taillePolice * 0.36}" text-anchor="middle" font-size="${taillePolice}" font-weight="800" font-family="Glacis Lecture, sans-serif" stroke="none" fill="${teinte ? "#fff" : "currentColor"}">${lettres}</text></svg>`;
+    return html`<svg class="${cls} iconeLienSite" viewBox="0 0 24 24">${fond || html`<rect x="1.5" y="1.5" width="21" height="21" rx="5.5"/>`}<text x="12" y="${12 + taillePolice * 0.36}" text-anchor="middle" font-size="${taillePolice}" font-weight="800" font-family="Glacis Lecture, sans-serif" stroke="none" fill="${teinte ? "#fff" : "currentColor"}">${lettres}</text></svg>`;
   }
   const nomIcone = ICONES[lien.icone] ? lien.icone : "globe";
   return teinte
-    ? `<svg class="${cls} iconeLienSite" viewBox="0 0 24 24">${fond}<g transform="translate(4 4) scale(.6667)" stroke="#fff" stroke-width="2.4">${ICONES[nomIcone]}</g></svg>`
-    : svg(nomIcone, cls);
+    ? html`<svg class="${cls} iconeLienSite" viewBox="0 0 24 24">${fond}<g transform="translate(4 4) scale(.6667)" stroke="#fff" stroke-width="2.4">${html.brut(ICONES[nomIcone])}</g></svg>`
+    : html.brut(svg(nomIcone, cls));
 }
 /** fenêtre de choix de l'icône d'un lien ; renvoie {icone, couleur, lettres} ou null */
 function choisirIconeLien(lien) {
   let x = { icone: lien.icone || "globe", couleur: lien.couleur || "", lettres: lien.lettres || "" };
   return Dialogue.ouvrir(
-    `<h3>Icône de « ${esc(lien.nom)} »</h3><p class="small">Pour reconnaitre ce site d'un coup d'œil dans la barre latérale.</p>
+    html`<h3>Icône de « ${lien.nom} »</h3><p class="small">Pour reconnaitre ce site d'un coup d'œil dans la barre latérale.</p>
     <div class="lnApe" id="apercuLien"></div>
-    <h4>Icône</h4><div class="lnIcs">${LIEN_ICONES.map(icone => `<button class="btn" data-icone-lien="${icone}" title="${icone}">${svg(icone)}</button>`).join("")}</div>
-    <h4>Ou des lettres</h4><div class="ligne"><input type="text" id="lettresLien" maxlength="3" placeholder="ex. ENT, M, 🙂" value="${esc(x.lettres)}" style="width:7rem"><span class="small">1 à 3 caractères ; videz pour revenir à l'icône.</span></div>
-    <h4>Couleur de fond</h4><div class="lnCls">${LIEN_COULEURS.map(teinte => `<button class="echantillonCouleur${teinte ? "" : " sans"}" data-couleur-lien="${teinte}" style="${teinte ? "background:" + teinte : ""}" title="${teinte ? "" : "Sans fond"}">${teinte ? "" : "∅"}</button>`).join("")}</div>
+    <h4>Icône</h4><div class="lnIcs">${LIEN_ICONES.map(icone => html`<button class="btn" data-icone-lien="${icone}" title="${icone}">${html.brut(svg(icone))}</button>`)}</div>
+    <h4>Ou des lettres</h4><div class="ligne"><input type="text" id="lettresLien" maxlength="3" placeholder="ex. ENT, M, 🙂" value="${x.lettres}" style="width:7rem"><span class="small">1 à 3 caractères ; videz pour revenir à l'icône.</span></div>
+    <h4>Couleur de fond</h4><div class="lnCls">${LIEN_COULEURS.map(teinte => html`<button class="echantillonCouleur${teinte ? "" : " sans"}" data-couleur-lien="${teinte}" style="${teinte ? "background:" + teinte : ""}" title="${teinte ? "" : "Sans fond"}">${teinte ? "" : "∅"}</button>`)}</div>
     <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`,
     (dialogue, fermer) => {
       /** Met à jour les boutons allumés du choix d'icône. */
       const maj_ = () => {
         $("#apercuLien", dialogue).innerHTML =
-          `<span class="lnApeS">${iconeLien({ ...lien, ...x })}<span>${esc(lien.nom)}</span></span>`;
+          html`<span class="lnApeS">${iconeLien({ ...lien, ...x })}<span>${lien.nom}</span></span>`;
         dialogue
           .querySelectorAll("[data-icone-lien]")
           .forEach(bouton => bouton.classList.toggle("on", !x.lettres && bouton.dataset.iconeLien === x.icone));
@@ -177,7 +178,7 @@ const Sites = {
   cadres: {},
   GARDER: 2, // sites gardés ouverts en arrière-plan (les plus récents) : les autres sont déchargés
   /* micro et caméra : un choix par site, refusés tant que l'enseignant ne les a pas permis. Les sites enregistrés avant
-     ce choix (sans « micro ») les gardaient jusqu'au 13 novembre 2026 ; ils les perdent aussi . */
+     ce choix (sans « micro ») les gardaient jusqu'au 13 novembre 2026 ; ils les perdent aussi. */
   micro(lien) {
     return lien.micro === true;
   },
@@ -241,11 +242,11 @@ const Sites = {
     const lien = this.courant,
       cadre = this.cadres[lien.url];
     const bar = $("#siteBar");
-    bar.innerHTML = `${iconeLien(lien)}<span class="nm">${esc(lien.nom)}</span><span class="small">Les ${Sites.GARDER} derniers sites ouverts restent en arrière-plan quand vous passez à autre chose.</span>
-      <button class="btnIc" id="boutonRechargerSite" title="Recharger la page" aria-label="Recharger la page">${svg("actualiser")}</button>
+    bar.innerHTML = html`${iconeLien(lien)}<span class="nm">${lien.nom}</span><span class="small">Les ${Sites.GARDER} derniers sites ouverts restent en arrière-plan quand vous passez à autre chose.</span>
+      <button class="btnIc" id="boutonRechargerSite" title="Recharger la page" aria-label="Recharger la page">${html.brut(svg("actualiser"))}</button>
       <button class="btn" id="boutonOuvrirFenetre" title="À utiliser si la page reste blanche ou refuse de s'afficher ici">Ouvrir dans une fenêtre</button>
-      ${AppliBureau.actif ? `<button class="btn" id="boutonOuvrirNavigateur" title="Ouvrir dans Chrome ou Edge (comptes Google, téléchargements)">Dans le navigateur</button>` : ""}
-      <button class="btnIc" id="boutonFermerSite" title="Fermer ce site" aria-label="Fermer ce site">${svg("fermer")}</button>`;
+      ${AppliBureau.actif ? html`<button class="btn" id="boutonOuvrirNavigateur" title="Ouvrir dans Chrome ou Edge (comptes Google, téléchargements)">Dans le navigateur</button>` : ""}
+      <button class="btnIc" id="boutonFermerSite" title="Fermer ce site" aria-label="Fermer ce site">${html.brut(svg("fermer"))}</button>`;
     $("#boutonRechargerSite", bar).onclick = () => {
       cadre.iframe.src = urlCadre(lien.url);
     };
@@ -275,9 +276,9 @@ const OUVERTURES_LIEN = {
     aide: "sa propre fenêtre, si le site refuse de s'afficher dans Glacis",
   },
 };
-/** La façon dont un site s'ouvre : « navigateur », « ici » ou « fenetre » (anciens sites : d'après l.fenetre). @param {object} l @returns {string} */
+/** La façon dont un site s'ouvre : « navigateur », « ici » ou « fenetre » (anciens sites : d'après lien.fenetre). @param {object} lien @returns {string} */
 const modeLien = lien => (OUVERTURES_LIEN[lien?.ouverture] ? lien.ouverture : lien?.fenetre ? "fenetre" : "ici");
-/** Ouvre un site selon sa façon (navigateur, dans Glacis ou dans sa fenêtre). @param {object} l */
+/** Ouvre un site selon sa façon (navigateur, dans Glacis ou dans sa fenêtre). @param {object} lien */
 function ouvrirLien(lien) {
   if (!siteWebPermis(lien?.url))
     return toast("Cette adresse n'est pas celle d'un site web : Glacis ne l'ouvre pas.", "warn");
@@ -296,18 +297,16 @@ function ouvrirDansNavigateur(url) {
 async function creerSite() {
   // le formulaire est un dialogue : il rend les choix, ou null si on annule
   const reponse = await Dialogue.ouvrir(
-    `<h3>Nouveau site</h3>
+    html`<h3>Nouveau site</h3>
     <label>Adresse <input type="text" id="adresseSiteAjoute" placeholder="https://… (ex. www.exemple.fr)" style="width:100%" autocomplete="off"></label>
     <label>Nom <input type="text" id="nomSiteAjoute" placeholder="ex. Mon ENT" maxlength="40" style="width:100%" autocomplete="off"></label>
     <div class="nsOuv"><span class="small">S'ouvre</span><span class="boutonsSegmentes">${Object.entries(
       OUVERTURES_LIEN
-    )
-      .map(
-        ([cle, ouverture]) =>
-          `<button type="button" class="btn${cle === "navigateur" ? " on" : ""}" data-ouv="${cle}" title="${esc(ouverture.aide)}" aria-pressed="${cle === "navigateur"}">${esc(ouverture.nom)}</button>`
-      )
-      .join("")}</span></div>
-    <p class="small" id="nsAide">S'ouvre dans ${esc(OUVERTURES_LIEN.navigateur.aide)}.</p>
+    ).map(
+      ([cle, ouverture]) =>
+        html`<button type="button" class="btn${cle === "navigateur" ? " on" : ""}" data-ouv="${cle}" title="${ouverture.aide}" aria-pressed="${cle === "navigateur"}">${ouverture.nom}</button>`
+    )}</span></div>
+    <p class="small" id="nsAide">S'ouvre dans ${OUVERTURES_LIEN.navigateur.aide}.</p>
     <label class="caseACocher"><input type="checkbox" id="nsMenu" checked> Dans le menu « Sites » de la barre du haut</label>
     <label class="caseACocher"><input type="checkbox" id="nsDock"> Garder dans le dock</label>
     <p class="small">L'icône, le micro et la caméra se règlent ensuite dans Réglages › Sites internet.</p>
@@ -371,7 +370,7 @@ async function creerSite() {
   toast(`Site « ${esc(lien.nom)} » créé${lien.ouverture === "navigateur" ? " : il s'ouvre dans le navigateur" : ""}.`);
   return lien;
 }
-/** Ouvre un site dans une fenêtre à part (application de bureau ou fenêtre du navigateur). @param {object} l */
+/** Ouvre un site dans une fenêtre à part (application de bureau ou fenêtre du navigateur). @param {object} lien */
 function ouvrirFenetre(lien) {
   if (AppliBureau.actif) return AppliBureau.ouvrirSite(lien); // application : une fenêtre de Glacis
   const nom = MC + "_" + lien.nom.normalize("NFD").replace(/[^a-z0-9]/gi, "");
@@ -427,7 +426,7 @@ function rendreLiensBarre() {
             ? " (dans le navigateur) · clic droit : le garder dans le dock"
             : " · clic droit : le garder dans le dock"),
       },
-      `${iconeLien(lien)}<span>${esc(lien.nom)}</span>`
+      html`${iconeLien(lien)}<span>${lien.nom}</span>`
     );
     bouton.dataset.url = lien.url;
     bouton.onclick = () => {
@@ -445,7 +444,7 @@ function rendreLiensBarre() {
     const n = el(
       "button",
       { class: "boutonLateral spNouveau", type: "button", title: "Enregistrer un nouveau site" },
-      `${svg("ajouter")}<span>Nouveau site</span>`
+      html`${html.brut(svg("ajouter"))}<span>Nouveau site</span>`
     );
     n.onclick = () => {
       SitesBarre.fermer();
@@ -513,7 +512,9 @@ Lanceur.declarerSource("s:", {
       act: "site:" + id,
       vue: modeLien(lien) === "ici",
       nom: lien.nom || id,
-      tuile: `<span class="navSite apSite${lien.couleur ? " plein" : ""}">${iconeLien(lien, "iconeSvg iconeLienSiteWeb")}</span>`,
+      tuile: String(
+        html`<span class="navSite apSite${lien.couleur ? " plein" : ""}">${iconeLien(lien, "iconeSvg iconeLienSiteWeb")}</span>`
+      ),
       ouvrir: () => ouvrirLien(lien),
     };
   },

@@ -1,6 +1,6 @@
 /* Tableaux : ↶ ↷ et la corbeille rouge (tout supprimer), seuls sur le tableau, en haut à droite, au bout de la ligne d'options
    (#tbPgDroite, placé par tableaux/pages-enregistrees.js). L'enregistrement et le choix des onglets sont dans la barre de menus,
-   à côté de « Séances » (demandes du 11 novembre 2026). Mêmes boutons ronds sur chaque tableau ; ils ne passent
+   à côté de « Séances ». Mêmes boutons ronds sur chaque tableau ; ils ne passent
    jamais à la ligne. */
 .tbBar2 .tbPgDroite {
   display: flex;

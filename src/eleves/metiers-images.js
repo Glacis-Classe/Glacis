@@ -1,9 +1,9 @@
 /* =====================================================================
-   IMAGES DES MÉTIERS de la classe (3 décembre 2026, demande du 2 décembre) : dix-huit images dessinées en code, à la place des pictogrammes au trait.
+   IMAGES DES MÉTIERS de la classe : dix-huit images dessinées en code, à la place des pictogrammes au trait.
    · même gabarit que les icônes illustrées des outils (coeur/icones-illustrees.js) : tuile arrondie, grille de 64, un
      objet à plat en plusieurs couleurs, sans contour, sur un fond qui lui est propre ; l'objet se détache de son fond
      par un rapport de contraste d'au moins 3 (vérifié par tests/metiers_images.py) ;
-   · le distributeur est dessiné sans main (choix retenu) : trois feuilles en
+   · le distributeur est dessiné sans main : trois feuilles en
      éventail.
    Chaque entrée de METIERS_ILLUSTRES : { nom, fond: [haut, bas] du dégradé, objet: la couleur principale de l'objet,
    dessin: le SVG }.

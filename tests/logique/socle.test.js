@@ -1,10 +1,25 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/preferences.js coeur/onglets.js coeur/monnaie-images.js outils/numeration-noms.js outils/numeration-dessin.js outils/fleur-dessins.js accompagnement/raccourcis.js accompagnement/demonstration.js accompagnement/assistant-tutoriels.js accompagnement/tutoriels-accueil.js accompagnement/tutoriels-tableaux.js accompagnement/tutoriels-rituels-outils.js accompagnement/tutoriels-classe.js accompagnement/tutoriels-reglages.js
 // couvre: outils/numeration-dessin.js outils/fleur-dessins.js accompagnement/raccourcis.js accompagnement/assistant-tutoriels.js
 /* Socle et accompagnement (lot 12) : ce qui a changé de place sans changer de comportement. Les dessins du Flash Maths et
    du matériel de numération rangés dans outils/ (dé, doigts, bâtons, blocs), les raccourcis clavier sortis du démarrage
-   (touche d'une action, lettre échangée, retour aux touches d'origine), le catalogue des tutoriels coupé en cinq modules
+   (touche d'une action, lettre échangée, retour aux touches d'origine), le catalogue des tutoriels coupé en six modules
    (ordre, étapes, gestes à essayer) et le moteur inscrit auprès de la classe de démonstration. Les écrans restent
    vérifiés dans le navigateur (assistant*, visite_guidee, raccourcis_perso, numeration*…). */
+import "./page-glacis.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Store } from "../../src/coeur/stockage.js";
+import { Prefs } from "../../src/coeur/preferences.js";
+import { dessinBlocs, NUM_COUL } from "../../src/outils/numeration-dessin.js";
+import { dessinDuDe, flrBatons, flrDoigts } from "../../src/outils/fleur-dessins.js";
+import { Demonstration } from "../../src/accompagnement/demonstration.js";
+import { Raccourcis } from "../../src/accompagnement/raccourcis.js";
+import { AideAssistant } from "../../src/accompagnement/assistant-tutoriels.js";
+import "../../src/accompagnement/tutoriels-accueil.js";
+import "../../src/accompagnement/tutoriels-tableaux.js";
+import "../../src/accompagnement/tutoriels-atelier.js";
+import "../../src/accompagnement/tutoriels-rituels-outils.js";
+import "../../src/accompagnement/tutoriels-classe.js";
+import "../../src/accompagnement/tutoriels-reglages.js";
+
 const nb = (s, motif) => (s.match(motif) || []).length;
 
 bloc("dessins du Flash Maths : dé (deux au-delà de 6), doigts (deux mains au-delà de 5), bâtons par cinq", () => {
@@ -53,7 +68,7 @@ bloc("raccourcis clavier : touche d'origine, lettre échangée, l'autre touche, 
   egal(Prefs.lire().raccourcis, undefined);
   egal(Raccourcis.touche(r("journee")), "J");
 });
-bloc("tutoriels : catalogue en cinq modules, dans l'ordre d'avant, gestes à essayer posés", () => {
+bloc("tutoriels : catalogue en six modules, dans l'ordre d'avant, gestes à essayer posés", () => {
   const ids = AideAssistant.guides.map(g => g.id);
   egal(new Set(ids).size, ids.length, "aucun identifiant en double");
   egal(ids.slice(0, 4), ["journee", "apercu", "accueil", "preparer-jour"]);

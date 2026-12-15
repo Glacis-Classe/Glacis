@@ -31,7 +31,30 @@ import {
   SYL_X_PRON,
 } from "./syllabes-donnees.js";
 
-/** Découpage en syllabes écrites ou orales et lettres muettes : `Syllabes.texte(texte, { oral, corrections })` découpe un texte, `Syllabes.mot(mot, précédents, oral, corrections)` un mot, `Syllabes.versNotation(syllabes)` en donne la notation (« to-ma-te »). */
+/* pour chaque consonne finale, vrai si elle est muette : racine = le mot sans son s ou son x muet, voy = une voyelle
+   juste avant, avantDerniere = la lettre juste avant */
+const CONSONNE_FINALE_MUETTE = new Map([
+  [
+    "t",
+    ({ mot, racine, avantDerniere, voy }) =>
+      !SYL_T_PRON.has(racine) && !SYL_T_PRON.has(mot) && (voy || avantDerniere === "r" || avantDerniere === "n"),
+  ],
+  [
+    "d",
+    ({ racine, avantDerniere, voy }) =>
+      !SYL_D_PRON.has(racine) && (voy || avantDerniere === "r" || avantDerniere === "n"),
+  ],
+  ["p", ({ racine, avantDerniere, voy }) => !SYL_P_PRON.has(racine) && (voy || avantDerniere === "m")],
+  ["c", ({ racine, avantDerniere }) => SYL_C_MUET.has(racine) || (avantDerniere === "n" && racine !== "zinc")],
+  ["g", ({ racine, avantDerniere }) => avantDerniere === "n" && !racine.endsWith("ing") && racine !== "gang"],
+  ["z", ({ avantDerniere }) => avantDerniere === "i"],
+  ["l", ({ mot, racine }) => SYL_L_MUET.has(mot) || SYL_L_MUET.has(racine)],
+  ["f", ({ mot }) => SYL_F_MUET.has(mot)],
+  ["b", ({ racine }) => racine === "plomb"],
+]);
+/** Découpage en syllabes écrites ou orales et lettres muettes : `Syllabes.texte(texte, { oral, corrections })`
+ *  découpe un texte, `Syllabes.mot(mot, précédents, oral, corrections)` un mot, `Syllabes.versNotation(syllabes)` en
+ *  donne la notation (« to-ma-te »). */
 const Syllabes = {
   /* une lettre est-elle une voyelle ? */
   estVoy(lettre) {
@@ -94,64 +117,25 @@ const Syllabes = {
   /* consonnes muettes de fin de mot : la suite de finales */
   consonnesFinales(mot, imposees, voyA) {
     const n = mot.length;
-    /* consonnes finales */
+    /* un h final est muet ; un s ou un x final aussi, sauf dans les mots où il se prononce */
     let fin = n;
     const lettre = mot[n - 1];
-    if (lettre === "s" && n > 1 && !SYL_S_PRON.has(mot)) {
-      imposees[n - 1] = "M";
-      fin = n - 1;
-    } else if (lettre === "x" && n > 1 && !SYL_X_PRON.has(mot)) {
-      imposees[n - 1] = "M";
-      fin = n - 1;
-    } else if (lettre === "h" && n > 1) {
+    if (lettre === "h" && n > 1) {
       imposees[n - 1] = "M";
       return imposees;
+    }
+    const sOuXMuet = (lettre === "s" && !SYL_S_PRON.has(mot)) || (lettre === "x" && !SYL_X_PRON.has(mot));
+    if (sOuXMuet && n > 1) {
+      imposees[n - 1] = "M";
+      fin = n - 1;
     }
     if (fin < 2) return imposees;
+    /* la consonne d'avant (t, d, p, c, g, z, l, f, b) : muette selon sa règle */
     const racine = mot.slice(0, fin),
-      derniere = mot[fin - 1],
       avantDerniere = mot[fin - 2],
       voy = voyA(fin - 2);
-    if (racine.endsWith("es") && fin < n) {
-      /* déjà vu */
-    }
-    if (derniere === "t") {
-      if (SYL_T_PRON.has(racine) || SYL_T_PRON.has(mot)) return imposees;
-      if (voy || avantDerniere === "r" || avantDerniere === "n") imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "d") {
-      if (!SYL_D_PRON.has(racine) && (voy || avantDerniere === "r" || avantDerniere === "n")) imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "p") {
-      if (!SYL_P_PRON.has(racine) && (voy || avantDerniere === "m")) imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "c") {
-      if (SYL_C_MUET.has(racine) || (avantDerniere === "n" && racine !== "zinc")) imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "g") {
-      if (avantDerniere === "n" && !racine.endsWith("ing") && racine !== "gang") imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "z") {
-      if (avantDerniere === "i") imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "l") {
-      if (SYL_L_MUET.has(mot) || SYL_L_MUET.has(racine)) imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "f") {
-      if (SYL_F_MUET.has(mot)) imposees[fin - 1] = "M";
-      return imposees;
-    }
-    if (derniere === "b") {
-      if (racine === "plomb") imposees[fin - 1] = "M";
-      return imposees;
-    }
+    const regle = CONSONNE_FINALE_MUETTE.get(mot[fin - 1]);
+    if (regle && regle({ mot, racine, avantDerniere, voy })) imposees[fin - 1] = "M";
     return imposees;
   },
   /* découpe en unités ; F impose certaines lettres (muettes, e de fin) */
@@ -169,31 +153,13 @@ const Syllabes = {
   /* une unité qui n'est pas une voyelle ou que F impose (lettre muette, apostrophe, h, consonne simple, double ou à
      plusieurs lettres) : le nombre de lettres prises, 0 devant une voyelle */
   uniteSimple(unites, mot, imposees, i, bout) {
-    const lettre = mot[i],
-      reste = mot.slice(i);
-    if (imposees[i]) {
-      unites.push({ t: lettre, k: imposees[i] });
+    const lettre = mot[i];
+    const uneLettre = Syllabes.uniteDUneLettre(lettre, imposees[i]);
+    if (uneLettre) {
+      unites.push(uneLettre);
       return 1;
     }
-    if (lettre === "'" || lettre === "’") {
-      unites.push({ t: lettre, k: "P" });
-      return 1;
-    }
-    if (!/[a-zà-ÿœæ]/.test(lettre)) {
-      unites.push({ t: lettre, k: "P" });
-      return 1;
-    }
-    if (lettre === "h") {
-      unites.push({ t: lettre, k: "M", av: true });
-      return 1;
-    }
-    /* consonnes à plusieurs lettres */
-    let g = null;
-    if (/^sch/.test(reste)) g = "sch";
-    else if (/^(ch|ph|th|gn|rh|sh|ck|kh)/.test(reste)) g = reste.slice(0, 2);
-    else if (/^qu[aeiouyéèêëàâîïôû]/.test(reste)) g = "qu";
-    else if (/^gu[eiyéèêë]/.test(reste)) g = "gu";
-    else if (/^ge[aoâôu]/.test(reste) && !imposees[i + 1]) g = "ge";
+    const g = Syllabes.consonneAPlusieursLettres(mot.slice(i), imposees[i + 1]);
     if (g) {
       unites.push({ t: g, k: "C" });
       return g.length;
@@ -210,15 +176,31 @@ const Syllabes = {
     }
     return 0;
   },
+  /* une lettre qui fait une unité à elle seule : imposée par F, apostrophe, signe qui n'est pas une lettre, h muet ;
+     sinon null */
+  uniteDUneLettre(lettre, imposee) {
+    if (imposee) return { t: lettre, k: imposee };
+    if (lettre === "'" || lettre === "’") return { t: lettre, k: "P" };
+    if (!/[a-zà-ÿœæ]/.test(lettre)) return { t: lettre, k: "P" };
+    if (lettre === "h") return { t: lettre, k: "M", av: true };
+    return null;
+  },
+  /* une consonne à plusieurs lettres au début de « reste » (sch, ch, ph…, qu, gu, ge devant a, o, u), ou null ;
+     imposeeSuivante : ce que F impose à la lettre suivante */
+  consonneAPlusieursLettres(reste, imposeeSuivante) {
+    if (/^sch/.test(reste)) return "sch";
+    if (/^(ch|ph|th|gn|rh|sh|ck|kh)/.test(reste)) return reste.slice(0, 2);
+    if (/^qu[aeiouyéèêëàâîïôû]/.test(reste)) return "qu";
+    if (/^gu[eiyéèêë]/.test(reste)) return "gu";
+    if (/^ge[aoâôu]/.test(reste) && !imposeeSuivante) return "ge";
+    return null;
+  },
   /* une voyelle, une nasale, une graphie de voyelle ou une semi-voyelle : le nombre de lettres prises */
   uniteVoyelle(unites, mot, imposees, i, bout) {
-    const n = mot.length,
-      lettre = mot[i],
-      reste = mot.slice(i);
-    const voyLettre = j => Syllabes.estVoy(mot[j]) && imposees[j] !== "M";
+    const lettre = mot[i];
     /* voyelles */
-    const trouveIl = /^(oeu|œu|eu|ou|ue|oe|œ|a|e)(ill|il(?![aeiouyéèêàâîïôû]))/.exec(reste);
-    if (trouveIl && !(trouveIl[1] === "ue" && !"cg".includes(mot[i - 1] || ""))) {
+    const trouveIl = Syllabes.voyelleSuivieDeIl(mot, i);
+    if (trouveIl) {
       unites.push({ t: trouveIl[1], k: "V" }, { t: trouveIl[2], k: "C" });
       return trouveIl[0].length;
     }
@@ -231,26 +213,36 @@ const Syllabes = {
       unites.push({ t: trouve, k: "V" });
       return trouve.length;
     }
-    /* semi-voyelles : i / y / u devant une voyelle */
-    const suivant = i + 1 < n && voyLettre(i + 1) && "aeiouyéèêàâôû".includes(mot[i + 1]);
-    if (suivant && (lettre === "i" || lettre === "y") && mot[i + 1] !== "y") {
-      const groupe =
-        i >= 2 &&
-        !Syllabes.estVoy(mot[i - 1]) &&
-        "lr".includes(mot[i - 1]) &&
-        !Syllabes.estVoy(mot[i - 2]) &&
-        mot[i - 2] !== mot[i - 1];
-      if (!groupe) {
-        unites.push({ t: lettre, k: "S" });
-        return 1;
-      }
-    }
-    if (suivant && lettre === "u" && i > 0 && !"qg".includes(mot[i - 1]) && mot[i + 1] !== "e" && mot[i + 1] !== "y") {
-      unites.push({ t: lettre, k: "S" });
-      return 1;
-    }
-    unites.push({ t: lettre, k: "V" });
+    unites.push({ t: lettre, k: Syllabes.semiVoyelle(mot, imposees, i) ? "S" : "V" });
     return 1;
+  },
+  /* « ail », « eil », « ouill »… : la voyelle et son « il » / « ill » (pas « ue » sauf après c ou g), ou null */
+  voyelleSuivieDeIl(mot, i) {
+    const trouveIl = /^(oeu|œu|eu|ou|ue|oe|œ|a|e)(ill|il(?![aeiouyéèêàâîïôû]))/.exec(mot.slice(i));
+    if (!trouveIl || (trouveIl[1] === "ue" && !"cg".includes(mot[i - 1] || ""))) return null;
+    return trouveIl;
+  },
+  /* semi-voyelles : i / y / u devant une voyelle (pas i après deux consonnes comme « tr », « bl » : « tri-er ») */
+  semiVoyelle(mot, imposees, i) {
+    const lettre = mot[i],
+      apres = mot[i + 1];
+    const suivant =
+      i + 1 < mot.length && Syllabes.estVoy(apres) && imposees[i + 1] !== "M" && "aeiouyéèêàâôû".includes(apres);
+    if (!suivant) return false;
+    if ((lettre === "i" || lettre === "y") && apres !== "y" && !Syllabes.apresDeuxConsonnesLiees(mot, i)) return true;
+    return lettre === "u" && i > 0 && !"qg".includes(mot[i - 1]) && apres !== "e" && apres !== "y";
+  },
+  /* deux consonnes avant la lettre i, la seconde l ou r (« bl », « tr »… ; pas une consonne double) */
+  apresDeuxConsonnesLiees(mot, i) {
+    const premiere = mot[i - 2],
+      seconde = mot[i - 1];
+    return (
+      i >= 2 &&
+      !Syllabes.estVoy(seconde) &&
+      "lr".includes(seconde) &&
+      !Syllabes.estVoy(premiere) &&
+      premiere !== seconde
+    );
   },
   /* une voyelle nasale (an, on, in, ien…) à la lettre i, ou null */
   voyelleNasale(mot, imposees, i, bout) {
@@ -258,14 +250,8 @@ const Syllabes = {
     for (const nasale of SYL_NASALES) {
       if (!reste.startsWith(nasale)) continue;
       if (nasale === "ien" && (i === 0 || Syllabes.estVoy(mot[i - 1]))) continue;
-      const suivant = mot[i + nasale.length] || "";
-      const dernier = nasale.at(-1);
-      if (i + nasale.length < bout && imposees[i + nasale.length] !== "M") {
-        if (Syllabes.estVoy(suivant)) continue;
-        if (suivant === dernier && !(i === 0 && (nasale === "en" || nasale === "em"))) continue;
-        if ((suivant === "n" && dernier === "m") || (suivant === "m" && dernier === "n" && nasale !== "en")) continue;
-        if (suivant === "h") continue;
-      }
+      const apres = i + nasale.length;
+      if (apres < bout && imposees[apres] !== "M" && !Syllabes.nasaleFermee(nasale, mot[apres] || "", i)) continue;
       if (
         nasale
           .slice(0, -1)
@@ -276,6 +262,15 @@ const Syllabes = {
       return nasale;
     }
     return null;
+  },
+  /* une nasale suivie d'une lettre prononcée reste nasale si cette lettre ne la rouvre pas : ni voyelle, ni h, ni sa
+     propre consonne doublée (sauf « enn », « emm » en début de mot), ni « mn » / « nm » (sauf « enm ») */
+  nasaleFermee(nasale, suivant, i) {
+    const dernier = nasale.at(-1);
+    if (Syllabes.estVoy(suivant) || suivant === "h") return false;
+    if (suivant === dernier) return i === 0 && (nasale === "en" || nasale === "em");
+    if (suivant === "n" && dernier === "m") return false;
+    return !(suivant === "m" && dernier === "n" && nasale !== "en");
   },
   /* « er » ou « ez » de fin de mot, ou une graphie de voyelle (eau, ou, oi…) à la lettre i, ou null */
   voyelleGraphie(mot, imposees, i, bout) {
@@ -308,23 +303,23 @@ const Syllabes = {
     if (noyaux.length < 2) return [unites];
     const debuts = [0];
     for (let k = 1; k < noyaux.length; k++) {
-      const noyauAvant = noyaux[k - 1],
-        noyauApres = noyaux[k];
-      const consonnes = [];
-      for (let j = noyauAvant + 1; j < noyauApres; j++)
-        if (unites[j].k === "C" || unites[j].k === "S") consonnes.push(j);
-      let debut;
-      if (!consonnes.length) debut = noyauApres;
-      else if (consonnes.length === 1) debut = consonnes[0];
-      else {
-        const x = unites[consonnes.at(-2)],
-          y = unites[consonnes.at(-1)];
-        debut = Syllabes.inseparables(x, y, oral) ? consonnes.at(-2) : consonnes.at(-1);
-      }
+      const noyauAvant = noyaux[k - 1];
+      let debut = Syllabes.coupureEntre(unites, noyauAvant, noyaux[k], oral);
       while (debut - 1 > noyauAvant && (unites[debut - 1].av || unites[debut - 1].k === "P")) debut--; // h muet et apostrophe vont avec la syllabe suivante
       debuts.push(debut);
     }
     return debuts.map((debut, indice) => unites.slice(debut, debuts[indice + 1] ?? unites.length));
+  },
+  /* entre deux noyaux, où commence la syllabe suivante : avant la dernière consonne, ou avant les deux dernières si
+     elles ne se séparent pas */
+  coupureEntre(unites, noyauAvant, noyauApres, oral) {
+    const consonnes = [];
+    for (let j = noyauAvant + 1; j < noyauApres; j++) if (unites[j].k === "C" || unites[j].k === "S") consonnes.push(j);
+    if (!consonnes.length) return noyauApres;
+    if (consonnes.length === 1) return consonnes[0];
+    const x = unites[consonnes.at(-2)],
+      y = unites[consonnes.at(-1)];
+    return Syllabes.inseparables(x, y, oral) ? consonnes.at(-2) : consonnes.at(-1);
   },
   /* notation de l'enseignant → syllabes écrites */
   depuisNotation(texte, original) {
@@ -351,15 +346,15 @@ const Syllabes = {
       courant.push({ t: lettreOrigine, k: muet ? "M" : "X" });
     }
     if (courant.length) syl.push(courant);
-    /* e final après consonne : « e » qu'on n'entend pas */
-    if (syl.length > 1) {
-      const der = syl.at(-1),
-        apresMuettes = der.filter(unite => unite.k !== "M");
-      const e = apresMuettes.at(-1),
-        avantDerniere = apresMuettes.at(-2);
-      if (e && /^e$/i.test(e.t) && avantDerniere && !Syllabes.estVoy(avantDerniere.t.toLowerCase())) e.k = "E";
-    }
+    if (syl.length > 1) Syllabes.marquerLeEFinal(syl.at(-1));
     return syl;
+  },
+  /* e final après consonne (lettres muettes mises à part) : « e » qu'on n'entend pas */
+  marquerLeEFinal(derniereSyllabe) {
+    const apresMuettes = derniereSyllabe.filter(unite => unite.k !== "M");
+    const e = apresMuettes.at(-1),
+      avantDerniere = apresMuettes.at(-2);
+    if (e && /^e$/i.test(e.t) && avantDerniere && !Syllabes.estVoy(avantDerniere.t.toLowerCase())) e.k = "E";
   },
   voyelleProno(syllabe) {
     return syllabe.some(unite => unite.k === "V" || (unite.k === "X" && Syllabes.estVoy(unite.t.toLowerCase())));

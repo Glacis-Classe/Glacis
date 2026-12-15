@@ -1,14 +1,16 @@
 /* Le cahier journal Word : lecture tolérante (lireCahierJournal : jours écrits librement, tableaux, colonnes reconnues
    par leur titre) et création du fichier de la semaine (CJWord : rempli de ce qui est préparé).
    Couche : fonctions (journee/). Emploie le modèle (edt-modele.js), la dernière semaine finie (rapport.js :
-     SemaineFinie), le calendrier, les niveaux de la classe et le socle (lireZip, Zip).
+     SemaineFinie), le calendrier, les niveaux de la classe et le socle (fichiers-word.js :
+     ouvrir, emballer et télécharger un .docx).
    Données : écrit et retire cahier-journal/<semaine>.docx dans le dossier de la classe (CJWord.ecrire, retirer) ; note le
      fichier créé dans les imports (EdtDonnees.enregistrerCj).
    Accroches : déclare l'action « cahier-journal » de l'assistant (Actions.declarer) ; son geste « Voir la semaine » ouvre
      Préparer par le socle (ouvrirVue).
    Pourquoi ainsi : lireCahierJournal est coupée en étapes qui se passent la lecture
-     en cours (L) ; l'écriture d'un zip (Zip) est dans coeur/zip.js (les résultats l'emploient). */
-import { el, esc } from "../coeur/page.js";
+     en cours (L) ; l'ouverture d'un .docx, son enveloppe et son téléchargement sont dans coeur/fichiers-word.js
+     (communs aux autres modules Word). */
+import { esc } from "../coeur/page.js";
 import {
   dateTexte,
   heureTexte,
@@ -24,8 +26,7 @@ import { toast } from "../coeur/messages.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
 import { Actions } from "../coeur/actions.js";
-import { enfantsCorps, lireZip, W_NS } from "../coeur/xlsx-lecture.js";
-import { Zip } from "../coeur/zip.js";
+import { enfantsCorps, ouvrirWord, paquetWord, telechargerWord, W_NS } from "../coeur/fichiers-word.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { ouvrirVue } from "../coeur/vues.js";
 import { ajouterJours, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
@@ -148,11 +149,7 @@ function cjEntetes(textes) {
  *  @param {ArrayBuffer} buf les octets du fichier .docx @param {string} nomFichier son nom (la semaine qu'il décrit)
  *  @returns {Promise<Object<string, (object[]|{plan: object[], complet: boolean})>>} les créneaux de chaque jour (« AAAA-MM-JJ ») */
 async function lireCahierJournal(buf, nomFichier) {
-  const zip = await lireZip(buf);
-  const xml = await zip.texte("word/document.xml");
-  if (!xml) throw new Error("document Word illisible");
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
-  const body = doc.getElementsByTagNameNS(W_NS, "body")[0];
+  const { corps } = await ouvrirWord(buf);
   /* la lecture en cours : le jour de référence (d'après le nom du fichier, sinon le premier jour lu), les jours lus,
      ceux qui ont des horaires, le jour courant */
   const etat = {
@@ -161,7 +158,7 @@ async function lireCahierJournal(buf, nomFichier) {
     avecHeures: new Set(),
     courant: null,
   };
-  for (const n of enfantsCorps(body)) {
+  for (const n of enfantsCorps(corps)) {
     if (n.localName === "p") cjTesterJour(etat, texteNoeud(n));
     else if (n.localName === "tbl") cjLireTableau(etat, n);
   }
@@ -204,12 +201,18 @@ function cjLireTableau(etat, n) {
     etat.jours[etat.courant].push(creneau);
   }
 }
+/* la cellule d'une colonne (titre, horaire…) dans une ligne du tableau, ou rien si la colonne manque ou est vide */
+function celluleLue(cel, map, cle) {
+  return map[cle] != null && cel[map[cle]] ? cel[map[cle]] : null;
+}
 /* une ligne du tableau : l'activité (titre, horaires, matière reconnue dans l'emploi du temps ou devinée, détail,
    séance, matériel, différenciation, niveau), ou null sans titre */
 function cjActivite(courant, cel, map) {
-  const lignesTitre = map.titre != null && cel[map.titre] ? paragraphes(cel[map.titre]) : [];
+  const celluleTitre = celluleLue(cel, map, "titre");
+  const lignesTitre = celluleTitre ? paragraphes(celluleTitre) : [];
   if (!lignesTitre.length) return null;
-  const h = map.horaire != null && cel[map.horaire] ? heures(texteNoeud(cel[map.horaire])) : [];
+  const celluleHoraire = celluleLue(cel, map, "horaire");
+  const h = celluleHoraire ? heures(texteNoeud(celluleHoraire)) : [];
   /* « ∥ » devant le titre : en même temps que l'activité de la classe (atelier, groupe) */
   const par = /^∥/.test(lignesTitre[0]),
     titre = lignesTitre[0].replace(/^∥\s*/, "").trim() || lignesTitre[0];
@@ -217,7 +220,11 @@ function cjActivite(courant, cel, map) {
     creneau => texteDeRecherche(creneau.titre) === texteDeRecherche(titre)
   );
   const typeIcone = modele ? { type: modele.type, icone: modele.icone } : devinerType(titre);
-  const colonne = k => (map[k] != null && cel[map[k]] ? paragraphes(cel[map[k]]).join(" · ") : "");
+  /* le texte d'une colonne du tableau, ses paragraphes séparés par « · » */
+  const colonne = k => {
+    const cellule = celluleLue(cel, map, k);
+    return cellule ? paragraphes(cellule).join(" · ") : "";
+  };
   const creneau = {
     debut: h[0] || "",
     fin: h[1] || "",
@@ -233,7 +240,7 @@ function cjActivite(courant, cel, map) {
   else if (par) creneau.parallele = true;
   return creneau;
 }
-/* jour sans aucun horaire : on complète la semaine type (les activités reconnues reçoivent le contenu écrit) */
+/** jour sans aucun horaire : on complète la semaine type (les activités reconnues reçoivent le contenu écrit) */
 function cjCompleterSemaineType(jours, avecHeures) {
   for (const [k, liste] of Object.entries(jours)) {
     if (avecHeures.has(k) || !liste.length) continue;
@@ -251,7 +258,7 @@ function cjCompleterSemaineType(jours, avecHeures) {
     jours[k] = base.length ? base : liste;
   }
 }
-/* horaires manquants : complétés niveau par niveau (colonne « Niveau » : plusieurs activités au même moment) */
+/** horaires manquants : complétés niveau par niveau (colonne « Niveau » : plusieurs activités au même moment) */
 function cjCompleterHoraires(jours) {
   for (const [k, listeJour] of Object.entries(jours)) {
     const premierNiveau = niveauxClasse()[0],
@@ -347,17 +354,27 @@ const CahierJournalWord = {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;"),
+  /* un passage de texte du document : gras, italique, couleur et taille choisis dans options */
   run(texte, options = {}) {
-    return `<w:r><w:rPr>${options.gras ? "<w:b/>" : ""}${options.i ? "<w:i/>" : ""}${options.couleur ? `<w:color w:val="${options.couleur}"/>` : ""}${options.taille ? `<w:sz w:val="${options.taille}"/><w:szCs w:val="${options.taille}"/>` : ""}</w:rPr><w:t xml:space="preserve">${this.x(texte)}</w:t></w:r>`;
+    const couleur = options.couleur ? `<w:color w:val="${options.couleur}"/>` : "";
+    const taille = options.taille ? `<w:sz w:val="${options.taille}"/><w:szCs w:val="${options.taille}"/>` : "";
+    return (
+      `<w:r><w:rPr>${options.gras ? "<w:b/>" : ""}${options.i ? "<w:i/>" : ""}${couleur}${taille}</w:rPr>` +
+      `<w:t xml:space="preserve">${this.x(texte)}</w:t></w:r>`
+    );
   },
   /** Écrit un paragraphe du document. */
   paragraphe(texte, options = {}) {
     const lignes = String(texte ?? "").split(/\n+/);
     return lignes
-      .map(
-        ligneXml =>
-          `<w:p><w:pPr>${options.sautDePage ? "<w:pageBreakBefore/>" : ""}<w:spacing w:before="${options.espaceAvant || 0}" w:after="${options.espaceApres ?? 40}"/>${options.jc ? `<w:jc w:val="${options.jc}"/>` : ""}</w:pPr>${ligneXml ? this.run(ligneXml, options) : ""}</w:p>`
-      )
+      .map(ligneXml => {
+        const espaces = `<w:spacing w:before="${options.espaceAvant || 0}" w:after="${options.espaceApres ?? 40}"/>`;
+        const alignement = options.jc ? `<w:jc w:val="${options.jc}"/>` : "";
+        return (
+          `<w:p><w:pPr>${options.sautDePage ? "<w:pageBreakBefore/>" : ""}${espaces}${alignement}</w:pPr>` +
+          `${ligneXml ? this.run(ligneXml, options) : ""}</w:p>`
+        );
+      })
       .join("");
   },
   cell(w, contenuXml, fond) {
@@ -365,12 +382,74 @@ const CahierJournalWord = {
   },
   W: [1450, 2900, 5500, 2900, 2648],
   W2: [1350, 950, 2600, 5150, 2700, 2648],
+  /* le début d'un tableau : bordures, largeurs des colonnes, ligne des titres (répétée en haut de chaque page par Word) */
+  debutDuTableau(largeurs, titres) {
+    const bordures = ["top", "left", "bottom", "right", "insideH", "insideV"]
+      .map(cote => `<w:${cote} w:val="single" w:sz="4" w:space="0" w:color="9AA3AD"/>`)
+      .join("");
+    const marges =
+      `<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/>` +
+      `<w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar>`;
+    const colonnes = largeurs.map(largeur => `<w:gridCol w:w="${largeur}"/>`).join("");
+    const ligneDesTitres = titres
+      .map((texte, i) =>
+        this.cell(largeurs[i], this.paragraphe(texte, { gras: 1, taille: 19, couleur: "FFFFFF" }), "B5531A")
+      )
+      .join("");
+    return (
+      `<w:tbl><w:tblPr><w:tblW w:w="${largeurs.reduce((cumul, largeur) => cumul + largeur)}" w:type="dxa"/>` +
+      `<w:tblBorders>${bordures}</w:tblBorders><w:tblLayout w:type="fixed"/>${marges}</w:tblPr>` +
+      `<w:tblGrid>${colonnes}</w:tblGrid>` +
+      `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${ligneDesTitres}</w:tr>`
+    );
+  },
+  /* la cellule « Niveau » d'une activité (cours double) : « Tous », ou le niveau, en bleu s'il n'est pas le premier */
+  celluleDuNiveau(creneau, largeur, fond) {
+    return this.cell(
+      largeur,
+      this.paragraphe(creneau.niveau || "Tous", {
+        gras: !!creneau.niveau,
+        taille: 18,
+        couleur: creneau.niveau && creneau.niveau !== niveauxClasse()[0] ? "1F4FA3" : null,
+      }),
+      fond
+    );
+  },
+  /* la cellule « Activité » : titre (« ∥ » devant une activité en même temps que la classe), puis son détail */
+  celluleDeLActivite(creneau, largeur, estPause, fond) {
+    const titre = this.paragraphe((creneau.parallele && !estPause ? "∥ " : "") + creneau.titre, {
+      gras: !estPause,
+      taille: estPause ? 18 : 20,
+      couleur: estPause ? "6B7480" : null,
+    });
+    const detail =
+      creneau.detail && !estPause ? this.paragraphe(creneau.detail, { taille: 17, couleur: "5A6470" }) : "";
+    return this.cell(largeur, titre + detail, fond);
+  },
+  /* une ligne du tableau ; une pause est grisée, sans contenu, et n'a pas de hauteur minimale */
+  ligneDuTableau(creneau, largeurs, dbl) {
+    const estPause = creneau.type === "pause",
+      h = `${heureTexte(minutesDepuisMinuit(creneau.debut))} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}`,
+      fond = estPause ? "ECEEF1" : null;
+    /* une colonne de texte (séance, matériel, différenciation), vide pour une pause */
+    const colonne = (largeur, texte) =>
+      this.cell(largeur, estPause ? "" : this.paragraphe(texte || "", { taille: 19 }), fond);
+    return (
+      `<w:tr><w:trPr><w:cantSplit/>${estPause ? "" : `<w:trHeight w:val="760" w:hRule="atLeast"/>`}</w:trPr>` +
+      this.cell(largeurs[0], this.paragraphe(h, { taille: 18 }), fond) +
+      (dbl ? this.celluleDuNiveau(creneau, largeurs.at(-5), fond) : "") +
+      this.celluleDeLActivite(creneau, largeurs.at(-4), estPause, fond) +
+      colonne(largeurs.at(-3), creneau.contenu) +
+      colonne(largeurs.at(-2), creneau.materiel) +
+      colonne(largeurs.at(-1), creneau.diff) +
+      `</w:tr>`
+    );
+  },
   /** Écrit un tableau (une ligne par activité). */
   table(planJour) {
     // avec un cours double, une colonne « Niveau » s'ajoute et les largeurs changent
     const dbl = coursDouble(),
-      largeurs = dbl ? this.W2 : this.W,
-      bord = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(cote => `<w:${cote} w:val="single" w:sz="4" w:space="0" w:color="9AA3AD"/>`).join("")}</w:tblBorders>`;
+      largeurs = dbl ? this.W2 : this.W;
     const ent = [
       "Horaire",
       ...(dbl ? ["Niveau"] : []),
@@ -379,42 +458,9 @@ const CahierJournalWord = {
       "Matériel",
       "Différenciation",
     ];
-    let x = `<w:tbl><w:tblPr><w:tblW w:w="${largeurs.reduce((cumul, largeur) => cumul + largeur)}" w:type="dxa"/>${bord}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${largeurs.map(largeur => `<w:gridCol w:w="${largeur}"/>`).join("")}</w:tblGrid>`;
-    // ligne de titres, répétée en haut de chaque page par Word
-    x += `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${ent.map((texte, i) => this.cell(largeurs[i], this.paragraphe(texte, { gras: 1, taille: 19, couleur: "FFFFFF" }), "B5531A")).join("")}</w:tr>`;
-    // une ligne par activité ; une pause est grisée et n'a pas de hauteur minimale
-    for (const creneau of planJour) {
-      const estPause = creneau.type === "pause",
-        h = `${heureTexte(minutesDepuisMinuit(creneau.debut))} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}`,
-        fond = estPause ? "ECEEF1" : null;
-      x +=
-        `<w:tr><w:trPr><w:cantSplit/>${estPause ? "" : `<w:trHeight w:val="760" w:hRule="atLeast"/>`}</w:trPr>` +
-        this.cell(largeurs[0], this.paragraphe(h, { taille: 18 }), fond) +
-        (dbl
-          ? this.cell(
-              largeurs.at(-5),
-              this.paragraphe(creneau.niveau || "Tous", {
-                gras: !!creneau.niveau,
-                taille: 18,
-                couleur: creneau.niveau && creneau.niveau !== niveauxClasse()[0] ? "1F4FA3" : null,
-              }),
-              fond
-            )
-          : "") +
-        this.cell(
-          largeurs.at(-4),
-          this.paragraphe((creneau.parallele && !estPause ? "∥ " : "") + creneau.titre, {
-            gras: !estPause,
-            taille: estPause ? 18 : 20,
-            couleur: estPause ? "6B7480" : null,
-          }) + (creneau.detail && !estPause ? this.paragraphe(creneau.detail, { taille: 17, couleur: "5A6470" }) : ""),
-          fond
-        ) +
-        this.cell(largeurs.at(-3), estPause ? "" : this.paragraphe(creneau.contenu || "", { taille: 19 }), fond) +
-        this.cell(largeurs.at(-2), estPause ? "" : this.paragraphe(creneau.materiel || "", { taille: 19 }), fond) +
-        this.cell(largeurs.at(-1), estPause ? "" : this.paragraphe(creneau.diff || "", { taille: 19 }), fond) +
-        `</w:tr>`;
-    }
+    let x = this.debutDuTableau(largeurs, ent);
+    // une ligne par activité
+    for (const creneau of planJour) x += this.ligneDuTableau(creneau, largeurs, dbl);
     return x + `</w:tbl>`;
   },
   /** Écrit le document du cahier journal de la semaine. */
@@ -436,7 +482,11 @@ const CahierJournalWord = {
       });
       if (indice === 0)
         corps += this.paragraphe(
-          "Écrivez dans les colonnes. Vous pouvez ajouter, supprimer ou déplacer des lignes et changer les horaires. À garder : le titre de chaque jour (« Lundi 2 novembre ») au-dessus de son tableau, et les titres des colonnes. « ∥ » devant une activité : elle a lieu en même temps que celle de la classe (atelier, groupe). Enregistré dans « Glacis/cahier-journal », le fichier est relu tout seul." +
+          "Écrivez dans les colonnes. Vous pouvez ajouter, supprimer ou déplacer des lignes et changer les horaires. " +
+            "À garder : le titre de chaque jour (« Lundi 2 novembre ») au-dessus de son tableau, " +
+            "et les titres des colonnes. « ∥ » devant une activité : " +
+            "elle a lieu en même temps que celle de la classe (atelier, groupe). " +
+            "Enregistré dans « Glacis/cahier-journal », le fichier est relu tout seul." +
             (coursDouble()
               ? " Colonne « Niveau » : « Tous » pour toute la classe, ou un niveau ; plusieurs lignes peuvent avoir le même horaire, ou des horaires différents selon le niveau."
               : ""),
@@ -448,15 +498,18 @@ const CahierJournalWord = {
   },
   /* un document Word (A4 paysage) à partir de son contenu */
   paquet(corps) {
-    const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W_NS}"><w:body>${corps}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="680" w:right="720" w:bottom="680" w:left="720" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`;
-    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W_NS}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="40" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
-    return Zip.creer({
-      "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
-      "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
-      "word/_rels/document.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
-      "word/document.xml": docXml,
-      "word/styles.xml": styles,
-    });
+    const docXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W_NS}">` +
+      `<w:body>${corps}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>` +
+      `<w:pgMar w:top="680" w:right="720" w:bottom="680" w:left="720" w:header="400" w:footer="400" w:gutter="0"/>` +
+      `</w:sectPr></w:body></w:document>`;
+    const styles =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W_NS}"><w:docDefaults>` +
+      `<w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/>` +
+      `<w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>` +
+      `<w:spacing w:after="40" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
+      `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+    return paquetWord({ documentXml: docXml, stylesXml: styles });
   },
   /* le fichier Word d'une semaine dans le dossier cahier-journal : existe-t-il ? l'écrire (sans question) ; le retirer s'il
      n'a pas été modifié depuis (annulation de l'assistant) */
@@ -529,13 +582,7 @@ const CahierJournalWord = {
         JournalErreurs.rattrapee(e, "cahier journal : fichier Word");
       }
     }
-    const blob = this.document(lundi),
-      adresse = URL.createObjectURL(blob),
-      lien = el("a", { href: adresse, download: nom });
-    document.body.append(lien);
-    lien.click();
-    lien.remove();
-    setTimeout(() => URL.revokeObjectURL(adresse), 5000);
+    telechargerWord(this.document(lundi), nom);
     toast(
       `« ${esc(nom)} » téléchargé. Une fois rempli, importez-le avec « ✎ Horaires et activités › Importer un cahier journal ».`,
       "",
@@ -574,7 +621,9 @@ Actions.declarer({
       date: texteDeLaDate(lundi),
       titre: `Créer le cahier journal de la semaine du ${dateTexte(lundi)}`,
       bouton: "Créer le fichier Word",
-      raison: `« ${CahierJournalWord.nom(lundi)} » sera rangé dans le dossier « cahier-journal », avec ce qui est déjà préparé pour cette semaine. Ouvrez-le dans Word ; dès qu’il est enregistré, Glacis le relit.`,
+      raison:
+        `« ${CahierJournalWord.nom(lundi)} » sera rangé dans le dossier « cahier-journal », ` +
+        `avec ce qui est déjà préparé pour cette semaine. Ouvrez-le dans Word ; dès qu’il est enregistré, Glacis le relit.`,
       gestes: [{ nom: "Voir la semaine", faire: () => ouvrirVue("prep", "semaine", lundi) }], // Préparer › La semaine
     };
   },
@@ -594,4 +643,4 @@ Actions.declarer({
   },
 });
 
-export { lireCahierJournal, CahierJournalWord };
+export { lireCahierJournal, cjCompleterSemaineType, cjCompleterHoraires, CahierJournalWord };

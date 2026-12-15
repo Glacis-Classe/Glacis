@@ -36,6 +36,32 @@ import { CahierJournal } from "../journee/cahier-journal.js";
 import { Preparer } from "./preparer.js";
 import { Annuler } from "./annuler.js";
 
+/* une case à cocher de la fenêtre de copie : le jour et sa précision */
+function caseDeJourHtml(option) {
+  return (
+    `<label class="caseACocher"><input type="checkbox" value="${option.valeur}"> <b>${esc(option.n)}</b> ` +
+    `<span class="small">${esc(option.sous || "")}</span></label>`
+  );
+}
+
+/* une activité compte pour ce niveau : ni pause ni horaire manquant, pas « en parallèle » (∥ ne compte pas en plus, en
+   cours double aussi), de ce niveau, ou de toute la classe sans activité propre du niveau dans la même plage */
+function compteDansLeNiveau(creneau, creneauxJour, n) {
+  if (creneau.type === "pause" || !creneau.debut || !creneau.fin) return false;
+  if (creneau.parallele || (n && creneau.niveau && creneau.niveau !== n)) return false;
+  return !(
+    n &&
+    !creneau.niveau &&
+    creneauxJour.some(
+      autre =>
+        autre !== creneau &&
+        autre.niveau === n &&
+        minutesDepuisMinuit(autre.debut) < minutesDepuisMinuit(creneau.fin) &&
+        minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(autre.fin)
+    )
+  );
+}
+
 /** Copier une journée, rattacher un rituel à une matière, totaux du volume horaire de la semaine. */
 const EdtSemaine = {
   /** ---------- copier une journée ---------- */
@@ -114,7 +140,8 @@ const EdtSemaine = {
   /* petite fenêtre : jours à cocher (et une autre date, pour la semaine) */
   choisir(titre, aide, options, avecDate) {
     return Dialogue.ouvrir(
-      `<h3>${esc(titre)}</h3><p class="small">${aide}</p><div class="edtSemaineChoix">${options.map(option => `<label class="caseACocher"><input type="checkbox" value="${option.valeur}"> <b>${esc(option.n)}</b> <span class="small">${esc(option.sous || "")}</span></label>`).join("") || `<p class="small">Aucun autre jour de classe cette semaine.</p>`}
+      `<h3>${esc(titre)}</h3><p class="small">${aide}</p>` +
+        `<div class="edtSemaineChoix">${options.map(caseDeJourHtml).join("") || `<p class="small">Aucun autre jour de classe cette semaine.</p>`}
       ${avecDate ? `<label>Autre date <input type="date" id="esDate"></label>` : ""}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Copier</button></div>`,
       (dialogue, fermer) => {
@@ -137,7 +164,11 @@ const EdtSemaine = {
   puce(creneau) {
     if (creneau.type !== "rituel") return "";
     const k = creneau.compte && typesActivites()[creneau.compte] ? creneau.compte : "";
-    return `<span class="esCpt${k ? "" : " vide"}" data-element-semaine="cpt" title="Matière à laquelle ce rituel est rattaché (volume horaire) : cliquer sur le rituel pour la choisir"${k ? ` style="--c:${couleur(k)}"` : ""}>${k ? "→ " + esc(typesActivites()[k].nom) : "→ matière ?"}</span>`;
+    return (
+      `<span class="esCpt${k ? "" : " vide"}" data-element-semaine="cpt" title="Matière à laquelle ce ` +
+      `rituel est rattaché (volume horaire) : cliquer sur le rituel pour la ` +
+      `choisir"${k ? ` style="--c:${couleur(k)}"` : ""}>${k ? "→ " + esc(typesActivites()[k].nom) : "→ matière ?"}</span>`
+    );
   },
   /** ---------- volume horaire de la semaine ---------- */
   /* la matière d'une activité : journee/edt-modele.js (matiereDe), que la sonde de l'emploi du temps emploie aussi */
@@ -153,20 +184,7 @@ const EdtSemaine = {
       for (const n of niveau) {
         /* activités qui concernent ce niveau ; dans une même plage, une activité « en parallèle » ne compte pas en plus */
         for (const creneau of creneauxJour) {
-          if (creneau.type === "pause" || !creneau.debut || !creneau.fin) continue;
-          if (creneau.parallele || (n && creneau.niveau && creneau.niveau !== n)) continue; // en cours double aussi : ∥ ne compte pas en plus
-          if (
-            n &&
-            !creneau.niveau &&
-            creneauxJour.some(
-              autre =>
-                autre !== creneau &&
-                autre.niveau === n &&
-                minutesDepuisMinuit(autre.debut) < minutesDepuisMinuit(creneau.fin) &&
-                minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(autre.fin)
-            )
-          )
-            continue;
+          if (!compteDansLeNiveau(creneau, creneauxJour, n)) continue;
           const minutes = Math.max(0, minutesDepuisMinuit(creneau.fin) - minutesDepuisMinuit(creneau.debut)),
             ajout = (x, quantite) => {
               const k = this.matiereDe(x);
@@ -186,9 +204,10 @@ const EdtSemaine = {
   duree(minutes) {
     const h = Math.floor(minutes / 60),
       reste = Math.round(minutes % 60);
-    return minutes
-      ? `${h ? h + " h" : ""}${reste ? (h ? " " : "") + String(reste).padStart(h ? 2 : 1, "0") + (h ? "" : " min") : ""}`
-      : "—";
+    if (!minutes) return "—";
+    let texteReste = "";
+    if (reste) texteReste = (h ? " " : "") + String(reste).padStart(h ? 2 : 1, "0") + (h ? "" : " min");
+    return `${h ? h + " h" : ""}${texteReste}`;
   },
   /** Le total de la semaine, par niveau (« CP 24 h · CE1 23 h 30 »). @param {object[][]} jours @returns {string} */
   total(jours) {
@@ -205,6 +224,20 @@ const EdtSemaine = {
       )
       .join(" · ");
   },
+  /* une ligne du tableau des totaux : la matière, puis la durée et sa barre pour chaque niveau */
+  ligneDeMatiereHtml(cle, niveaux, totaux, max) {
+    return (
+      `<tr data-matiere-semaine="${cle}"><td>` +
+      `<span class="pictoActivite" style="background:${couleur(cle)}">${svg(typesActivites()[cle]?.icone || "etoile")}</span>` +
+      `${esc(cle === "rituel" ? "Rituels non rattachés" : typesActivites()[cle]?.nom || majuscule(cle))}</td>${niveaux
+        .map(
+          niveau =>
+            `<td><span class="esBar" style="--w:${(((totaux[cle][niveau] || 0) / max) * 100).toFixed(1)}%;--c:${couleur(cle)}"></span>` +
+            `<b>${this.duree(totaux[cle][niveau] || 0)}</b></td>`
+        )
+        .join("")}</tr>`
+    );
+  },
   /** Le tableau des totaux par matière (fenêtre « Volume horaire »). @param {object[][]} jours @returns {string} */
   htmlTotaux(jours) {
     const { niv: niveau, T: totaux } = this.totaux(jours),
@@ -215,8 +248,33 @@ const EdtSemaine = {
     const total = n => ordre.reduce((somme, cle) => somme + (totaux[cle][n] || 0), 0),
       max = Math.max(1, ...ordre.flatMap(cle => niveau.map(niveau => totaux[cle][niveau] || 0)));
     return `<div class="esTot" id="edtSemaineTotaux"><table class="edtSemaineTableau"><thead><tr><th>Matière</th>${niveau.map(niveau => `<th>${niveau || "Classe"}</th>`).join("")}</tr></thead><tbody>
-      ${ordre.map(cle => `<tr data-matiere-semaine="${cle}"><td><span class="pictoActivite" style="background:${couleur(cle)}">${svg(typesActivites()[cle]?.icone || "etoile")}</span>${esc(cle === "rituel" ? "Rituels non rattachés" : typesActivites()[cle]?.nom || majuscule(cle))}</td>${niveau.map(niveau => `<td><span class="esBar" style="--w:${(((totaux[cle][niveau] || 0) / max) * 100).toFixed(1)}%;--c:${couleur(cle)}"></span><b>${this.duree(totaux[cle][niveau] || 0)}</b></td>`).join("")}</tr>`).join("") || `<tr><td colspan="${niveau.length + 1}" class="small">Aucune activité dans l'emploi du temps.</td></tr>`}
+      ${
+        ordre.map(cle => this.ligneDeMatiereHtml(cle, niveau, totaux, max)).join("") ||
+        `<tr><td colspan="${niveau.length + 1}" class="small">Aucune ` + `activité dans l'emploi du temps.</td></tr>`
+      }
       </tbody><tfoot><tr><td>Total</td>${niveau.map(niveau => `<td><b>${this.duree(total(niveau))}</b></td>`).join("")}</tr></tfoot></table></div>`;
+  },
+  /** L'écart d'un domaine à sa cible : temps prévu, différence, et « juste » si elle est de moins de 10 minutes.
+   *  @param {{imp: Object<string, number>}} calcul @param {string} domaine @param {number} cible minutes */
+  ecartDuDomaine(calcul, domaine, cible) {
+    const valeur = calcul.imp[domaine] || 0,
+      ecart = valeur - cible;
+    return { valeur, ecart, conforme: Math.abs(ecart) < 10 };
+  },
+  /** Le total des cibles d'un niveau et l'écart de toute la semaine (récréations comprises) à ce total.
+   *  @param {{cibles: Object<string, number>, total: number, recre: number}} calcul */
+  totauxDeComparaison(calcul) {
+    const totalCibles = Object.values(calcul.cibles).reduce((premier, second) => premier + second, 0),
+      ecartTotal = calcul.total + calcul.recre - totalCibles;
+    return { totalCibles, ecartTotal, conforme: Math.abs(ecartTotal) < 10 };
+  },
+  /** Règle la cible d'un domaine d'un niveau (tableau modifié en place) ; égale à l'officielle, elle est retirée.
+   *  @param {Object} cibles @param {string} niveau @param {string} domaine @param {number} minutes @param {number} officiel */
+  reglerCible(cibles, niveau, domaine, minutes, officiel) {
+    cibles[niveau] = { ...(cibles[niveau] || {}) };
+    if (minutes === officiel) delete cibles[niveau][domaine];
+    else cibles[niveau][domaine] = minutes;
+    if (!Object.keys(cibles[niveau]).length) delete cibles[niveau];
   },
 };
 

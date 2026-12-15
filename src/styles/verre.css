@@ -1,6 +1,5 @@
 /* =====================================================================
-   « VERRE » (11 novembre 2026, direction retenue : barre transparente et fine, navigation en verre
-   liquide comme le Dock du Mac, thèmes qui ressortent davantage).
+   « VERRE ».
    Principe : le thème devient un FOND D'ÉCRAN (dégradés tirés de ses couleurs + ses formes, en grand) ; la barre
    de menus (coeur/acces-rapides.css), le dock de navigation (coeur/navigation.css), le dock des tableaux,
    l'assistant et les cartes sont des verres posés dessus. Ce qu'on lit de loin et les surfaces de travail
@@ -250,6 +249,7 @@ body.asOuvert #asPoignee {
   .boutonLateral,
   .btn
 ):focus-visible {
+  /* !important laissé : l'anneau de focus au clavier doit rester visible quel que soit le contour que pose un composant */
   outline: 3px solid var(--rf-sel) !important;
 }
 

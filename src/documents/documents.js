@@ -105,7 +105,30 @@ const Pdf = {
     return await pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise;
   },
 };
-/** Le panneau « Documents » : parcourir le dossier « documents » de la classe (sous-dossiers, images, PDF, textes, tableaux), importer des fichiers, indexer les PDF et images pour le « Matériel » des séances. */
+/* le panneau : les deux champs de fichier cachés, derrière « Importer » et « Ouvrir » */
+const CHAMPS_DE_FICHIER =
+  `<input type="file" id="documentsImporterFichiers" class="hidden" multiple accept=".pdf,image/*,.docx,.odt,.txt">` +
+  `<input type="file" id="documentsOuvrirFichier" class="hidden" accept=".pdf,image/*,.docx,.odt,.txt">`;
+/* le panneau : la phrase d'un dossier vide */
+const DOSSIER_VIDE =
+  '<span class="small">Ce dossier est vide. Importez des fichiers, ou déposez-les dans le dossier « documents » de « Glacis ».</span>';
+/* la vignette d'un texte à lire en couleur : son genre, puis trois syllabes en couleur */
+function vignetteDeTexteHtml(nomDuFichier) {
+  let genre = "TXT";
+  if (/\.odt$/i.test(nomDuFichier)) genre = "ODT";
+  if (/\.docx$/i.test(nomDuFichier)) genre = "W";
+  return `<span class="documentVignetteTexte"><b>${genre}</b><i class="c0">syl</i><i class="c1">la</i><i class="c0">bes</i></span>`;
+}
+/* la vignette d'une tuile : un dossier, un tableau, un PDF, un texte à lire ; une image reçoit la sienne plus tard */
+function vignetteDeLaTuileHtml(nomDuFichier, dossier, tableau, lecture) {
+  if (dossier) return svg("dossier");
+  if (tableau) return svg("tableau");
+  if (EXT_PDF.test(nomDuFichier)) return '<span style="font-size:1.4rem;font-weight:700;color:#c0392b">PDF</span>';
+  if (lecture) return vignetteDeTexteHtml(nomDuFichier);
+  return "";
+}
+/** Le panneau « Documents » : parcourir le dossier « documents » de la classe (sous-dossiers, images, PDF, textes,
+ *  tableaux), importer des fichiers, indexer les PDF et images pour le « Matériel » des séances. */
 const Docs = {
   chemin: [],
   urls: [],
@@ -169,21 +192,22 @@ const Docs = {
         ${Store.dir ? `<button class="btn actionPrincipale" id="dcImport">${svg("dossier")} Importer des fichiers ici…</button>` : ""}
         <button class="btn" id="dcOuvrir">${svg("fichier")} Ouvrir un fichier sans l'importer…</button>
         <span class="small">PDF, images, et textes à lire en couleur (Word, LibreOffice)</span></div>
-      <input type="file" id="documentsImporterFichiers" class="hidden" multiple accept=".pdf,image/*,.docx,.odt,.txt"><input type="file" id="documentsOuvrirFichier" class="hidden" accept=".pdf,image/*,.docx,.odt,.txt">`;
+      ${CHAMPS_DE_FICHIER}`;
     // sans dossier connecté : un message et le bouton des Réglages, mais on peut quand même ouvrir un fichier
     if (!Store.dir) {
-      conteneur.innerHTML = `<p class="small">Le dossier « ${DOSSIER_NOM} » n'est pas connecté : connectez-le dans Réglages pour retrouver vos documents ici.</p><div class="docAct"><button class="btn actionPrincipale" id="dcReglages">${svg("rouage")} Ouvrir les Réglages</button></div>${actions}`;
+      const explication = `<p class="small">Le dossier « ${DOSSIER_NOM} » n'est pas connecté : connectez-le dans Réglages pour retrouver vos documents ici.</p>`;
+      const reglages = `<div class="docAct"><button class="btn actionPrincipale" id="dcReglages">${svg("rouage")} Ouvrir les Réglages</button></div>`;
+      conteneur.innerHTML = `${explication}${reglages}${actions}`;
       this.brancher(conteneur);
       $("#dcReglages", conteneur).onclick = () => Crochets.annoncer("reglages:ouvrir");
       return;
     }
     // le dossier courant : fil d'Ariane (chemin cliquable), tuiles, puis boutons
-    const crumbs = `<div class="crumbs"><button data-c="-1">${svg("dossier")} documents</button>${this.chemin.map((nomDossier, i) => `› <button data-c="${i}">${esc(nomDossier)}</button>`).join("")}</div>`;
+    const etape = (nomDossier, i) => `› <button data-c="${i}">${esc(nomDossier)}</button>`;
+    const crumbs = `<div class="crumbs"><button data-c="-1">${svg("dossier")} documents</button>${this.chemin.map(etape).join("")}</div>`;
     const items = await this.lireDossier();
     conteneur.innerHTML =
-      crumbs +
-      `<div class="documentsVignettes" id="dcListe">${items.length ? "" : '<span class="small">Ce dossier est vide. Importez des fichiers, ou déposez-les dans le dossier « documents » de « Glacis ».</span>'}</div>` +
-      actions;
+      crumbs + `<div class="documentsVignettes" id="dcListe">${items.length ? "" : DOSSIER_VIDE}</div>` + actions;
     const liste = $("#dcListe", conteneur),
       vignettesPdf = [];
     // chaque tuile s'affiche tout de suite ; une image reçoit sa vignette dès que son fichier est lu, un PDF est mis de côté
@@ -227,10 +251,11 @@ const Docs = {
       console.warn(e);
       JournalErreurs.rattrapee(e, "documents : liste du dossier");
     }
+    // les dossiers d'abord, puis par nom (« 2 » avant « 10 »)
+    const rang = entree => (entree.h.kind === "directory" ? 0 : 1);
     items.sort(
       (premier, second) =>
-        (premier.h.kind === second.h.kind ? 0 : premier.h.kind === "directory" ? -1 : 1) ||
-        premier.nom.localeCompare(second.nom, "fr", { numeric: true })
+        rang(premier) - rang(second) || premier.nom.localeCompare(second.nom, "fr", { numeric: true })
     );
     return items;
   },
@@ -242,7 +267,8 @@ const Docs = {
     const tuile = el(
       "button",
       { class: "entreeDocument" + (dossier ? " dossier" : "") },
-      `<div class="vignetteImage">${dossier ? svg("dossier") : tab ? svg("tableau") : EXT_PDF.test(entree.nom) ? '<span style="font-size:1.4rem;font-weight:700;color:#c0392b">PDF</span>' : lect ? `<span class="documentVignetteTexte"><b>${/\.docx$/i.test(entree.nom) ? "W" : /\.odt$/i.test(entree.nom) ? "ODT" : "TXT"}</b><i class="c0">syl</i><i class="c1">la</i><i class="c0">bes</i></span>` : ""}</div><div class="nm">${esc(entree.nom.replace(/\.tableau\.json$/i, "").replace(/\.[^.]+$/, ""))}</div>`
+      `<div class="vignetteImage">${vignetteDeLaTuileHtml(entree.nom, dossier, tab, lect)}</div>` +
+        `<div class="nm">${esc(entree.nom.replace(/\.tableau\.json$/i, "").replace(/\.[^.]+$/, ""))}</div>`
     );
     tuile.title = entree.nom;
     if (dossier)
@@ -407,7 +433,8 @@ const Visionneuse = {
   zEffectif() {
     if (!this.nat) return 1;
     const ajustement = this.ajuste(this.nat.w, this.nat.h);
-    return this.mode === "largeur" ? ajustement.largeur / ajustement.page : this.mode === "page" ? 1 : this.z;
+    if (this.mode === "largeur") return ajustement.largeur / ajustement.page;
+    return this.mode === "page" ? 1 : this.z;
   },
   echelle() {
     const ajustement = this.ajuste(this.nat.w, this.nat.h);
@@ -652,6 +679,21 @@ const Visionneuse = {
       0
     );
   },
+  /* la barre d'un PDF : page précédente, « 3 / 12 », page suivante */
+  pagesDeLaBarreHtml(pdf) {
+    const precedente = `<button id="documentPagePrecedente" ${this.page <= 1 ? "disabled" : ""} title="Page précédente">${svg("precedent")}</button>`;
+    const suivante = `<button id="documentPageSuivante" ${this.page >= pdf.numPages ? "disabled" : ""} title="Page suivante">${svg("suivant")}</button>`;
+    return `${precedente}<span class="documentPages">${this.page} / ${pdf.numPages}</span>${suivante}`;
+  },
+  /* la barre, une fois la taille d'origine connue : moins, curseur, plus, pourcentage, page entière, largeur */
+  zoomDeLaBarreHtml(pourcentage) {
+    return `<span class="documentZoom"><button id="dvMoins" title="Réduire (touche moins)">${svg("zoomMoins")}</button>
+        <input type="range" id="dvRange" min="30" max="500" step="5" value="${Math.min(500, Math.max(30, pourcentage))}" title="Taille du document">
+        <button id="dvPlus" title="Agrandir (touche plus)">${svg("zoomPlus")}</button>
+        <button id="documentZoomPourcentage" class="documentZoomBouton" title="Choisir une taille (100 % = page entière)">${pourcentage} %</button></span>
+      <button id="dvPage" class="${this.mode === "page" ? "on" : ""}" title="Page entière (touche 0)">${svg("pleinEcran")} Page</button>
+      <button id="dvLarg" class="${this.mode === "largeur" ? "on" : ""}" title="Toute la largeur de l'écran">${svg("flecheDouble")} Largeur</button>`;
+  },
   /** Dessine la barre du document : titre, pages, zoom, boutons précédent et suivant, fermeture. */
   barre() {
     // construire la barre : titre, pages (PDF seulement), zoom, voisins, fermeture
@@ -661,21 +703,16 @@ const Visionneuse = {
       chargee = !!this.nat;
     const zoom = this.zEffectif(),
       pourcentage = Math.round(zoom * 100);
-    barreDoc.innerHTML = `${this.liste?.length > 1 ? `<button id="dvPrec" title="Document précédent">${svg("precedent")}</button>` : ""}
+    const plusieurs = this.liste?.length > 1;
+    const lectureEnCouleur =
+      `<button id="documentOuvrirEnLecture" title="Afficher le texte de ce PDF dans Tableau › Lecture : syllabes en couleur, ponts, lettres muettes">` +
+      `${svg("abc", "iconeSvg iconeDansTexte")}Lecture en couleur</button>`;
+    barreDoc.innerHTML = `${plusieurs ? `<button id="dvPrec" title="Document précédent">${svg("precedent")}</button>` : ""}
       <span class="nm">${esc(this.nom)}</span>
-      ${pdf ? `<button id="documentPagePrecedente" ${this.page <= 1 ? "disabled" : ""} title="Page précédente">${svg("precedent")}</button><span class="documentPages">${this.page} / ${pdf.numPages}</span><button id="documentPageSuivante" ${this.page >= pdf.numPages ? "disabled" : ""} title="Page suivante">${svg("suivant")}</button>` : ""}
-      ${
-        chargee
-          ? `<span class="documentZoom"><button id="dvMoins" title="Réduire (touche moins)">${svg("zoomMoins")}</button>
-        <input type="range" id="dvRange" min="30" max="500" step="5" value="${Math.min(500, Math.max(30, pourcentage))}" title="Taille du document">
-        <button id="dvPlus" title="Agrandir (touche plus)">${svg("zoomPlus")}</button>
-        <button id="documentZoomPourcentage" class="documentZoomBouton" title="Choisir une taille (100 % = page entière)">${pourcentage} %</button></span>
-      <button id="dvPage" class="${this.mode === "page" ? "on" : ""}" title="Page entière (touche 0)">${svg("pleinEcran")} Page</button>
-      <button id="dvLarg" class="${this.mode === "largeur" ? "on" : ""}" title="Toute la largeur de l'écran">${svg("flecheDouble")} Largeur</button>`
-          : ""
-      }
-      ${pdf && this.dossier ? `<button id="documentOuvrirEnLecture" title="Afficher le texte de ce PDF dans Tableau › Lecture : syllabes en couleur, ponts, lettres muettes">${svg("abc", "iconeSvg iconeDansTexte")}Lecture en couleur</button>` : ""}
-      ${this.liste?.length > 1 ? `<button id="dvSuiv" title="Document suivant">${svg("suivant")}</button>` : ""}
+      ${pdf ? this.pagesDeLaBarreHtml(pdf) : ""}
+      ${chargee ? this.zoomDeLaBarreHtml(pourcentage) : ""}
+      ${pdf && this.dossier ? lectureEnCouleur : ""}
+      ${plusieurs ? `<button id="dvSuiv" title="Document suivant">${svg("suivant")}</button>` : ""}
       <button id="documentFermer" title="Fermer le document">${svg("fermer")}</button>`;
     // brancher les boutons (certains n'existent pas selon le document : d'où « ?. »)
     $("#documentPagePrecedente")?.addEventListener("click", () => this.aller(-1));
@@ -740,9 +777,8 @@ Dossier.declarerSuite("documents", () => Docs.indexer());
  *  activité). Rangé ici (avant : FenDoc.libelle, documents/fenetre-document.js),
  *  pour que la présentation n'emploie pas la fenêtre qui l'ouvre. @param {object} doc @returns {string} */
 function libelleDocument(doc) {
-  return doc.type === "consignes"
-    ? (doc.titre || "Consignes") + (doc.activite ? " · " + doc.activite : "")
-    : (doc.nom || "Document").replace(/\.[^.]+$/, "");
+  if (doc.type !== "consignes") return (doc.nom || "Document").replace(/\.[^.]+$/, "");
+  return (doc.titre || "Consignes") + (doc.activite ? " · " + doc.activite : "");
 }
 
 /** Un fichier du dossier de la classe, d'après son chemin (« documents/journee/fiche.pdf ») : la visualisation, la fenêtre

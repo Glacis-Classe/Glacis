@@ -6,38 +6,16 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel ; le calcul mental explicité (rituel-calcul.js)
      en reprend la série.
-     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+     Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
 import { $, esc } from "../coeur/page.js";
+import { ritPalier } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
-import { Rituels } from "./problemes.js";
+import { RitSerie } from "./serie-de-cartes.js";
 import { RitProgression, ritSerieFluence } from "./progression.js";
-import { nombreALaFrancaise, RitCartes, ritPalier, RitSerie } from "./rituels-multi-niveaux.js";
+import { RitCartes } from "./cartes-des-rituels.js";
 
-/** Une égalité à trou pour premier operateur second = resultat, le trou étant à la position pos ; si le trou n'est pas le résultat, elle est parfois
- * écrite à l'envers (« resultat = premier operateur second »).
- * @param {number} premier
- * @param {string} operateur
- * @param {number} second
- * @param {number} resultat
- * @param {number} pos 0, 1 ou 2 : le terme caché
- * @returns {{question: string, reponse: string}} la question et sa réponse */
-const egTrou = (premier, operateur, second, resultat, position) => {
-  const trou = "<i class='rituelEquationTrou'>…</i>",
-    termes = [premier, second, resultat];
-  const affiche = i => (i === position ? trou : nombreALaFrancaise(termes[i])),
-    afficheReponse = i => (i === position ? `<b>${nombreALaFrancaise(termes[i])}</b>` : nombreALaFrancaise(termes[i]));
-  return Math.random() < 0.2 && position !== 2
-    ? {
-        question: `${affiche(2)} = ${affiche(0)} ${operateur} ${affiche(1)}`,
-        reponse: `${afficheReponse(2)} = ${afficheReponse(0)} ${operateur} ${afficheReponse(1)}`,
-      }
-    : {
-        question: `${affiche(0)} ${operateur} ${affiche(1)} = ${affiche(2)}`,
-        reponse: `${afficheReponse(0)} ${operateur} ${afficheReponse(1)} = ${afficheReponse(2)}`,
-      };
-};
 /** Le rituel de fluence en calcul : égalités à trou en temps limité ou non, sur des faits déjà enseignés. */
 const RitFluence = {
   preparer(...suite) {
@@ -212,4 +190,4 @@ const RitFluence = {
   },
 };
 
-export { egTrou, RitFluence };
+export { RitFluence };

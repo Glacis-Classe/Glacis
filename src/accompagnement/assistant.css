@@ -1,13 +1,13 @@
-/* Assistant : une languette discrète au bord gauche (14 novembre 2026) : 46 px visibles (cible tactile), verre léger sans ombre portée, ampoule grise qui prend la couleur
+/* Assistant : une languette discrète au bord gauche : 46 px visibles (cible tactile), verre léger sans ombre portée, ampoule grise qui prend la couleur
    d'accent au survol ou quand l'assistant est ouvert ; bulle de verre ivoire et cartes papier. */
-/* l'ampoule dépasse de 32 px seulement (14 novembre 2026) ; le survol ouvre l'assistant */
+/* l'ampoule dépasse de 32 px seulement (14 novembre 2026 : « rentrer encore un peu plus sur la gauche ») ; le survol ouvre l'assistant */
 #asPoignee,
 #boPoignee {
   position: fixed;
   left: -0.4rem;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 660;
+  z-index: calc(var(--rf-z-aide) + 10);
   display: grid;
   place-items: center;
   width: calc(32px + 0.4rem);
@@ -38,7 +38,7 @@ body:has(#start:not(.hidden)) :is(#asPoignee, #boPoignee) {
   visibility: hidden;
 }
 /* la boîte à outils (outils/outils.js, BoiteOutils) : une vraie LANGUETTE accrochée au bord gauche, juste sous l'ampoule
-   (20 novembre 2026 ; piste C) : le verre et le
+   (20 novembre 2026) : le verre et le
    gabarit de l'assistant, pas plus large que lui (le bord gauche des tableaux reste libre), son logo en couleur et le mot
    « Outils » écrit de bas en haut, comme la languette « Menu » du bord droit */
 #boPoignee {
@@ -128,7 +128,7 @@ body.modeImpression #boPoignee {
   transform: translateY(-50%);
   height: min(44rem, calc(100dvh - 6rem));
   width: min(29rem, calc(100vw - 5.4rem));
-  z-index: 650;
+  z-index: var(--rf-z-aide);
   display: flex;
   flex-direction: column;
   color: var(--rf-texte);
@@ -850,7 +850,7 @@ body.projectionContrastee .asAller {
   position: fixed;
   left: 0.6rem;
   bottom: 0.6rem;
-  z-index: 702;
+  z-index: calc(var(--rf-z-aide) + 52);
   display: flex;
   align-items: center;
   gap: 0.7rem;

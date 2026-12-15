@@ -1,4 +1,4 @@
-/* Tableaux, écrire au tableau (mode TBI/ENI, 17 novembre 2026).
+/* Tableaux, écrire au tableau.
    · En mode TBI seulement (coeur/mode-tbi.js), le dock de chaque tableau commence par « Écrire » (stylo ou surligneur,
      couleurs, épaisseurs : palette au-dessus) et « Effacer » (tailles de gomme, « Toute l'encre ») ; un 2ᵉ appui sur
      l'outil pris, Échap ou un autre outil du dock le reposent.
@@ -109,10 +109,28 @@ const EncreTab = {
     if (!ModeTBI.actif()) return "";
     const icones = DOCK_ICONES,
       boutonDock = (id, nom, dessin, actif, titre, option) =>
-        `<button class="dockOutil${actif ? " on" : ""}" id="${id}" data-encre="${option}" title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span class="dockLibelle">${esc(nom)}</span></button>`;
+        `<button class="dockOutil${actif ? " on" : ""}" id="${id}" data-encre="${option}" ` +
+        `title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span ` +
+        `class="dockLibelle">${esc(nom)}</span></button>`;
     return (
-      `<span class="dockGroupeOutils enGroupe" role="group" aria-label="Écrire au tableau">${boutonDock("tbEncreEcrire", "Écrire", icones.encreEcrire, this.outil === "ecrire", "Écrire au stylet ou au doigt : stylo ou surligneur, couleur et épaisseur dans la palette ; l'écriture est gardée avec le tableau", "ecrire")}` +
-      `${boutonDock("tbEncreGomme", "Effacer", icones.encreGomme, this.outil === "gomme", "Effacer l'encre sous le stylet ou le doigt (taille de la gomme dans la palette)", "gomme")}</span><span class="dkSep"></span>`
+      `<span class="dockGroupeOutils enGroupe" role="group" aria-label="Écrire au ` +
+      `tableau">${boutonDock(
+        "tbEncreEcrire",
+        "Écrire",
+        icones.encreEcrire,
+        this.outil === "ecrire",
+        "Écrire au stylet ou au doigt : stylo ou surligneur, couleur et épaisseur dans la palette" +
+          " ; l'écriture est gardée avec le tableau",
+        "ecrire"
+      )}` +
+      `${boutonDock(
+        "tbEncreGomme",
+        "Effacer",
+        icones.encreGomme,
+        this.outil === "gomme",
+        "Effacer l'encre sous le stylet ou le doigt (taille de la gomme dans la palette)",
+        "gomme"
+      )}</span><span class="dkSep"></span>`
     );
   },
   /** Branche les boutons d'encre du dock. */

@@ -1,5 +1,4 @@
-"""Inventaire des fonctions : aucune fonction perdue en harmonisant (charte, docs/CHARTE_GRAPHIQUE.md § 14, article 0 ;
-décision du 27 novembre 2026).
+"""Inventaire des fonctions : aucune fonction perdue en harmonisant.
 
 tests/inventaire_donnees.py décrit, écran par écran, chaque fonction : le geste qui la déclenche (clic, touche, saisie… comme un
 utilisateur) et ce qu'on observe ensuite (l'« état » de l'écran, lu par une expression JavaScript). Ce scénario rejoue
@@ -7,7 +6,7 @@ chaque fonction dans une page neuve (un contexte neuf : rien ne reste d'une fonc
 celui de tests/inventaire-reference.json, relevé avant le lot d'harmonisation en cours (voir « --relever » plus bas).
 
 Ce qu'il refuse (ligne « ERR ») :
-  - une fonction de la référence absente de l'inventaire (sauf si elle est dans RETIREES avec la décision) ;
+  - une fonction de la référence absente de l'inventaire ;
   - une fonction dont l'effet a changé (état différent de la référence) ou dont le geste ne trouve plus sa commande ;
   - une fonction sans effet visible (état identique avant et après son geste : l'inventaire ne la vérifierait pas) ;
   - une commande visible à l'écran qu'aucune fonction de l'inventaire ne couvre (oubli dans l'inventaire, ou commande
@@ -15,8 +14,7 @@ Ce qu'il refuse (ligne « ERR ») :
 
 Pendant un lot d'harmonisation, on peut changer le GESTE d'une fonction (son nouveau chemin : c'est la table de
 correspondance) et la façon de LIRE l'état (les lecteurs), jamais la VALEUR attendue. Relever une nouvelle référence
-(« --relever ») n'est permis qu'avant un lot, sur la branche essai, ou après une décision écrite dans
-le message du commit.
+(« --relever ») n'est permis qu'avant un lot, sur la branche essai, ou après une décision écrite du mainteneur.
 
 Correspondance de représentation : les règles des groupes sont dans le tiroir ⚙ de la fenêtre Élèves ; le lecteur
 « fenetres » compte ce tiroir ouvert (`.tiroirReg.ouvert[data-tour$=".grRegles"]`) sous l'ancien identifiant de fenêtre
@@ -27,9 +25,20 @@ Correspondance de représentation : les règles des groupes sont dans le tiroir 
     python3 tests/inventaire.py --seul droite    un seul écran (ou plusieurs, séparés par une virgule : --seul echecs,echecs-composer)
     python3 tests/inventaire.py --relever        réécrit la référence (voir ci-dessus)
     python3 tests/inventaire.py --montrer        affiche l'état obtenu pour chaque fonction
+    python3 tests/inventaire.py --partie 2/4     une partie des écrans seulement (tests/cibles.py lance ainsi les quatre
+                                                 parties en même temps : PARTIES)
+
+Tirages rejouables : chaque page démarre à la même date et à la même heure (HEURE, par « ?t= ») ; le hasard repart de
+sa graine juste après le démarrage, puis encore juste avant le geste de la fonction (resemer). Sans cela, un créneau de
+plus dans les données de départ (le démarrage tire un identifiant au hasard pour chacun) décalait tous les tirages
+suivants : 111 « effets changés » le 13 décembre 2026 sans aucun changement des fonctions tirées (heures,
+multiplications, nombres du jour…). L'horloge de l'ordinateur n'est pas simulée (clock de Playwright) : essayé le
+14 décembre 2026, elle avançait les minuteurs de la page (messages retirés avant d'être lus, chronomètre en avance), et
+aucun tirage mesuré ne dépendait de la vraie date.
+Une fonction qui échoue est rejouée une seconde fois, seule (rejouer_et_juger) : « réussie à la relance » est écrit.
 """
 
-import asyncio, json, pathlib, sys
+import asyncio, collections, json, pathlib, sys
 from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 import inventaire_donnees as donnees
@@ -41,13 +50,20 @@ RELEVER = "--relever" in sys.argv
 AJOUTER = "--ajouter" in sys.argv  # n'enregistre QUE les fonctions nouvelles (les références existantes ne bougent pas)
 MONTRER = "--montrer" in sys.argv
 SEUL = sys.argv[sys.argv.index("--seul") + 1] if "--seul" in sys.argv else None
+PARTIE = (
+    sys.argv[sys.argv.index("--partie") + 1] if "--partie" in sys.argv else None
+)  # « 2/4 » : deuxième partie sur quatre
+HEURE = "2026-11-05T10:20"  # date et heure de chaque page (un jeudi de classe)
+GRAINE_DU_GESTE = 20261214  # graine du hasard juste avant le geste d'une fonction (resemer)
 JOBS = 3  # fonctions rejouées en même temps
 ERREURS_JS = []  # erreurs JavaScript de toutes les pages (fin du scénario : « erreurs: … », lu par la suite)
 
 # hasard rejouable (mulberry32, graine fixe, comme tests/captures.py) ; pas de fenêtre « Enregistrer sous » (le PDF part en
 # téléchargement, que le scénario observe)
+# (window.__resemer(graine) remet le hasard à une graine : voir demarrer et resemer)
 DEPART = """(() => { let g = 20261105; Math.random = () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g);
   t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  window.__resemer = (graine = 20261105) => { g = graine; };
   try { delete window.showSaveFilePicker; window.showSaveFilePicker = undefined; } catch {}
   window.print = () => { window.__impressions = (window.__impressions || 0) + 1; }; })()"""
 
@@ -234,23 +250,45 @@ async def etat(onglet, ecran):
     return {"ecran": await onglet.evaluate(ecran["etat"]), **await getattr(onglet, "page", onglet).evaluate(COMMUN)}
 
 
+async def contexte_neuf(navigateur, **options):
+    """Un contexte de navigateur neuf : hasard rejouable, pas de fenêtre « Enregistrer sous » ni d'impression (DEPART)."""
+    contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768}, **options)
+    await contexte.add_init_script(DEPART)
+    return contexte
+
+
+async def demarrer(onglet):
+    """Ouvre Glacis à l'heure fixée, passe l'accueil, retire les messages, puis remet le hasard à sa graine : les
+    tirages d'une fonction ne dépendent plus de ce que le démarrage a tiré (identifiants des créneaux de départ)."""
+    await onglet.goto(ADRESSE + "?t=" + HEURE)
+    await onglet.click("#btnStart")
+    await onglet.wait_for_timeout(800)
+    await onglet.evaluate(
+        "document.querySelectorAll('.toast').forEach(t => t.remove()); window.__sansImpression = true; window.__resemer()"
+    )
+
+
+async def resemer(page, onglet):
+    """Remet le hasard à sa graine juste avant le geste de la fonction, dans la page et dans le cadre de l'appli : ce que
+    l'ouverture de l'écran a tiré (identifiants du matériel de la Numération, plus ou moins nombreux selon la charge
+    de la machine) ne décale plus le tirage de la fonction (numeration.mystere : 76, puis 33 sous la charge). Une autre
+    graine que celle du démarrage : sinon « Nouveau tirage » refaisait exactement le tirage de l'ouverture (aucun effet).
+    """
+    await page.evaluate("graine => window.__resemer?.(graine)", GRAINE_DU_GESTE)
+    if isinstance(onglet, Cadre):
+        await onglet.evaluate("graine => window.__resemer?.(graine)", GRAINE_DU_GESTE)
+
+
 async def rejouer(navigateur, ecran, fonction):
     """une fonction dans une page neuve : (état avant son geste, état après, téléchargements, erreur)"""
     # une page neuve pour chaque fonction : aucune trace d'un essai à l'autre
-    contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768}, accept_downloads=True)
-    await contexte.add_init_script(DEPART)
+    contexte = await contexte_neuf(navigateur, accept_downloads=True)
     onglet = await contexte.new_page()
     erreurs, telech = [], []
     onglet.on("pageerror", lambda e: erreurs.append(str(e)))
     onglet.on("download", lambda telechargement: telech.append(telechargement.suggested_filename))
     try:
-        # la page démarre à une date fixée (?t=)
-        await onglet.goto(ADRESSE + "?t=2026-11-05T10:20")
-        await onglet.click("#btnStart")
-        await onglet.wait_for_timeout(800)
-        await onglet.evaluate(
-            "document.querySelectorAll('.toast').forEach(t => t.remove()); window.__sansImpression = true"
-        )
+        await demarrer(onglet)
         # ouvrir l'écran de la fonction testée
         for un_geste in ecran["ouvrir"]:
             await geste(onglet, un_geste)
@@ -261,6 +299,7 @@ async def rejouer(navigateur, ecran, fonction):
         for un_geste in prep:
             await geste(onglet, un_geste)
         avant = await etat(onglet, ecran)
+        await resemer(page, onglet)
         for un_geste in gestes:
             if not un_geste.get("prep"):
                 await geste(onglet, un_geste)
@@ -287,18 +326,12 @@ async def rejouer(navigateur, ecran, fonction):
 
 async def completude(navigateur, ecran, couvre):
     """commandes visibles de l'écran (et de ses vues) qu'aucune fonction ne couvre"""
-    contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768})
-    await contexte.add_init_script(DEPART)
+    contexte = await contexte_neuf(navigateur)
     onglet = await contexte.new_page()
     manque = []
     try:
         for vue in [{"nom": "écran", "gestes": []}] + ecran.get("vues", []):
-            await onglet.goto(ADRESSE + "?t=2026-11-05T10:20")
-            await onglet.click("#btnStart")
-            await onglet.wait_for_timeout(800)
-            await onglet.evaluate(
-                "document.querySelectorAll('.toast').forEach(t => t.remove()); window.__sansImpression = true"
-            )
+            await demarrer(onglet)
             try:
                 for un_geste in ecran["ouvrir"]:
                     await geste(onglet, un_geste)
@@ -342,6 +375,48 @@ async def rejouer_ecran(chromium, ecran, fonctions_ecran):
     return resultats
 
 
+def problemes_du_rejeu(fonction, resultat, ref):
+    """Ce qui ne va pas dans le rejeu d'une fonction, en lignes prêtes à afficher (liste vide : tout va bien)."""
+    avant, apres, _erreurs, echec = resultat
+    nom = f"{fonction['id']} ({fonction['nom']})"
+    if echec:
+        return [f"inventaire {nom} : geste impossible ({echec})"]
+    problemes = []
+    if avant == apres and not fonction.get("effet"):
+        problemes.append(f"inventaire {nom} : aucun effet visible (état identique avant et après)")
+    if RELEVER or (AJOUTER and fonction["id"] not in ref):
+        return problemes
+    if fonction["id"] not in ref:
+        problemes.append(f"inventaire {nom} : fonction sans référence (la relever avant le lot : --relever)")
+    elif ref[fonction["id"]] != apres:
+        diff = ecart_avec_la_reference(apres, ref[fonction["id"]])
+        problemes.append(
+            f"inventaire {nom} : effet changé (référence → maintenant) {json.dumps(diff, ensure_ascii=False)[:400]}"
+        )
+    return problemes
+
+
+async def rejouer_et_juger(chromium, ecran, fonctions_ecran, ref):
+    """Rejoue les fonctions d'un écran et les juge ; une fonction qui échoue est rejouée une seconde fois, seule, dans
+    une page neuve (même règle que tests/cibles.py pour un scénario). Sur une machine très chargée, une touche ou une
+    animation arrivait parfois trop tard (labo-signes.clavier-voir, triangle-ops.fleche-gauche, une passe sur quatre) ;
+    une fonction vraiment perdue échoue les deux fois. Rend, dans l'ordre de l'inventaire, (fonction, résultat,
+    problèmes) ; la ligne « réussie à la relance » est affichée pour que le journal le dise."""
+    rang = {fonction["id"]: k for k, fonction in enumerate(fonctions_ecran)}
+    juges = []
+    for fonction, resultat in sorted(
+        await rejouer_ecran(chromium, ecran, fonctions_ecran), key=lambda paire: rang[paire[0]["id"]]
+    ):
+        problemes = problemes_du_rejeu(fonction, resultat, ref)
+        if problemes:
+            resultat = await rejouer(chromium, ecran, fonction)
+            problemes = problemes_du_rejeu(fonction, resultat, ref)
+            if not problemes:
+                print(f"inventaire {fonction['id']} : réussie à la relance, seule")
+        juges.append((fonction, resultat, problemes))
+    return juges
+
+
 def ecart_avec_la_reference(obtenu, reference):
     """Liste, clé par clé, ce qui diffère entre l'état obtenu et l'état de référence (écran compris)."""
     diff = {
@@ -360,17 +435,37 @@ def ecart_avec_la_reference(obtenu, reference):
     return diff
 
 
+def ecrans_de_la_partie(ecrans, fonctions, partie):
+    """Les écrans de la partie « k/n » : les écrans sont répartis en n parties de durées voisines (le plus chargé
+    d'abord, dans la partie la moins chargée ; un écran pèse son nombre de fonctions, plus deux pour le relevé des
+    commandes), toujours de la même façon. Rend les écrans de la partie k, dans l'ordre de l'inventaire."""
+    rang, nombre = (int(morceau) for morceau in partie.split("/"))
+    verifier(1 <= rang <= nombre, f"--partie {partie} : il faut k/n avec 1 ≤ k ≤ n")
+    poids = collections.Counter(fonction["ecran"] for fonction in fonctions)
+    ordre = list(ecrans)
+    charges, parties = [0] * nombre, [set() for _ in range(nombre)]
+    for nom in sorted(ordre, key=lambda nom: (-poids[nom], ordre.index(nom))):
+        legere = charges.index(min(charges))
+        parties[legere].add(nom)
+        charges[legere] += poids[nom] + 2
+    return [nom for nom in ordre if nom in parties[rang - 1]]
+
+
 async def main():
     """Rejoue chaque fonction de l'inventaire et compare l'état obtenu à la référence enregistrée."""
     ref = json.loads(REFERENCE.read_text(encoding="utf-8")) if REFERENCE.exists() else {}
     ecrans, fonctions, retirees = donnees.ECRANS, donnees.FONCTIONS, donnees.RETIREES
     ids = [fonction["id"] for fonction in fonctions]
     verifier(len(ids) == len(set(ids)), "identifiants de fonctions en double dans tests/inventaire_donnees.py")
-    if not SEUL:
+    if PARTIE and (RELEVER or AJOUTER):
+        sys.exit(
+            "--relever et --ajouter réécrivent toute la référence : pas avec --partie (les parties s'écraseraient)."
+        )
+    if not SEUL and (not PARTIE or PARTIE.startswith("1/")):  # une seule partie fait ce contrôle
         for i in ref:
             verifier(
                 i in ids or i in retirees,
-                f"fonction perdue : « {i} » n'est plus dans l'inventaire (décision ? RETIREES)",
+                f"fonction perdue : « {i} » n'est plus dans l'inventaire",
             )
     for fonction in fonctions:
         verifier(fonction["ecran"] in ecrans, f"{fonction['id']} : écran inconnu {fonction['ecran']}")
@@ -380,6 +475,8 @@ async def main():
         )
     # pour chaque écran : les commandes visibles sont-elles couvertes ? puis chaque fonction est rejouée et comparée à la référence
     choisis = [e for e in ecrans if not SEUL or e in SEUL.split(",")]
+    if PARTIE:
+        choisis = [e for e in ecrans_de_la_partie(ecrans, fonctions, PARTIE) if e in choisis]
     nouvelle = dict(ref)
     async with async_playwright() as playwright:
         chromium = await lancer(playwright)
@@ -397,35 +494,20 @@ async def main():
             )
             for x in await completude(chromium, ecran, couvre):
                 verifier(False, f"inventaire {e} : commande visible sans fonction dans l'inventaire : {x}")
-            resultats = await rejouer_ecran(chromium, ecran, fonctions_ecran)
-            rang = {fonction["id"]: k for k, fonction in enumerate(fonctions_ecran)}
-            for fonction, (avant, apres, erreurs, echec) in sorted(
-                resultats, key=lambda resultat: rang[resultat[0]["id"]]
+            for fonction, (avant, apres, erreurs, echec), problemes in await rejouer_et_juger(
+                chromium, ecran, fonctions_ecran, ref
             ):
-                nom = f"{fonction['id']} ({fonction['nom']})"
                 ERREURS_JS.extend(erreurs)
+                for probleme in problemes:
+                    verifier(False, probleme)
                 if echec:
-                    verifier(False, f"inventaire {nom} : geste impossible ({echec})")
                     continue
-                verifier(
-                    avant != apres or fonction.get("effet"),
-                    f"inventaire {nom} : aucun effet visible (état identique avant et après)",
-                )
                 if MONTRER:
                     print(
-                        f"{nom}\n   avant : {json.dumps(avant, ensure_ascii=False)}\n   après : {json.dumps(apres, ensure_ascii=False)}"
+                        f"{fonction['id']}\n   avant : {json.dumps(avant, ensure_ascii=False)}\n   après : {json.dumps(apres, ensure_ascii=False)}"
                     )
                 if RELEVER or (AJOUTER and fonction["id"] not in ref):
                     nouvelle[fonction["id"]] = apres
-                elif fonction["id"] not in ref:
-                    verifier(False, f"inventaire {nom} : fonction sans référence (la relever avant le lot : --relever)")
-                elif ref[fonction["id"]] != apres:
-                    obtenu, reference = apres, ref[fonction["id"]]
-                    diff = ecart_avec_la_reference(obtenu, reference)
-                    verifier(
-                        False,
-                        f"inventaire {nom} : effet changé (référence → maintenant) {json.dumps(diff, ensure_ascii=False)[:400]}",
-                    )
             print(f"inventaire {e} : {len(fonctions_ecran)} fonctions rejouées, {len(couvre)} commandes couvertes")
         await chromium.close()
     print("erreurs:", ERREURS_JS[:5] or "aucune")

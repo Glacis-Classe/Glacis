@@ -38,7 +38,9 @@ const IMAGIER_LISTE = [
     `<ellipse cx="38" cy="28" rx="8" ry="22" fill="#f2f2f2"/><ellipse cx="38" cy="30" rx="3.5" ry="14" fill="#f6bdc0" stroke="none"/>
       <ellipse cx="62" cy="28" rx="8" ry="22" fill="#f2f2f2"/><ellipse cx="62" cy="30" rx="3.5" ry="14" fill="#f6bdc0" stroke="none"/>
       <circle cx="50" cy="66" r="24" fill="#f2f2f2"/><circle cx="41" cy="60" r="3" fill="${IMAGIER_TRAIT}"/><circle cx="59" cy="60" r="3" fill="${IMAGIER_TRAIT}"/>
-      <path d="M46 68 h8 l-4 4 Z" fill="#f6a5b1"/><path d="M50 72 v3 M37 70 h-14 M63 70 h14 M38 74 l-13 4 M62 74 l13 4" fill="none" stroke-width="2"/><rect x="46" y="75" width="8" height="6" rx="1" fill="#fff"/>`,
+      <path d="M46 68 h8 l-4 4 Z" fill="#f6a5b1"/>` +
+      `<path d="M50 72 v3 M37 70 h-14 M63 70 h14 M38 74 l-13 4 M62 74 l13 4" fill="none" stroke-width="2"/>` +
+      `<rect x="46" y="75" width="8" height="6" rx="1" fill="#fff"/>`,
   ],
   [
     "poisson",
@@ -60,7 +62,9 @@ const IMAGIER_LISTE = [
     "souris",
     "Animaux",
     `<path d="M16 76 C2 76 2 92 18 92 C30 92 34 86 42 92" fill="none"/><path d="M14 74 C14 52 40 42 62 54 L86 68 C82 76 72 80 60 80 L20 80 C16 80 14 78 14 74 Z" fill="#c9cdd3"/>
-      <circle cx="56" cy="44" r="13" fill="#c9cdd3"/><circle cx="56" cy="44" r="7" fill="#f6bdc0" stroke="none"/><circle cx="71" cy="61" r="2.6" fill="${IMAGIER_TRAIT}"/><circle cx="87" cy="68" r="3.2" fill="#f6a5b1"/>
+      <circle cx="56" cy="44" r="13" fill="#c9cdd3"/>` +
+      `<circle cx="56" cy="44" r="7" fill="#f6bdc0" stroke="none"/>` +
+      `<circle cx="71" cy="61" r="2.6" fill="${IMAGIER_TRAIT}"/><circle cx="87" cy="68" r="3.2" fill="#f6a5b1"/>
       <path d="M80 72 l10 6 M78 74 l6 10" fill="none" stroke-width="2"/>`,
   ],
   [
@@ -93,7 +97,9 @@ const IMAGIER_LISTE = [
     "cochon",
     "Animaux",
     `<path d="M30 32 L22 10 L46 24 Z" fill="#f6a5b1"/><path d="M70 32 L78 10 L54 24 Z" fill="#f6a5b1"/><circle cx="50" cy="54" r="31" fill="#f6bdc0"/>
-      <ellipse cx="50" cy="64" rx="14" ry="10" fill="#f6a5b1"/><ellipse cx="45" cy="64" rx="2.2" ry="3.5" fill="${IMAGIER_TRAIT}" stroke="none"/><ellipse cx="55" cy="64" rx="2.2" ry="3.5" fill="${IMAGIER_TRAIT}" stroke="none"/>
+      <ellipse cx="50" cy="64" rx="14" ry="10" fill="#f6a5b1"/>` +
+      `<ellipse cx="45" cy="64" rx="2.2" ry="3.5" fill="${IMAGIER_TRAIT}" stroke="none"/>` +
+      `<ellipse cx="55" cy="64" rx="2.2" ry="3.5" fill="${IMAGIER_TRAIT}" stroke="none"/>
       <circle cx="38" cy="46" r="3" fill="${IMAGIER_TRAIT}"/><circle cx="62" cy="46" r="3" fill="${IMAGIER_TRAIT}"/>`,
   ],
   [
@@ -110,15 +116,20 @@ const IMAGIER_LISTE = [
     "Animaux",
     `<path d="M22 58 L8 40 L22 48 L14 30 L30 46 Z" fill="#fff"/><ellipse cx="46" cy="62" rx="28" ry="22" fill="#fff"/><circle cx="70" cy="38" r="12" fill="#fff"/>
       <path d="M61 28 q1 -9 6 -3 q3 -9 7 -1 q5 -6 6 3 Z" fill="#e63946"/><path d="M81 35 L91 39 L81 43 Z" fill="#f4a259"/><path d="M78 46 q3 9 -3 7 Z" fill="#e63946"/>
-      <circle cx="72" cy="35" r="2.2" fill="${IMAGIER_TRAIT}"/><path d="M34 60 q12 -10 24 0 q-12 10 -24 0" fill="#eee"/><path d="M40 84 v9 M54 84 v9 M36 93 h8 M50 93 h8" fill="none" stroke="#e09f3e"/>`,
+      <circle cx="72" cy="35" r="2.2" fill="${IMAGIER_TRAIT}"/>` +
+      `<path d="M34 60 q12 -10 24 0 q-12 10 -24 0" fill="#eee"/>` +
+      `<path d="M40 84 v9 M54 84 v9 M36 93 h8 M50 93 h8" fill="none" stroke="#e09f3e"/>`,
   ],
   [
     "lion",
     "lion",
     "Animaux",
-    `<path d="M50 6 L58 16 L70 10 L72 22 L86 22 L80 34 L92 42 L82 50 L92 58 L80 66 L86 78 L72 78 L70 90 L58 84 L50 94 L42 84 L30 90 L28 78 L14 78 L20 66 L8 58 L18 50 L8 42 L20 34 L14 22 L28 22 L30 10 L42 16 Z" fill="#e09f3e"/>
+    `<path d="M50 6 L58 16 L70 10 L72 22 L86 22 L80 34 L92 42 L82 50 L92 58 L80 66 L86 78 L72 78 ` +
+      `L70 90 L58 84 L50 94 L42 84 L30 90 L28 78 L14 78 L20 66 L8 58 L18 50 L8 42 L20 34 L14 22 L28 22 L30 10 L42 16 Z" fill="#e09f3e"/>
       <circle cx="32" cy="30" r="7" fill="#f9d56e"/><circle cx="68" cy="30" r="7" fill="#f9d56e"/><circle cx="50" cy="52" r="26" fill="#f9d56e"/>
-      <circle cx="41" cy="46" r="3" fill="${IMAGIER_TRAIT}"/><circle cx="59" cy="46" r="3" fill="${IMAGIER_TRAIT}"/><path d="M45 56 h10 l-5 6 Z" fill="#8a5a3c"/><path d="M50 62 v4 M50 66 q-5 4 -9 0 M50 66 q5 4 9 0" fill="none" stroke-width="2"/>`,
+      <circle cx="41" cy="46" r="3" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="59" cy="46" r="3" fill="${IMAGIER_TRAIT}"/><path d="M45 56 h10 l-5 6 Z" fill="#8a5a3c"/>` +
+      `<path d="M50 62 v4 M50 66 q-5 4 -9 0 M50 66 q5 4 9 0" fill="none" stroke-width="2"/>`,
   ],
   [
     "hibou",
@@ -126,14 +137,18 @@ const IMAGIER_LISTE = [
     "Animaux",
     `<path d="M24 30 L28 12 L40 24 C46 22 54 22 60 24 L72 12 L76 30 C85 44 82 76 70 86 C60 92 40 92 30 86 C18 76 15 44 24 30 Z" fill="#b08968"/>
       <ellipse cx="50" cy="68" rx="16" ry="17" fill="#e6ccb2"/><circle cx="38" cy="42" r="11" fill="#fff"/><circle cx="62" cy="42" r="11" fill="#fff"/>
-      <circle cx="38" cy="42" r="5" fill="${IMAGIER_TRAIT}"/><circle cx="62" cy="42" r="5" fill="${IMAGIER_TRAIT}"/><path d="M45 51 L55 51 L50 59 Z" fill="#f4a259"/><path d="M42 64 q3 3 6 0 M52 64 q3 3 6 0 M47 72 q3 3 6 0" fill="none" stroke-width="2"/>`,
+      <circle cx="38" cy="42" r="5" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="62" cy="42" r="5" fill="${IMAGIER_TRAIT}"/><path d="M45 51 L55 51 L50 59 Z" fill="#f4a259"/>` +
+      `<path d="M42 64 q3 3 6 0 M52 64 q3 3 6 0 M47 72 q3 3 6 0" fill="none" stroke-width="2"/>`,
   ],
   [
     "canard",
     "canard",
     "Animaux",
     `<path d="M12 60 C12 46 26 44 36 48 L62 48 C80 48 88 58 84 70 C80 82 60 86 40 84 C24 82 12 74 12 60 Z" fill="#f9d56e"/><circle cx="66" cy="32" r="14" fill="#f9d56e"/>
-      <path d="M78 33 C86 31 95 33 95 38 C90 42 84 42 78 40 Z" fill="#f4a259"/><circle cx="69" cy="28" r="2.6" fill="${IMAGIER_TRAIT}"/><path d="M28 60 C38 52 56 54 60 64 C50 70 36 68 28 60 Z" fill="#f2c94c"/>`,
+      <path d="M78 33 C86 31 95 33 95 38 C90 42 84 42 78 40 Z" fill="#f4a259"/>` +
+      `<circle cx="69" cy="28" r="2.6" fill="${IMAGIER_TRAIT}"/>` +
+      `<path d="M28 60 C38 52 56 54 60 64 C50 70 36 68 28 60 Z" fill="#f2c94c"/>`,
   ],
   [
     "abeille",
@@ -150,7 +165,10 @@ const IMAGIER_LISTE = [
     `<path d="M26 30 C16 26 10 30 8 36 C16 40 24 38 30 36 Z" fill="#fff"/><path d="M74 30 C84 26 90 30 92 36 C84 40 76 38 70 36 Z" fill="#fff"/>
       <path d="M34 26 C30 18 32 12 36 10 M66 26 C70 18 68 12 64 10" fill="none" stroke-width="4"/><path d="M28 34 C28 18 72 18 72 34 L70 60 L30 60 Z" fill="#fff"/>
       <path d="M44 22 C52 24 56 32 50 40 C42 40 38 30 44 22 Z" fill="${IMAGIER_TRAIT}"/><ellipse cx="50" cy="68" rx="22" ry="15" fill="#f6bdc0"/>
-      <ellipse cx="42" cy="68" rx="3" ry="4" fill="${IMAGIER_TRAIT}" stroke="none"/><ellipse cx="58" cy="68" rx="3" ry="4" fill="${IMAGIER_TRAIT}" stroke="none"/><circle cx="38" cy="44" r="3" fill="${IMAGIER_TRAIT}"/><circle cx="62" cy="44" r="3" fill="${IMAGIER_TRAIT}"/>`,
+      <ellipse cx="42" cy="68" rx="3" ry="4" fill="${IMAGIER_TRAIT}" stroke="none"/>` +
+      `<ellipse cx="58" cy="68" rx="3" ry="4" fill="${IMAGIER_TRAIT}" stroke="none"/>` +
+      `<circle cx="38" cy="44" r="3" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="62" cy="44" r="3" fill="${IMAGIER_TRAIT}"/>`,
   ],
   [
     "mouche",
@@ -192,7 +210,8 @@ const IMAGIER_LISTE = [
     "flocon",
     "flocon",
     "Nature",
-    `<path d="M50 8 v84 M14 29 l72 42 M14 71 l72 -42 M42 14 l8 8 8 -8 M42 86 l8 -8 8 8 M14 39 l11 -2 -3 -11 M86 61 l-11 2 3 11 M14 61 l11 2 -3 11 M86 39 l-11 -2 3 -11" fill="none" stroke="#3a86c8" stroke-width="4"/>`,
+    `<path d="M50 8 v84 M14 29 l72 42 M14 71 l72 -42 M42 14 l8 8 8 -8 M42 86 l8 -8 8 8 ` +
+      `M14 39 l11 -2 -3 -11 M86 61 l-11 2 3 11 M14 61 l11 2 -3 11 M86 39 l-11 -2 3 -11" fill="none" stroke="#3a86c8" stroke-width="4"/>`,
   ],
   [
     "arbre",
@@ -211,20 +230,24 @@ const IMAGIER_LISTE = [
     "fleur",
     "Nature",
     `<path d="M50 56 V94" fill="none" stroke="#5a9a5f" stroke-width="4"/><path d="M50 80 C40 70 26 72 24 78 C32 86 44 84 50 80 Z M50 74 C60 64 74 66 76 72 C68 80 56 78 50 74 Z" fill="#8cc084"/>
-      <circle cx="50" cy="18" r="11" fill="#f6bdc0"/><circle cx="68" cy="30" r="11" fill="#f6bdc0"/><circle cx="62" cy="50" r="11" fill="#f6bdc0"/><circle cx="38" cy="50" r="11" fill="#f6bdc0"/><circle cx="32" cy="30" r="11" fill="#f6bdc0"/>
+      <circle cx="50" cy="18" r="11" fill="#f6bdc0"/><circle cx="68" cy="30" r="11" fill="#f6bdc0"/>` +
+      `<circle cx="62" cy="50" r="11" fill="#f6bdc0"/><circle cx="38" cy="50" r="11" fill="#f6bdc0"/>` +
+      `<circle cx="32" cy="30" r="11" fill="#f6bdc0"/>
       <circle cx="50" cy="35" r="10" fill="#f9d56e"/>`,
   ],
   [
     "feuille",
     "feuille",
     "Nature",
-    `<path d="M14 86 C10 46 40 12 88 12 C88 60 54 92 14 86 Z" fill="#8cc084"/><path d="M8 92 L64 36 M30 70 h-12 M30 70 v-14 M44 56 h-14 M44 56 v-16 M58 42 h-12 M58 42 v-14" fill="none" stroke-width="2.4"/>`,
+    `<path d="M14 86 C10 46 40 12 88 12 C88 60 54 92 14 86 Z" fill="#8cc084"/>` +
+      `<path d="M8 92 L64 36 M30 70 h-12 M30 70 v-14 M44 56 h-14 M44 56 v-16 M58 42 h-12 M58 42 v-14" fill="none" stroke-width="2.4"/>`,
   ],
   [
     "caillou",
     "caillou",
     "Nature",
-    `<path d="M14 72 C10 56 22 40 40 38 C54 30 76 34 84 50 C92 64 84 80 66 80 L26 82 C18 82 15 78 14 72 Z" fill="#c9cdd3"/><path d="M34 52 q6 -4 12 -2 M60 60 q8 -2 12 4" fill="none" stroke-width="2"/>`,
+    `<path d="M14 72 C10 56 22 40 40 38 C54 30 76 34 84 50 C92 64 84 80 66 80 L26 82 C18 82 15 78 14 72 Z" fill="#c9cdd3"/>` +
+      `<path d="M34 52 q6 -4 12 -2 M60 60 q8 -2 12 4" fill="none" stroke-width="2"/>`,
   ],
   [
     "champignon",
@@ -284,7 +307,9 @@ const IMAGIER_LISTE = [
     "fromage",
     "fromage",
     "Aliments",
-    `<path d="M8 74 L8 52 L90 34 L90 74 Z" fill="#f9d56e"/><path d="M8 52 L60 30 L90 34" fill="#fbe7a1"/><circle cx="26" cy="62" r="5" fill="#e9c46a"/><circle cx="52" cy="58" r="6" fill="#e9c46a"/><circle cx="76" cy="64" r="4" fill="#e9c46a"/><circle cx="64" cy="48" r="3" fill="#e9c46a"/>`,
+    `<path d="M8 74 L8 52 L90 34 L90 74 Z" fill="#f9d56e"/><path d="M8 52 L60 30 L90 34" fill="#fbe7a1"/>` +
+      `<circle cx="26" cy="62" r="5" fill="#e9c46a"/><circle cx="52" cy="58" r="6" fill="#e9c46a"/>` +
+      `<circle cx="76" cy="64" r="4" fill="#e9c46a"/><circle cx="64" cy="48" r="3" fill="#e9c46a"/>`,
   ],
   [
     "lait",
@@ -315,41 +340,53 @@ const IMAGIER_LISTE = [
     "bonbon",
     "bonbon",
     "Aliments",
-    `<path d="M30 50 L10 34 L12 66 Z M70 50 L90 34 L88 66 Z" fill="#c3a6e0"/><ellipse cx="50" cy="50" rx="22" ry="16" fill="#e76f51"/><path d="M40 38 q6 12 0 24 M54 36 q6 14 0 28" fill="none" stroke="#fff" stroke-width="3"/>`,
+    `<path d="M30 50 L10 34 L12 66 Z M70 50 L90 34 L88 66 Z" fill="#c3a6e0"/>` +
+      `<ellipse cx="50" cy="50" rx="22" ry="16" fill="#e76f51"/>` +
+      `<path d="M40 38 q6 12 0 24 M54 36 q6 14 0 28" fill="none" stroke="#fff" stroke-width="3"/>`,
   ],
   /* ---------- maison, école, objets ---------- */
   [
     "maison",
     "maison",
     "Objets",
-    `<path d="M18 48 H82 V90 H18 Z" fill="#f3e1c7"/><path d="M10 50 L50 14 L90 50 Z" fill="#e76f51"/><path d="M42 90 V66 H58 V90" fill="#b08968"/><rect x="24" y="58" width="12" height="12" fill="#8ecae6"/><rect x="64" y="58" width="12" height="12" fill="#8ecae6"/>`,
+    `<path d="M18 48 H82 V90 H18 Z" fill="#f3e1c7"/><path d="M10 50 L50 14 L90 50 Z" fill="#e76f51"/>` +
+      `<path d="M42 90 V66 H58 V90" fill="#b08968"/><rect x="24" y="58" width="12" height="12" fill="#8ecae6"/>` +
+      `<rect x="64" y="58" width="12" height="12" fill="#8ecae6"/>`,
   ],
   [
     "voiture",
     "voiture",
     "Objets",
     `<path d="M8 70 V56 C8 52 12 50 16 50 L26 50 L36 34 H66 L78 50 H86 C90 50 92 54 92 58 V70 Z" fill="#e76f51"/><path d="M40 38 H50 V50 H31 Z M55 38 H64 L73 50 H55 Z" fill="#dbeef7"/>
-      <circle cx="28" cy="72" r="10" fill="#555"/><circle cx="72" cy="72" r="10" fill="#555"/><circle cx="28" cy="72" r="3.5" fill="#ddd" stroke="none"/><circle cx="72" cy="72" r="3.5" fill="#ddd" stroke="none"/>`,
+      <circle cx="28" cy="72" r="10" fill="#555"/><circle cx="72" cy="72" r="10" fill="#555"/>` +
+      `<circle cx="28" cy="72" r="3.5" fill="#ddd" stroke="none"/>` +
+      `<circle cx="72" cy="72" r="3.5" fill="#ddd" stroke="none"/>`,
   ],
   [
     "velo",
     "vélo",
     "Objets",
-    `<circle cx="24" cy="66" r="18" fill="none"/><circle cx="76" cy="66" r="18" fill="none"/><path d="M24 66 L40 40 H70 L76 66 M40 40 L52 66 L70 40 M52 66 H24 M36 32 H46 M70 40 L66 28 H78" fill="none" stroke="#3a86c8" stroke-width="4"/>
+    `<circle cx="24" cy="66" r="18" fill="none"/><circle cx="76" cy="66" r="18" fill="none"/>` +
+      `<path d="M24 66 L40 40 H70 L76 66 M40 40 L52 66 L70 40 M52 66 H24 M36 32 H46 M70 40 L66 28 H78" fill="none" stroke="#3a86c8" stroke-width="4"/>
       <circle cx="52" cy="66" r="4" fill="#555"/>`,
   ],
   [
     "bateau",
     "bateau",
     "Objets",
-    `<path d="M10 66 H90 L76 86 H24 Z" fill="#b08968"/><path d="M50 10 V66" fill="none"/><path d="M54 14 L84 58 H54 Z" fill="#fff"/><path d="M46 22 L20 58 H46 Z" fill="#f6bdc0"/><path d="M6 92 q8 -5 16 0 q8 5 16 0 q8 -5 16 0 q8 5 16 0 q8 -5 16 0" fill="none" stroke="#3a86c8"/>`,
+    `<path d="M10 66 H90 L76 86 H24 Z" fill="#b08968"/><path d="M50 10 V66" fill="none"/>` +
+      `<path d="M54 14 L84 58 H54 Z" fill="#fff"/><path d="M46 22 L20 58 H46 Z" fill="#f6bdc0"/>` +
+      `<path d="M6 92 q8 -5 16 0 q8 5 16 0 q8 -5 16 0 q8 5 16 0 q8 -5 16 0" fill="none" stroke="#3a86c8"/>`,
   ],
   [
     "avion",
     "avion",
     "Objets",
     `<path d="M8 50 C8 44 14 42 20 42 H80 C90 42 94 46 94 50 C94 54 90 58 80 58 H20 C14 58 8 56 8 50 Z" fill="#dbe5fb"/><path d="M40 42 L56 14 H64 L58 42 Z M40 58 L56 86 H64 L58 58 Z" fill="#8ecae6"/>
-      <path d="M12 42 L6 24 H14 L24 42" fill="#8ecae6"/><circle cx="70" cy="50" r="2.5" fill="${IMAGIER_TRAIT}"/><circle cx="78" cy="50" r="2.5" fill="${IMAGIER_TRAIT}"/><circle cx="62" cy="50" r="2.5" fill="${IMAGIER_TRAIT}"/>`,
+      <path d="M12 42 L6 24 H14 L24 42" fill="#8ecae6"/>` +
+      `<circle cx="70" cy="50" r="2.5" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="78" cy="50" r="2.5" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="62" cy="50" r="2.5" fill="${IMAGIER_TRAIT}"/>`,
   ],
   [
     "fusee",
@@ -362,7 +399,10 @@ const IMAGIER_LISTE = [
     "ballon",
     "ballon",
     "Objets",
-    `<circle cx="50" cy="50" r="38" fill="#f9d56e"/><path d="M50 12 C26 26 26 74 50 88 C74 74 74 26 50 12 Z" fill="#e76f51"/><path d="M50 12 C40 26 40 74 50 88 C60 74 60 26 50 12 Z" fill="#fff"/><path d="M12 50 H88" fill="none" stroke-width="2"/>`,
+    `<circle cx="50" cy="50" r="38" fill="#f9d56e"/>` +
+      `<path d="M50 12 C26 26 26 74 50 88 C74 74 74 26 50 12 Z" fill="#e76f51"/>` +
+      `<path d="M50 12 C40 26 40 74 50 88 C60 74 60 26 50 12 Z" fill="#fff"/>` +
+      `<path d="M12 50 H88" fill="none" stroke-width="2"/>`,
   ],
   [
     "livre",
@@ -375,25 +415,34 @@ const IMAGIER_LISTE = [
     "crayon",
     "crayon",
     "Objets",
-    `<path d="M18 82 L26 62 L72 16 L84 28 L38 74 Z" fill="#f9d56e"/><path d="M18 82 L26 62 L38 74 Z" fill="#f3e1c7"/><path d="M18 82 L21 74 L26 79 Z" fill="${IMAGIER_TRAIT}"/><path d="M72 16 L78 10 C80 8 84 8 86 10 L90 14 C92 16 92 20 90 22 L84 28 Z" fill="#f6a5b1"/>`,
+    `<path d="M18 82 L26 62 L72 16 L84 28 L38 74 Z" fill="#f9d56e"/>` +
+      `<path d="M18 82 L26 62 L38 74 Z" fill="#f3e1c7"/><path d="M18 82 L21 74 L26 79 Z" fill="${IMAGIER_TRAIT}"/>` +
+      `<path d="M72 16 L78 10 C80 8 84 8 86 10 L90 14 C92 16 92 20 90 22 L84 28 Z" fill="#f6a5b1"/>`,
   ],
   [
     "cartable",
     "cartable",
     "Objets",
-    `<path d="M36 30 V20 C36 14 64 14 64 20 V30" fill="none" stroke-width="5"/><rect x="12" y="30" width="76" height="58" rx="8" fill="#3a86c8"/><path d="M12 50 H88" fill="none"/><rect x="44" y="44" width="12" height="12" rx="2" fill="#f9d56e"/>`,
+    `<path d="M36 30 V20 C36 14 64 14 64 20 V30" fill="none" stroke-width="5"/>` +
+      `<rect x="12" y="30" width="76" height="58" rx="8" fill="#3a86c8"/><path d="M12 50 H88" fill="none"/>` +
+      `<rect x="44" y="44" width="12" height="12" rx="2" fill="#f9d56e"/>`,
   ],
   [
     "ciseaux",
     "ciseaux",
     "Objets",
-    `<path d="M44 52 L86 16 M56 52 L14 16" fill="none" stroke="#999" stroke-width="7"/><circle cx="32" cy="74" r="13" fill="none" stroke="#e76f51" stroke-width="6"/><circle cx="68" cy="74" r="13" fill="none" stroke="#e76f51" stroke-width="6"/><path d="M40 64 L50 52 L60 64" fill="none" stroke="#e76f51" stroke-width="6"/>`,
+    `<path d="M44 52 L86 16 M56 52 L14 16" fill="none" stroke="#999" stroke-width="7"/>` +
+      `<circle cx="32" cy="74" r="13" fill="none" stroke="#e76f51" stroke-width="6"/>` +
+      `<circle cx="68" cy="74" r="13" fill="none" stroke="#e76f51" stroke-width="6"/>` +
+      `<path d="M40 64 L50 52 L60 64" fill="none" stroke="#e76f51" stroke-width="6"/>`,
   ],
   [
     "chapeau",
     "chapeau",
     "Objets",
-    `<ellipse cx="50" cy="72" rx="44" ry="12" fill="#b08968"/><path d="M26 70 C26 40 32 26 50 26 C68 26 74 40 74 70 Z" fill="#b08968"/><path d="M27 58 C40 62 60 62 73 58 L74 66 C60 70 40 70 26 66 Z" fill="#e76f51"/>`,
+    `<ellipse cx="50" cy="72" rx="44" ry="12" fill="#b08968"/>` +
+      `<path d="M26 70 C26 40 32 26 50 26 C68 26 74 40 74 70 Z" fill="#b08968"/>` +
+      `<path d="M27 58 C40 62 60 62 73 58 L74 66 C60 70 40 70 26 66 Z" fill="#e76f51"/>`,
   ],
   [
     "lunettes",
@@ -405,20 +454,25 @@ const IMAGIER_LISTE = [
     "cle",
     "clé",
     "Objets",
-    `<circle cx="28" cy="50" r="18" fill="#f9d56e"/><circle cx="28" cy="50" r="7" fill="#fff"/><path d="M46 46 H90 V54 H46 Z" fill="#f9d56e"/><path d="M72 54 V66 H80 V54 M84 54 V62 H90 V54" fill="#f9d56e"/>`,
+    `<circle cx="28" cy="50" r="18" fill="#f9d56e"/><circle cx="28" cy="50" r="7" fill="#fff"/>` +
+      `<path d="M46 46 H90 V54 H46 Z" fill="#f9d56e"/>` +
+      `<path d="M72 54 V66 H80 V54 M84 54 V62 H90 V54" fill="#f9d56e"/>`,
   ],
   [
     "parapluie",
     "parapluie",
     "Objets",
-    `<path d="M50 50 V82 C50 90 38 90 38 82" fill="none" stroke-width="4"/><path d="M8 50 C8 24 28 10 50 10 C72 10 92 24 92 50 C86 44 78 44 71 50 C64 44 56 44 50 50 C44 44 36 44 29 50 C22 44 14 44 8 50 Z" fill="#c3a6e0"/>
+    `<path d="M50 50 V82 C50 90 38 90 38 82" fill="none" stroke-width="4"/>` +
+      `<path d="M8 50 C8 24 28 10 50 10 C72 10 92 24 92 50 C86 44 78 44 71 50 C64 44 56 44 50 50 C44 44 36 44 29 50 C22 44 14 44 8 50 Z" fill="#c3a6e0"/>
       <path d="M50 10 C40 22 30 36 29 50 M50 10 C60 22 70 36 71 50" fill="none" stroke-width="2"/>`,
   ],
   [
     "tasse",
     "tasse",
     "Objets",
-    `<path d="M70 42 C86 40 88 62 68 64" fill="none" stroke-width="5"/><path d="M18 32 H74 L68 78 H24 Z" fill="#fff"/><path d="M10 84 H82" fill="none" stroke-width="5"/><path d="M36 22 C32 16 40 12 36 6 M52 22 C48 16 56 12 52 6" fill="none" stroke="#999" stroke-width="2.4"/>`,
+    `<path d="M70 42 C86 40 88 62 68 64" fill="none" stroke-width="5"/>` +
+      `<path d="M18 32 H74 L68 78 H24 Z" fill="#fff"/><path d="M10 84 H82" fill="none" stroke-width="5"/>` +
+      `<path d="M36 22 C32 16 40 12 36 6 M52 22 C48 16 56 12 52 6" fill="none" stroke="#999" stroke-width="2.4"/>`,
   ],
   [
     "chaise",
@@ -436,83 +490,121 @@ const IMAGIER_LISTE = [
     "lit",
     "lit",
     "Objets",
-    `<path d="M10 30 V88 M90 50 V88" fill="none" stroke="#8a5a3c" stroke-width="6"/><rect x="10" y="56" width="80" height="16" fill="#8ecae6"/><rect x="14" y="44" width="22" height="12" rx="4" fill="#fff"/><path d="M36 56 C50 46 70 48 90 50 V56 Z" fill="#f6bdc0"/><path d="M10 80 H90" fill="none" stroke="#8a5a3c" stroke-width="5"/>`,
+    `<path d="M10 30 V88 M90 50 V88" fill="none" stroke="#8a5a3c" stroke-width="6"/>` +
+      `<rect x="10" y="56" width="80" height="16" fill="#8ecae6"/>` +
+      `<rect x="14" y="44" width="22" height="12" rx="4" fill="#fff"/>` +
+      `<path d="M36 56 C50 46 70 48 90 50 V56 Z" fill="#f6bdc0"/>` +
+      `<path d="M10 80 H90" fill="none" stroke="#8a5a3c" stroke-width="5"/>`,
   ],
   [
     "robe",
     "robe",
     "Objets",
-    `<path d="M38 10 L44 12 C46 18 54 18 56 12 L62 10 L66 34 L58 40 L84 88 H16 L42 40 L34 34 Z" fill="#f6bdc0"/><path d="M42 40 H58" fill="none"/><circle cx="50" cy="62" r="3" fill="#fff"/><circle cx="38" cy="78" r="3" fill="#fff"/><circle cx="62" cy="76" r="3" fill="#fff"/>`,
+    `<path d="M38 10 L44 12 C46 18 54 18 56 12 L62 10 L66 34 L58 40 L84 88 H16 L42 40 L34 34 Z" fill="#f6bdc0"/>` +
+      `<path d="M42 40 H58" fill="none"/><circle cx="50" cy="62" r="3" fill="#fff"/>` +
+      `<circle cx="38" cy="78" r="3" fill="#fff"/><circle cx="62" cy="76" r="3" fill="#fff"/>`,
   ],
   [
     "chaussure",
     "chaussure",
     "Objets",
-    `<path d="M14 46 L14 76 H90 C92 66 84 60 70 58 L50 46 C46 52 30 54 26 46 Z" fill="#e76f51"/><path d="M14 76 V84 H90 V76" fill="#555"/><path d="M38 52 l6 6 M46 50 l6 6" fill="none" stroke="#fff" stroke-width="2.4"/>`,
+    `<path d="M14 46 L14 76 H90 C92 66 84 60 70 58 L50 46 C46 52 30 54 26 46 Z" fill="#e76f51"/>` +
+      `<path d="M14 76 V84 H90 V76" fill="#555"/>` +
+      `<path d="M38 52 l6 6 M46 50 l6 6" fill="none" stroke="#fff" stroke-width="2.4"/>`,
   ],
   [
     "robot",
     "robot",
     "Objets",
-    `<path d="M50 6 V18" fill="none"/><circle cx="50" cy="6" r="4" fill="#e76f51"/><rect x="28" y="18" width="44" height="30" rx="6" fill="#c9cdd3"/><circle cx="40" cy="32" r="5" fill="#8ecae6"/><circle cx="60" cy="32" r="5" fill="#8ecae6"/>
-      <path d="M40 42 h20" fill="none"/><rect x="24" y="52" width="52" height="34" rx="4" fill="#c9cdd3"/><path d="M24 60 H12 V78 M76 60 H88 V78" fill="none" stroke-width="5"/><rect x="38" y="60" width="24" height="12" rx="2" fill="#f9d56e"/><path d="M36 86 V96 M64 86 V96" fill="none" stroke-width="6"/>`,
+    `<path d="M50 6 V18" fill="none"/><circle cx="50" cy="6" r="4" fill="#e76f51"/>` +
+      `<rect x="28" y="18" width="44" height="30" rx="6" fill="#c9cdd3"/>` +
+      `<circle cx="40" cy="32" r="5" fill="#8ecae6"/><circle cx="60" cy="32" r="5" fill="#8ecae6"/>
+      <path d="M40 42 h20" fill="none"/><rect x="24" y="52" width="52" height="34" rx="4" fill="#c9cdd3"/>` +
+      `<path d="M24 60 H12 V78 M76 60 H88 V78" fill="none" stroke-width="5"/>` +
+      `<rect x="38" y="60" width="24" height="12" rx="2" fill="#f9d56e"/>` +
+      `<path d="M36 86 V96 M64 86 V96" fill="none" stroke-width="6"/>`,
   ],
   [
     "savon",
     "savon",
     "Objets",
-    `<rect x="12" y="50" width="62" height="34" rx="12" fill="#c3e8d4"/><circle cx="74" cy="30" r="10" fill="#dbeef7"/><circle cx="56" cy="22" r="6" fill="#dbeef7"/><circle cx="86" cy="12" r="5" fill="#dbeef7"/><path d="M24 60 q8 -4 16 0" fill="none" stroke="#fff" stroke-width="3"/>`,
+    `<rect x="12" y="50" width="62" height="34" rx="12" fill="#c3e8d4"/>` +
+      `<circle cx="74" cy="30" r="10" fill="#dbeef7"/><circle cx="56" cy="22" r="6" fill="#dbeef7"/>` +
+      `<circle cx="86" cy="12" r="5" fill="#dbeef7"/>` +
+      `<path d="M24 60 q8 -4 16 0" fill="none" stroke="#fff" stroke-width="3"/>`,
   ],
   [
     "pont",
     "pont",
     "Objets",
-    `<path d="M4 40 H96 V54 H4 Z" fill="#c9cdd3"/><path d="M10 54 V90 H24 C24 72 36 62 50 62 C64 62 76 72 76 90 H90 V54 Z" fill="#c9cdd3"/><path d="M4 92 q8 -5 16 0 q8 5 16 0 q8 -5 16 0 q8 5 16 0 q8 -5 16 0 q8 5 16 0" fill="none" stroke="#3a86c8"/>`,
+    `<path d="M4 40 H96 V54 H4 Z" fill="#c9cdd3"/>` +
+      `<path d="M10 54 V90 H24 C24 72 36 62 50 62 C64 62 76 72 76 90 H90 V54 Z" fill="#c9cdd3"/>` +
+      `<path d="M4 92 q8 -5 16 0 q8 5 16 0 q8 -5 16 0 q8 5 16 0 q8 -5 16 0 q8 5 16 0" fill="none" stroke="#3a86c8"/>`,
   ],
   [
     "roue",
     "roue",
     "Objets",
-    `<circle cx="50" cy="50" r="40" fill="#555"/><circle cx="50" cy="50" r="28" fill="#ddd"/><circle cx="50" cy="50" r="6" fill="#999"/><path d="M50 22 V44 M50 56 V78 M22 50 H44 M56 50 H78" fill="none" stroke-width="3"/>`,
+    `<circle cx="50" cy="50" r="40" fill="#555"/><circle cx="50" cy="50" r="28" fill="#ddd"/>` +
+      `<circle cx="50" cy="50" r="6" fill="#999"/>` +
+      `<path d="M50 22 V44 M50 56 V78 M22 50 H44 M56 50 H78" fill="none" stroke-width="3"/>`,
   ],
   [
     "ampoule",
     "ampoule",
     "Objets",
-    `<path d="M38 68 C38 58 22 50 22 34 C22 18 36 8 50 8 C64 8 78 18 78 34 C78 50 62 58 62 68 Z" fill="#f9d56e"/><path d="M38 68 H62 V86 C62 90 38 90 38 86 Z" fill="#c9cdd3"/><path d="M38 74 H62 M38 80 H62" fill="none" stroke-width="2"/><path d="M44 66 V46 L50 40 L56 46 V66" fill="none" stroke-width="2"/>`,
+    `<path d="M38 68 C38 58 22 50 22 34 C22 18 36 8 50 8 C64 8 78 18 78 34 C78 50 62 58 62 68 Z" fill="#f9d56e"/>` +
+      `<path d="M38 68 H62 V86 C62 90 38 90 38 86 Z" fill="#c9cdd3"/>` +
+      `<path d="M38 74 H62 M38 80 H62" fill="none" stroke-width="2"/>` +
+      `<path d="M44 66 V46 L50 40 L56 46 V66" fill="none" stroke-width="2"/>`,
   ],
   [
     "drapeau",
     "drapeau de la France",
     "Objets",
-    `<path d="M14 8 V94" fill="none" stroke-width="5"/><rect x="16" y="12" width="24" height="44" fill="#2f4fa8"/><rect x="40" y="12" width="24" height="44" fill="#fff"/><rect x="64" y="12" width="24" height="44" fill="#e63946"/>`,
+    `<path d="M14 8 V94" fill="none" stroke-width="5"/>` +
+      `<rect x="16" y="12" width="24" height="44" fill="#2f4fa8"/>` +
+      `<rect x="40" y="12" width="24" height="44" fill="#fff"/>` +
+      `<rect x="64" y="12" width="24" height="44" fill="#e63946"/>`,
   ],
   [
     "glacon",
     "glaçon",
     "Nature",
-    `<path d="M24 36 L54 24 L80 38 L80 70 L50 84 L24 70 Z" fill="#dbeef7"/><path d="M24 36 L50 48 L80 38 M50 48 V84" fill="none"/><path d="M34 46 l8 4 M62 50 l8 -4" fill="none" stroke="#fff" stroke-width="3"/>`,
+    `<path d="M24 36 L54 24 L80 38 L80 70 L50 84 L24 70 Z" fill="#dbeef7"/>` +
+      `<path d="M24 36 L50 48 L80 38 M50 48 V84" fill="none"/>` +
+      `<path d="M34 46 l8 4 M62 50 l8 -4" fill="none" stroke="#fff" stroke-width="3"/>`,
   ],
   [
     "horloge",
     "horloge",
     "Objets",
-    `<circle cx="50" cy="50" r="40" fill="#fff"/><path d="M50 18 v6 M50 76 v6 M18 50 h6 M76 50 h6" fill="none" stroke-width="3"/><path d="M50 50 V28 M50 50 L66 60" fill="none" stroke-width="4.5"/><circle cx="50" cy="50" r="3" fill="${IMAGIER_TRAIT}"/>`,
+    `<circle cx="50" cy="50" r="40" fill="#fff"/>` +
+      `<path d="M50 18 v6 M50 76 v6 M18 50 h6 M76 50 h6" fill="none" stroke-width="3"/>` +
+      `<path d="M50 50 V28 M50 50 L66 60" fill="none" stroke-width="4.5"/>` +
+      `<circle cx="50" cy="50" r="3" fill="${IMAGIER_TRAIT}"/>`,
   ],
   /* ---------- le corps ---------- */
   [
     "main",
     "main",
     "Corps",
-    `<rect x="8" y="42" width="11" height="30" rx="5.5" fill="#f3d5b5" transform="rotate(-38 13 57)"/><rect x="27" y="18" width="11" height="40" rx="5.5" fill="#f3d5b5"/><rect x="39" y="10" width="11" height="46" rx="5.5" fill="#f3d5b5"/>
-      <rect x="51" y="13" width="11" height="44" rx="5.5" fill="#f3d5b5"/><rect x="63" y="22" width="10" height="36" rx="5" fill="#f3d5b5"/><path d="M26 54 C26 48 74 48 74 54 V74 C74 84 66 90 56 90 H42 C32 90 26 84 26 74 Z" fill="#f3d5b5"/>
+    `<rect x="8" y="42" width="11" height="30" rx="5.5" fill="#f3d5b5" transform="rotate(-38 13 57)"/>` +
+      `<rect x="27" y="18" width="11" height="40" rx="5.5" fill="#f3d5b5"/>` +
+      `<rect x="39" y="10" width="11" height="46" rx="5.5" fill="#f3d5b5"/>
+      <rect x="51" y="13" width="11" height="44" rx="5.5" fill="#f3d5b5"/>` +
+      `<rect x="63" y="22" width="10" height="36" rx="5" fill="#f3d5b5"/>` +
+      `<path d="M26 54 C26 48 74 48 74 54 V74 C74 84 66 90 56 90 H42 C32 90 26 84 26 74 Z" fill="#f3d5b5"/>
       <rect x="28" y="47" width="44" height="10" fill="#f3d5b5" stroke="none"/>`,
   ],
   [
     "pied",
     "pied",
     "Corps",
-    `<path d="M36 40 C22 46 22 72 27 85 C32 97 52 97 57 85 C61 73 59 62 64 52 C68 42 58 34 36 40 Z" fill="#f3d5b5"/><circle cx="30" cy="29" r="7.5" fill="#f3d5b5"/><circle cx="43" cy="21" r="6" fill="#f3d5b5"/><circle cx="54" cy="20" r="5" fill="#f3d5b5"/><circle cx="63" cy="25" r="4.5" fill="#f3d5b5"/><circle cx="70" cy="33" r="4" fill="#f3d5b5"/>`,
+    `<path d="M36 40 C22 46 22 72 27 85 C32 97 52 97 57 85 C61 73 59 62 64 52 C68 42 58 34 36 40 Z" fill="#f3d5b5"/>` +
+      `<circle cx="30" cy="29" r="7.5" fill="#f3d5b5"/><circle cx="43" cy="21" r="6" fill="#f3d5b5"/>` +
+      `<circle cx="54" cy="20" r="5" fill="#f3d5b5"/><circle cx="63" cy="25" r="4.5" fill="#f3d5b5"/>` +
+      `<circle cx="70" cy="33" r="4" fill="#f3d5b5"/>`,
   ],
   [
     "bouche",
@@ -530,13 +622,16 @@ const IMAGIER_LISTE = [
     "oeil",
     "œil",
     "Corps",
-    `<path d="M6 50 C24 24 76 24 94 50 C76 76 24 76 6 50 Z" fill="#fff"/><circle cx="50" cy="50" r="17" fill="#5fa8d3"/><circle cx="50" cy="50" r="7.5" fill="${IMAGIER_TRAIT}"/><circle cx="55" cy="45" r="3" fill="#fff" stroke="none"/>`,
+    `<path d="M6 50 C24 24 76 24 94 50 C76 76 24 76 6 50 Z" fill="#fff"/>` +
+      `<circle cx="50" cy="50" r="17" fill="#5fa8d3"/><circle cx="50" cy="50" r="7.5" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="55" cy="45" r="3" fill="#fff" stroke="none"/>`,
   ],
   [
     "nez",
     "nez",
     "Corps",
-    `<path d="M52 10 C50 34 40 52 30 66 C26 74 34 80 42 78 C46 84 58 84 62 78 C70 80 76 72 70 64 C64 54 60 34 58 10" fill="#f3d5b5"/><path d="M42 78 C44 72 48 72 50 76 M62 78 C60 72 56 72 54 76" fill="none" stroke-width="2.4"/>`,
+    `<path d="M52 10 C50 34 40 52 30 66 C26 74 34 80 42 78 C46 84 58 84 62 78 C70 80 76 72 70 64 C64 54 60 34 58 10" fill="#f3d5b5"/>` +
+      `<path d="M42 78 C44 72 48 72 50 76 M62 78 C60 72 56 72 54 76" fill="none" stroke-width="2.4"/>`,
   ],
   /* ---------- émotions (EMC) ---------- */
   [
@@ -549,33 +644,45 @@ const IMAGIER_LISTE = [
     "tristesse",
     "la tristesse",
     "Émotions",
-    `<circle cx="50" cy="50" r="42" fill="#8ecae6"/><circle cx="36" cy="42" r="4" fill="${IMAGIER_TRAIT}"/><circle cx="64" cy="42" r="4" fill="${IMAGIER_TRAIT}"/><path d="M28 34 l12 -4 M72 34 l-12 -4 M34 72 C40 62 60 62 66 72" fill="none" stroke-width="4"/>
+    `<circle cx="50" cy="50" r="42" fill="#8ecae6"/><circle cx="36" cy="42" r="4" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="64" cy="42" r="4" fill="${IMAGIER_TRAIT}"/>` +
+      `<path d="M28 34 l12 -4 M72 34 l-12 -4 M34 72 C40 62 60 62 66 72" fill="none" stroke-width="4"/>
       <path d="M36 50 C33 56 34 60 37 60 C40 60 41 56 36 50 Z" fill="#3a86c8" stroke-width="1.6"/>`,
   ],
   [
     "colere",
     "la colère",
     "Émotions",
-    `<circle cx="50" cy="50" r="42" fill="#e76f51"/><path d="M26 32 l16 8 M74 32 l-16 8 M32 70 C40 62 60 62 68 70" fill="none" stroke-width="4"/><circle cx="38" cy="46" r="4" fill="${IMAGIER_TRAIT}"/><circle cx="62" cy="46" r="4" fill="${IMAGIER_TRAIT}"/>`,
+    `<circle cx="50" cy="50" r="42" fill="#e76f51"/>` +
+      `<path d="M26 32 l16 8 M74 32 l-16 8 M32 70 C40 62 60 62 68 70" fill="none" stroke-width="4"/>` +
+      `<circle cx="38" cy="46" r="4" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="62" cy="46" r="4" fill="${IMAGIER_TRAIT}"/>`,
   ],
   [
     "peur",
     "la peur",
     "Émotions",
-    `<circle cx="50" cy="50" r="42" fill="#c3a6e0"/><circle cx="36" cy="42" r="8" fill="#fff"/><circle cx="64" cy="42" r="8" fill="#fff"/><circle cx="36" cy="42" r="3" fill="${IMAGIER_TRAIT}"/><circle cx="64" cy="42" r="3" fill="${IMAGIER_TRAIT}"/>
+    `<circle cx="50" cy="50" r="42" fill="#c3a6e0"/><circle cx="36" cy="42" r="8" fill="#fff"/>` +
+      `<circle cx="64" cy="42" r="8" fill="#fff"/><circle cx="36" cy="42" r="3" fill="${IMAGIER_TRAIT}"/>` +
+      `<circle cx="64" cy="42" r="3" fill="${IMAGIER_TRAIT}"/>
       <path d="M28 28 l12 4 M72 28 l-12 4" fill="none" stroke-width="3"/><path d="M34 70 q4 -6 8 0 q4 6 8 0 q4 -6 8 0 q4 6 8 0" fill="none" stroke-width="3"/>`,
   ],
   [
     "surprise",
     "la surprise",
     "Émotions",
-    `<circle cx="50" cy="50" r="42" fill="#f9c784"/><path d="M28 28 q8 -8 16 0 M56 28 q8 -8 16 0" fill="none" stroke-width="3"/><circle cx="36" cy="42" r="5" fill="${IMAGIER_TRAIT}"/><circle cx="64" cy="42" r="5" fill="${IMAGIER_TRAIT}"/><ellipse cx="50" cy="68" rx="8" ry="11" fill="${IMAGIER_TRAIT}"/>`,
+    `<circle cx="50" cy="50" r="42" fill="#f9c784"/>` +
+      `<path d="M28 28 q8 -8 16 0 M56 28 q8 -8 16 0" fill="none" stroke-width="3"/>` +
+      `<circle cx="36" cy="42" r="5" fill="${IMAGIER_TRAIT}"/><circle cx="64" cy="42" r="5" fill="${IMAGIER_TRAIT}"/>` +
+      `<ellipse cx="50" cy="68" rx="8" ry="11" fill="${IMAGIER_TRAIT}"/>`,
   ],
   [
     "degout",
     "le dégoût",
     "Émotions",
-    `<circle cx="50" cy="50" r="42" fill="#b5d99c"/><path d="M28 40 h14 M58 40 h14 M30 32 l12 4 M70 32 l-12 4" fill="none" stroke-width="4"/><path d="M30 68 C38 60 44 74 52 66 C58 60 64 70 70 64" fill="none" stroke-width="4"/>
+    `<circle cx="50" cy="50" r="42" fill="#b5d99c"/>` +
+      `<path d="M28 40 h14 M58 40 h14 M30 32 l12 4 M70 32 l-12 4" fill="none" stroke-width="4"/>` +
+      `<path d="M30 68 C38 60 44 74 52 66 C58 60 64 70 70 64" fill="none" stroke-width="4"/>
       <path d="M58 68 C60 78 66 80 68 72 Z" fill="#e76f51"/>`,
   ],
 ];

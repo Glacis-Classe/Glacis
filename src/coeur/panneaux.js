@@ -16,7 +16,7 @@ import { AideBulles } from "./aide-bulles.js";
 
 /** L'en-tête de la fenêtre dans le gabarit commun (charte § 14, article 1) : la fenêtre reçoit la classe « gabarit » (une
  *  fenêtre d'outil y gagne une vraie ligne d'en-tête, sa tuile et son nom à gauche) et un écart qui pousse à droite ce qui
- *  suit les modes. @param {HTMLElement} p la fenêtre @returns {HTMLElement} l'en-tête */
+ *  suit les modes. @param {HTMLElement} panneau la fenêtre @returns {HTMLElement} l'en-tête */
 function enTete(panneau) {
   const h = panneau.querySelector(".phead");
   panneau.classList.add("gabarit");
@@ -31,7 +31,7 @@ const Panneaux = {
   /* ce qui garde la touche Échap pour soi (présentation, modification de l'Accueil, Explorer…) : chacun le déclare
      (Panneaux.garderEchap) ; Échap ne ferme alors pas la fenêtre du dessus (le socle ne connaît pas ces écrans) */
   _echap: [],
-  /** @param {Function} f vrai quand ce module garde la touche Échap */
+  /** @param {Function} fonction vrai quand ce module garde la touche Échap */
   garderEchap(fonction) {
     this._echap.push(fonction);
   },
@@ -160,7 +160,7 @@ const Panneaux = {
     return bouton;
   },
   /** Les modes de la fenêtre en icônes, dans son en-tête (un choix segmenté : un seul est allumé).
-   *  @param {HTMLElement} p la fenêtre
+   *  @param {HTMLElement} panneau la fenêtre
    *  @param {{id: string, icone: string, nom: string}[]} liste le nom sert d'étiquette et de nom pour les lecteurs d'écran
    *  @param {string} courant le mode allumé
    *  @param {(id: string) => void} choisir appelé au choix d'un mode
@@ -172,7 +172,8 @@ const Panneaux = {
       liste
         .map(
           mode =>
-            `<button type="button" class="btnIc${mode.id === courant ? " on" : ""}" role="tab" aria-selected="${mode.id === courant}" aria-label="${esc(mode.nom)}" title="${esc(mode.nom)}" data-mode="${mode.id}">${svg(mode.icone)}</button>`
+            `<button type="button" class="btnIc${mode.id === courant ? " on" : ""}" role="tab" aria-selected="${mode.id === courant}" ` +
+            `aria-label="${esc(mode.nom)}" title="${esc(mode.nom)}" data-mode="${mode.id}">${svg(mode.icone)}</button>`
         )
         .join("")
     );
@@ -194,7 +195,7 @@ const Panneaux = {
   },
   /** Les commandes toujours là de la fenêtre, à droite de son en-tête avant l'écrou : ↶ ↷ (seulement si l'annulation existe)
    *  et la corbeille (charte § 14, article 1). Un nouvel appel remplace les précédentes ; `html` vide les retire.
-   *  @param {HTMLElement} p la fenêtre
+   *  @param {HTMLElement} panneau la fenêtre
    *  @param {string} [html] des `.btnIc` (la corbeille : `.btnIc.danger`)
    *  @returns {HTMLElement | null} le groupe, ou null */
   commandes(panneau, html) {
@@ -206,7 +207,7 @@ const Panneaux = {
   },
   /** La capsule d'action de la fenêtre : en bas, au centre, en verre, avec l'action principale (`.btn.actionPrincipale`, icône et mot)
    *  et d'éventuelles actions en `.btnIc`. Il n'y en a qu'une par fenêtre : la nouvelle remplace l'ancienne ; `html` vide la retire.
-   *  @param {HTMLElement} p la fenêtre
+   *  @param {HTMLElement} panneau la fenêtre
    *  @param {string} [html] le contenu de la capsule
    *  @returns {HTMLElement | null} la capsule, ou null */
   capsule(panneau, html) {
@@ -218,7 +219,7 @@ const Panneaux = {
   },
   /** Le tiroir de réglages rares : un écrou dans l'en-tête, un tiroir qui glisse dans la fenêtre même (fermé par un clic
    *  à côté ou Échap). `construire(tiroir)` le remplit à chaque ouverture et à chaque `rendre()`.
-   *  @param {HTMLElement} p la fenêtre
+   *  @param {HTMLElement} panneau la fenêtre
    *  @param {{nom?: string, construire: (tiroir: HTMLElement) => void}} o
    *  @returns {{ouvert: () => boolean, ouvrir: () => void, fermer: () => void, rendre: () => void, bouton: HTMLElement, element: HTMLElement}} */
   tiroir(panneau, { nom = "Réglages", construire }) {
@@ -262,7 +263,7 @@ const Panneaux = {
     return api;
   },
   /** Le « ? » de la fenêtre : il pose une bulle numérotée sur chaque commande (coeur/aide-bulles.js).
-   *  @param {HTMLElement} p la fenêtre
+   *  @param {HTMLElement} panneau la fenêtre
    *  @param {{sur: string, texte: string}[] | (() => {sur: string, texte: string}[])} bulles ou une fonction qui les donne (le contenu change avec le mode) */
   aide(panneau, bulles) {
     const bouton = el(
@@ -287,23 +288,25 @@ const Panneaux = {
   /** Le bouton de la corbeille d'une fenêtre (`.btnIc.danger`, pictogramme `corbeille`) : à donner à `commandes`.
    *  @param {string} nom ce qu'elle efface, en infobulle et pour les lecteurs d'écran
    *  @param {string} [id] identifiant du bouton (les scénarios le visent)
-   *  @param {string} [icone] « corbeille » par défaut
+   *  @param {string} [icone] le pictogramme, « corbeille » par défaut
    *  @returns {string} le bouton en HTML */
   corbeille(nom, id = "", icone = "corbeille") {
     return `<button type="button" class="btnIc danger"${id ? ` id="${id}"` : ""} title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
   },
   /** Monte d'un coup l'en-tête d'une fenêtre d'outil dans le gabarit (charte § 14, article 1) : les modes, la corbeille, le
    *  tiroir ⚙ et le « ? ». Chaque pièce est facultative.
-   *  @param {HTMLElement} p la fenêtre
-   *  @param {{modes?: {liste: object[], courant: string, choisir: Function}, corbeille?: {nom: string, id?: string, clic: Function, icone?: string},
-   *    reglages?: {nom?: string, construire: Function}, aide?: object[] | Function}} o
+   *  @param {HTMLElement} panneau la fenêtre
+   *  @param {{modes?: {liste: {id: string, icone: string, nom: string}[], courant: string, choisir: (id: string) => void},
+   *    corbeille?: {nom: string, id?: string, clic: (evenement: MouseEvent) => void, icone?: string},
+   *    reglages?: {nom?: string, construire: (tiroir: HTMLElement) => void},
+   *    aide?: {sur: string, texte: string}[] | (() => {sur: string, texte: string}[])}} o
    *  @returns {{modes: object | null, tiroir: object | null, corbeille: HTMLElement | null}} les pièces montées */
   gabarit(panneau, { modes, corbeille, reglages, aide }) {
     const modesPoses = modes ? this.modes(panneau, modes.liste, modes.courant, modes.choisir) : null;
     let corbeillePosee = null;
     if (corbeille) {
       const groupe = this.commandes(panneau, this.corbeille(corbeille.nom, corbeille.id, corbeille.icone));
-      corbeillePosee = groupe.firstElementChild;
+      corbeillePosee = /** @type {HTMLElement} */ (groupe.firstElementChild);
       corbeillePosee.onclick = corbeille.clic;
     }
     const tiroirPose = reglages ? this.tiroir(panneau, reglages) : null;
@@ -486,6 +489,23 @@ const Panneaux = {
   },
 };
 
+/* Échap seule, Glacis démarré, hors d'un champ de saisie, sans fenêtre de dialogue, menu, visite guidée ou autre
+   élément qui la prend avant les panneaux */
+function echapPourLesPanneaux(evenement) {
+  if (evenement.key !== "Escape" || evenement.ctrlKey || evenement.metaKey || evenement.altKey) return false;
+  if (evenement.defaultPrevented || !demarre) return false;
+  const champ =
+    "input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]:not([contenteditable=false])";
+  if (evenement.target.closest?.(champ)) return false;
+  if (document.querySelector(".dlgFond, :popover-open, .edPop, #panneauEdit, #p-assistant")) return false;
+  return !(Visites.enCours() || Navigation.ouverte || SitesBarre.ouvert?.() || Panneaux.echapGardee());
+}
+/* le panneau ouvert le plus en avant (le plus grand z-index), s'il y en a un */
+function panneauDeDevant() {
+  return [...document.querySelectorAll(".panel[id^='p-']:not(.reduit):not(.enReduction)")]
+    .filter(element => element.getClientRects().length)
+    .sort((premier, second) => +second.style.zIndex - +premier.style.zIndex)[0];
+}
 /* ---------- Échap ferme la fenêtre du dessus (audit d'ergonomie du 11 novembre 2026, lot A) ----------
    Les fenêtres (Outils, Élèves, Appel, Rappels, Documents, Réglages, outils…) s'empilaient : Échap ne les fermait pas.
    Une seule à la fois, la plus en avant ; le focus revient au bouton qui l'avait ouverte. On laisse la touche à ce qui
@@ -495,26 +515,8 @@ const Panneaux = {
 document.addEventListener(
   "keydown",
   evenement => {
-    if (
-      evenement.key !== "Escape" ||
-      evenement.ctrlKey ||
-      evenement.metaKey ||
-      evenement.altKey ||
-      evenement.defaultPrevented ||
-      !demarre
-    )
-      return;
-    if (
-      evenement.target.closest?.(
-        "input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]:not([contenteditable=false])"
-      )
-    )
-      return;
-    if (document.querySelector(".dlgFond, :popover-open, .edPop, #panneauEdit, #p-assistant")) return;
-    if (Visites.enCours() || Navigation.ouverte || SitesBarre.ouvert?.() || Panneaux.echapGardee()) return;
-    const panneau = [...document.querySelectorAll(".panel[id^='p-']:not(.reduit):not(.enReduction)")]
-      .filter(element => element.getClientRects().length)
-      .sort((premier, second) => +second.style.zIndex - +premier.style.zIndex)[0];
+    if (!echapPourLesPanneaux(evenement)) return;
+    const panneau = panneauDeDevant();
     if (!panneau) return;
     evenement.preventDefault();
     evenement.stopImmediatePropagation();

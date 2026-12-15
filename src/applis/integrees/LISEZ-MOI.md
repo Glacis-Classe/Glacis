@@ -12,11 +12,13 @@ Depuis le 20 novembre 2026, une appli partagée fait partie de la page de Glacis
 l'appli s'ouvre depuis la page ; dans l'application Windows, Glacis la dépose dans « Applis/<dossier> » du dossier de la
 classe (et la remplace quand sa version change), puis l'ouvre à l'adresse `appli://`.
 
+La page de chaque appli est rangée **en texte** (et non en base64, qui l'alourdit d'un tiers) : elle doit donc être de l'UTF-8 valide, sinon la construction s'arrête ; une fois déposée, elle a exactement les octets de `index.html` (`tests/applis_integrees.py` compare les empreintes).
+
 **Contrat d'appli** (lot H7, 28 novembre 2026) : une appli = un dossier ; l'ajouter ou la retirer ne demande de modifier aucune
 ligne du reste de `src/` (`docs/APPLIS.md` § 2.3). Deux gardes à la construction (`build/contrat_applis.py` : fiche et page
 conformes, aucune citation d'une appli hors de son dossier) et un scénario d'ajout et de retrait (`tests/contrat_applis.py`).
 
-L'atelier des applis reste le dépôt des applis (sources, tests, `construire.py`) : on recopie ici le dossier construit.
+L'atelier des applis (sources, tests, `construire.py`) est le dossier [`atelier-applis/`](../../../atelier-applis/LISEZ-MOI.md) de ce dépôt, sous la même licence GPL-3.0-or-later. On recopie ici le dossier construit ; les pages de ces applis sont déjà sous la même licence.
 
 **Mise en forme** (lot 14, 26 novembre 2026) : la page de chaque appli est mise en forme par Prettier (`npm run forme`), comme
 le reste de `src/` ; le script et les styles sont identiques après réduction, le balisage ne change qu'en espaces. Une page

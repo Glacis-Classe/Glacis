@@ -2,20 +2,17 @@
    Couche : fonctions (rituels/).
    Données : lit et écrit prefs.rituels.progression (par niveau : période, objectifs enseignés, bilans, tables, par ritPrefs et ritRegler) ; lit le calendrier de la classe (Store « cal ») pour la période conseillée.
    Accroches : écoute « profils:quitte » (sauvegarde la progression du profil qu'on quitte).
-   Pourquoi ainsi : boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+   Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { Crochets } from "../coeur/crochets.js";
 import { $, esc } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { alea, choix, ritPrefs, ritRegler } from "./rituels.js";
+import { egTrou, nombreALaFrancaise, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
 import { RitMemo } from "./garder-imprimer.js";
-import { Probleme, Rituels } from "./problemes.js";
 import { RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES } from "./progression-banque.js";
-import { egTrou } from "./rituel-fluence.js";
-import { RitNombre } from "./rituel-nombre.js";
-import { nombreALaFrancaise, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 
 const RIT_MATHS = ["calcul", "pb", "fluence", "flash", "nombre", "fleur"];
 /** La progression des rituels : période, objectifs enseignés, bilans collectifs, tables et aides, indépendants les uns des autres. */
@@ -248,9 +245,9 @@ const RitProgression = {
       }
     });
     // les tirages en cours sont oubliés : ils seront refaits avec les nouveaux réglages
-    RitNombre.retablir({ n: null });
-    Probleme.retablir({ problemeCourant: null });
-    Probleme.retablir({ phase: 0 });
+    Rituels.oublierTirage("nombre");
+    Rituels.oublierTirage("probleme");
+    Rituels.oublierTirage("phaseDuProbleme");
   },
   /** Change la période de la progression et la fixe. */
   periodeChanger(periode) {
@@ -324,7 +321,7 @@ const RitProgression = {
         RitMemo.oublier("calcul");
         RitMemo.oublier("fluence");
         RitMemo.oublier("pb");
-        Probleme.retablir({ problemeCourant: null });
+        Rituels.oublierTirage("probleme");
         Rituels.rendre();
       });
     }
@@ -424,7 +421,7 @@ const RitProgression = {
             });
           });
           RitMemo.oublier(domaine === "calcul" ? "calcul" : "pb");
-          if (domaine === "problemes") Probleme.retablir({ problemeCourant: null });
+          if (domaine === "problemes") Rituels.oublierTirage("probleme");
           Rituels.rendre();
         })
     );
@@ -535,9 +532,7 @@ for (const defaut of Object.values(RIT_CALCULS)) {
   };
 }
 
-/* ---------- Série toujours complète (16 novembre 2026, demande : en CP, avec « Nombres jusqu'à 10 »,
-   « Ajouter une dizaine », « Retirer une dizaine » et « Ajouter 9 par compensation » ne donnaient qu'un seul calcul,
-   quel que soit le nombre de calculs choisi : 1 + 10, 10 − 10, 2 + 9). Trois règles, pour tous les niveaux :
+/* ---------- Série toujours complète. Trois règles, pour tous les niveaux :
    1. on tire d'abord des calculs différents avec les nombres demandés (« Nombres jusqu'à », sinon le conseil de la période) ;
    2. s'il y en a moins de 6 (ou moins que le nombre demandé), les nombres s'élargissent par seuils, sans dépasser la fin
       d'année du niveau, jusqu'à en avoir assez ; un objectif dont les nombres ne dépendent pas de la limite (compléter à

@@ -17,7 +17,7 @@ Word et le rapport de la semaine.
 | Module | Rôle |
 |---|---|
 | `edt-modele.js` | le modèle de l'emploi du temps, **sans écran** (`EdtDonnees`) ; propriétaire de `reglages/emploi-du-temps.json` et de `cahier-journal/journees.json` |
-| `edt-excel.js`, `edt-excel-export.js`, `edt-reglages.js` | l'emploi du temps et Excel (import et export à la demande) ; la section « Fichier Excel » des Réglages |
+| `edt-excel.js`, `edt-excel-grille.js`, `edt-excel-export.js`, `edt-reglages.js` | l'emploi du temps et Excel (import et export à la demande ; lecture d'une grille à jours en colonnes) ; la section « Fichier Excel » des Réglages |
 | `cahier-journal.js`, `cahier-journal-word.js`, `archives-cahier-journal.js` | lire les cahiers journaux Word, créer le fichier de la semaine, archiver les journées passées |
 | `cours-double.js`, `configuration-classe.js` | les colonnes par niveau d'un cours double ; le choix du niveau de la classe |
 | `pieces-jointes.js`, `visualisation.js`, `seances-liees.js` | documents, consignes, sites, séances et fiches joints à une activité ; leur ouverture |

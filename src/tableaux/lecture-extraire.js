@@ -1,12 +1,14 @@
 /* Lecture, extraction du texte : les paragraphes d'un document Word (.docx), LibreOffice (.odt), PDF ou texte (.txt, .md),
    avec leurs titres et leurs sauts de page, pour le tableau « Lecture » (tableaux/lecture.js).
-   Couche : fonctions (tableaux/) ; lit les PDF par documents/documents.js (Pdf).
+   Couche : fonctions (tableaux/) ; lit les PDF par documents/documents.js (Pdf), ouvre les .docx par
+     coeur/fichiers-word.js (ouvrirWord).
    Données : rien d'écrit : lit le fichier donné.
    Accroches : aucune.
    Pourquoi ainsi : sorti de Lecture.extraire() (181 lignes), sans rien changer à la lecture : un
      format par fonction, et pour Word un paragraphe par appel (paraWord). Rend une liste de paragraphes
      { texte, titre?, centre?, page? } que Lecture.tasser() resserre ensuite. */
-import { lireZip, W_NS } from "../coeur/xlsx-lecture.js";
+import { lireZip } from "../coeur/xlsx-lecture.js";
+import { attributWord, enfantWord, ouvrirWord } from "../coeur/fichiers-word.js";
 import { Pdf } from "../documents/documents.js";
 
 /* espaces insécables et tabulations ramenés à une espace simple, comme dans le texte affiché */
@@ -24,7 +26,7 @@ const textePropre = texte =>
 async function extraireParagraphes(fichier) {
   const nom = fichier.name || "",
     ext = (nom.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
-  if (ext === "docx") return paragraphesWord(await lireZip(await fichier.arrayBuffer()));
+  if (ext === "docx") return paragraphesWord(await ouvrirWord(await fichier.arrayBuffer()));
   if (ext === "odt") return paragraphesOdt(await lireZip(await fichier.arrayBuffer()));
   if (ext === "pdf") return paragraphesPdf(await Pdf.ouvrir(await fichier.arrayBuffer()));
   if (ext === "txt" || ext === "md")
@@ -33,17 +35,12 @@ async function extraireParagraphes(fichier) {
 }
 
 /* ---------- Word ---------- */
-const attrW = (n, nom) => (n ? (n.getAttributeNS(W_NS, nom) ?? n.getAttribute("w:" + nom)) : null);
-const filsW = (n, nomLocal) => (n ? [...n.children].find(enfant => enfant.localName === nomLocal) : null);
-const actifW = n => !!n && !["0", "false", "none"].includes(attrW(n, "val"));
+const actifW = n => !!n && !["0", "false", "none"].includes(attributWord(n, "val"));
 
 /** Lit les paragraphes d'un document Word (.docx) : titres, gras, centrage, sauts de page. */
-async function paragraphesWord(zip) {
-  const xml = await zip.texte("word/document.xml");
-  if (!xml) throw new Error("document Word illisible");
-  const doc = new DOMParser().parseFromString(xml, "application/xml"),
-    out = [];
-  corpsWord(doc.getElementsByTagNameNS(W_NS, "body")[0] || doc.documentElement, out);
+function paragraphesWord({ arbre, corps }) {
+  const out = [];
+  corpsWord(corps || arbre.documentElement, out);
   /* titres « en gras » seulement s'ils restent rares (sinon tout le texte est en gras) */
   const nombreTx = out.filter(bloc => bloc.texte).length,
     nombreGras = out.filter(bloc => bloc.gras).length;
@@ -63,11 +60,11 @@ function corpsWord(x, out) {
 }
 /* un paragraphe : le texte des « runs », les sauts de page (\f), puis ses zones de texte à part */
 function paraWord(paragraphe, out) {
-  const pPr = filsW(paragraphe, "pPr"),
-    style = attrW(filsW(pPr, "pStyle"), "val") || "",
-    centre = /center/.test(attrW(filsW(pPr, "jc"), "val") || "");
+  const pPr = enfantWord(paragraphe, "pPr"),
+    style = attributWord(enfantWord(pPr, "pStyle"), "val") || "",
+    centre = /center/.test(attributWord(enfantWord(pPr, "jc"), "val") || "");
   /* texte : le texte lu ; n : ses lettres ; lettresEnGras : celles en gras ; zones : zones de texte rencontrées */
-  const cumul = { texte: actifW(filsW(pPr, "pageBreakBefore")) ? "\f" : "", n: 0, lettresEnGras: 0, zones: [] };
+  const cumul = { texte: actifW(enfantWord(pPr, "pageBreakBefore")) ? "\f" : "", n: 0, lettresEnGras: 0, zones: [] };
   marcherWord(paragraphe, null, cumul);
   cumul.texte.split("\f").forEach((morceau, indice) => {
     if (indice) out.push({ texte: "", saut: true });
@@ -83,8 +80,8 @@ function paraWord(paragraphe, out) {
   cumul.zones.forEach(zone => corpsWord(zone, out));
 }
 const grasWord = passage => {
-  const proprietes = filsW(passage, "rPr");
-  return actifW(filsW(proprietes, "b")) || actifW(filsW(proprietes, "bCs"));
+  const proprietes = enfantWord(passage, "rPr");
+  return actifW(enfantWord(proprietes, "b")) || actifW(enfantWord(proprietes, "bCs"));
 };
 /* parcourt un paragraphe ; r : le « run » en cours (pour savoir si son texte est en gras) */
 function marcherWord(x, passage, cumul) {
@@ -101,7 +98,7 @@ function marcherWord(x, passage, cumul) {
       cumul.n += longueur;
       if (passage && grasWord(passage)) cumul.lettresEnGras += longueur;
     } else if (nomLocal === "tab") cumul.texte += " ";
-    else if (nomLocal === "br") cumul.texte += attrW(enfant, "type") === "page" ? "\f" : "\n";
+    else if (nomLocal === "br") cumul.texte += attributWord(enfant, "type") === "page" ? "\f" : "\n";
     else if (nomLocal === "cr") cumul.texte += "\n";
     else if (nomLocal === "lastRenderedPageBreak") cumul.texte += "\f";
     else marcherWord(enfant, nomLocal === "r" ? enfant : passage, cumul);

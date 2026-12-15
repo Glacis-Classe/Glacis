@@ -28,6 +28,7 @@ const Verre = {
     "numeration",
     "outilEd",
   ]),
+  /** Vrai si la fenêtre volante reçoit le verre : toutes le reçoivent. @type {(id?: string) => boolean} */
   est() {
     return true;
   }, // toutes les fenêtres volantes (la liste « ids » reste le cœur historique : Outils et ses outils)

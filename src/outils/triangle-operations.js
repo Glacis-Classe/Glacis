@@ -52,6 +52,29 @@ TR.places = [
   [TR.centreX - TR.cote / 2, TR.centreY + TR.h / 3],
 ];
 TR.sol = TR.centreY + TR.h / 3 + TR.rayon + 10;
+/* une tuile de la réserve, à glisser sur un sommet */
+const tuileHtml = valeur => {
+  const quoi = valeur === "?" ? "un point d'interrogation (nombre à trouver)" : valeur;
+  return `<button type="button" class="trTuile" data-v="${valeur}" title="Glisser ${quoi} sur un sommet du triangle">${valeur}</button>`;
+};
+/* la tuile « autre nombre », vide tant qu'on n'en a pas écrit */
+const autreTuileHtml = autre => {
+  const bulle = autre ? `Glisser ${autre} sur un sommet` : "Écrivez un nombre dans « Autre nombre », en haut";
+  return (
+    `<button type="button" class="trTuile autre${autre ? "" : " vide"}" data-v="${autre}" ` +
+    `title="${bulle}">${autre || "…"}</button>`
+  );
+};
+/* un sommet du triangle (le premier, le tout, a un anneau en plus) */
+const sommetHtml = sommet =>
+  `<g class="trSom" data-sommet-numero="${sommet}" role="button" tabindex="0" aria-label="Sommet : ${TR.noms[sommet]}" ` +
+  `style="--tc:${TR.couleurs[sommet]}">${sommet === 0 ? `<circle class="trAnneau" r="${TR.rayon + 8}"/>` : ""}` +
+  `<circle class="trRond" r="${TR.rayon}"/><text class="triangleNombre" y="0"></text></g>`;
+/* la taille d'un nombre dans son rond et sa ligne de base : plus petit au-delà de deux, puis trois chiffres */
+function tailleDuNombre(longueur) {
+  if (longueur > 3) return [34, 12];
+  return longueur > 2 ? [44, 15] : [56, 19];
+}
 /** Le triangle des opérations (outil de manipulation, dans Manipuler) : un tout et ses deux parties. */
 const TriangleOps = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -94,22 +117,24 @@ const TriangleOps = {
     if ([tout, partieA, partieB].some(nombre => typeof nombre !== "number")) return null;
     return etat.ops === "mul" ? partieA * partieB === tout : partieA + partieB === tout;
   },
+  /* ce qu'affiche un sommet : rien, « ? » s'il est caché, sinon son nombre */
   affiche(sommet, etat = this.lireReglages()) {
     const valeur = etat.valeurs[sommet];
-    return this.cache === sommet && valeur != null ? "?" : valeur == null ? "" : String(valeur);
+    if (valeur == null) return "";
+    return this.cache === sommet ? "?" : String(valeur);
   },
   /** Dessine la fenêtre : réserve de nombres, triangle, signes et égalité lue. */
   rendre(contenant) {
     const etat = this.lireReglages(),
       tuiles = [...Array.from({ length: 21 }, (_, i) => String(i)), "?"];
     contenant.innerHTML = `<div class="trZone" data-tour="manipuler.triangle">
-      <div class="trRes" role="group" aria-label="Réserve de nombres">${tuiles.map(valeur => `<button type="button" class="trTuile" data-v="${valeur}" title="Glisser ${valeur === "?" ? "un point d'interrogation (nombre à trouver)" : valeur} sur un sommet du triangle">${valeur}</button>`).join("")}
-        <button type="button" class="trTuile autre${etat.autre ? "" : " vide"}" data-v="${etat.autre}" title="${etat.autre ? `Glisser ${etat.autre} sur un sommet` : "Écrivez un nombre dans « Autre nombre », en haut"}">${etat.autre || "…"}</button></div>
+      <div class="trRes" role="group" aria-label="Réserve de nombres">${tuiles.map(tuileHtml).join("")}
+        ${autreTuileHtml(etat.autre)}</div>
       <div class="trScene"><svg class="trSvg" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Triangle des opérations">
         <g class="trSol"><path d="M40 ${TR.sol}H760"/>${Array.from({ length: 20 }, (_, i) => `<path class="trStrie" d="M${40 + i * 40} ${TR.sol + 4}l-14 16"/>`).join("")}</g>
         <g class="trCorps"><path class="trFond"/><path class="trLecture"/>
           <g class="trSig" data-s="0"><g class="trSigIn"><circle r="25"/><text y="10"></text></g></g><g class="trSig" data-s="1"><g class="trSigIn"><circle r="25"/><text y="10"></text></g></g>
-          ${[0, 1, 2].map(sommet => `<g class="trSom" data-sommet-numero="${sommet}" role="button" tabindex="0" aria-label="Sommet : ${TR.noms[sommet]}" style="--tc:${TR.couleurs[sommet]}">${sommet === 0 ? `<circle class="trAnneau" r="${TR.rayon + 8}"/>` : ""}<circle class="trRond" r="${TR.rayon}"/><text class="triangleNombre" y="0"></text></g>`).join("")}
+          ${[0, 1, 2].map(sommetHtml).join("")}
         </g></svg>
         <div class="triangleEgalite" aria-live="polite"></div></div></div>`;
     this.svg = $(".trSvg", contenant);
@@ -137,8 +162,9 @@ const TriangleOps = {
       sommetEl.setAttribute("transform", `translate(${x} ${y})`);
       const texteNb = $(".triangleNombre", sommetEl);
       texteNb.textContent = valeur;
-      texteNb.setAttribute("font-size", valeur.length > 3 ? 34 : valeur.length > 2 ? 44 : 56);
-      texteNb.setAttribute("y", valeur.length > 3 ? 12 : valeur.length > 2 ? 15 : 19);
+      const [taille, ligneDeBase] = tailleDuNombre(valeur.length);
+      texteNb.setAttribute("font-size", taille);
+      texteNb.setAttribute("y", ligneDeBase);
       sommetEl.classList.toggle("vide", !valeur);
       sommetEl.classList.toggle("choisi", this.sommetChoisi === sommet);
       sommetEl.classList.toggle("cachee", this.cache === sommet);
@@ -177,7 +203,9 @@ const TriangleOps = {
         const valeur = this.affiche(sommet);
         return `<span class="triangleTerme" style="--tc:${TR.couleurs[sommet]}">${valeur || "…"}</span>`;
       };
-    e.innerHTML = `${terme(ordre[0])}<span class="triangleSigne${egalite(signeBas) === "≠" ? " faux" : ""}">${egalite(signeBas)}</span>${terme(ordre[1])}<span class="triangleSigne${egalite(signeDroite) === "≠" ? " faux" : ""}">${egalite(signeDroite)}</span>${terme(ordre[2])}`;
+    e.innerHTML =
+      `${terme(ordre[0])}<span class="triangleSigne${egalite(signeBas) === "≠" ? " faux" : ""}">${egalite(signeBas)}</span>${terme(ordre[1])}<span ` +
+      `class="triangleSigne${egalite(signeDroite) === "≠" ? " faux" : ""}">${egalite(signeDroite)}</span>${terme(ordre[2])}`;
     e.classList.toggle("bouge", !montrer);
   },
   /** Les deux flèches de sens de lecture : sous le côté du bas, puis le long du côté de droite. */
@@ -487,8 +515,12 @@ const TriangleOps = {
     const etat = this.lireReglages();
     tiroir.insertAdjacentHTML(
       "beforeend",
-      `<span class="numerationGroupeReglage"><span class="libelleReglage">Opérations</span><span class="boutonsSegmentes"><button class="btn${etat.ops === "add" ? " on" : ""}" data-tro="add" title="Addition et soustraction">+ et −</button><button class="btn${etat.ops === "mul" ? " on" : ""}" data-tro="mul" title="Multiplication et division">× et ÷</button></span></span>
-      <label class="trAutre" title="Un nombre à glisser depuis la réserve (dernière tuile)">Autre nombre <input id="trAutre" inputmode="numeric" maxlength="4" value="${esc(etat.autre)}" autocomplete="off"></label>`
+      `<span class="numerationGroupeReglage"><span class="libelleReglage">Opérations</span>` +
+        `<span class="boutonsSegmentes">` +
+        `<button class="btn${etat.ops === "add" ? " on" : ""}" data-tro="add" title="Addition et soustraction">+ et −</button>` +
+        `<button class="btn${etat.ops === "mul" ? " on" : ""}" data-tro="mul" title="Multiplication et division">× et ÷</button></span></span>
+      <label class="trAutre" title="Un nombre à glisser depuis la réserve (dernière tuile)">Autre nombre ` +
+        `<input id="trAutre" inputmode="numeric" maxlength="4" value="${esc(etat.autre)}" autocomplete="off"></label>`
     );
     tiroir.querySelectorAll("[data-tro]").forEach(
       bouton =>

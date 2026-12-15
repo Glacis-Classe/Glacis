@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-06",
+  "absents": [],
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "titre": "Accueil et rituels",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "titre": "Calcul mental",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "titre": "Lecture",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "titre": "Écriture",
+        "statut": "fait"
+      },
+      {
+        "i": 5,
+        "titre": "Maths",
+        "statut": "fait"
+      },
+      {
+        "i": 6,
+        "titre": "Dictée",
+        "statut": "fait"
+      },
+      {
+        "i": 7,
+        "titre": "Vocabulaire",
+        "statut": "fait"
+      },
+      {
+        "i": 9,
+        "titre": "Rondes et danses",
+        "statut": "fait"
+      },
+      {
+        "i": 10,
+        "titre": "Anglais",
+        "statut": "fait"
+      },
+      {
+        "i": 11,
+        "titre": "Musique",
+        "statut": "fait"
+      },
+      {
+        "i": 12,
+        "titre": "EPS",
+        "statut": "fait"
+      },
+      {
+        "i": 14,
+        "titre": "Maths",
+        "statut": "fait"
+      },
+      {
+        "i": 15,
+        "titre": "Conseil d'élèves",
+        "statut": "fait"
+      }
+    ]
+  }
+}

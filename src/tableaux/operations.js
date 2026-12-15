@@ -48,7 +48,7 @@ const OPS_PROPRES = [
   "multiples",
   "avecIllustration",
 ];
-/* un nombre tapé dans « Poser » : chiffres et une seule virgule (le point en devient une), sans zéro inutile devant,
+/** un nombre tapé dans « Poser » : chiffres et une seule virgule (le point en devient une), sans zéro inutile devant,
    « ,5 » devient « 0,5 », une virgule finale est retirée */
 function nombreTape(texte) {
   let nettoye = texte.replace(/\./g, ",").replace(/[^\d,]/g, "");
@@ -58,6 +58,153 @@ function nombreTape(texte) {
   if (nettoye.startsWith(",")) nettoye = "0" + nettoye;
   if (nettoye.endsWith(",")) nettoye = nettoye.slice(0, -1);
   return nettoye;
+}
+/* un nombre entier tiré au hasard, de min à max compris */
+const tirerEntre = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+/* un nombre au hasard qui a ce nombre de chiffres (de 1 à 9 pour un seul chiffre) */
+const nombreDeChiffres = chiffres => tirerEntre(chiffres === 1 ? 1 : 10 ** (chiffres - 1), 10 ** chiffres - 1);
+/* le second nombre d'une multiplication ou d'une division : de 2 à 9 pour un seul chiffre */
+const facteurAuHasard = chiffres => (chiffres === 1 ? tirerEntre(2, 9) : nombreDeChiffres(chiffres));
+/* un nombre décimal au hasard : la partie entière, puis k décimales dont la dernière n'est pas 0 */
+function decimalAuHasard(chiffres, k) {
+  const entier = chiffres === 1 ? tirerEntre(0, 9) : nombreDeChiffres(chiffres);
+  if (!k) return String(entier);
+  const decimales = Array.from({ length: k }, (_, i) => (i === k - 1 ? tirerEntre(1, 9) : tirerEntre(0, 9)));
+  return `${entier},${decimales.join("")}`;
+}
+/* deux nombres décimaux au hasard pour l'opération des réglages (le premier plus grand pour une soustraction) */
+function decimauxAuHasard(reglages) {
+  const decimales = () => tirerEntre(Math.max(0, reglages.decimales - 1), reglages.decimales);
+  let premier, second;
+  if (reglages.operation === "add") {
+    premier = decimalAuHasard(reglages.chiffresPremier, reglages.decimales);
+    second = decimalAuHasard(reglages.chiffresSecond, decimales());
+  } else if (reglages.operation === "cas" || reglages.operation === "comp") {
+    for (let n = 0; n < 40; n++) {
+      premier = decimalAuHasard(reglages.chiffresPremier, decimales());
+      second = decimalAuHasard(Math.min(reglages.chiffresSecond, reglages.chiffresPremier), reglages.decimales);
+      if (+premier.replace(",", ".") > +second.replace(",", ".")) break;
+    }
+    if (+premier.replace(",", ".") <= +second.replace(",", ".")) [premier, second] = [second, premier];
+  } else if (reglages.operation === "mul") {
+    premier = decimalAuHasard(reglages.chiffresPremier, reglages.decimales);
+    second = String(facteurAuHasard(reglages.chiffresSecond));
+  } else {
+    second = String(facteurAuHasard(reglages.chiffresSecond));
+    premier = decimalAuHasard(reglages.chiffresPremier, reglages.decimales);
+  }
+  return [premier, second];
+}
+/* une soustraction entière au hasard : le premier nombre plus grand, avec une retenue si possible */
+function soustractionAuHasard(reglages) {
+  let premier, second;
+  for (let essai = 0; essai < 30; essai++) {
+    premier = nombreDeChiffres(reglages.chiffresPremier);
+    second = nombreDeChiffres(Math.min(reglages.chiffresSecond, reglages.chiffresPremier));
+    if (second >= premier) continue;
+    const avecRetenue = String(premier)
+      .split("")
+      .reverse()
+      .some((chiffre, j) => +chiffre < Math.floor(second / 10 ** j) % 10);
+    if (avecRetenue || essai > 20) break;
+  }
+  if (second >= premier) [premier, second] = [Math.max(premier, second), Math.min(premier, second)];
+  return [premier, second];
+}
+/* deux nombres entiers au hasard pour l'opération des réglages */
+function entiersAuHasard(reglages) {
+  if (reglages.operation === "add")
+    return [nombreDeChiffres(reglages.chiffresPremier), nombreDeChiffres(reglages.chiffresSecond)];
+  if (reglages.operation === "cas" || reglages.operation === "comp") return soustractionAuHasard(reglages);
+  if (reglages.operation === "mul")
+    return [nombreDeChiffres(reglages.chiffresPremier), facteurAuHasard(reglages.chiffresSecond)];
+  const second = facteurAuHasard(reglages.chiffresSecond);
+  return [Math.max(second, nombreDeChiffres(reglages.chiffresPremier)), second];
+}
+
+/* ce que dit le tableau tant qu'aucune opération n'est posée */
+const SANS_OPERATION = "Écrivez deux nombres en haut, puis « Poser », ou « 🎲 » pour une opération au hasard.";
+/* « neuf » (en surbrillance) pour ce qui apparaît à l'étape montrée */
+const neufSi = estNeuf => (estNeuf ? " neuf" : "");
+/* une case montrée de l'opération posée : son chiffre, ses petits nombres (retenues) et ses marques */
+function caseMontreeHtml(cellule, position, petit, vis, k) {
+  const neuf = neufSi(cellule.et && cellule.et === k);
+  const sup =
+    cellule.sup && vis(cellule.sup.et)
+      ? `<i class="sup${neufSi(cellule.sup.et === k)}">${esc(cellule.sup.texte)}</i>`
+      : "";
+  const sub =
+    cellule.sub && vis(cellule.sub.et)
+      ? `<i class="sub${neufSi(cellule.sub.et === k)}">${esc(cellule.sub.texte)}</i>`
+      : "";
+  const barre = cellule.barre && vis(cellule.barre) ? " barre" : "",
+    part = cellule.part && vis(cellule.part) ? " part" : "",
+    abs = cellule.abaisse && vis(cellule.abaisse) ? `<i class="abaissementFleche">↓</i>` : "";
+  return (
+    `<div class="pc ${cellule.cls}${petit}${neuf}${barre}${part}" style="${position}">` +
+    `${sup}<span class="valeurDeCellule">${esc(cellule.texte)}</span>${sub}${abs}</div>`
+  );
+}
+/* le numéro de l'étape montrée (« Étape 2 / 5 »), ou le nombre d'étapes avant la première */
+const numeroDEtape = (k, nombreEtapes) => (k ? `Étape ${k} / ${nombreEtapes}` : `${nombreEtapes} étapes`);
+/* sous l'opération : le numéro de l'étape et, si l'explication est demandée, ce que dit cette étape */
+function explicationHtml(reglages, plan, k) {
+  const numero = `<span class="operationPoseeEtapeNumero">${numeroDEtape(k, plan.etapes.length)}</span>`;
+  if (!reglages.avecExplication) return `<div class="poExp court">${numero}</div>`;
+  const texteHtml = k
+    ? esc(plan.etapes[k - 1])
+    : "Opération posée. ▶ ou espace : étape suivante · ◀ : revenir. Les élèves peuvent aussi remplir les cases vides.";
+  return `<div class="poExp">${numero}<span class="operationPoseeEtapeTexte">${texteHtml}</span></div>`;
+}
+
+/* « s » au pluriel */
+const pluriel = n => (n > 1 ? "s" : "");
+/* combien de chiffres on peut écrire dans le deuxième nombre : 3 pour un diviseur, 6 pour une multiplication */
+function longueurDuSecond(operation) {
+  if (operation === "div") return 3;
+  if (operation === "mul") return 6;
+  return 10;
+}
+/* les choix « 1 ch. », « 2 ch. »… d'une liste de nombres de chiffres */
+const optionsDeChiffres = (valeurs, choisie) =>
+  valeurs
+    .map(valeur => `<option value="${valeur}"${valeur === choisie ? " selected" : ""}>${valeur} ch.</option>`)
+    .join("");
+/* les choix de nombres décimaux pour « Au hasard » */
+const optionsDeDecimales = choisie =>
+  [1, 2, 3]
+    .map(
+      valeur =>
+        `<option value="${valeur}"${choisie === valeur ? " selected" : ""}>décimaux, ${valeur} ch. après la virgule</option>`
+    )
+    .join("");
+/* addition et soustraction : la case « illustration » (matériel de numération qui suit le calcul) */
+function caseIllustrationHtml(reglages) {
+  if (!["add", "cas", "comp"].includes(reglages.operation)) return "";
+  return (
+    `<label class="caseACocher" title="Cubes, barres et plaques qui suivent le calcul (nombres entiers jusqu'à 9 999)">` +
+    `<input type="checkbox" id="operationPoseeIllustration"${reglages.avecIllustration ? " checked" : ""}> illustration</label>`
+  );
+}
+/* division : la précision du quotient, les soustractions écrites et la table des multiples */
+function reglagesDeDivisionHtml(reglages) {
+  if (reglages.operation !== "div") return "";
+  return (
+    `<label>Quotient <select id="operationPoseeQuotient">${[
+      ["0", "entier, avec un reste"],
+      ["1", "au dixième"],
+      ["2", "au centième"],
+      ["3", "au millième"],
+    ]
+      .map(
+        ([valeur, libelle]) =>
+          `<option value="${valeur}"${reglages.decimalesDuQuotient === +valeur ? " selected" : ""}>${esc(libelle)}</option>`
+      )
+      .join("")}</select></label>
+        <label class="caseACocher" title="Écrire chaque soustraction sous le dividende (sinon : seulement les restes, calculés de tête)">` +
+    `<input type="checkbox" id="operationPoseeSoustractionsPosees"${reglages.posees ? " checked" : ""}> soustractions écrites</label>
+        <label class="caseACocher"><input type="checkbox" id="operationPoseeMultiples"${reglages.multiples ? " checked" : ""}> multiples du diviseur</label>`
+  );
 }
 /** Le tableau « Opérations » : jusqu'à quatre opérations posées, montrées étape par étape, cases à remplir et à vérifier. */
 const OpsTab = {
@@ -223,7 +370,13 @@ const OpsTab = {
     const operations = this.liste(),
       n = operations.length,
       choisie = this.indiceChoisi();
-    fond.innerHTML = `<div class="poMulti n${n}">${operations.map((_, i) => `<div class="operationPoseePlan${n > 1 && i === choisie ? " elementChoisi" : ""}" data-operation-numero="${i}">${n > 1 ? `<span class="operationPoseeNumero">${i + 1}</span>` : ""}</div>`).join("")}</div>`;
+    fond.innerHTML = `<div class="poMulti n${n}">${operations
+      .map(
+        (_, i) =>
+          `<div class="operationPoseePlan${n > 1 && i === choisie ? " elementChoisi" : ""}" ` +
+          `data-operation-numero="${i}">${n > 1 ? `<span class="operationPoseeNumero">${i + 1}</span>` : ""}</div>`
+      )
+      .join("")}</div>`;
     fond.querySelectorAll(".operationPoseePlan").forEach(panneau => {
       const i = +panneau.dataset.operationNumero;
       this.indiceEnCours = i;
@@ -244,7 +397,7 @@ const OpsTab = {
     if (!plan || plan.erreur) {
       fond.insertAdjacentHTML(
         "beforeend",
-        `<div class="poVide"><b>${plan?.erreur ? esc(plan.erreur) : "Écrivez deux nombres en haut, puis « Poser », ou « 🎲 » pour une opération au hasard."}</b></div>`
+        `<div class="poVide"><b>${plan?.erreur ? esc(plan.erreur) : SANS_OPERATION}</b></div>`
       );
       return;
     }
@@ -254,14 +407,16 @@ const OpsTab = {
     const h = this.htmlCases(plan, k) + this.htmlTraits(plan, k);
     const fin =
       k >= nombreEtapes && plan.egalite ? `<div class="operationPoseeEgalite">${esc(plan.egalite)}</div>` : "";
+    const grille =
+      `<div class="operationPoseeGrille" ` +
+      `style="grid-template-columns:repeat(${plan.C}, var(--po));` +
+      `grid-template-rows:${plan.lignes.map(ligne => tailles[ligne.h]).join(" ")}">${h}</div>`;
     fond.insertAdjacentHTML(
       "beforeend",
-      `<div class="operationPoseeEnsemble"><div class="poZone"><div class="operationPoseeGrille" style="grid-template-columns:repeat(${plan.C}, var(--po));grid-template-rows:${plan.lignes.map(ligne => tailles[ligne.h]).join(" ")}">${h}</div>${this.htmlMultiples(reglages)}${this.htmlIllustration(reglages, plan, k)}</div>${fin}
-      ${
-        reglages.avecExplication
-          ? `<div class="poExp"><span class="operationPoseeEtapeNumero">${k ? `Étape ${k} / ${nombreEtapes}` : `${nombreEtapes} étapes`}</span><span class="operationPoseeEtapeTexte">${k ? esc(plan.etapes[k - 1]) : "Opération posée. ▶ ou espace : étape suivante · ◀ : revenir. Les élèves peuvent aussi remplir les cases vides."}</span></div>`
-          : `<div class="poExp court"><span class="operationPoseeEtapeNumero">${k ? `Étape ${k} / ${nombreEtapes}` : `${nombreEtapes} étapes`}</span></div>`
-      }</div>`
+      `<div class="operationPoseeEnsemble"><div class="poZone">` +
+        grille +
+        `${this.htmlMultiples(reglages)}${this.htmlIllustration(reglages, plan, k)}</div>${fin}
+      ${explicationHtml(reglages, plan, k)}</div>`
     );
     this.brancherSaisies(fond, i);
   },
@@ -273,29 +428,22 @@ const OpsTab = {
       for (const [colonne, cellule] of Object.entries(ligne.cases)) {
         const position = `grid-row:${numeroLigne + 1};grid-column:${+colonne + 1}`,
           petit = ligne.h === "s" ? " pt" : "";
-        if (vis(cellule.et)) {
-          const neuf = cellule.et && cellule.et === k ? " neuf" : "";
-          const sup =
-            cellule.sup && vis(cellule.sup.et)
-              ? `<i class="sup${cellule.sup.et === k ? " neuf" : ""}">${esc(cellule.sup.texte)}</i>`
-              : "";
-          const sub =
-            cellule.sub && vis(cellule.sub.et)
-              ? `<i class="sub${cellule.sub.et === k ? " neuf" : ""}">${esc(cellule.sub.texte)}</i>`
-              : "";
-          const barre = cellule.barre && vis(cellule.barre) ? " barre" : "",
-            part = cellule.part && vis(cellule.part) ? " part" : "",
-            abs = cellule.abaisse && vis(cellule.abaisse) ? `<i class="abaissementFleche">↓</i>` : "";
-          h += `<div class="pc ${cellule.cls}${petit}${neuf}${barre}${part}" style="${position}">${sup}<span class="valeurDeCellule">${esc(cellule.texte)}</span>${sub}${abs}</div>`;
-        } else if (cellule.saisie) {
-          const key = numeroLigne + ":" + colonne,
-            saisie = this.saisies.get(key) || "",
-            verdict = this.verif.get(key);
-          h += `<div class="pc vide${petit}" style="${position}"><input class="champOperationPosee${verdict ? " " + verdict : ""}" aria-label="Chiffre de la case" data-k="${key}" maxlength="1" inputmode="numeric" value="${esc(saisie)}" autocomplete="off"></div>`;
-        }
+        if (vis(cellule.et)) h += caseMontreeHtml(cellule, position, petit, vis, k);
+        else if (cellule.saisie) h += this.caseASaisirHtml(numeroLigne + ":" + colonne, petit, position);
       }
     });
     return h;
+  },
+  /* une case vide que les élèves remplissent (avec la marque « juste » ou « faux » après vérification) */
+  caseASaisirHtml(cle, petit, position) {
+    const saisie = this.saisies.get(cle) || "",
+      verdict = this.verif.get(cle);
+    return (
+      `<div class="pc vide${petit}" style="${position}">` +
+      (`<input class="champOperationPosee${verdict ? " " + verdict : ""}" ` +
+        `aria-label="Chiffre de la case" data-k="${cle}" maxlength="1" inputmode="numeric" ` +
+        `value="${esc(saisie)}" autocomplete="off"></div>`)
+    );
   },
   /* virgules, traits de l'opération et potence de la division */
   htmlTraits(plan, k) {
@@ -316,16 +464,20 @@ const OpsTab = {
   /* division : la table des multiples du diviseur, à côté de la potence (réglage) */
   htmlMultiples(reglages) {
     return reglages.operation === "div" && reglages.multiples
-      ? `<div class="poMult"><b>Multiples de ${parseInt(reglages.second, 10)}</b>${Array.from({ length: 9 }, (_, i) => `<span>${i + 1} × ${parseInt(reglages.second, 10)} = <b>${(i + 1) * parseInt(reglages.second, 10)}</b></span>`).join("")}</div>`
+      ? `<div class="poMult"><b>Multiples de ${parseInt(reglages.second, 10)}</b>${Array.from(
+          { length: 9 },
+          (_, i) =>
+            `<span>${i + 1} × ${parseInt(reglages.second, 10)} ` +
+            `= <b>${(i + 1) * parseInt(reglages.second, 10)}</b></span>`
+        ).join("")}</div>`
       : "";
   },
   /* addition et soustractions : le matériel de numération de l'étape k (réglage « illustration ») */
   htmlIllustration(reglages, plan, k) {
-    return reglages.avecIllustration && ["add", "cas", "comp"].includes(reglages.operation)
-      ? plan.ill?.init
-        ? `<div class="poIll">${Illus.svg(k ? plan.ill.l[k - 1] : plan.ill.init)}</div>`
-        : `<div class="poIll vide">Illustration disponible pour les nombres entiers jusqu'à 9 999.</div>`
-      : "";
+    if (!(reglages.avecIllustration && ["add", "cas", "comp"].includes(reglages.operation))) return "";
+    if (!plan.ill?.init)
+      return `<div class="poIll vide">Illustration disponible pour les nombres entiers jusqu'à 9 999.</div>`;
+    return `<div class="poIll">${Illus.svg(k ? plan.ill.l[k - 1] : plan.ill.init)}</div>`;
   },
   /* les cases remplies par les élèves : gardées dans l'état de l'opération i, Entrée vérifie */
   brancherSaisies(fond, i) {
@@ -401,73 +553,14 @@ const OpsTab = {
     this.rendre();
     toast(
       bons === n
-        ? `Tout est juste (${n} case${n > 1 ? "s" : ""}) !`
-        : `${bons} case${bons > 1 ? "s" : ""} juste${bons > 1 ? "s" : ""} sur ${n}.`
+        ? `Tout est juste (${n} case${pluriel(n)}) !`
+        : `${bons} case${pluriel(bons)} juste${pluriel(bons)} sur ${n}.`
     );
   },
   /** Tire une nouvelle opération au hasard. */
   hasard(silence) {
     const reglages = this.reglagesOperation(),
-      tirer = (min, max) => min + Math.floor(Math.random() * (max - min + 1)),
-      nombre = chiffres => tirer(chiffres === 1 ? 1 : 10 ** (chiffres - 1), 10 ** chiffres - 1);
-    if (reglages.decimales) {
-      // nombres décimaux
-      const dec = (chiffres, k) => {
-        const e = chiffres === 1 ? tirer(0, 9) : nombre(chiffres);
-        return k
-          ? `${e},${Array.from({ length: k }, (_, i) => (i === k - 1 ? tirer(1, 9) : tirer(0, 9))).join("")}`
-          : String(e);
-      };
-      let premier, second;
-      const decimales = () => tirer(Math.max(0, reglages.decimales - 1), reglages.decimales);
-      if (reglages.operation === "add") {
-        premier = dec(reglages.chiffresPremier, reglages.decimales);
-        second = dec(reglages.chiffresSecond, decimales());
-      } else if (reglages.operation === "cas" || reglages.operation === "comp") {
-        for (let n = 0; n < 40; n++) {
-          premier = dec(reglages.chiffresPremier, decimales());
-          second = dec(Math.min(reglages.chiffresSecond, reglages.chiffresPremier), reglages.decimales);
-          if (+premier.replace(",", ".") > +second.replace(",", ".")) break;
-        }
-        if (+premier.replace(",", ".") <= +second.replace(",", ".")) [premier, second] = [second, premier];
-      } else if (reglages.operation === "mul") {
-        premier = dec(reglages.chiffresPremier, reglages.decimales);
-        second = String(reglages.chiffresSecond === 1 ? tirer(2, 9) : nombre(reglages.chiffresSecond));
-      } else {
-        second = String(reglages.chiffresSecond === 1 ? tirer(2, 9) : nombre(reglages.chiffresSecond));
-        premier = dec(reglages.chiffresPremier, reglages.decimales);
-      }
-      this.regler(reglage => {
-        reglage.premier = premier;
-        reglage.second = second;
-      });
-      if (silence) return;
-      this.options($("#tbOpts"));
-      return this.rendre();
-    }
-    let premier, second;
-    if (reglages.operation === "add") {
-      premier = nombre(reglages.chiffresPremier);
-      second = nombre(reglages.chiffresSecond);
-    } else if (reglages.operation === "cas" || reglages.operation === "comp") {
-      for (let essai = 0; essai < 30; essai++) {
-        premier = nombre(reglages.chiffresPremier);
-        second = nombre(Math.min(reglages.chiffresSecond, reglages.chiffresPremier));
-        if (second >= premier) continue;
-        const avecRetenue = String(premier)
-          .split("")
-          .reverse()
-          .some((chiffre, j) => +chiffre < Math.floor(second / 10 ** j) % 10);
-        if (avecRetenue || essai > 20) break;
-      }
-      if (second >= premier) [premier, second] = [Math.max(premier, second), Math.min(premier, second)];
-    } else if (reglages.operation === "mul") {
-      premier = nombre(reglages.chiffresPremier);
-      second = reglages.chiffresSecond === 1 ? tirer(2, 9) : nombre(reglages.chiffresSecond);
-    } else {
-      second = reglages.chiffresSecond === 1 ? tirer(2, 9) : nombre(reglages.chiffresSecond);
-      premier = Math.max(second, nombre(reglages.chiffresPremier));
-    }
+      [premier, second] = reglages.decimales ? decimauxAuHasard(reglages) : entiersAuHasard(reglages);
     this.regler(reglage => {
       reglage.premier = String(premier);
       reglage.second = String(second);
@@ -487,35 +580,46 @@ const OpsTab = {
     const reglages = this.reglagesOperation(),
       type = OPS_TYPES[reglages.operation];
     const nombreOperations = this.liste().length;
-    return `<span class="groupeOptions poNbO" title="Nombre d'opérations au tableau ; cliquez sur une opération pour la choisir : les réglages et les boutons agissent sur elle"><span class="small">Opérations</span><span class="boutonsSegmentes">${[1, 2, 3, 4].map(valeur => `<button class="btn${valeur === nombreOperations ? " on" : ""}" data-nbo="${valeur}">${valeur}</button>`).join("")}</span>${nombreOperations > 1 ? `<b class="poSelN">n° ${this.indiceChoisi() + 1}</b>` : ""}</span>
+    /* la barre : nombre d'opérations, type, les deux nombres, le hasard, puis explications, illustration, division et taille */
+    return (
+      `<span class="groupeOptions poNbO" title="Nombre d'opérations au tableau ; cliquez sur une ` +
+      `opération pour la choisir : les réglages et les boutons agissent sur elle">` +
+      `<span class="small">Opérations</span>` +
+      `<span class="boutonsSegmentes">${[1, 2, 3, 4]
+        .map(
+          valeur =>
+            `<button class="btn${valeur === nombreOperations ? " on" : ""}" ` +
+            `data-nbo="${valeur}">${valeur}</button>`
+        )
+        .join("")}</span>${nombreOperations > 1 ? `<b class="poSelN">n° ${this.indiceChoisi() + 1}</b>` : ""}</span>
       <select id="operationPoseeType" aria-label="Opération">${Object.entries(OPS_TYPES)
         .map(
           ([cle, [valeur]]) =>
             `<option value="${cle}"${cle === reglages.operation ? " selected" : ""}>${valeur}</option>`
         )
         .join("")}</select>
-      <span class="groupeOptions operationPoseeNombres"><input id="operationPoseePremier" value="${esc(reglages.premier)}" inputmode="decimal" maxlength="10" title="${reglages.operation === "div" ? "Dividende" : "Premier nombre"}"><b>${type[1]}</b><input id="operationPoseeSecond" value="${esc(reglages.second)}" inputmode="decimal" maxlength="${reglages.operation === "div" ? 3 : reglages.operation === "mul" ? 6 : 10}" title="${reglages.operation === "div" ? "Diviseur" : "Deuxième nombre"}"><button class="btn actionPrincipale" id="operationPoseePoser">Poser</button></span>
-      <span class="groupeOptions">${svg("de", "iconeSvg poDe")}<select id="operationPoseeChiffresPremier" title="Chiffres du premier nombre">${[1, 2, 3, 4, 5, 6].map(valeur => `<option value="${valeur}"${valeur === reglages.chiffresPremier ? " selected" : ""}>${valeur} ch.</option>`).join("")}</select>${type[1]}<select id="operationPoseeChiffresSecond" title="Chiffres du deuxième nombre">${[1, 2, 3].map(valeur => `<option value="${valeur}"${valeur === reglages.chiffresSecond ? " selected" : ""}>${valeur} ch.</option>`).join("")}</select><select id="operationPoseeDecimaux" title="Nombres décimaux pour « Au hasard »"><option value="0"${!reglages.decimales ? " selected" : ""}>entiers</option>${[1, 2, 3].map(valeur => `<option value="${valeur}"${reglages.decimales === valeur ? " selected" : ""}>décimaux, ${valeur} ch. après la virgule</option>`).join("")}</select><button type="button" class="btnIc" id="operationPoseeHasard" title="Au hasard : deux nombres tirés selon les réglages" aria-label="Au hasard">${svg("de")}</button></span>
+      <span class="groupeOptions operationPoseeNombres">` +
+      `<input id="operationPoseePremier" value="${esc(reglages.premier)}" inputmode="decimal" maxlength="10" title="${reglages.operation === "div" ? "Dividende" : "Premier nombre"}">` +
+      `<b>${type[1]}</b>` +
+      (`<input id="operationPoseeSecond" value="${esc(reglages.second)}" inputmode="decimal" ` +
+        `maxlength="${longueurDuSecond(reglages.operation)}" ` +
+        `title="${reglages.operation === "div" ? "Diviseur" : "Deuxième nombre"}">`) +
+      `<button class="btn actionPrincipale" id="operationPoseePoser">Poser</button></span>
+      <span class="groupeOptions">${svg("de", "iconeSvg poDe")}<select id="operationPoseeChiffresPremier" title="Chiffres ` +
+      `du premier ` +
+      (`nombre">${optionsDeChiffres([1, 2, 3, 4, 5, 6], reglages.chiffresPremier)}</select>${type[1]}<select ` +
+        `id="operationPoseeChiffresSecond" title="Chiffres `) +
+      `du deuxième ` +
+      `nombre">${optionsDeChiffres([1, 2, 3], reglages.chiffresSecond)}</select>` +
+      `<select id="operationPoseeDecimaux" title="Nombres décimaux pour « Au hasard »">` +
+      `<option value="0"${!reglages.decimales ? " selected" : ""}>entiers</option>${optionsDeDecimales(reglages.decimales)}</select>` +
+      `<button type="button" class="btnIc" id="operationPoseeHasard" title="Au hasard : deux nombres tirés selon les ` +
+      `réglages" aria-label="Au hasard">${svg("de")}</button></span>
       <label class="caseACocher"><input type="checkbox" id="operationPoseeExplications"${reglages.avecExplication ? " checked" : ""}> explications</label>
-      ${["add", "cas", "comp"].includes(reglages.operation) ? `<label class="caseACocher" title="Cubes, barres et plaques qui suivent le calcul (nombres entiers jusqu'à 9 999)"><input type="checkbox" id="operationPoseeIllustration"${reglages.avecIllustration ? " checked" : ""}> illustration</label>` : ""}
-      ${
-        reglages.operation === "div"
-          ? `<label>Quotient <select id="operationPoseeQuotient">${[
-              ["0", "entier, avec un reste"],
-              ["1", "au dixième"],
-              ["2", "au centième"],
-              ["3", "au millième"],
-            ]
-              .map(
-                ([valeur, libelle]) =>
-                  `<option value="${valeur}"${reglages.decimalesDuQuotient === +valeur ? " selected" : ""}>${esc(libelle)}</option>`
-              )
-              .join("")}</select></label>
-        <label class="caseACocher" title="Écrire chaque soustraction sous le dividende (sinon : seulement les restes, calculés de tête)"><input type="checkbox" id="operationPoseeSoustractionsPosees"${reglages.posees ? " checked" : ""}> soustractions écrites</label>
-        <label class="caseACocher"><input type="checkbox" id="operationPoseeMultiples"${reglages.multiples ? " checked" : ""}> multiples du diviseur</label>`
-          : ""
-      }
-      <label>Taille <input type="range" id="operationPoseeTaille" min="2.5" max="8" step="0.25" value="${reglages.taille}"></label>`;
+      ${caseIllustrationHtml(reglages)}
+      ${reglagesDeDivisionHtml(reglages)}
+      <label>Taille <input type="range" id="operationPoseeTaille" min="2.5" max="8" step="0.25" value="${reglages.taille}"></label>`
+    );
   },
   /** Branche les options de la barre d'outils. */
   brancherOptions(dock) {
@@ -645,4 +749,4 @@ Tableau.declarerType("ops", {
   touche: evenement => OpsTab.touche(evenement),
 });
 
-export { OPS_TYPES, OpsTab };
+export { OPS_TYPES, nombreTape, OpsTab };

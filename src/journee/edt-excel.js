@@ -26,6 +26,19 @@ import { dateDuTexte } from "../calendrier/calendrier.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Creneaux } from "./glisser-creneaux.js";
 import { devinerType, EdtDonnees, trierPlan, TYPES_BASE } from "./edt-modele.js";
+import {
+  avecLEnseignant,
+  classeDuType,
+  couleurGardee,
+  defautDeLaLigne,
+  defautDeLaVariante,
+  diffVide,
+  emploiDuTempsImporte,
+  iconeDuCreneau,
+  ligneInactive,
+  signeDuType,
+  valeurDuChamp,
+} from "./edt-excel-lecture.js";
 
 /** Le nom du fichier Excel de l'emploi du temps, dans le sous-dossier « reglages » du dossier de la classe. */
 const EDT_XLSX = "emploi-du-temps.xlsx";
@@ -66,7 +79,59 @@ const TYPES_NOMS = {
 const EDT_CHAMPS_FICHIER = ["debut", "fin", "titre", "type", "icone", "detail", "niveau", "variantesParNiveau", "avec"];
 /** Les jours de la semaine type, dans l'ordre des feuilles. */
 const EDT_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-/** L'emploi du temps et Excel : lire un classeur (analyser, grille), l'importer avec aperçu (choisirEtImporter, importer, apercu, appliquer), l'exporter (edt-excel-export.js : classeur, exporter, telecharger). */
+/* un créneau retrouvé dans Glacis : sa matière et son icône quand le fichier ne les donne pas (devinées), puis les
+   champs propres à Glacis (description, documents…) ; rend vrai si des champs de Glacis ont été gardés */
+function reprendreDeGlacis(activite, premier, typeDevine) {
+  if (typeDevine.type) {
+    activite.type = premier.type;
+    if (typeDevine.icone) activite.icone = premier.icone;
+  } else if (typeDevine.icone && premier.type === activite.type) activite.icone = premier.icone;
+  if (activite.icone === undefined) delete activite.icone;
+  let garde = false;
+  for (const k of Object.keys(premier))
+    if (k !== "id" && k !== "variante" && !EDT_CHAMPS_FICHIER.includes(k) && !(k in activite)) {
+      activite[k] = structuredClone(premier[k]);
+      garde = true;
+    }
+  return garde;
+}
+
+/* la phrase des matières devinées d'après le nom (rien s'il n'y en a pas) */
+function matieresDevineesHtml(diff) {
+  if (!diff.devines.length) return "";
+  return (
+    `<p class="small edtApDev">${diff.devines.length} ` +
+    `matière${diff.devines.length > 1 ? "s" : ""} devinée${diff.devines.length > 1 ? "s" : ""} d'après le nom ` +
+    `(cadre pointillé) : ✓ pour confirmer, ou choisissez la bonne.</p>`
+  );
+}
+
+/* les lignes à vérifier (20 au plus), ouvertes quand le fichier change quelque chose */
+function alertesDeLApercuHtml(alertes, diff) {
+  if (!alertes.length) return "";
+  return (
+    `<details class="rgAlerte edtApAl"${diff.vide ? "" : " open"}><summary>` +
+    `<b>${alertes.length} ligne${alertes.length > 1 ? "s" : ""} à vérifier</b> (ignorée${alertes.length > 1 ? "s" : ""} ou devinée${alertes.length > 1 ? "s" : ""})</summary><ul>${alertes
+      .slice(0, 20)
+      .map(
+        premier =>
+          `<li>${esc(premier.feuille)}${premier.n ? `, ligne ${premier.n}` : ""} : ${esc(premier.message)}</li>`
+      )
+      .join("")}</ul></details>`
+  );
+}
+
+/* les boutons de l'aperçu : Fermer s'il n'y a rien à changer, sinon Annuler et Appliquer */
+function boutonsDeLApercuHtml(diff, nombreChangements) {
+  if (diff.vide) return `<span style="flex:1"></span><button class="btn actionPrincipale" data-annuler>Fermer</button>`;
+  return (
+    `<button class="btn" data-annuler>Annuler</button><span style="flex:1"></span>` +
+    `<button class="btn actionPrincipale" data-ok>Appliquer (${nombreChangements} changement${nombreChangements > 1 ? "s" : ""})</button>`
+  );
+}
+
+/** L'emploi du temps et Excel : lire un classeur (analyser, grille), l'importer avec aperçu (choisirEtImporter,
+ *  importer, apercu, appliquer), l'exporter (edt-excel-export.js : classeur, exporter, telecharger). */
 const EdtXlsx = {
   /** Une partie de l'objet écrite dans un autre fichier (edt-excel-export.js : exporter) ajoute ses membres ; elle ne
    *  remplace rien. @param {object} partie */
@@ -176,32 +241,35 @@ const EdtXlsx = {
       parNom = rapport.parNom;
     for (const [k, type] of Object.entries(TYPES_BASE)) types[k] = { nom: type.nom, icone: type.icone };
     Object.entries(types).forEach(([cle, type]) => (parNom[texteDeRecherche(type.nom)] = cle));
-    if (feuilleTypes) {
-      for (const ligneTableau of this.tableau(feuilles[feuilleTypes]).rows) {
-        const nom = String(ligneTableau.get("type")).trim();
-        if (!nom) continue;
-        const code = TYPES_NOMS[texteDeRecherche(nom)] || "x-" + texteDeRecherche(nom).replace(/ /g, "-");
-        const couleurNom = texteDeRecherche(ligneTableau.get("couleur")).replace(/ +/g, " "),
-          brut = String(ligneTableau.get("couleur")).trim();
-        const couleurHex =
-          EDT_COULEURS[couleurNom] || (/^#?[0-9a-f]{6}$/i.test(brut) ? "#" + brut.replace("#", "") : null);
-        if (brut && !couleurHex)
-          rapport.alertes.push({ feuille: feuilleTypes, n: ligneTableau.n, message: `couleur inconnue « ${brut} »` });
-        const iconeTexte = String(ligneTableau.get("icone")).trim();
-        if (iconeTexte && !ICONES[iconeTexte])
-          rapport.alertes.push({
-            feuille: feuilleTypes,
-            n: ligneTableau.n,
-            message: `icône inconnue « ${iconeTexte} »`,
-          });
-        types[code] = {
-          nom,
-          icone: ICONES[iconeTexte] ? iconeTexte : types[code]?.icone || "etoile",
-          ...(couleurHex ? { couleur: couleurHex } : types[code]?.couleur ? { couleur: types[code].couleur } : {}),
-        };
-        parNom[texteDeRecherche(nom)] = code;
-      }
-    }
+    if (feuilleTypes)
+      for (const ligneTableau of this.tableau(feuilles[feuilleTypes]).rows)
+        this.lireUnType(ligneTableau, feuilleTypes, rapport);
+  },
+  /* une ligne de la feuille « Types d'activités » : son nom, sa couleur et son icône (alerte si elles sont inconnues) */
+  lireUnType(ligneTableau, feuilleTypes, rapport) {
+    const types = rapport.types,
+      parNom = rapport.parNom;
+    const nom = String(ligneTableau.get("type")).trim();
+    if (!nom) return;
+    const code = TYPES_NOMS[texteDeRecherche(nom)] || "x-" + texteDeRecherche(nom).replace(/ /g, "-");
+    const couleurNom = texteDeRecherche(ligneTableau.get("couleur")).replace(/ +/g, " "),
+      brut = String(ligneTableau.get("couleur")).trim();
+    const couleurHex = EDT_COULEURS[couleurNom] || (/^#?[0-9a-f]{6}$/i.test(brut) ? "#" + brut.replace("#", "") : null);
+    if (brut && !couleurHex)
+      rapport.alertes.push({ feuille: feuilleTypes, n: ligneTableau.n, message: `couleur inconnue « ${brut} »` });
+    const iconeTexte = String(ligneTableau.get("icone")).trim();
+    if (iconeTexte && !ICONES[iconeTexte])
+      rapport.alertes.push({
+        feuille: feuilleTypes,
+        n: ligneTableau.n,
+        message: `icône inconnue « ${iconeTexte} »`,
+      });
+    types[code] = {
+      nom,
+      icone: ICONES[iconeTexte] ? iconeTexte : types[code]?.icone || "etoile",
+      ...couleurGardee(couleurHex, types[code]),
+    };
+    parNom[texteDeRecherche(nom)] = code;
   },
   /* une ligne de la semaine type ou des variantes (feuille f) : le créneau, ou null (alerte notée) */
   lireCreneau(ligneTableau, feuille, rapport) {
@@ -209,24 +277,9 @@ const EdtXlsx = {
     const debut = this.heure(ligneTableau.get("debut")),
       fin = this.heure(ligneTableau.get("fin")),
       titre = String(ligneTableau.get("activite")).trim();
-    if (!titre) {
-      rapport.alertes.push({ feuille: feuille, n: ligneTableau.n, message: "nom de l'activité manquant" });
-      return null;
-    }
-    if (!debut || !fin) {
-      rapport.alertes.push({
-        feuille: feuille,
-        n: ligneTableau.n,
-        message: `heure illisible (« ${!debut ? ligneTableau.get("debut") : ligneTableau.get("fin")} »)`,
-      });
-      return null;
-    }
-    if (minutesDepuisMinuit(fin) <= minutesDepuisMinuit(debut)) {
-      rapport.alertes.push({
-        feuille: feuille,
-        n: ligneTableau.n,
-        message: `la fin (${fin}) n'est pas après le début (${debut})`,
-      });
+    const defaut = defautDeLaLigne(ligneTableau, debut, fin, titre);
+    if (defaut) {
+      rapport.alertes.push({ feuille: feuille, n: ligneTableau.n, message: defaut });
       return null;
     }
     // type : celui du tableau s'il est connu, sinon deviné d'après le titre (alerte si le type écrit est inconnu)
@@ -241,18 +294,19 @@ const EdtXlsx = {
       });
     const type = connu || typeDevine.type,
       tDevine = !connu;
-    // icône : celle du tableau si Glacis la connaît, sinon celle du type ou celle devinée d'après le titre
-    const iconeTexte = String(ligneTableau.get("icone")).trim();
-    let icone = ICONES[iconeTexte]
-      ? iconeTexte
-      : typeDevine.type === type
-        ? typeDevine.icone
-        : rapport.types[type]?.icone || typeDevine.icone;
+    const iconeTexte = String(ligneTableau.get("icone")).trim(),
+      icone = iconeDuCreneau(iconeTexte, typeDevine, type, rapport);
     if (iconeTexte && !ICONES[iconeTexte])
       rapport.alertes.push({ feuille: feuille, n: ligneTableau.n, message: `icône inconnue « ${iconeTexte} »` });
     // _devine marque ce que Glacis a deviné (type, icône) faute de valeur reconnue dans le fichier
     const creneau = { debut, fin, titre, type, icone, detail: String(ligneTableau.get("detail") ?? "").trim() };
     if (tDevine || !ICONES[iconeTexte]) creneau._devine = { type: tDevine, icone: !ICONES[iconeTexte] };
+    this.lireLesNiveaux(ligneTableau, creneau, feuille, rapport);
+    return creneau;
+  },
+  /* ce qui dépend des niveaux : activité et détail de chaque niveau (cours double), qui est avec l'enseignant, et le
+     niveau du créneau (vide, « tous » ou « classe » : toute la classe ; alerte s'il est inconnu) */
+  lireLesNiveaux(ligneTableau, creneau, feuille, rapport) {
     // cours double : activité et détail propres à chaque niveau
     for (const colonneNiveau of ligneTableau.niveaux || []) {
       const texteNiveau = String(ligneTableau.get("activite " + colonneNiveau.cle) ?? "").trim();
@@ -264,10 +318,7 @@ const EdtXlsx = {
     }
     // « Avec l'enseignant » : tous, ou un niveau
     const avec = texteDeRecherche(ligneTableau.get("avec"));
-    if (avec)
-      creneau.avec = /deux|tous|ensemble/.test(avec)
-        ? "tous"
-        : NIVEAUX.find(niveau => texteDeRecherche(niveau) === avec) || avec.toUpperCase();
+    if (avec) creneau.avec = avecLEnseignant(avec);
     // niveau du créneau ; vide, « tous » ou « classe » : pour toute la classe
     const niveauTexte = texteDeRecherche(ligneTableau.get("niveau"));
     if (niveauTexte && !/deux|tous|ensemble|classe/.test(niveauTexte)) {
@@ -280,7 +331,6 @@ const EdtXlsx = {
           message: `niveau inconnu « ${ligneTableau.get("niveau")} » (CP, CE1… ou vide pour toute la classe)`,
         });
     }
-    return creneau;
   },
   /* la feuille « Semaine type » (fS) : les créneaux de chaque jour */
   lireSemaineType(feuilles, feuilleSemaine, rapport) {
@@ -311,37 +361,15 @@ const EdtXlsx = {
     const tableauVariantes = feuilleVariantes ? this.tableau(feuilles[feuilleVariantes]) : { rows: [], niveaux: [] };
     for (const ligneTableau of tableauVariantes.rows) {
       ligneTableau.niveaux = tableauVariantes.niveaux;
-      // colonne « Active » à non, n, 0 ou false : la ligne est ignorée
-      const act = texteDeRecherche(ligneTableau.get("active"));
-      if (act === "non" || act === "n" || act === "0" || act === "false" || ligneTableau.get("active") === false)
-        continue;
+      if (ligneInactive(ligneTableau)) continue;
       // nom (« Variante » si vide), dates (« Au » vaut « Du » si vide) et jour ; date ou jour illisible : alerte et ligne écartée
       const nom = String(ligneTableau.get("variante")).trim() || "Variante",
         debutPeriode = this.date(ligneTableau.get("du")),
         finPeriode = this.date(ligneTableau.get("au")) || debutPeriode,
         jour = this.jour(ligneTableau.get("jour"));
-      if (!debutPeriode) {
-        rapport.alertes.push({
-          feuille: feuilleVariantes,
-          n: ligneTableau.n,
-          message: `date « Du » illisible (« ${ligneTableau.get("du")} »)`,
-        });
-        continue;
-      }
-      if (finPeriode < debutPeriode) {
-        rapport.alertes.push({
-          feuille: feuilleVariantes,
-          n: ligneTableau.n,
-          message: "la date « Au » est avant la date « Du »",
-        });
-        continue;
-      }
-      if (!jour) {
-        rapport.alertes.push({
-          feuille: feuilleVariantes,
-          n: ligneTableau.n,
-          message: `jour illisible (« ${ligneTableau.get("jour")} »)`,
-        });
+      const defaut = defautDeLaVariante(ligneTableau, debutPeriode, finPeriode, jour);
+      if (defaut) {
+        rapport.alertes.push({ feuille: feuilleVariantes, n: ligneTableau.n, message: defaut });
         continue;
       }
       // portée « journée entière » : la variante remplace toute la journée ; sinon, seulement les créneaux qu'elle chevauche
@@ -380,205 +408,7 @@ const EdtXlsx = {
       }
     }
   },
-  /* ---------- UNE GRILLE : les jours en colonnes ----------
-     · la première ligne qui nomme au moins deux jours donne les colonnes ; la colonne des horaires est, à gauche, celle qui a
-       le plus de plages lisibles (« 8 h 30 – 9 h 00 », « 8:30-9:00 », ou une heure seule : la fin est alors dans la colonne
-       voisine, « Début » puis « Fin », ou au début de la ligne suivante) ;
-     · dans une case : la première ligne est le titre, la suite le détail ; une case fusionnée vers le bas prolonge le créneau,
-       une case fusionnée en largeur vaut pour chaque jour qu'elle couvre ; une ligne qui porte ses propres horaires
-       (« ANGLAIS 14 h 00 – 14 h 25 ») commence un autre créneau dans la même case ;
-     · un titre tout en capitales est remis en minuscules (sigles gardés) ; la matière est devinée d'après le titre. */
-  H: "(\\d{1,2})\\s*(?:h|H|:)\\s*(\\d{2})?",
-  /** Écrit une heure et des minutes au format « 08:30 ». */
-  hhmm(h, minutes) {
-    return +h < 24 && +(minutes || 0) < 60
-      ? String(+h).padStart(2, "0") + ":" + String(+(minutes || 0)).padStart(2, "0")
-      : null;
-  },
-  /** Cherche une plage horaire (début – fin) dans un texte. */
-  plageDans(texte) {
-    const trouve = String(texte ?? "").match(new RegExp(this.H + "\\s*(?:[–—-]|à)\\s*" + this.H));
-    if (!trouve) return null;
-    const debut = this.hhmm(trouve[1], trouve[2]),
-      fin = this.hhmm(trouve[3], trouve[4]);
-    if (!debut || !fin || minutesDepuisMinuit(fin) <= minutesDepuisMinuit(debut)) return null;
-    return { debut, fin, i: trouve.index, n: trouve[0].length };
-  },
-  /** Lit une plage horaire dans une cellule. */
-  plage(valeur) {
-    if (typeof valeur === "number") {
-      const h = this.heure(valeur);
-      return h ? { debut: h } : null;
-    }
-    const ligne = String(valeur ?? "")
-      .trim()
-      .split(/\r?\n/)[0]
-      ?.trim();
-    if (!ligne) return null;
-    const creneauHeures = this.plageDans(ligne);
-    if (creneauHeures) return { debut: creneauHeures.debut, fin: creneauHeures.fin };
-    const trouve = ligne.match(new RegExp("^" + this.H + "$")),
-      h = trouve && this.hhmm(trouve[1], trouve[2]);
-    return h ? { debut: h } : null;
-  },
-  SIGLES: new Set([
-    "EPS",
-    "APQ",
-    "APC",
-    "EMC",
-    "QLM",
-    "LVE",
-    "CP",
-    "CE1",
-    "CE2",
-    "CM1",
-    "CM2",
-    "BCD",
-    "CDI",
-    "AESH",
-    "ULIS",
-    "RASED",
-    "TBI",
-    "ENI",
-    "PPRE",
-    "USEP",
-  ]),
-  majuscules(texte) {
-    return /\p{Lu}/u.test(texte) && !/\p{Ll}/u.test(texte);
-  },
-  /** Remet un titre en minuscules, avec des majuscules aux bons endroits. */
-  casse(texte) {
-    texte = String(texte ?? "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!this.majuscules(texte)) return texte;
-    let premier = true;
-    return texte.replace(/[\p{L}\d]+(?:['’][\p{L}\d]+)*/gu, w => {
-      let motCasse = this.SIGLES.has(w) || (!premier && /^[A-Z]$/.test(w)) ? w : w.toLocaleLowerCase("fr");
-      if (premier) {
-        motCasse = motCasse.charAt(0).toLocaleUpperCase("fr") + motCasse.slice(1);
-        premier = false;
-      }
-      return motCasse;
-    });
-  },
-  /* une case de la grille → [{debut, fin, titre, detail}] */
-  caseGrille(texte, debut, fin) {
-    const out = [];
-    let courant = null;
-    /** Sépare le titre d'une activité de son détail. */
-    const titre = (creneau, texte) => {
-      const trouve = texte.match(/^(.+?)\s+·\s+(.+)$/);
-      if (trouve && this.majuscules(trouve[1]) && !this.majuscules(trouve[2])) {
-        creneau.titre = trouve[1];
-        creneau.detail.unshift(trouve[2]);
-      } else creneau.titre = texte;
-    };
-    for (const ligne of String(texte)
-      .split(/\r?\n/)
-      .map(ligne => ligne.replace(/\s+/g, " ").trim())
-      .filter(Boolean)) {
-      const creneauHeures = this.plageDans(ligne);
-      const reste = creneauHeures
-        ? (ligne.slice(0, creneauHeures.i) + " " + ligne.slice(creneauHeures.i + creneauHeures.n))
-            .replace(/\(\s*\d+\s*min\s*\)/gi, "")
-            .replace(/\s+/g, " ")
-            .trim()
-            .replace(/^[·:,;—–-]+\s*|\s*[·:,;—–-]+$/g, "")
-            .trim()
-        : ligne;
-      if (creneauHeures && !reste) {
-        if (courant && !courant.plage) courant.plage = creneauHeures;
-        else if (!courant) out.push((courant = { plage: creneauHeures, detail: [] }));
-        continue;
-      }
-      if (creneauHeures) {
-        if (courant && !courant.titre) {
-          titre(courant, reste);
-          courant.plage ||= creneauHeures;
-        } else {
-          out.push((courant = { plage: creneauHeures, detail: [] }));
-          titre(courant, reste);
-        }
-        continue;
-      }
-      if (!courant) {
-        out.push((courant = { detail: [] }));
-        titre(courant, ligne);
-      } else if (!courant.titre) titre(courant, ligne);
-      else courant.detail.push(ligne);
-    }
-    out.forEach(
-      (activite, indice) => (activite.debut = activite.plage?.debut || (indice ? out[indice - 1].fin : debut) || debut)
-    );
-    out.forEach((activite, indice) => {
-      activite.fin = activite.plage?.fin || out[indice + 1]?.plage?.debut || fin;
-      if (indice < out.length - 1 && !out[indice + 1].plage) out[indice + 1].debut = activite.fin;
-    });
-    return out
-      .filter(activite => activite.titre && minutesDepuisMinuit(activite.fin) > minutesDepuisMinuit(activite.debut))
-      .map(activite => ({
-        debut: activite.debut,
-        fin: activite.fin,
-        titre: this.casse(activite.titre),
-        detail: activite.detail.join(" · "),
-      }));
-  },
-  /** Lit une feuille en grille (jours en colonnes, heures en lignes). */
-  analyserGrille(feuilles) {
-    for (const [nom, lignes] of Object.entries(feuilles)) {
-      const analyse = this.grille(lignes || [], nom);
-      if (analyse) return analyse;
-    }
-    return null;
-  },
-  /** Lit une feuille en grille et rend les créneaux de chaque jour. */
-  grille(lignes, feuille) {
-    const entete = this.grilleEntete(lignes);
-    if (!entete) return null;
-    const { hi: ligneEntete, cols: colonnes } = entete;
-    const premiere = Math.min(...Object.keys(colonnes).map(Number));
-    const { ch: colonneHeures, max } = this.grilleColonneHeures(lignes, ligneEntete, premiere);
-    if (colonneHeures < 0) return null;
-    const plages = this.grillePlages(lignes, ligneEntete, colonneHeures, premiere, max);
-    const fus = lignes.fusions || [],
-      alertes = [],
-      jours = {};
-    for (const [colonneTexte, j] of Object.entries(colonnes)) {
-      const colonne = +colonneTexte;
-      for (const [numeroLigne, creneauHeures] of plages) {
-        const fusion = fus.find(
-          zoneFusionnee =>
-            numeroLigne >= zoneFusionnee.r1 &&
-            numeroLigne <= zoneFusionnee.r2 &&
-            colonne >= zoneFusionnee.c1 &&
-            colonne <= zoneFusionnee.c2
-        );
-        if (fusion && fusion.r1 !== numeroLigne) continue; // suite d'une case fusionnée vers le bas : déjà lue
-        const cellule = fusion ? lignes[fusion.r1]?.[fusion.c1] : lignes[numeroLigne]?.[colonne];
-        if (cellule == null || String(cellule).trim() === "") continue;
-        let fin = creneauHeures.fin;
-        if (fusion)
-          for (const [numeroFin, plageFin] of plages)
-            if (numeroFin > numeroLigne && numeroFin <= fusion.r2) fin = plageFin.fin;
-        for (const x of this.caseGrille(String(cellule), creneauHeures.debut, fin)) {
-          const typeDevine = devinerType(x.titre);
-          (jours[j] ||= []).push({
-            debut: x.debut,
-            fin: x.fin,
-            titre: x.titre,
-            type: typeDevine.type,
-            icone: typeDevine.icone,
-            detail: x.detail,
-            _devine: { type: true, icone: true },
-          });
-        }
-      }
-    }
-    if (!Object.keys(jours).length) return null;
-    this.chevauchements(jours, feuille, alertes);
-    return { version: 2, source: "xlsx", format: "grille", feuille, jours, variantes: null, types: null, alertes };
-  },
+  /* ---------- UNE GRILLE : les jours en colonnes (lecture des cases et des plages : edt-excel-grille.js) ---------- */
   /* la ligne des jours (dans les 40 premières) : au moins deux colonnes portent un nom de jour ; {hi, cols}, ou null */
   grilleEntete(lignes) {
     /** Dit si le texte est un nom de jour. */
@@ -617,33 +447,6 @@ const EdtXlsx = {
     }
     return { ch: colonneHeures, max };
   },
-  /* les plages, ligne par ligne ; une heure seule finit à l'heure de la colonne voisine (« Début », « Fin »), sinon au
-     début de la ligne suivante */
-  grillePlages(lignes, ligneEntete, colonneHeures, premiere, max) {
-    const seule = (numeroLigne, colonne) => {
-      const creneauHeures = this.plage(lignes[numeroLigne]?.[colonne]);
-      return creneauHeures && !creneauHeures.fin ? creneauHeures.debut : null;
-    };
-    let nombrePlages = 0;
-    for (let numeroLigne = ligneEntete + 1; numeroLigne < lignes.length; numeroLigne++)
-      if (seule(numeroLigne, colonneHeures) && seule(numeroLigne, colonneHeures + 1)) nombrePlages++;
-    const colonneFin = colonneHeures + 1 < premiere && nombrePlages >= max / 2 ? colonneHeures + 1 : -1;
-    const plages = new Map();
-    let der = null;
-    for (let numeroLigne = ligneEntete + 1; numeroLigne < lignes.length; numeroLigne++) {
-      const creneauHeures = this.plage(lignes[numeroLigne]?.[colonneHeures]);
-      if (!creneauHeures) continue;
-      const feuille = colonneFin >= 0 && !creneauHeures.fin ? seule(numeroLigne, colonneFin) : null;
-      if (feuille && minutesDepuisMinuit(feuille) > minutesDepuisMinuit(creneauHeures.debut))
-        creneauHeures.fin = feuille;
-      if (der && !der.fin) der.fin = creneauHeures.debut;
-      plages.set(numeroLigne, (der = { ...creneauHeures }));
-    }
-    for (const [numeroLigne, creneauHeures] of plages)
-      if (!creneauHeures.fin || minutesDepuisMinuit(creneauHeures.fin) <= minutesDepuisMinuit(creneauHeures.debut))
-        plages.delete(numeroLigne);
-    return plages;
-  },
 
   /* ---------- RAPPROCHER : l'emploi du temps lu et celui de Glacis ----------
      Rend {e, diff} : e est l'emploi du temps à écrire ; une grille ne décrit que la semaine type (périodes particulières
@@ -651,11 +454,8 @@ const EdtXlsx = {
      fichier ne les donne pas, champs propres à Glacis gardés ; diff liste, jour par jour, ajouts, retraits, modifications. */
   valeurChamp(activite, k) {
     const valeur = activite?.[k];
-    return k === "variantesParNiveau"
-      ? valeur && Object.keys(valeur).length
-        ? JSON.stringify(valeur)
-        : ""
-      : (valeur ?? "");
+    if (k !== "variantesParNiveau") return valeur ?? "";
+    return valeur && Object.keys(valeur).length ? JSON.stringify(valeur) : "";
   },
   champsChanges(premier, activite) {
     return EDT_CHAMPS_FICHIER.filter(champ => this.valeurChamp(premier, champ) !== this.valeurChamp(activite, champ));
@@ -675,17 +475,7 @@ const EdtXlsx = {
         if (typeDevine.type) diff?.devines.push({ s: activite, ou: lieu });
         continue;
       }
-      if (typeDevine.type) {
-        activite.type = premier.type;
-        if (typeDevine.icone) activite.icone = premier.icone;
-      } else if (typeDevine.icone && premier.type === activite.type) activite.icone = premier.icone;
-      if (activite.icone === undefined) delete activite.icone;
-      let garde = false;
-      for (const k of Object.keys(premier))
-        if (k !== "id" && k !== "variante" && !EDT_CHAMPS_FICHIER.includes(k) && !(k in activite)) {
-          activite[k] = structuredClone(premier[k]);
-          garde = true;
-        }
+      const garde = reprendreDeGlacis(activite, premier, typeDevine);
       const colonneHeures = this.champsChanges(premier, activite);
       if (colonneHeures.length) resultat.modifs.push({ s: activite, a: premier, champs: colonneHeures, garde });
       else resultat.memes++;
@@ -703,19 +493,8 @@ const EdtXlsx = {
   },
   /** Compare l'emploi du temps importé à l'actuel et dresse la liste des différences. */
   rapprocher(analyse, ancien = Store.get("edt"), { fichier = "", dossier = null } = {}) {
-    const grille = analyse.format === "grille";
-    const e = {
-      version: 2,
-      source: "xlsx",
-      jours: structuredClone(analyse.jours),
-      variantes: structuredClone(grille ? ancien.variantes || [] : analyse.variantes || []),
-      types: structuredClone(grille ? ancien.types || {} : analyse.types || {}),
-      alertes: analyse.alertes || [],
-      importe: { fichier, quand: new Date().toISOString(), format: analyse.format || "liste" },
-    };
-    for (const k of ["exporte", "fichier", "remp", "alternance", "cibles"])
-      if (ancien[k] !== undefined) e[k] = structuredClone(ancien[k]); // réglages propres à Glacis
-    if (dossier) e.fichier = dossier;
+    const grille = analyse.format === "grille",
+      e = emploiDuTempsImporte(analyse, ancien, grille, fichier, dossier);
     const diff = {
       jours: [],
       variantes: { ajouts: [], retraits: [], modifs: [] },
@@ -730,41 +509,41 @@ const EdtXlsx = {
       diff.jours.push({ j, ...resultat, total: nouveaux.length });
     }
     if (!grille) {
-      const avec = [...(ancien.variantes || [])],
-        cle = variante => [variante.du, variante.au, variante.portee].join("|"),
-        memes = (x, variante) => x.nom === variante.nom && x.jour === variante.jour;
-      for (const variante of e.variantes) {
-        const k = avec.findIndex(existante => memes(existante, variante) && cle(existante) === cle(variante)),
-          rangAncien = k >= 0 ? k : avec.findIndex(existante => memes(existante, variante)),
-          premier = rangAncien >= 0 ? avec.splice(rangAncien, 1)[0] : null;
-        const resultat = this.lier(variante.creneaux, premier?.creneaux, variante.nom, null);
-        if (!premier) diff.variantes.ajouts.push(variante);
-        else if (
-          cle(premier) !== cle(variante) ||
-          resultat.ajouts.length ||
-          resultat.retraits.length ||
-          resultat.modifs.length
-        )
-          diff.variantes.modifs.push(variante);
-      }
-      diff.variantes.retraits = avec;
-      const typesAvant = this.typesComplets(ancien.types),
-        typesApres = this.typesComplets(e.types);
-      for (const [k, type] of Object.entries(typesApres))
-        if (JSON.stringify(type) !== JSON.stringify(typesAvant[k]))
-          diff.types.push({ k, t: type, nouveau: !typesAvant[k] });
-      for (const k of Object.keys(typesAvant))
-        if (!typesApres[k]) diff.types.push({ k, t: typesAvant[k], retire: true });
+      this.rapprocherVariantes(e, ancien, diff);
+      this.rapprocherTypes(e, ancien, diff);
     }
-    diff.vide =
-      diff.jours.every(
-        donneesJour => !donneesJour.ajouts.length && !donneesJour.retraits.length && !donneesJour.modifs.length
-      ) &&
-      !diff.variantes.ajouts.length &&
-      !diff.variantes.retraits.length &&
-      !diff.variantes.modifs.length &&
-      !diff.types.length;
+    diff.vide = diffVide(diff);
     return { e, diff };
+  },
+  /* les périodes particulières : retrouvées par nom, jour, dates et portée (ou seulement nom et jour), puis comparées */
+  rapprocherVariantes(e, ancien, diff) {
+    const avec = [...(ancien.variantes || [])],
+      cle = variante => [variante.du, variante.au, variante.portee].join("|"),
+      memes = (x, variante) => x.nom === variante.nom && x.jour === variante.jour;
+    for (const variante of e.variantes) {
+      const k = avec.findIndex(existante => memes(existante, variante) && cle(existante) === cle(variante)),
+        rangAncien = k >= 0 ? k : avec.findIndex(existante => memes(existante, variante)),
+        premier = rangAncien >= 0 ? avec.splice(rangAncien, 1)[0] : null;
+      const resultat = this.lier(variante.creneaux, premier?.creneaux, variante.nom, null);
+      if (!premier) diff.variantes.ajouts.push(variante);
+      else if (
+        cle(premier) !== cle(variante) ||
+        resultat.ajouts.length ||
+        resultat.retraits.length ||
+        resultat.modifs.length
+      )
+        diff.variantes.modifs.push(variante);
+    }
+    diff.variantes.retraits = avec;
+  },
+  /* les types d'activités ajoutés, changés ou retirés */
+  rapprocherTypes(e, ancien, diff) {
+    const typesAvant = this.typesComplets(ancien.types),
+      typesApres = this.typesComplets(e.types);
+    for (const [k, type] of Object.entries(typesApres))
+      if (JSON.stringify(type) !== JSON.stringify(typesAvant[k]))
+        diff.types.push({ k, t: type, nouveau: !typesAvant[k] });
+    for (const k of Object.keys(typesAvant)) if (!typesApres[k]) diff.types.push({ k, t: typesAvant[k], retire: true });
   },
   /* ---------- IMPORTER ---------- */
   async handle(creer) {
@@ -797,7 +576,9 @@ const EdtXlsx = {
       const reponse = await Dialogue.ouvrir(
         `<h3>Importer un emploi du temps</h3>
         <p class="small">Glacis lit le classeur, puis montre ce qui changerait avant d'appliquer quoi que ce soit.</p>
-        <div class="edtSrc"><button class="btn actionPrincipale" data-fichier-dossier>${svg("excel")}<span><b>Le fichier du dossier</b><small>Glacis/reglages/${EDT_XLSX} · modifié ${esc(this.quand(fichierDisque.lastModified))}</small></span></button>
+        <div class="edtSrc"><button class="btn actionPrincipale" data-fichier-dossier>${svg("excel")}<span>` +
+          `<b>Le fichier du dossier</b>` +
+          `<small>Glacis/reglages/${EDT_XLSX} · modifié ${esc(this.quand(fichierDisque.lastModified))}</small></span></button>
           <button class="btn" data-choix-autre-fichier>${svg("dossier")}<span><b>Un autre fichier…</b><small>Le modèle de Glacis ou une grille (jours en colonnes)</small></span></button></div>
         <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
         (dialogue, fermer) => {
@@ -892,35 +673,26 @@ const EdtXlsx = {
       variantesParNiveau: "autres niveaux",
       avec: "avec l'enseignant",
     };
-    const court = texte => ((texte = String(texte)).length > 48 ? texte.slice(0, 46).trim() + "…" : texte);
-    /** Lit un champ d'un créneau pour l'affichage. */
-    const valeur = (activite, k) =>
-      k === "debut" || k === "fin"
-        ? heureTexte(minutesDepuisMinuit(activite[k]))
-        : k === "type"
-          ? types[activite.type]?.nom || activite.type || "—"
-          : k === "variantesParNiveau"
-            ? "…"
-            : activite[k]
-              ? `« ${court(activite[k])} »`
-              : "vide";
+    const valeur = (activite, k) => valeurDuChamp(activite, k, types);
     const dev = new Map(diff.devines.map((devine, indice) => [devine.s, indice]));
     const ligne = (classeCss, signe, activite, apres = "") =>
-      `<li class="${classeCss}"><b>${signe}</b><span class="edtApH">${h(activite)}</span><span class="edtApT">${esc(activite.titre)}${activite.niveau ? ` <small>(${esc(activite.niveau)})</small>` : ""}</span>${apres}</li>`;
+      `<li class="${classeCss}"><b>${signe}</b><span class="edtApH">${h(activite)}</span>` +
+      `<span class="edtApT">${esc(activite.titre)}${activite.niveau ? ` <small>(${esc(activite.niveau)})</small>` : ""}</span>${apres}</li>`;
     /** Propose un type d'activité deviné d'après le titre. */
     const devine = activite => {
       const k = dev.get(activite);
       if (k == null) return "";
-      return `<span class="edtDev" data-matiere-devinee="${k}" title="Matière devinée d'après le nom : confirmez-la ou choisissez-en une autre"><select data-dv-sel="${k}" aria-label="Matière de « ${esc(activite.titre)} »">${Object.entries(
-        types
-      )
-        .map(
-          ([creneau, libelle]) =>
-            `<option value="${esc(creneau)}"${creneau === activite.type ? " selected" : ""}>${esc(libelle.nom)}</option>`
-        )
-        .join(
-          ""
-        )}</select><button class="btn mini" data-dv-ok="${k}" title="Confirmer cette matière">${svg("coche")}</button></span>`;
+      return (
+        `<span class="edtDev" data-matiere-devinee="${k}" title="Matière devinée d'après le nom : confirmez-la ou choisissez-en une autre">` +
+        `<select data-dv-sel="${k}" aria-label="Matière de « ${esc(activite.titre)} »">${Object.entries(types)
+          .map(
+            ([creneau, libelle]) =>
+              `<option value="${esc(creneau)}"${creneau === activite.type ? " selected" : ""}>${esc(libelle.nom)}</option>`
+          )
+          .join(
+            ""
+          )}</select><button class="btn mini" data-dv-ok="${k}" title="Confirmer cette matière">${svg("coche")}</button></span>`
+      );
     };
     return { NOMS, val: valeur, ligne, devine };
   },
@@ -982,11 +754,23 @@ const EdtXlsx = {
       ]
         .map(
           ([classeCss, signe, variante]) =>
-            `<li class="${classeCss}"><b>${signe}</b><span class="edtApT">${esc(variante.nom)}</span><small>${esc(variante.jour === "tous" ? "tous les jours" : variante.jour)} · du ${esc(dateTexte(dateDuTexte(variante.du)).split(" ").slice(1, 3).join(" "))} au ${esc(dateTexte(dateDuTexte(variante.au)).split(" ").slice(1, 3).join(" "))}</small></li>`
+            `<li class="${classeCss}"><b>${signe}</b><span class="edtApT">${esc(variante.nom)}</span>` +
+            `<small>${esc(variante.jour === "tous" ? "tous les jours" : variante.jour)} · ` +
+            `du ${esc(dateTexte(dateDuTexte(variante.du)).split(" ").slice(1, 3).join(" "))} ` +
+            `au ${esc(dateTexte(dateDuTexte(variante.au)).split(" ").slice(1, 3).join(" "))}</small></li>`
         )
         .join("")}</ul></section>`;
     if (diff.types.length)
-      corps += `<section class="edtApJ"><h4>Matières</h4><ul>${diff.types.map(type => `<li class="${type.retire ? "re" : type.nouveau ? "aj" : "mo"}"><b>${type.retire ? "−" : type.nouveau ? "+" : "~"}</b><span class="edtApT">${esc(type.t.nom)}</span>${type.t.couleur ? `<i class="edtApC" style="background:${esc(type.t.couleur)}"></i>` : ""}</li>`).join("")}</ul></section>`;
+      corps +=
+        `<section class="edtApJ"><h4>Matières</h4>` +
+        `<ul>${diff.types
+          .map(
+            type =>
+              `<li class="${classeDuType(type)}">` +
+              `<b>${signeDuType(type)}</b>` +
+              `<span class="edtApT">${esc(type.t.nom)}</span>${type.t.couleur ? `<i class="edtApC" style="background:${esc(type.t.couleur)}"></i>` : ""}</li>`
+          )
+          .join("")}</ul></section>`;
     return corps;
   },
   /* la fenêtre de l'aperçu : le fichier, ce qui change, les lignes à vérifier, Annuler et Appliquer */
@@ -994,29 +778,19 @@ const EdtXlsx = {
     const alertes = e.alertes || [];
     const nombreActivites = Object.values(e.jours).reduce((premier, ligne) => premier + ligne.length, 0),
       nombreJours = Object.keys(e.jours).length;
-    return `<h3>Importer l'emploi du temps : aperçu</h3>
-      <p class="small">« ${esc(fichier?.name || EDT_XLSX)} » · ${diff.format === "grille" ? "grille (jours en colonnes)" : "modèle de Glacis"} · ${nombreJours} jour${nombreJours > 1 ? "s" : ""}, ${nombreActivites} activité${nombreActivites > 1 ? "s" : ""}.
+    return (
+      `<h3>Importer l'emploi du temps : aperçu</h3>
+      <p class="small">« ${esc(fichier?.name || EDT_XLSX)} » ` +
+      `· ${diff.format === "grille" ? "grille (jours en colonnes)" : "modèle de Glacis"} · ${nombreJours} ` +
+      `jour${nombreJours > 1 ? "s" : ""}, ${nombreActivites} activité${nombreActivites > 1 ? "s" : ""}.
         ${diff.vide ? "" : "Rien ne change avant « Appliquer ». Les activités retrouvées gardent ce qui a été ajouté dans Glacis (description, documents joints, rituel rattaché)."}
         ${diff.format === "grille" ? " Une grille ne décrit que la semaine : les périodes particulières et les couleurs des matières de Glacis sont gardées." : ""}</p>
       ${diff.vide ? `<p class="edtApVide">${svg("coche")} Aucune différence : l'emploi du temps de Glacis est déjà celui de ce fichier.</p>` : ""}
-      ${diff.devines.length ? `<p class="small edtApDev">${diff.devines.length} matière${diff.devines.length > 1 ? "s" : ""} devinée${diff.devines.length > 1 ? "s" : ""} d'après le nom (cadre pointillé) : ✓ pour confirmer, ou choisissez la bonne.</p>` : ""}
-      ${
-        alertes.length
-          ? `<details class="rgAlerte edtApAl"${diff.vide ? "" : " open"}><summary><b>${alertes.length} ligne${alertes.length > 1 ? "s" : ""} à vérifier</b> (ignorée${alertes.length > 1 ? "s" : ""} ou devinée${alertes.length > 1 ? "s" : ""})</summary><ul>${alertes
-              .slice(0, 20)
-              .map(
-                premier =>
-                  `<li>${esc(premier.feuille)}${premier.n ? `, ligne ${premier.n}` : ""} : ${esc(premier.message)}</li>`
-              )
-              .join("")}</ul></details>`
-          : ""
-      }
+      ${matieresDevineesHtml(diff)}
+      ${alertesDeLApercuHtml(alertes, diff)}
       ${diff.vide ? "" : `<div class="edtApCorps">${corps}</div>`}
-      <div class="boutonsDialogue">${
-        diff.vide
-          ? `<span style="flex:1"></span><button class="btn actionPrincipale" data-annuler>Fermer</button>`
-          : `<button class="btn" data-annuler>Annuler</button><span style="flex:1"></span><button class="btn actionPrincipale" data-ok>Appliquer (${nombreChangements} changement${nombreChangements > 1 ? "s" : ""})</button>`
-      }</div>`;
+      <div class="boutonsDialogue">${boutonsDeLApercuHtml(diff, nombreChangements)}</div>`
+    );
   },
 
   /* écrit l'emploi du temps importé : un geste (« Annuler » le défait) ; une journée déjà commencée garde son déroulé */

@@ -1,5 +1,5 @@
 /* =====================================================================
-   CHARTE (présentation de novembre 2026, d'après la maquette retenue) :
+   CHARTE :
    variables --rf-* (couleurs, rayons, ombres, tailles de texte, hauteurs de commande, plans, flou, durée) partagées par les accès rapides
    (coeur/acces-rapides.css), la navigation (coeur/navigation.css) et le dock (tableaux/dock.css) ;
    grille de la page, barre d'état, cartes de la Journée. Papier opaque pour les écrans de classe,
@@ -45,13 +45,19 @@
   --rf-h-l: max(2.8rem, 44px);
   /* CIBLE : la zone qu'un doigt ou une souris doit pouvoir toucher autour d'une commande (charte § 14, article 10) */
   --rf-cible: 44px;
-  /* SIX PLANS (z-index) pour le code nouveau : contenu, barre et dock, fenêtres, menus, dialogues, dessus de tout */
-  --rf-z-contenu: 1;
-  --rf-z-barre: 60;
-  --rf-z-fenetre: 300;
+  /* PLANS (z-index), du plus bas au plus haut. Un z-index de 10 ou plus s'écrit toujours par un plan, avec au besoin un
+     petit écart (`calc(var(--rf-z-barre) + 1)`) ; un z-index local de 0 à 9 reste libre (voir docs/CHARTE_GRAPHIQUE.md). */
+  --rf-z-contenu: 1; /* le contenu d'une vue */
+  --rf-z-vue: 20; /* outils posés sur une vue : rideau, pointeurs, barres d'édition */
+  --rf-z-panneau: 50; /* panneaux flottants */
+  --rf-z-barre: 60; /* barre de menus, dock, languettes */
+  --rf-z-objet: 70; /* objets manipulables et fenêtres réduites */
+  --rf-z-fenetre: 300; /* fenêtres, écran de démarrage, messages (toasts) */
+  --rf-z-incrustation: 400; /* menus d'actions, fantômes de glisser, bulles, dialogues */
+  --rf-z-aide: 650; /* assistant et visites guidées */
   --rf-z-menu: 9999;
   --rf-z-dialogue: 10000;
-  --rf-z-dessus: 2147483000;
+  --rf-z-dessus: 2147483000; /* au-dessus de tout (présentation, étiquettes) */
   --rf-flou: blur(16px) saturate(1.15);
   --rf-anim: 200ms cubic-bezier(0.2, 0.7, 0.3, 1);
   --rf-nav: 5rem; /* largeur réservée au dock de navigation (coeur/navigation.css) */

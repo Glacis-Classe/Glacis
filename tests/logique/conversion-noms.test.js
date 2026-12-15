@@ -1,9 +1,13 @@
-// modules: coeur/page.js coeur/temps.js coeur/noms-des-formats.js coeur/conversion-noms.js
 // couvre: coeur/noms-des-formats.js coeur/conversion-noms.js
 /* Conversion des noms (coeur/conversion-noms.js) : une donnée écrite avec les anciens noms courts est relue avec les
    noms entiers de la table ; idempotente (une donnée convertie ne change plus), rien de perdu (une propriété inconnue
    est gardée, dans le même ordre), copie de sauvegarde avant de réécrire un fichier du dossier. Les formes d'essai
    sont fabriquées ici ; la vraie table (coeur/noms-des-formats.js) est seulement contrôlée (noms permis, chemins). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { NOMS_DES_FORMATS } from "../../src/coeur/noms-des-formats.js";
+import { ConversionNoms } from "../../src/coeur/conversion-noms.js";
+
 const ESSAI = {
   outil: {
     description: "essai",

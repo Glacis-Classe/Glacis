@@ -59,7 +59,8 @@ const BULLES_DOCUMENT = [
   },
   { sur: '[data-fd="suiv"]', texte: "Le document suivant de la liste." },
 ];
-/** Les documents en fenêtre : PDF (pages dessinées au fil du défilement), Word, image, consignes ; zoom, pages, présentation, « Lire en couleur ». `FenDoc.ouvrir(d)` ouvre ou ramène la fenêtre du document `d`. */
+/** Les documents en fenêtre : PDF (pages dessinées au fil du défilement), Word, image, consignes ; zoom, pages,
+ *  présentation, « Lire en couleur ». `FenDoc.ouvrir(d)` ouvre ou ramène la fenêtre du document `d`. */
 const FenDoc = {
   fenetres: {}, // id → {d, z, pdf, liste, i}
   devant() {
@@ -162,56 +163,65 @@ const FenDoc = {
       zone = this.zone(fenetre);
     if (!zone?.isConnected) return;
     this.barre(fenetre);
-    if (doc.type === "consignes") {
-      const etapes = etapesConsigne(doc.texte || "");
-      zone.innerHTML = `<div class="fdCons" style="--vz:${fenetre.z}"><ol class="etapesAutonomie">${etapes.map(etape => `<li><span class="pictoEtapeAutonomie">${svg(pictoConsigne(etape))}</span><span>${esc(etape)}</span></li>`).join("") || `<li class="vide">Pas de consigne écrite.</li>`}</ol></div>`;
-      return;
-    }
+    if (doc.type === "consignes") return this.rendreConsignes(fenetre, zone);
     try {
       const nom = doc.nom || "";
-      if (/\.pdf$/i.test(nom) || doc.fichier?.type === "application/pdf") {
-        if (!fenetre.pdf) {
-          if (!(await Pdf.charger())) throw new Error("lecteur PDF absent");
-          fenetre.pdf = await Pdf.ouvrir(await (await this.lireFichier(doc)).arrayBuffer());
-          this.barre(fenetre);
-        }
-        return await this.pdf(fenetre, retaille);
-      }
-      if (/\.docx$/i.test(nom)) {
-        /* découpé en pages : celles notées par Word, sinon au format A4 à la largeur de la fenêtre */
-        if (retaille && fenetre.wordSauts) {
-          zone.querySelectorAll(".vzPage").forEach(element => element.style.setProperty("--vz", fenetre.z));
-          return;
-        }
-        const box0 = $(".fdWord", zone),
-          position = box0 && box0.scrollHeight ? box0.scrollTop / box0.scrollHeight : 0;
-        fenetre.wordH ??= await docxHtml(await (await this.lireFichier(doc)).arrayBuffer());
-        zone.innerHTML = `<div class="vzWordF fdWord"><div class="vzWord" style="--vz:${fenetre.z}">${fenetre.wordH}</div></div>`;
-        this.paginerWord(fenetre);
-        const box = $(".fdWord", zone);
-        box.scrollTop = position * box.scrollHeight;
-        box.onscroll = () => this.majPage(fenetre);
-        this.panoramique(box);
-        this.barre(fenetre);
-        this.majPage(fenetre);
-        return;
-      }
-      if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(nom)) {
-        let image = $(".fdImg img", zone);
-        if (!image) {
-          const adresse = URL.createObjectURL(await this.lireFichier(doc));
-          (fenetre.urls ||= []).push(adresse);
-          zone.innerHTML = `<div class="fdImg"><img src="${adresse}" alt="${esc(nom)}"></div>`;
-          image = $(".fdImg img", zone);
-        }
-        image.style.width = 100 * fenetre.z + "%";
-        this.panoramique($(".fdImg", zone));
-        return;
-      }
+      if (/\.pdf$/i.test(nom) || doc.fichier?.type === "application/pdf")
+        return await this.rendrePdf(fenetre, retaille);
+      if (/\.docx$/i.test(nom)) return await this.rendreWord(fenetre, zone, retaille);
+      if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(nom)) return await this.rendreImage(fenetre, zone, nom);
       zone.innerHTML = `<div class="docMsg">Ce type de fichier ne peut pas être affiché ici.</div>`;
     } catch (e) {
-      zone.innerHTML = `<div class="docMsg">Document introuvable ou illisible (${esc(doc.nom || "")}).${doc.chemin ? " Il a peut-être été déplacé du dossier de la classe." : ""}</div>`;
+      const deplace = doc.chemin ? " Il a peut-être été déplacé du dossier de la classe." : "";
+      zone.innerHTML = `<div class="docMsg">Document introuvable ou illisible (${esc(doc.nom || "")}).${deplace}</div>`;
     }
+  },
+  /* des consignes : une étape par ligne, chacune avec son pictogramme */
+  rendreConsignes(fenetre, zone) {
+    const etapes = etapesConsigne(fenetre.d.texte || "");
+    const etape = texteDeLEtape =>
+      `<li><span class="pictoEtapeAutonomie">${svg(pictoConsigne(texteDeLEtape))}</span><span>${esc(texteDeLEtape)}</span></li>`;
+    const lignes = etapes.map(etape).join("") || `<li class="vide">Pas de consigne écrite.</li>`;
+    zone.innerHTML = `<div class="fdCons" style="--vz:${fenetre.z}"><ol class="etapesAutonomie">${lignes}</ol></div>`;
+  },
+  /* un PDF : ouvert une seule fois, puis ses pages dessinées au fil du défilement */
+  async rendrePdf(fenetre, retaille) {
+    if (!fenetre.pdf) {
+      if (!(await Pdf.charger())) throw new Error("lecteur PDF absent");
+      fenetre.pdf = await Pdf.ouvrir(await (await this.lireFichier(fenetre.d)).arrayBuffer());
+      this.barre(fenetre);
+    }
+    return await this.pdf(fenetre, retaille);
+  },
+  /* un Word : découpé en pages, celles notées par Word, sinon au format A4 à la largeur de la fenêtre */
+  async rendreWord(fenetre, zone, retaille) {
+    if (retaille && fenetre.wordSauts) {
+      zone.querySelectorAll(".vzPage").forEach(element => element.style.setProperty("--vz", fenetre.z));
+      return;
+    }
+    const box0 = $(".fdWord", zone),
+      position = box0 && box0.scrollHeight ? box0.scrollTop / box0.scrollHeight : 0;
+    fenetre.wordH ??= await docxHtml(await (await this.lireFichier(fenetre.d)).arrayBuffer());
+    zone.innerHTML = `<div class="vzWordF fdWord"><div class="vzWord" style="--vz:${fenetre.z}">${fenetre.wordH}</div></div>`;
+    this.paginerWord(fenetre);
+    const box = $(".fdWord", zone);
+    box.scrollTop = position * box.scrollHeight;
+    box.onscroll = () => this.majPage(fenetre);
+    this.panoramique(box);
+    this.barre(fenetre);
+    this.majPage(fenetre);
+  },
+  /* une image : posée une fois, puis seulement agrandie ou réduite (× zoom) */
+  async rendreImage(fenetre, zone, nom) {
+    let image = $(".fdImg img", zone);
+    if (!image) {
+      const adresse = URL.createObjectURL(await this.lireFichier(fenetre.d));
+      (fenetre.urls ||= []).push(adresse);
+      zone.innerHTML = `<div class="fdImg"><img src="${adresse}" alt="${esc(nom)}"></div>`;
+      image = $(".fdImg img", zone);
+    }
+    image.style.width = 100 * fenetre.z + "%";
+    this.panoramique($(".fdImg", zone));
   },
   /* toutes les pages, l'une sous l'autre, à la largeur de la fenêtre (× zoom) ; nettes après chaque changement de taille */
   async pdf(fenetre, retaille) {
@@ -479,8 +489,10 @@ const FenDoc = {
     fenetre.nb = feuillesGardees.length;
     fenetre.page = Math.min(fenetre.page || 1, fenetre.nb);
   },
+  /* plus grand (k > 0), plus petit (k < 0), ou taille d'origine (k = 0), entre 40 % et 400 % */
   zoomer(fenetre, k) {
-    fenetre.z = k === 0 ? 1 : Math.max(0.4, Math.min(4, fenetre.z * (k > 0 ? 1.25 : 0.8)));
+    const facteur = k > 0 ? 1.25 : 0.8;
+    fenetre.z = k === 0 ? 1 : Math.max(0.4, Math.min(4, fenetre.z * facteur));
     this.rendre(fenetre, true);
   },
   /* petite barre de verre en bas de la fenêtre : pages, taille, plein cadre, lecture en couleur, documents voisins */
@@ -493,13 +505,41 @@ const FenDoc = {
       nombre = this.nbPages(fenetre);
     const bouton = (attr, contenuHtml, tit) =>
       `<button ${attr} title="${tit}" aria-label="${tit}">${contenuHtml}</button>`;
+    // les groupes de boutons : présenter, pages, taille, plein cadre, au tableau
+    const separation = `<span class="fdSep"></span>`;
+    const presenter =
+      bouton(
+        'data-fd="pres" class="fdPres"',
+        svg("presenter") + "<span>Présenter</span>",
+        "Présenter : une page par écran, en plein écran (F5)"
+      ) + separation;
+    const pages =
+      bouton('data-fd="pp"', svg("precedent"), "Page précédente") +
+      `<span class="fenetreDocumentPage">${fenetre.page || 1} / ${nombre}</span>` +
+      bouton('data-fd="ps"', svg("suivant"), "Page suivante") +
+      separation;
+    const taille =
+      bouton('data-fd="moins"', svg("zoomMoins"), "Plus petit") +
+      `<button data-fd="z0" class="fdPct" title="Taille d'origine (toute la largeur de la fenêtre)">${Math.round(fenetre.z * 100)} %</button>` +
+      bouton('data-fd="plus"', svg("zoomPlus"), "Plus grand");
+    const pleinCadre = bouton(
+      'data-fd="grand"',
+      svg("pleinEcran"),
+      "Plein cadre : la fenêtre occupe tout l'écran (un 2e clic la remet en place)"
+    );
+    const auTableau = bouton(
+      'data-fd="lec" class="fdLec"',
+      svg("abc") + "<span>Au tableau</span>",
+      "Afficher le texte dans Tableau › Lecture : syllabes en couleur, ponts, lettres muettes, fluence"
+    );
     barre.innerHTML = `${liste ? bouton('data-fd="prec"', svg("precedent"), "Document précédent") : ""}
-      ${pdf ? bouton('data-fd="pres" class="fdPres"', svg("presenter") + "<span>Présenter</span>", "Présenter : une page par écran, en plein écran (F5)") + `<span class="fdSep"></span>` : ""}
-      ${nombre ? bouton('data-fd="pp"', svg("precedent"), "Page précédente") + `<span class="fenetreDocumentPage">${fenetre.page || 1} / ${nombre}</span>` + bouton('data-fd="ps"', svg("suivant"), "Page suivante") + `<span class="fdSep"></span>` : ""}
-      ${bouton('data-fd="moins"', svg("zoomMoins"), "Plus petit")}<button data-fd="z0" class="fdPct" title="Taille d'origine (toute la largeur de la fenêtre)">${Math.round(fenetre.z * 100)} %</button>${bouton('data-fd="plus"', svg("zoomPlus"), "Plus grand")}
-      <span class="fdSep"></span>${bouton('data-fd="grand"', svg("pleinEcran"), "Plein cadre : la fenêtre occupe tout l'écran (un 2e clic la remet en place)")}
-      ${/\.(pdf|docx)$/i.test(doc.nom || "") ? bouton('data-fd="lec" class="fdLec"', svg("abc") + "<span>Au tableau</span>", "Afficher le texte dans Tableau › Lecture : syllabes en couleur, ponts, lettres muettes, fluence") : ""}
+      ${pdf ? presenter : ""}
+      ${nombre ? pages : ""}
+      ${taille}
+      ${separation}${pleinCadre}
+      ${/\.(pdf|docx)$/i.test(doc.nom || "") ? auTableau : ""}
       ${liste ? bouton('data-fd="suiv"', svg("suivant"), "Document suivant") : ""}`;
+    // chaque bouton fait son action
     barre.querySelectorAll("[data-fd]").forEach(
       element =>
         (element.onclick = () => {

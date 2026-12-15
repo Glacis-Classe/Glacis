@@ -16,7 +16,7 @@
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
 import { $, el, esc } from "../coeur/page.js";
-import { maintenant, texteDeRecherche } from "../coeur/temps.js";
+import { maintenant } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
@@ -25,6 +25,7 @@ import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { Mouv } from "../coeur/animations.js";
+import { estCouleurHex, moisDeLaCollection, nomDansLaCollection, themeValide } from "./collection-themes.js";
 import { appliquerTheme, FORMES, retenirTheme, THEME_DU_MOIS, themeCourant, THEMES } from "./themes-de-base.js";
 
 declarerDonnee("themes", "reglages/themes.json", { packs: {} });
@@ -81,7 +82,78 @@ const TH_ZONES_MUETTES = {
 const TH_ZONES_REDESSINEES = ["date", "nowIc", "nextIc"];
 /** les ornements posés sur les zones réécrites au fil de la journée : [hôte, couche, au-dessus] (refait à chaque pose d'un thème) */
 let ornementsGardes = [];
-/** Les collections de thèmes (d'origine, livrées, importées) : définition d'un thème, validation d'un fichier, décor, ornements, style, choix, suppression et rubrique des Réglages (html, brancher). */
+/* la luminosité d'une couleur [rouge, vert, bleu], de 0 (noir) à 1 (blanc) (formule du WCAG) */
+function luminosite(triplet) {
+  const [x, y, bleu] = triplet.map(canal => {
+    canal /= 255;
+    return canal <= 0.03928 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * x + 0.7152 * y + 0.0722 * bleu;
+}
+/* le mélange de deux couleurs [r, v, b] : k = 0 donne la première, k = 1 la seconde */
+const melangeDeCouleurs = (depart, arrivee, k) => depart.map((canal, i) => canal * (1 - k) + arrivee[i] * k);
+/* le contraste entre deux couleurs (de 1 à 21 ; 4,5 au moins pour un texte lisible) */
+function contrasteEntre(premiere, seconde) {
+  const [h, basse] = [luminosite(premiere), luminosite(seconde)].sort((premier, second) => second - premier);
+  return (h + 0.05) / (basse + 0.05);
+}
+/* le voile derrière la barre : la couleur d'en-tête du thème si elle va dans le bon sens, sinon un bleu nuit (texte
+   clair) ou un blanc (texte sombre) */
+function teinteDuVoile(texteClair, entete) {
+  if (texteClair) return entete && luminosite(entete) < 0.12 ? entete : [20, 28, 42];
+  return entete && luminosite(entete) > 0.7 ? entete : [255, 253, 248];
+}
+/* les illustrations nommées par les thèmes d'une collection (fond, mascotte, scène, bandeau, colonne, texture,
+   ornements) */
+function illustrationsUtilisees(collection) {
+  const utilise = new Set();
+  Object.values(collection.themes).forEach(theme => {
+    [
+      theme.fond,
+      theme.mascotte,
+      ...(Array.isArray(theme.scene) ? theme.scene : [theme.scene]),
+      ...(theme.bandeau || []),
+      ...(theme.colonne || []),
+      theme.style?.texture,
+      ...(theme.ornements || []).map(ornement => ornement.ill),
+    ].forEach(nom => nom && utilise.add(nom));
+  });
+  return utilise;
+}
+/* la question posée avant de masquer (thème de Glacis) ou de supprimer un thème */
+function questionDeSuppression(theme, base, dernier, pack) {
+  if (base)
+    return `Masquer le thème « ${esc(theme.nom)} » ? Il ne sera plus proposé ; vous pourrez le réafficher plus tard.`;
+  if (dernier)
+    return (
+      `Supprimer le thème « ${esc(theme.nom)} » ? C'est le dernier de la collection « ${esc(pack.nom)} » : ` +
+      "la collection sera retirée."
+    );
+  return `Supprimer le thème « ${esc(theme.nom)} » de la collection « ${esc(pack.nom)} » ?`;
+}
+/* rubrique Thème des Réglages : bouton qui retire une collection importée */
+const RETIRER_LA_COLLECTION =
+  '<button class="btn" id="rgSupT" title="Retirer toute cette collection de « Glacis »">Retirer la collection</button>';
+/* rubrique Thème : description et auteur d'une collection importée */
+function presentationDeLaCollection(pack) {
+  if (!pack || !(pack.description || pack.auteur)) return "";
+  return `<p class="small">${esc(pack.description)}${pack.auteur ? ` <i>(${esc(pack.auteur)})</i>` : ""}</p>`;
+}
+/* rubrique Thème : bouton qui réaffiche les thèmes de Glacis masqués */
+function reafficherLesThemesHtml(nombreMasques) {
+  const lesThemes = nombreMasques > 1 ? `les ${nombreMasques} thèmes` : "le thème";
+  return `<button class="btn mini" id="rgReaff">Réafficher ${lesThemes} de Glacis masqué${nombreMasques > 1 ? "s" : ""}</button>`;
+}
+/* rubrique Thème : où sont rangées les collections (dossier connecté ou non) */
+const dossierDesThemesConnecte = () =>
+  `${svg("dossier", "iconeSvg iconeDansTexte")}Les collections sont rangées dans le dossier <b>Glacis/themes</b>, ` +
+  "un fichier par collection. Vous pouvez y déposer un fichier de thèmes, puis : " +
+  '<button class="btn mini" id="boutonRelireDossierThemes">Relire le dossier</button>';
+const dossierDesThemesAbsent = () =>
+  "Sans dossier connecté, les thèmes restent dans ce navigateur. " +
+  `Choisissez le dossier « ${DOSSIER_NOM} » pour les ranger dans Glacis/themes.`;
+/** Les collections de thèmes (d'origine, livrées, importées) : définition d'un thème, validation d'un fichier, décor,
+ *  ornements, style, choix, suppression et rubrique des Réglages (html, brancher). */
 const Themes = {
   /** Enregistre les collections de thèmes (Store « themes », un fichier par collection : themes/themes-dossier.js) : seul
    *  point d'écriture ; la relecture du dossier y passe. @param {object} donneesThemes { packs } */
@@ -415,11 +487,8 @@ const Themes = {
       liste = this.liste(colonne);
     return Array.from({ length: 12 }, (_, numeroMois) => {
       const idTheme = pack?.mois?.[numeroMois];
-      return idTheme && pack.themes[idTheme]
-        ? colonne + "/" + idTheme
-        : liste.length
-          ? liste[numeroMois % liste.length][0]
-          : "glacis";
+      if (idTheme && pack.themes[idTheme]) return colonne + "/" + idTheme;
+      return liste.length ? liste[numeroMois % liste.length][0] : "glacis";
     });
   },
   duMois(colonne = this.collection()) {
@@ -593,8 +662,8 @@ const Themes = {
   /* la collection (validerCollection), puis les ornements et le style de chaque thème */
   valider(brut) {
     const validee = this.validerCollection(brut),
-      slug = texte => texteDeRecherche(texte).replace(/ /g, "-").slice(0, 30) || "t",
-      hex = teinte => typeof teinte === "string" && /^#[0-9a-f]{6}$/i.test(teinte);
+      slug = nomDansLaCollection,
+      hex = estCouleurHex;
     const numero = (valeur, minimum, maximum, theme) =>
       typeof valeur === "number" && isFinite(valeur) ? Math.max(minimum, Math.min(maximum, valeur)) : theme;
     for (const [k, theme] of Object.entries(brut.themes || {})) {
@@ -644,69 +713,17 @@ const Themes = {
   validerCollection(brut) {
     if (!brut || typeof brut !== "object" || brut.format !== "ma-classe-themes")
       throw new Error("ce n'est pas un fichier de thèmes « Glacis »");
-    const hex = teinte => typeof teinte === "string" && /^#[0-9a-f]{6}$/i.test(teinte),
-      slug = texte => texteDeRecherche(texte).replace(/ /g, "-").slice(0, 30) || "t";
     const nom = String(brut.nom || "Thèmes importés").slice(0, 40),
       formes = {},
       themes = {};
-    for (const [k, dessin] of Object.entries(brut.formes || {})) formes[slug(k)] = this.nettoyerForme(String(dessin));
-    /* illustrations (thèmes enrichis) : {viewBox, svg} */
-    const illustrations = {};
-    for (const [k, x] of Object.entries(brut.illustrations || {})) {
-      if (!x || !/^-?[\d.]+( -?[\d.]+){3}$/.test(String(x.viewBox || "").trim()))
-        throw new Error(`l'illustration « ${k} » n'a pas de viewBox valide`);
-      illustrations[slug(k)] = {
-        viewBox: String(x.viewBox).trim(),
-        svg: this.nettoyerForme(String(x.svg || ""), x.cuire === true),
-        ...(x.cuire === true ? { cuire: true } : {}),
-      };
-    }
-    /** Donne le nom d'une illustration d'un thème (ou rien) et refuse un nom inconnu. */
-    const illu = (theme, k, cle) => {
-      if (!theme[cle]) return null;
-      const n = slug(theme[cle]);
-      if (!illustrations[n]) throw new Error(`le thème « ${k} » utilise une illustration inconnue : ${theme[cle]}`);
-      return n;
-    };
-    /** Les illustrations d'un bandeau ou d'une colonne : un nom seul ou une liste de noms. */
-    const listeIllu = (valeur, k) => (Array.isArray(valeur) ? valeur : [valeur]).map(x => illu({ s: x }, k, "s"));
-    for (const [k, theme] of Object.entries(brut.themes || {})) {
-      if (!theme || !["bg", "accent", "soft", "motif"].every(cle => hex(theme[cle])))
-        throw new Error(`le thème « ${k} » a une couleur invalide (format #rrggbb attendu)`);
-      const noms = (Array.isArray(theme.formes) && theme.formes.length ? theme.formes : [theme.forme || "point"]).map(
-        slug
-      );
-      for (const nomForme of noms)
-        if (!formes[nomForme] && !FORMES[nomForme])
-          throw new Error(`le thème « ${k} » utilise une forme inconnue : ${nomForme}`);
-      themes[slug(k)] = {
-        nom: String(theme.nom || k).slice(0, 24),
-        bg: theme.bg,
-        accent: theme.accent,
-        soft: theme.soft,
-        motif: theme.motif,
-        forme: noms[0],
-        ...(noms.length > 1 ? { formes: noms } : {}),
-        fond: illu(theme, k, "fond"),
-        mascotte: illu(theme, k, "mascotte"),
-        scene: Array.isArray(theme.scene)
-          ? theme.scene.map((x, i) => illu({ s: x }, k, "s")).filter(Boolean)
-          : illu(theme, k, "scene"),
-        ...(theme.bandeau ? { bandeau: listeIllu(theme.bandeau, k) } : {}),
-        ...(theme.colonne ? { colonne: listeIllu(theme.colonne, k) } : {}),
-        ...(theme.scenePlace === "droite" ? { scenePlace: "droite" } : {}),
-        ...(typeof theme.sceneDuree === "number" ? { sceneDuree: Math.max(4, Math.min(60, theme.sceneDuree)) } : {}),
-        ...(typeof theme.fondOpacite === "number" ? { fondOpacite: Math.max(0, Math.min(1, theme.fondOpacite)) } : {}),
-      };
-    }
+    for (const [k, dessin] of Object.entries(brut.formes || {}))
+      formes[nomDansLaCollection(k)] = this.nettoyerForme(String(dessin));
+    const illustrations = this.illustrationsValides(brut.illustrations);
+    for (const [k, theme] of Object.entries(brut.themes || {}))
+      themes[nomDansLaCollection(k)] = themeValide(theme, k, formes, illustrations);
     if (!Object.keys(themes).length) throw new Error("aucun thème dans le fichier");
-    const mois = Array.isArray(brut.mois)
-      ? Array.from({ length: 12 }, (_, numeroMois) =>
-          brut.mois[numeroMois] && themes[slug(brut.mois[numeroMois])] ? slug(brut.mois[numeroMois]) : null
-        )
-      : null;
     return {
-      id: slug(nom),
+      id: nomDansLaCollection(nom),
       nom,
       auteur: String(brut.auteur || "").slice(0, 60),
       description: String(brut.description || "").slice(0, 300),
@@ -714,8 +731,23 @@ const Themes = {
       formes,
       illustrations,
       themes,
-      mois,
+      mois: moisDeLaCollection(brut.mois, themes),
     };
+  },
+  /** Les illustrations d'une collection (thèmes enrichis) : {viewBox, svg}, dessins nettoyés ; refuse une viewBox
+   *  invalide. */
+  illustrationsValides(illustrationsBrutes) {
+    const illustrations = {};
+    for (const [k, x] of Object.entries(illustrationsBrutes || {})) {
+      if (!x || !/^-?[\d.]+( -?[\d.]+){3}$/.test(String(x.viewBox || "").trim()))
+        throw new Error(`l'illustration « ${k} » n'a pas de viewBox valide`);
+      illustrations[nomDansLaCollection(k)] = {
+        viewBox: String(x.viewBox).trim(),
+        svg: this.nettoyerForme(String(x.svg || ""), x.cuire === true),
+        ...(x.cuire === true ? { cuire: true } : {}),
+      };
+    }
+    return illustrations;
   },
   /* import d'un ou plusieurs fichiers de thèmes ; chaque fichier garde son nom dans le dossier themes */
   async importer(fichiers) {
@@ -748,12 +780,14 @@ const Themes = {
     if (!der) return false;
     Prefs.ecrire({ themeCollection: der.id });
     appliquerTheme();
-    toast(
-      (n > 1
+    const nombreDeThemes = Object.keys(der.themes).length,
+      themesDeLaCollection = nombreDeThemes + " thème" + (nombreDeThemes > 1 ? "s" : "");
+    const importees =
+      n > 1
         ? `${n} collections de thèmes importées`
-        : `Collection « ${esc(der.nom)} » importée : ${Object.keys(der.themes).length} thème${Object.keys(der.themes).length > 1 ? "s" : ""}`) +
-        (Store.dir ? " et rangée" + (n > 1 ? "s" : "") + " dans Glacis/themes." : ".")
-    );
+        : `Collection « ${esc(der.nom)} » importée : ${themesDeLaCollection}`;
+    const rangees = " et rangée" + (n > 1 ? "s" : "") + " dans Glacis/themes.";
+    toast(importees + (Store.dir ? rangees : "."));
     /* le premier thème de la collection importée est choisi */
     const colonne = Prefs.lire().themeCollection,
       pack = this.packs()[colonne];
@@ -813,7 +847,12 @@ const Themes = {
             ornement.h != null
               ? `height:${ornement.h}%;aspect-ratio:${largeurVue}/${hauteurVue}`
               : `width:${ornement.w}%;aspect-ratio:${largeurVue}/${hauteurVue}`;
-          return `<div class="ornementTheme" style="left:${ornement.x}%;top:${ornement.y}%;${taille};opacity:${ornement.opacite};transform:translate(-50%,-50%) rotate(${ornement.rot}deg)${ornement.miroir ? " scaleX(-1)" : ""}"><svg viewBox="${ornement.ill.viewBox}" preserveAspectRatio="xMidYMid meet">${this.isoler(ornement.ill.svg)}</svg></div>`;
+          const pose = `translate(-50%,-50%) rotate(${ornement.rot}deg)${ornement.miroir ? " scaleX(-1)" : ""}`;
+          const place = `left:${ornement.x}%;top:${ornement.y}%;${taille};opacity:${ornement.opacite}`;
+          return (
+            `<div class="ornementTheme" style="${place};transform:${pose}">` +
+            `<svg viewBox="${ornement.ill.viewBox}" preserveAspectRatio="xMidYMid meet">${this.isoler(ornement.ill.svg)}</svg></div>`
+          );
         })
         .join("");
       zone.endsWith("+") ? hote.append(calque) : hote.prepend(calque);
@@ -870,10 +909,35 @@ const Themes = {
     if ((style.aquarelle || style.cadre) && !document.getElementById("thAquaSvg"))
       document.body.insertAdjacentHTML(
         "beforeend",
-        `<svg id="thAquaSvg" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="thAquaF" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".7"/></filter></svg>`
+        `<svg id="thAquaSvg" width="0" height="0" style="position:absolute" aria-hidden="true">` +
+          `<filter id="thAquaF" x="-10%" y="-10%" width="120%" height="120%">` +
+          `<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="7" result="n"/>` +
+          `<feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>` +
+          `<feGaussianBlur stdDeviation=".7"/></filter></svg>`
       );
   },
 
+  /** Les teintes du fond sous la barre du haut : le fond, et ses dégradés vers le motif et vers l'accent, teintés
+   *  par la couleur d'en-tête du thème s'il en a une. */
+  fondsSousLaBarre(theme, entete) {
+    const fondBase = this.couleurEnRvb(theme.bg) || [238, 244, 251],
+      motif = this.couleurEnRvb(theme.motif) || fondBase,
+      accent = this.couleurEnRvb(theme.accent) || fondBase;
+    const fonds = [fondBase, melangeDeCouleurs(fondBase, motif, 0.88), melangeDeCouleurs(fondBase, accent, 0.52)];
+    return entete ? fonds.map(fond => melangeDeCouleurs(fond, entete, 0.14)) : fonds;
+  },
+  /** Lit une couleur CSS et la rend sous forme [rouge, vert, bleu] (rien si elle est invalide) : le navigateur la
+   *  traduit sur un élément caché. */
+  couleurEnRvb(texte) {
+    if (!texte) return null;
+    const e = (this._sonde ||= el("span", { style: "display:none" }));
+    if (!e.isConnected) document.body.append(e);
+    e.style.color = "";
+    e.style.color = texte;
+    if (!e.style.color) return null;
+    const composantes = getComputedStyle(e).color.match(/[\d.]+/g);
+    return composantes ? composantes.slice(0, 3).map(Number) : null;
+  },
   /* ----- barre de menus transparente : son texte doit rester lisible sur le fond d'écran de N'IMPORTE quel thème -----
      (audit d'ergonomie, lot B : les thèmes d'origine sont clairs, mais un thème importé peut être sombre : nuit étoilée…)
      · texte clair (body.bmClair) si le thème le demande (style.texteEntete clair) ou si son fond est sombre ;
@@ -884,47 +948,18 @@ const Themes = {
     const style = theme.style || {},
       corps = document.body,
       racineStyle = document.documentElement.style;
-    /** Lit une couleur CSS et la rend sous forme [rouge, vert, bleu] (rien si elle est invalide). */
-    const rvb = texte => {
-      if (!texte) return null;
-      const e = (this._sonde ||= el("span", { style: "display:none" }));
-      if (!e.isConnected) document.body.append(e);
-      e.style.color = "";
-      e.style.color = texte;
-      if (!e.style.color) return null;
-      const composantes = getComputedStyle(e).color.match(/[\d.]+/g);
-      return composantes ? composantes.slice(0, 3).map(Number) : null;
-    };
-    /** La luminosité d'une couleur [rouge, vert, bleu], de 0 (noir) à 1 (blanc). */
-    const lum = triplet => {
-      const [x, y, bleu] = triplet.map(canal => {
-        canal /= 255;
-        return canal <= 0.03928 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * x + 0.7152 * y + 0.0722 * bleu;
-    };
-    const mel = (depart, arrivee, k) => depart.map((canal, i) => canal * (1 - k) + arrivee[i] * k),
-      ratio = (premiere, seconde) => {
-        const [h, basse] = [lum(premiere), lum(seconde)].sort((premier, second) => second - premier);
-        return (h + 0.05) / (basse + 0.05);
-      };
-    const fondBase = rvb(theme.bg) || [238, 244, 251],
-      motif = rvb(theme.motif) || fondBase,
-      accent = rvb(theme.accent) || fondBase,
-      ent = rvb(style.entete),
-      texteE = rvb(style.texteEntete);
-    let fonds = [fondBase, mel(fondBase, motif, 0.88), mel(fondBase, accent, 0.52)];
-    if (ent) fonds = fonds.map(fond => mel(fond, ent, 0.14));
+    const ent = this.couleurEnRvb(style.entete),
+      texteE = this.couleurEnRvb(style.texteEntete);
+    const fonds = this.fondsSousLaBarre(theme, ent);
     const SOMBRE = [32, 43, 55],
       CLAIR = [255, 255, 255],
-      pire = teinte => Math.min(...fonds.map(fond => ratio(teinte, fond)));
-    const clair = texteE ? lum(texteE) > 0.5 : pire(CLAIR) > pire(SOMBRE);
+      pire = teinte => Math.min(...fonds.map(fond => contrasteEntre(teinte, fond)));
+    const clair = texteE ? luminosite(texteE) > 0.5 : pire(CLAIR) > pire(SOMBRE);
     const voile = !!theme.fond || pire(clair ? CLAIR : SOMBRE) < 4.5;
     corps.classList.toggle("bmClair", clair);
     corps.classList.toggle("bmVoile", voile);
     if (!voile) return racineStyle.removeProperty("--bm-voile");
-    /* le voile : la couleur d'en-tête du thème si elle va dans le bon sens, sinon un bleu nuit ou un blanc */
-    const base = clair ? (ent && lum(ent) < 0.12 ? ent : [20, 28, 42]) : ent && lum(ent) > 0.7 ? ent : [255, 253, 248];
+    const base = teinteDuVoile(clair, ent);
     racineStyle.setProperty("--bm-voile", `rgba(${base.map(Math.round).join(",")},${clair ? 0.72 : 0.6})`);
   },
 
@@ -946,6 +981,18 @@ const Themes = {
     retenirTheme(id);
     appliquerTheme();
   },
+  /** Retire un thème importé de sa collection, avec les illustrations qui ne servent plus à aucun autre thème. */
+  retirerDeLaCollection(colonne, tid) {
+    const donneesThemes = structuredClone(Store.get("themes")),
+      x = donneesThemes.packs[colonne];
+    delete x.themes[tid];
+    if (x.mois) x.mois = x.mois.map(mois => (mois === tid ? null : mois));
+    const utilise = illustrationsUtilisees(x);
+    Object.keys(x.illustrations || {}).forEach(cle => {
+      if (!utilise.has(cle)) delete x.illustrations[cle];
+    });
+    Store.set("themes", donneesThemes);
+  },
   /** Masque un thème de base ou supprime un thème importé, après confirmation. */
   async supprimer(id) {
     const theme = this.def(id);
@@ -957,11 +1004,7 @@ const Themes = {
     const dernier = pack && Object.keys(pack.themes).length === 1;
     if (THEMES[id] && Object.keys(THEMES).filter(cle => !this.masque(cle)).length <= 1)
       return toast("Gardez au moins le thème Glacis.", "warn");
-    const message = base
-      ? `Masquer le thème « ${esc(theme.nom)} » ? Il ne sera plus proposé ; vous pourrez le réafficher plus tard.`
-      : dernier
-        ? `Supprimer le thème « ${esc(theme.nom)} » ? C'est le dernier de la collection « ${esc(pack.nom)} » : la collection sera retirée.`
-        : `Supprimer le thème « ${esc(theme.nom)} » de la collection « ${esc(pack.nom)} » ?`;
+    const message = questionDeSuppression(theme, base, dernier, pack);
     if (!(await Dialogue.confirmer(message, { ok: base ? "Masquer" : "Supprimer", danger: true }))) return;
     const actif = themeCourant() === id;
     if (base) {
@@ -969,35 +1012,15 @@ const Themes = {
     } else if (dernier) {
       this.retirer(colonne);
       return;
-    } else {
-      const donneesThemes = structuredClone(Store.get("themes")),
-        x = donneesThemes.packs[colonne],
-        tid = id.slice(k + 1);
-      delete x.themes[tid];
-      if (x.mois) x.mois = x.mois.map(mois => (mois === tid ? null : mois));
-      /* illustrations et formes qui ne servent plus à aucun thème de la collection */
-      const utilise = new Set();
-      Object.values(x.themes).forEach(theme => {
-        [
-          theme.fond,
-          theme.mascotte,
-          ...(Array.isArray(theme.scene) ? theme.scene : [theme.scene]),
-          ...(theme.bandeau || []),
-          ...(theme.colonne || []),
-          theme.style?.texture,
-          ...(theme.ornements || []).map(ornement => ornement.ill),
-        ].forEach(nom => nom && utilise.add(nom));
-      });
-      Object.keys(x.illustrations || {}).forEach(cle => {
-        if (!utilise.has(cle)) delete x.illustrations[cle];
-      });
-      Store.set("themes", donneesThemes);
-    }
-    if (actif) {
-      const reste = this.liste(colonne);
-      this.choisir(reste[0]?.[0] || this.premier());
-    } else appliquerTheme();
+    } else this.retirerDeLaCollection(colonne, id.slice(k + 1));
+    this.remplacerSiActif(actif, colonne);
     toast(base ? `Thème « ${esc(theme.nom)} » masqué.` : `Thème « ${esc(theme.nom)} » supprimé.`);
+  },
+  /** Après le retrait d'un thème : s'il était affiché, le premier thème qui reste dans sa collection le remplace. */
+  remplacerSiActif(actif, colonne) {
+    if (!actif) return appliquerTheme();
+    const reste = this.liste(colonne);
+    this.choisir(reste[0]?.[0] || this.premier());
   },
   /** Le HTML de la rubrique Thème des Réglages : collection, thèmes à choisir, dossier. */
   html(reglages) {
@@ -1006,28 +1029,40 @@ const Themes = {
       pack = packs[colonne],
       cour = themeCourant(),
       nombreMasques = this.masques().length;
-    return `<section><h3>Thème</h3>
-      <div class="ligne thCol"><label>Collection <select id="choixCollectionThemes"><option value="base">Thèmes de Glacis</option>${Object.values(
-        packs
+    const options = Object.values(packs)
+      .map(
+        valeur =>
+          `<option value="${esc(valeur.id)}"${valeur.id === colonne ? " selected" : ""}>${esc(valeur.nom)}</option>`
       )
-        .map(
-          valeur =>
-            `<option value="${esc(valeur.id)}"${valeur.id === colonne ? " selected" : ""}>${esc(valeur.nom)}</option>`
-        )
-        .join("")}</select></label>
-        <button class="btn" id="rgImpT" title="Ajouter une collection de thèmes (fichier .json)">${svg("importer", "iconeSvg iconeDansTexte")}Importer des thèmes…</button>
-        ${pack ? `<button class="btn" id="rgSupT" title="Retirer toute cette collection de « Glacis »">Retirer la collection</button>` : ""}
+      .join("");
+    const cartes = this.liste(colonne)
+      .map(([id, theme]) => this.carteDuThemeHtml(id, theme, cour === id, colonne === "base"))
+      .join("");
+    return (
+      `<section><h3>Thème</h3>
+      <div class="ligne thCol"><label>Collection <select id="choixCollectionThemes">` +
+      `<option value="base">Thèmes de Glacis</option>${options}</select></label>
+        <button class="btn" id="rgImpT" title="Ajouter une collection de thèmes (fichier .json)">` +
+      `${svg("importer", "iconeSvg iconeDansTexte")}Importer des thèmes…</button>
+        ${pack ? RETIRER_LA_COLLECTION : ""}
         <input type="file" id="rgImpF" class="hidden" accept=".json,application/json" multiple></div>
-      ${pack && (pack.description || pack.auteur) ? `<p class="small">${esc(pack.description)}${pack.auteur ? ` <i>(${esc(pack.auteur)})</i>` : ""}</p>` : ""}
-      <p class="small">Cliquez sur un thème pour le choisir : il reste en place jusqu'à ce que vous en choisissiez un autre. ✕ : ${colonne === "base" ? "masquer un thème de Glacis" : "supprimer un thème"}.</p>
-      <div class="themes">${this.liste(colonne)
-        .map(
-          ([id, theme]) =>
-            `<button class="thermometreCarte carteTheme${cour === id ? " on" : ""}" data-identifiant-theme="${esc(id)}" title="Choisir ce thème"><i style="background:${theme.accent}">${this.mini(id)}</i>${esc(theme.nom)}<span class="retirerTheme" role="button" data-sup="${esc(id)}" title="${colonne === "base" ? "Masquer" : "Supprimer"} ce thème">${svg("fermer")}</span></button>`
-        )
-        .join("")}</div>
-      ${colonne === "base" && nombreMasques ? `<button class="btn mini" id="rgReaff">Réafficher ${nombreMasques > 1 ? `les ${nombreMasques} thèmes` : "le thème"} de Glacis masqué${nombreMasques > 1 ? "s" : ""}</button>` : ""}
-    <p class="small thDos">${Store.dir ? `${svg("dossier", "iconeSvg iconeDansTexte")}Les collections sont rangées dans le dossier <b>Glacis/themes</b>, un fichier par collection. Vous pouvez y déposer un fichier de thèmes, puis : <button class="btn mini" id="boutonRelireDossierThemes">Relire le dossier</button>` : `Sans dossier connecté, les thèmes restent dans ce navigateur. Choisissez le dossier « ${DOSSIER_NOM} » pour les ranger dans Glacis/themes.`}</p></section>`;
+      ${presentationDeLaCollection(pack)}
+      <p class="small">Cliquez sur un thème pour le choisir : il reste en place jusqu'à ce que vous en ` +
+      `choisissiez un autre. ✕ : ${colonne === "base" ? "masquer un thème de Glacis" : "supprimer un thème"}.</p>
+      <div class="themes">${cartes}</div>
+      ${colonne === "base" && nombreMasques ? reafficherLesThemesHtml(nombreMasques) : ""}
+    <p class="small thDos">${Store.dir ? dossierDesThemesConnecte() : dossierDesThemesAbsent()}</p></section>`
+    );
+  },
+  /** La carte d'un thème à choisir, avec sa croix pour le masquer (thème de Glacis) ou le supprimer. */
+  carteDuThemeHtml(id, theme, estChoisi, deGlacis) {
+    const croix =
+      `<span class="retirerTheme" role="button" data-sup="${esc(id)}" ` +
+      `title="${deGlacis ? "Masquer" : "Supprimer"} ce thème">${svg("fermer")}</span>`;
+    return (
+      `<button class="thermometreCarte carteTheme${estChoisi ? " on" : ""}" data-identifiant-theme="${esc(id)}" ` +
+      `title="Choisir ce thème"><i style="background:${theme.accent}">${this.mini(id)}</i>${esc(theme.nom)}${croix}</button>`
+    );
   },
   /** Branche la rubrique Thème : choix de collection, import, retrait, réaffichage, choix et suppression d'un
    *  thème. */

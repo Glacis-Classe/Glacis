@@ -24,17 +24,25 @@ const A4 = {
       .map(regle => regle.cssText)
       .join("\n");
   },
-  CSS: `.pageA4{width:210mm;height:297mm;box-sizing:border-box;padding:11mm 12mm;position:relative;overflow:hidden;background:#fff;color:#1d2733;font-family:Glacis Lecture,sans-serif;font-size:13pt;display:flex;flex-direction:column}
-.pageA4.paysage{width:297mm;height:210mm}.pageA4.a3{width:297mm;height:420mm}.pageA4.a3.paysage{width:420mm;height:297mm}
-.ficheA4EnTete{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;border-bottom:1.6px solid #1d2733;padding-bottom:2mm;margin-bottom:4mm}
-.ficheA4EnTete h1{font-size:19pt;margin:0;line-height:1.1}.ficheA4EnTete h1 small{display:block;font-size:10.5pt;font-weight:400;color:#5a6470;margin-top:.8mm}
-.ficheA4EnTete .ficheA4PrenomDate{font-size:12pt;white-space:nowrap;display:block}.ficheA4EnTete .ficheA4PrenomDate span{display:inline-block;width:42mm;border-bottom:1.3px solid #1d2733;margin:0 3mm 0 1.5mm}
-.a4Cor{position:absolute;top:4mm;right:6mm;font-size:9pt;color:#c23b3b;font-weight:700;letter-spacing:.05em}
-.a4Pied{margin-top:auto;font-size:8.5pt;color:#9aa3ad;text-align:right}`,
+  CSS: [
+    ".pageA4{width:210mm;height:297mm;box-sizing:border-box;padding:11mm 12mm;position:relative;overflow:hidden;background:#fff;color:#1d2733;" +
+      "font-family:Glacis Lecture,sans-serif;font-size:13pt;display:flex;flex-direction:column}",
+    ".pageA4.paysage{width:297mm;height:210mm}.pageA4.a3{width:297mm;height:420mm}.pageA4.a3.paysage{width:420mm;height:297mm}",
+    ".ficheA4EnTete{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;border-bottom:1.6px solid #1d2733;padding-bottom:2mm;" +
+      "margin-bottom:4mm}",
+    ".ficheA4EnTete h1{font-size:19pt;margin:0;line-height:1.1}" +
+      ".ficheA4EnTete h1 small{display:block;font-size:10.5pt;font-weight:400;color:#5a6470;margin-top:.8mm}",
+    ".ficheA4EnTete .ficheA4PrenomDate{font-size:12pt;white-space:nowrap;display:block}" +
+      ".ficheA4EnTete .ficheA4PrenomDate span{display:inline-block;width:42mm;border-bottom:1.3px solid #1d2733;margin:0 3mm 0 1.5mm}",
+    ".a4Cor{position:absolute;top:4mm;right:6mm;font-size:9pt;color:#c23b3b;font-weight:700;letter-spacing:.05em}",
+    ".a4Pied{margin-top:auto;font-size:8.5pt;color:#9aa3ad;text-align:right}",
+  ].join("\n"),
   /** L'en-tête d'une fiche : titre, sous-titre, mention « Corrigé ». @param {string} titreHtml du HTML (échappé par l'appelant)
    *  @param {string} [sous] du HTML aussi @param {boolean} [cor] @returns {string} */
   tete(titreHtml, sous = "", cor = false) {
-    return `${cor ? `<div class="a4Cor">CORRIGÉ</div>` : ""}<div class="ficheA4EnTete"><h1>${titreHtml}${sous ? `<small>${sous}</small>` : ""}</h1>${cor ? "" : `<div class="ficheA4PrenomDate">Prénom :<span></span>Date :<span></span></div>`}</div>`;
+    const mention = cor ? `<div class="a4Cor">CORRIGÉ</div>` : "";
+    const prenomDate = cor ? "" : `<div class="ficheA4PrenomDate">Prénom :<span></span>Date :<span></span></div>`;
+    return `${mention}<div class="ficheA4EnTete"><h1>${titreHtml}${sous ? `<small>${sous}</small>` : ""}</h1>${prenomDate}</div>`;
   },
   /** Une page A4 en HTML. @param {string} contenuHtml @param {string} [orient] « portrait » ou « paysage » @param {string} [taille] @returns {string} */
   page(contenuHtml, orient, taille) {
@@ -78,8 +86,13 @@ const A4 = {
     document.body.append(cadre);
     const docImprime = cadre.contentDocument;
     docImprime.open();
+    const sens = orient === "paysage" ? "landscape" : "portrait";
+    const styleDImpression =
+      `@page{size:${taille} ${sens};margin:0}html,body{margin:0;padding:0}` +
+      ".pageA4{page-break-after:always;break-after:page}.pageA4:last-child{page-break-after:auto;break-after:auto}";
     docImprime.write(
-      `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${this.polices()}${this.CSS}${css}@page{size:${taille} ${orient === "paysage" ? "landscape" : "portrait"};margin:0}html,body{margin:0;padding:0}.pageA4{page-break-after:always;break-after:page}.pageA4:last-child{page-break-after:auto;break-after:auto}</style></head><body>${pages.join("")}</body></html>`
+      `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title>` +
+        `<style>${this.polices()}${this.CSS}${css}${styleDImpression}</style></head><body>${pages.join("")}</body></html>`
     );
     docImprime.close();
     this.dernier = docImprime;
@@ -106,7 +119,9 @@ const A4 = {
   },
   /** petits morceaux de formulaire */
   seg(cle, valeurActuelle, options) {
-    return `<div class="boutonsSegmentes">${options.map(([valeur, libelle]) => `<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-k="${cle}" data-v="${valeur}">${esc(libelle)}</button>`).join("")}</div>`;
+    const bouton = ([valeur, libelle]) =>
+      `<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-k="${cle}" data-v="${valeur}">${esc(libelle)}</button>`;
+    return `<div class="boutonsSegmentes">${options.map(bouton).join("")}</div>`;
   },
   hasard(n) {
     return Math.floor(Math.random() * n);

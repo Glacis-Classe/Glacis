@@ -24,17 +24,23 @@ import { Panneaux } from "../coeur/panneaux.js";
 import { Code } from "../coeur/code-protection.js";
 import { ajouterJours, Calendrier, dateDuTexte, JOURS_COURTS } from "../calendrier/calendrier.js";
 import {
+  appelAvecAbsencePrevue,
+  appelBascule,
+  appelCorrige,
   badgeDuNiveau,
+  choixDeLaDemi,
   coursDouble,
   demiCourante,
   duNiveau,
   ecrireJour,
   eleves,
   elevesEntre,
+  erreurDesDatesPrevues,
   inscription,
   inscritLe,
   inscritsAuj,
   jour,
+  joursDeClasseDeLEleve,
   niveauDe,
   niveauxClasse,
   rentree,
@@ -102,20 +108,11 @@ function ecrireAppel(date, appelJour) {
 /** bascule absent / présent pour la demi-journée en cours (utilisé partout) */
 function basculerAbsent(nom, demi = demiCourante()) {
   const date = maintenant(),
-    j = structuredClone(jour()),
-    appelJour = appelDe(j);
-  if (demi === "apm" && !appelJour.apm) appelJour.apm = { absents: [...appelJour.matin.absents], valide: null };
-  const x = appelJour[demi],
-    i = x.absents.indexOf(nom);
-  if (i >= 0) x.absents.splice(i, 1);
-  else {
-    x.absents.push(nom);
-    appelJour.retards[demi] = appelJour.retards[demi].filter(eleve => eleve !== nom);
-  }
+    appelJour = appelBascule(appelDe(jour()), demi, nom);
   if (Tirage.prepare === nom) Tirage.retablir({ prepare: null });
   ecrireAppel(date, appelJour);
 }
-/* « 12,5 % » (un chiffre après la virgule) ; « — » quand rien n'était possible */
+/** « 12,5 % » (un chiffre après la virgule) ; « — » quand rien n'était possible */
 const apPct = (nombreAbsences, nombrePossibles) =>
   nombrePossibles
     ? ((100 * nombreAbsences) / nombrePossibles).toLocaleString("fr-FR", {
@@ -227,7 +224,7 @@ function apHtmlPrevoir(noms, debut) {
     boutons = `<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
   return `<h3>Prévoir une absence</h3>${ligneEleve}<div class="ligne">${champDebut}${champFin}</div>${ligneMoment}${ligneMotif}${ligneNote}${aide}<p id="appErreur" role="alert"></p>${boutons}`;
 }
-/* les demi-journées à compter pour un jour du registre : aucune s'il est à venir, les deux s'il est passé ;
+/** les demi-journées à compter pour un jour du registre : aucune s'il est à venir, les deux s'il est passé ;
    aujourd'hui, celles qui ont commencé (8 h 30, 13 h 45) */
 function apDemisACompter(date, auj, minutesActuelles) {
   const jourVise = texteDeLaDate(date),
@@ -238,13 +235,13 @@ function apDemisACompter(date, auj, minutesActuelles) {
     apresMidi = minutesActuelles >= 13 * 60 + 45 ? ["apm"] : [];
   return [...matin, ...apresMidi];
 }
-/* l'appel d'une demi-journée d'un jour du registre ; un ancien fichier sans appel de l'après-midi reprend le matin */
+/** l'appel d'une demi-journée d'un jour du registre ; un ancien fichier sans appel de l'après-midi reprend le matin */
 function apAppelDeLaDemi(x, demiJournee) {
   if (demiJournee !== "apm") return x.appel.matin;
   if (x.appel.apm) return x.appel.apm;
   return x.j?.appel ? null : x.appel.matin;
 }
-/* « 3 arrivées », « 1 départ » : un nombre et son nom, au pluriel s'il le faut */
+/** « 3 arrivées », « 1 départ » : un nombre et son nom, au pluriel s'il le faut */
 const apPluriel = (nombre, mot) => `${nombre} ${mot}${nombre > 1 ? "s" : ""}`;
 /* une case de nombre des tableaux du registre (« marque » : une classe de plus) */
 const apCellule = (valeur, marque = "") => `<td class="celluleNombreRegistre${marque}">${valeur}</td>`;
@@ -521,6 +518,7 @@ const Appel = {
     const debut = texteDeLaDate(ajouterJours(maintenant(), 1)),
       noms = eleves();
     if (!noms.length) return toast("Ajoutez d’abord les élèves dans les réglages.");
+    /* demander l'élève et les dates, puis noter l'absence prévue dans chaque jour de classe de la période */
     const absence = await Dialogue.ouvrir(apHtmlPrevoir(noms, debut), (dialogue, fermer) => {
       dialogue.classList.add("apPrevoir");
       dialogue.dataset.tour = "appel.prevoir";
@@ -532,21 +530,13 @@ const Appel = {
       $("[data-ok]", dialogue).onclick = () => {
         const nom = $("#appNom", dialogue).value,
           debut = $("#appDebut", dialogue).value,
-          fin = $("#appFin", dialogue).value,
-          dates = [];
-        if (
-          !debut ||
-          !fin ||
-          debut < texteDeLaDate(maintenant()) ||
-          fin < debut ||
-          fin > texteDeLaDate(ajouterJours(dateDuTexte(debut), 366))
-        ) {
-          $("#appErreur", dialogue).textContent =
-            "Choisissez des dates à partir d’aujourd’hui, dans l’ordre, sur un an au maximum.";
+          fin = $("#appFin", dialogue).value;
+        const erreurDesDates = erreurDesDatesPrevues(debut, fin, texteDeLaDate(maintenant()));
+        if (erreurDesDates) {
+          $("#appErreur", dialogue).textContent = erreurDesDates;
           return;
         }
-        for (let j = dateDuTexte(debut); texteDeLaDate(j) <= fin; j = ajouterJours(j, 1))
-          if (Calendrier.estEcole(j) && inscritLe(nom, texteDeLaDate(j))) dates.push(texteDeLaDate(j));
+        const dates = joursDeClasseDeLEleve(nom, debut, fin);
         if (!dates.length) {
           $("#appErreur", dialogue).textContent = "Aucun jour de classe avec cet élève inscrit dans cette période.";
           return;
@@ -562,21 +552,8 @@ const Appel = {
     });
     if (!absence) return;
     for (const k of absence.dates) {
-      const j = structuredClone((await Store.lireCle("jour:" + k)) || { date: k, absents: [] }),
-        appelJour = appelDe(j);
-      /* Figer séparément l’après-midi avant de modifier le matin : une absence du matin seul ne déborde pas. */
-      appelJour.apm ||= { absents: [...appelJour.matin.absents], valide: null };
-      for (const demiJournee of absence.demi === "jour" ? ["matin", "apm"] : [absence.demi]) {
-        if (!appelJour[demiJournee].absents.includes(absence.nom)) appelJour[demiJournee].absents.push(absence.nom);
-        appelJour[demiJournee].valide = null;
-        appelJour.retards[demiJournee] = appelJour.retards[demiJournee].filter(eleve => eleve !== absence.nom);
-      }
-      appelJour.motifs[absence.nom] = {
-        ...(appelJour.motifs[absence.nom] || {}),
-        motif: absence.motif,
-        ...(absence.note ? { note: absence.note } : {}),
-      };
-      ecrireAppel(dateDuTexte(k), appelJour);
+      const j = (await Store.lireCle("jour:" + k)) || { date: k, absents: [] };
+      ecrireAppel(dateDuTexte(k), appelAvecAbsencePrevue(appelDe(j), absence));
     }
     this.mois = dateDuTexte(absence.dates[0]);
     this.rendre();
@@ -926,11 +903,7 @@ const Appel = {
     if (!appelJour.apm && texteDeLaDate(date) !== texteDeLaDate(maintenant()))
       appelJour.apm = { absents: [...appelJour.matin.absents], valide: null };
     // ce qui est choisi au départ pour une demi-journée : absent, en retard ou présent
-    const valeur = demiJournee => {
-      const demiAppel = demiJournee === "apm" ? appelJour.apm : appelJour.matin;
-      if (demiAppel?.absents.includes(nom)) return "abs";
-      return appelJour.retards[demiJournee].includes(nom) ? "ret" : "ok";
-    };
+    const valeur = demiJournee => choixDeLaDemi(appelJour, nom, demiJournee);
     Panneaux.fermer("apEd");
     Panneaux.ouvrir(
       "apEd",
@@ -964,27 +937,13 @@ const Appel = {
           $("#apeAnn", conteneur).onclick = () => Panneaux.fermer("apEd");
           // Enregistrer : l'élève est retiré des listes d'absents et de retards, puis remis selon ce qui est choisi
           $("#appelEditionEnregistrer", conteneur).onclick = () => {
-            for (const demiJournee of ["matin", "apm"]) {
-              // pas d'appel de l'après-midi enregistré : on en crée un (copie de celui du matin) seulement si le choix de l'après-midi change
-              if (demiJournee === "apm" && !appelJour.apm) {
-                if (choix.apm === valeur("apm")) continue;
-                appelJour.apm = { absents: [...appelJour.matin.absents], valide: null };
-              }
-              const demiAppel = appelJour[demiJournee];
-              if (futur) demiAppel.valide = null;
-              demiAppel.absents = demiAppel.absents.filter(eleve => eleve !== nom);
-              appelJour.retards[demiJournee] = appelJour.retards[demiJournee].filter(eleve => eleve !== nom);
-              if (choix[demiJournee] === "abs") demiAppel.absents.push(nom);
-              if (choix[demiJournee] === "ret") appelJour.retards[demiJournee].push(nom);
-            }
-            // le motif et la note ne sont gardés que s'ils disent quelque chose : « Non précisé » sans note efface la ligne
-            const motifSaisi = $("#appelEditionMotif", conteneur).value,
-              noteSaisie = $("#apeNote", conteneur).value.trim();
-            if (motifSaisi !== "Non précisé" || noteSaisie)
-              appelJour.motifs[nom] = { motif: motifSaisi, ...(noteSaisie ? { note: noteSaisie } : {}) };
-            else delete appelJour.motifs[nom];
+            const corrige = appelCorrige(appelJour, nom, choix, {
+              futur,
+              motif: $("#appelEditionMotif", conteneur).value,
+              note: $("#apeNote", conteneur).value.trim(),
+            });
             // on écrit le jour, on ferme la fenêtre et on redessine l'historique
-            ecrireAppel(date, appelJour);
+            ecrireAppel(date, corrige);
             Panneaux.fermer("apEd");
             toast(futur ? "Absence prévue corrigée." : "Appel corrigé.");
             this.rendreHist();
@@ -996,4 +955,4 @@ const Appel = {
   },
 };
 
-export { appelDe, ecrireAppel, basculerAbsent, Appel };
+export { appelDe, ecrireAppel, basculerAbsent, apPct, apDemisACompter, apAppelDeLaDemi, apPluriel, Appel };

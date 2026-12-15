@@ -28,6 +28,150 @@ const GEO_COULEURS = ["#1d2733", "#d23b3b", "#2f6fd6", "#2a8f51", "#e0761e", "#7
 /** Bout de la règle avant le 0 et après la dernière graduation, en unités du tableau (dessin et bornes). */
 const GEO_MARGE = 24; // bout de la règle avant le 0 et après la dernière graduation (unités du tableau)
 const GEO_BORD = 6; // crayon ou gomme en main : un appui à moins de 6 unités (1,2 mm) d'un bord droit, côté instrument, trace ou gomme
+/* le nom d'une palette, pour un lecteur d'écran */
+function nomDuMenu(k) {
+  if (k === "crayon") return "Couleur et épaisseur du crayon";
+  if (k === "compas") return "Écartement du compas";
+  return "Longueur de l’instrument";
+}
+/* les couleurs du crayon, la choisie marquée (si le crayon n'est pas gris) */
+const echantillonsDeCouleur = (geo, gris) =>
+  GEO_COULEURS.map(
+    teinte =>
+      `<button type="button" class="echantillonCouleur${!gris && geo.couleur === teinte ? " on" : ""}" ` +
+      `data-geo-c="${teinte}" style="--sw:${teinte}" title="Crayon de couleur" aria-label="Couleur ${teinte}"></button>`
+  ).join("");
+/* les épaisseurs du trait (2 par défaut) */
+const optionsDEpaisseur = geo =>
+  [1, 2, 4, 6]
+    .map(valeur => `<option value="${valeur}"${(geo.epaisseur || 2) === valeur ? " selected" : ""}>${valeur}</option>`)
+    .join("");
+/* les mesures proposées à l'ouverture du formulaire « figure aux mesures », en cm */
+const MESURES_DE_DEPART = [4, 3, 5];
+/* les champs de mesure de chaque type de figure (le point n'en a pas) */
+const CHAMPS_DES_FIGURES = new Map([
+  ["point", []],
+  ["cercle", ["Rayon"]],
+  ["carre", ["Côté"]],
+  ["rectangle", ["Longueur", "Largeur"]],
+  ["triangleCotes", ["Côté AB", "Côté AC", "Côté BC"]],
+  ["triangle", ["Base", "Hauteur"]],
+  ["triangleIso", ["Base", "Hauteur"]],
+]);
+/* les noms des champs de mesure d'un type de figure */
+const champsDeLaFigure = type => CHAMPS_DES_FIGURES.get(type) ?? ["Distance des repères"];
+/* pourquoi la figure demandée ne peut pas se dessiner */
+const erreurDeFigure = type =>
+  type === "triangleCotes"
+    ? "Ces trois longueurs ne forment pas un triangle."
+    : "Choisissez des mesures de 0,1 à 10 cm (rayon : 5 cm au maximum).";
+/* la hauteur du dessin (1 cm = 50 unités) : le côté d'un carré, la largeur d'un rectangle, sinon 0 */
+function hauteurDeDepart(type, cote1, cote2) {
+  if (type === "carre") return cote1 * 50;
+  if (type === "rectangle") return cote2 * 50;
+  return 0;
+}
+/* une longueur écrite en centimètres (« 4,5 cm ») */
+const formatCm = n => Number(n.toFixed(2)).toLocaleString("fr-FR") + " cm";
+/* trois longueurs forment un triangle si aucune n'atteint la somme des deux autres */
+const trianglePossible = (cote1, cote2, cote3) =>
+  !(cote1 + cote2 <= cote3 || cote1 + cote3 <= cote2 || cote2 + cote3 <= cote1);
+/* les sommets d'un triangle (1 cm = 50 unités) : par ses trois côtés (le troisième sommet par la loi des cosinus),
+   rectangle (base, hauteur) ou isocèle (sommet au milieu de la base) ; rien pour une autre figure */
+function sommetsDuTriangle(type, cote1, cote2, cote3) {
+  if (type === "triangleCotes") {
+    const x = (cote1 * cote1 + cote2 * cote2 - cote3 * cote3) / (2 * cote1),
+      y = Math.sqrt(Math.max(0, cote2 * cote2 - x * x));
+    return [
+      [0, 0],
+      [cote1 * 50, 0],
+      [x * 50, y * 50],
+    ];
+  }
+  if (type === "triangle" || type === "triangleIso")
+    return [
+      [0, 0],
+      [cote1 * 50, 0],
+      [type === "triangle" ? 0 : cote1 * 25, cote2 * 50],
+    ];
+  return null;
+}
+/* les mesures écrites : le 1er côté (ou le rayon), puis le 2e (« h = » pour l'isocèle), ou les deux autres côtés du
+   triangle donné par ses côtés */
+function mesuresDesCotes(figure, type, cote1, cote2, cote3) {
+  const mesures = [{ x: cote1 * 25, y: -12, texte: type === "cercle" ? "r = " + formatCm(cote1) : formatCm(cote1) }];
+  if (type === "rectangle" || type === "triangle" || type === "triangleIso")
+    mesures.push({ x: -25, y: cote2 * 25, texte: (type === "triangleIso" ? "h = " : "") + formatCm(cote2) });
+  if (type === "triangleCotes")
+    mesures.push(
+      { x: figure.sommets[2][0] / 2 - 20, y: figure.sommets[2][1] / 2, texte: formatCm(cote2) },
+      { x: (cote1 * 50 + figure.sommets[2][0]) / 2 + 20, y: figure.sommets[2][1] / 2, texte: formatCm(cote3) }
+    );
+  return mesures;
+}
+/* les points qui comptent pour le cadre d'une figure : le tracé libre, les sommets, ou deux coins (0, 0) et (largeur,
+   hauteur) ; un cercle va de −rayon à +rayon (le rayon est la longueur du vecteur (w, h)), une droite de −20 à +21
+   fois son vecteur */
+function pointsDeLaFigure(figure) {
+  if (figure.type === "cercle") {
+    const rayon = Math.hypot(figure.w || 0, figure.h || 0);
+    return [
+      [-rayon, -rayon],
+      [rayon, rayon],
+    ];
+  }
+  if (figure.type === "droite") {
+    const w = figure.w || 0,
+      h = figure.h || 0;
+    return [
+      [-20 * w, -20 * h],
+      [21 * w, 21 * h],
+    ];
+  }
+  if (figure.type === "trace") return figure.points || [];
+  return (
+    figure.sommets || [
+      [0, 0],
+      [figure.w || 0, figure.h || 0],
+    ]
+  );
+}
+/* les bords d'un instrument, dans son repère (règle : avec ses bouts avant 0 et après la dernière graduation) ; rien
+   pour une figure ni pour le compas */
+function bordsDeLInstrument(figure) {
+  const longueur = figure.longueur || 500,
+    marge = GEO_MARGE;
+  if (figure.type === "regle")
+    return [
+      [-marge, 0],
+      [longueur + marge, 0],
+      [longueur + marge, 65],
+      [-marge, 65],
+    ];
+  if (figure.type === "equerre")
+    return [
+      [0, 0],
+      [longueur, 0],
+      [0, (longueur * 2) / 3],
+    ];
+  return null;
+}
+/* une ligne : sa longueur, sa direction (de longueur 1) et sa normale */
+function reperesDeLaLigne(ligne) {
+  const longueurLigne = Math.hypot(ligne.fin.x - ligne.debut.x, ligne.fin.y - ligne.debut.y),
+    direction = {
+      x: (ligne.fin.x - ligne.debut.x) / longueurLigne,
+      y: (ligne.fin.y - ligne.debut.y) / longueurLigne,
+    };
+  return { longueurLigne, direction, normale: { x: -direction.y, y: direction.x } };
+}
+/* écart d'angle en degrés, à un demi-tour près (le côté peut être posé dans un sens ou dans l'autre) */
+function ecartDAngle(angleCote, angleLigne) {
+  let ecartAngle = (((angleCote - angleLigne) * 180) / Math.PI) % 180;
+  if (ecartAngle > 90) ecartAngle -= 180;
+  if (ecartAngle < -90) ecartAngle += 180;
+  return ecartAngle;
+}
 /** Le tableau Géométrie : figures, instruments, tracés guidés, sélection, zoom, pile ↶ ↷ propre. */
 const Geometrie = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -234,12 +378,7 @@ const Geometrie = {
         class: "dkMenu geoPalette",
         "data-tour": k === "crayon" ? "geo.palette" : "geo.instrument",
         role: "group",
-        "aria-label":
-          k === "crayon"
-            ? "Couleur et épaisseur du crayon"
-            : k === "compas"
-              ? "Écartement du compas"
-              : "Longueur de l’instrument",
+        "aria-label": nomDuMenu(k),
       },
       this.htmlMenu(k)
     );
@@ -252,10 +391,24 @@ const Geometrie = {
     const geo = this.p();
     if (k === "crayon") {
       const gris = geo.mine !== "stylo";
-      return `<button type="button" class="echantillonCouleur swGraphite${gris ? " on" : ""}" data-geo-c="crayon" title="Gris crayonné (crayon de papier)" aria-label="Gris crayonné"></button><span class="dkMenuSep"></span>${GEO_COULEURS.map(teinte => `<button type="button" class="echantillonCouleur${!gris && geo.couleur === teinte ? " on" : ""}" data-geo-c="${teinte}" style="--sw:${teinte}" title="Crayon de couleur" aria-label="Couleur ${teinte}"></button>`).join("")}<input type="color" id="geoEncre" value="${esc(geo.couleur || "#2f6fd6")}" title="Autre couleur" aria-label="Autre couleur"><span class="dkMenuSep"></span><label>Trait <select id="geoEpaisseur">${[1, 2, 4, 6].map(valeur => `<option value="${valeur}"${(geo.epaisseur || 2) === valeur ? " selected" : ""}>${valeur}</option>`).join("")}</select></label>`;
+      return (
+        `<button type="button" class="echantillonCouleur swGraphite${gris ? " on" : ""}" data-geo-c="crayon" title="Gris ` +
+        `crayonné (crayon de papier)" aria-label="Gris crayonné"></button><span class="dkMenuSep">` +
+        (`</span>${echantillonsDeCouleur(geo, gris)}<input ` +
+          `type="color" id="geoEncre" value="${esc(geo.couleur || "#2f6fd6")}" title="Autre `) +
+        `couleur" aria-label="Autre couleur"><span class="dkMenuSep"></span><label>Trait ` +
+        `<select id="geoEpaisseur">${optionsDEpaisseur(geo)}</select></label>`
+      );
     }
     if (k === "compas")
-      return `<label for="geoEcart">${this.compasSel() ? "Écartement du compas" : "Écartement"}</label><button type="button" class="geoPas" data-geometrie-ecartement="-1" title="Écartement plus petit (0,5 cm)" aria-label="Écartement plus petit">${svg("moins")}</button><input id="geoEcart" type="number" min="1" max="10" step="0.5" value="${this.ecartement()}"><span class="geoCm">cm</span><button type="button" class="geoPas" data-geometrie-ecartement="1" title="Écartement plus grand (0,5 cm)" aria-label="Écartement plus grand">${svg("ajouter")}</button><span class="dkMenuSep"></span><button type="button" id="geoPoser">${svg("ajouter")}Poser un compas</button>`;
+      return (
+        `<label for="geoEcart">${this.compasSel() ? "Écartement du compas" : "Écartement"}</label>` +
+        `<button type="button" class="geoPas" data-geometrie-ecartement="-1" title="Écartement plus petit (0,5 cm)" aria-label="Écartement plus petit">${svg("moins")}</button>` +
+        `<input id="geoEcart" type="number" min="1" max="10" step="0.5" value="${this.ecartement()}">` +
+        `<span class="geoCm">cm</span>` +
+        `<button type="button" class="geoPas" data-geometrie-ecartement="1" title="Écartement plus grand (0,5 cm)" aria-label="Écartement plus grand">${svg("ajouter")}</button>` +
+        `<span class="dkMenuSep"></span><button type="button" id="geoPoser">${svg("ajouter")}Poser un compas</button>`
+      );
     return GEO_TAILLES.map(
       taille =>
         `<button type="button" data-taille="${taille}" title="${this.formes[k]} de ${taille} cm">${taille} cm</button>`
@@ -434,13 +587,26 @@ const Geometrie = {
       triangleIso: "Triangle isocèle",
       triangleCotes: "Triangle par ses trois côtés",
     };
-    return `<h3>Figures aux mesures précises</h3><p class="small">Les mesures correspondent aux graduations des instruments du tableau.</p><label>Figure <select id="geoFigureType">${Object.entries(
-      types
-    )
-      .map(([cle, valeur]) => `<option value="${cle}"${cle === "rectangle" ? " selected" : ""}>${valeur}</option>`)
-      .join(
-        ""
-      )}</select></label><div class="geoDimensions">${[1, 2, 3].map(i => `<label id="geoChamp${i}"><span></span><input id="geoMesure${i}" type="number" min="0.1" max="10" step="0.1" value="${i === 1 ? 4 : i === 2 ? 3 : 5}"> cm</label>`).join("")}</div><label>Couleur <input type="color" id="geoFigureCouleur" value="${this.p().couleur}"></label><label class="caseACocher"><input type="checkbox" id="geoFigurePlein">Remplir</label><label class="caseACocher"><input type="checkbox" id="geoFigureMesures" checked>Afficher les mesures</label><div class="geoFigureApercu" aria-label="Aperçu de la figure"></div><p id="geoFigureErreur" role="alert"></p><div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Créer la figure</button></div>`;
+    return (
+      `<h3>Figures aux mesures précises</h3><p class="small">Les mesures correspondent aux graduations des instruments du tableau.</p><label>Figure <select id="geoFigureType">${Object.entries(
+        types
+      )
+        .map(([cle, valeur]) => `<option value="${cle}"${cle === "rectangle" ? " selected" : ""}>${valeur}</option>`)
+        .join("")}</select></label><div class="geoDimensions">${[1, 2, 3]
+        .map(
+          i =>
+            `<label id="geoChamp${i}"><span>` +
+            `</span>` +
+            `<input id="geoMesure${i}" type="number" min="0.1" max="10" step="0.1" value="${MESURES_DE_DEPART[i - 1]}"> cm</label>`
+        )
+        .join("")}</div>` +
+      `<label>Couleur <input type="color" id="geoFigureCouleur" value="${this.p().couleur}"></label>` +
+      `<label class="caseACocher"><input type="checkbox" id="geoFigurePlein">Remplir</label>` +
+      `<label class="caseACocher"><input type="checkbox" id="geoFigureMesures" checked>Afficher les mesures</label>` +
+      `<div class="geoFigureApercu" aria-label="Aperçu de la figure"></div><p id="geoFigureErreur" role="alert"></p>` +
+      `<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>` +
+      `<button class="btn actionPrincipale" data-ok>Créer la figure</button></div>`
+    );
   },
   /** Branche la fenêtre de mesures (aperçu, valeurs). */
   brancherFigure(dialogue, fermer) {
@@ -469,20 +635,7 @@ const Geometrie = {
   /* l'aperçu : champs du type choisi, mesures permises, message d'erreur, figure dessinée */
   apercuFigure(dialogue) {
     const valeurs = this.valeursFigure(dialogue),
-      labels =
-        valeurs.type === "point"
-          ? []
-          : valeurs.type === "cercle"
-            ? ["Rayon"]
-            : valeurs.type === "carre"
-              ? ["Côté"]
-              : valeurs.type === "rectangle"
-                ? ["Longueur", "Largeur"]
-                : valeurs.type === "triangleCotes"
-                  ? ["Côté AB", "Côté AC", "Côté BC"]
-                  : valeurs.type === "triangle" || valeurs.type === "triangleIso"
-                    ? ["Base", "Hauteur"]
-                    : ["Distance des repères"];
+      labels = champsDeLaFigure(valeurs.type);
     [1, 2, 3].forEach(i => {
       const champ = $("#geoChamp" + i, dialogue);
       champ.hidden = !labels[i - 1];
@@ -491,14 +644,12 @@ const Geometrie = {
     $("#geoMesure1", dialogue).max = valeurs.type === "cercle" ? 5 : 10;
     const figure = this.figureMesuree(valeurs),
       apercu = $(".geoFigureApercu", dialogue);
-    $("#geoFigureErreur", dialogue).textContent = figure
-      ? ""
-      : valeurs.type === "triangleCotes"
-        ? "Ces trois longueurs ne forment pas un triangle."
-        : "Choisissez des mesures de 0,1 à 10 cm (rayon : 5 cm au maximum).";
+    $("#geoFigureErreur", dialogue).textContent = figure ? "" : erreurDeFigure(valeurs.type);
     if (figure) {
       const limites = this.bornes(figure, true);
-      apercu.innerHTML = `<svg viewBox="${limites.x - 30} ${limites.y - 30} ${Math.max(80, limites.w + 60)} ${Math.max(80, limites.h + 60)}" aria-hidden="true">${this.figure(figure)}</svg>`;
+      apercu.innerHTML =
+        `<svg viewBox="${limites.x - 30} ${limites.y - 30} ${Math.max(80, limites.w + 60)} ${Math.max(80, limites.h + 60)}" ` +
+        `aria-hidden="true">${this.figure(figure)}</svg>`;
     } else apercu.innerHTML = "";
   },
   /** Construit une figure à partir de ses mesures en centimètres. */
@@ -508,14 +659,7 @@ const Geometrie = {
       cote1 = valeur.a,
       cote2 = valeur.b,
       cote3 = valeur.c,
-      nombreChamps =
-        type === "point"
-          ? 0
-          : ["rectangle", "triangle", "triangleIso"].includes(type)
-            ? 2
-            : type === "triangleCotes"
-              ? 3
-              : 1;
+      nombreChamps = champsDeLaFigure(type).length;
     // mesures acceptées : de 0,1 à 10 cm (5 au plus pour le rayon d'un cercle), pour les seuls champs que ce type utilise
     if (
       [cote1, cote2, cote3].slice(0, nombreChamps).some(cote => !Number.isFinite(cote) || cote < 0.1 || cote > 10) ||
@@ -529,48 +673,27 @@ const Geometrie = {
       x: 0,
       y: 0,
       w: type === "point" ? 0 : cote1 * 50,
-      h: type === "carre" ? cote1 * 50 : type === "rectangle" ? cote2 * 50 : 0,
+      h: hauteurDeDepart(type, cote1, cote2),
       angle: 0,
       couleur: valeur.couleur,
       plein: valeur.plein,
     };
-    const formatCm = n => Number(n.toFixed(2)).toLocaleString("fr-FR") + " cm";
-    // triangle donné par ses trois côtés : impossible si l'un atteint la somme des deux autres ; le troisième sommet se calcule avec la loi des cosinus
-    if (type === "triangleCotes") {
-      if (cote1 + cote2 <= cote3 || cote1 + cote3 <= cote2 || cote2 + cote3 <= cote1) return null;
-      const x = (cote1 * cote1 + cote2 * cote2 - cote3 * cote3) / (2 * cote1),
-        y = Math.sqrt(Math.max(0, cote2 * cote2 - x * x));
-      figure.sommets = [
-        [0, 0],
-        [cote1 * 50, 0],
-        [x * 50, y * 50],
-      ];
-    }
-    // triangle rectangle (base a, hauteur b) ou isocèle (sommet au milieu de la base)
-    if (type === "triangle" || type === "triangleIso")
-      figure.sommets = [
-        [0, 0],
-        [cote1 * 50, 0],
-        [type === "triangle" ? 0 : cote1 * 25, cote2 * 50],
-      ];
-    // mesures écrites, si demandé : le 1er côté (ou le rayon), puis le 2e (« h = » pour l'isocèle), ou les deux autres côtés du triangle
-    if (valeur.mesures && type !== "point") {
-      figure.mesures = [
-        { x: cote1 * 25, y: -12, texte: type === "cercle" ? "r = " + formatCm(cote1) : formatCm(cote1) },
-      ];
-      if (type === "rectangle" || type === "triangle" || type === "triangleIso")
-        figure.mesures.push({ x: -25, y: cote2 * 25, texte: (type === "triangleIso" ? "h = " : "") + formatCm(cote2) });
-      if (type === "triangleCotes")
-        figure.mesures.push(
-          { x: figure.sommets[2][0] / 2 - 20, y: figure.sommets[2][1] / 2, texte: formatCm(cote2) },
-          { x: (cote1 * 50 + figure.sommets[2][0]) / 2 + 20, y: figure.sommets[2][1] / 2, texte: formatCm(cote3) }
-        );
-    }
+    // triangle donné par ses trois côtés : impossible si l'un atteint la somme des deux autres
+    if (type === "triangleCotes" && !trianglePossible(cote1, cote2, cote3)) return null;
+    const sommets = sommetsDuTriangle(type, cote1, cote2, cote3);
+    if (sommets) figure.sommets = sommets;
+    // mesures écrites, si demandé
+    if (valeur.mesures && type !== "point") figure.mesures = mesuresDesCotes(figure, type, cote1, cote2, cote3);
     return figure;
   },
   /** Branche les options de la géométrie. */
   options(conteneur) {
-    conteneur.innerHTML = `<label class="caseACocher"><input id="geoQuad" type="checkbox" ${this.p().quadrillage ? "checked" : ""}>Quadrillage</label><label class="caseACocher"><input id="geoAimant" type="checkbox" ${this.p().aimant ? "checked" : ""}>Aimant</label><button class="btn" id="geoTourner" title="Tourner la sélection de 15°">Tourner</button><button class="btn" id="geoSupprimer" title="Retirer la sélection (touche Suppr)">Retirer</button>`;
+    conteneur.innerHTML =
+      `<label class="caseACocher"><input id="geoQuad" type="checkbox" ${this.p().quadrillage ? "checked" : ""}>Quadrillage</label>` +
+      `<label class="caseACocher">` +
+      `<input id="geoAimant" type="checkbox" ${this.p().aimant ? "checked" : ""}>Aimant</label>` +
+      `<button class="btn" id="geoTourner" title="Tourner la sélection de 15°">Tourner</button>` +
+      `<button class="btn" id="geoSupprimer" title="Retirer la sélection (touche Suppr)">Retirer</button>`;
     for (const [id, cle] of [
       ["geoQuad", "quadrillage"],
       ["geoAimant", "aimant"],
@@ -615,31 +738,8 @@ const Geometrie = {
   /** Le plus petit rectangle qui contient la figure (avec ses mesures si demandé). */
   bornes(figure, avecMesures = false) {
     // les points qui comptent : le tracé libre, les sommets, ou deux coins (0, 0) et (largeur, hauteur) ; marge autour
-    let points =
-        figure.type === "trace"
-          ? figure.points || []
-          : figure.sommets || [
-              [0, 0],
-              [figure.w || 0, figure.h || 0],
-            ],
-      marge = figure.type === "trace" ? Math.max(2, figure.epaisseur || 2) : 6;
-    // cercle : le rayon est la longueur du vecteur (w, h) ; le cadre va de −rayon à +rayon
-    if (figure.type === "cercle") {
-      const rayon = Math.hypot(figure.w || 0, figure.h || 0);
-      points = [
-        [-rayon, -rayon],
-        [rayon, rayon],
-      ];
-    }
-    // droite : son cadre va de −20 à +21 fois son vecteur (w, h)
-    if (figure.type === "droite") {
-      const w = figure.w || 0,
-        h = figure.h || 0;
-      points = [
-        [-20 * w, -20 * h],
-        [21 * w, 21 * h],
-      ];
-    }
+    let points = pointsDeLaFigure(figure);
+    const marge = figure.type === "trace" ? Math.max(2, figure.epaisseur || 2) : 6;
     // avec les mesures : on ajoute la place de leurs textes (estimée à 9 unités par lettre)
     if (avecMesures && figure.mesures)
       points = [
@@ -690,23 +790,7 @@ const Geometrie = {
   /* bords des instruments (règle : avec ses bouts avant 0 et après la dernière graduation) et cercle du compas */
   guides() {
     return this.p().figures.flatMap(figure => {
-      const longueur = figure.longueur || 500,
-        marge = GEO_MARGE,
-        pts =
-          figure.type === "regle"
-            ? [
-                [-marge, 0],
-                [longueur + marge, 0],
-                [longueur + marge, 65],
-                [-marge, 65],
-              ]
-            : figure.type === "equerre"
-              ? [
-                  [0, 0],
-                  [longueur, 0],
-                  [0, (longueur * 2) / 3],
-                ]
-              : null;
+      const pts = bordsDeLInstrument(figure);
       if (pts) {
         const points = pts.map(([x, y]) => this.monde(figure, { x, y }));
         return points.map((point, i) => {
@@ -768,7 +852,7 @@ const Geometrie = {
         .every(guide => (point.x - guide.debut.x) * guide.n.x + (point.y - guide.debut.y) * guide.n.y <= 0)
     );
   },
-  /* Équerre « magnétique » (demande du 29 novembre 2026) : pendant qu'on la déplace, un de ses côtés proche
+  /* Équerre « magnétique » : pendant qu'on la déplace, un de ses côtés proche
      d'une ligne et presque parallèle à elle s'y colle (tourné juste ce qu'il faut, plaqué contre elle) ; elle glisse
      ensuite le long de la ligne. La règle d'abord, puis une droite, un segment ou un trait droit tracé. Rend la ligne
      choisie (ou null). */
@@ -806,39 +890,19 @@ const Geometrie = {
       ...traits.map(trait => ({ ...trait, regle: false })),
     ];
   },
-  /** Colle l'équerre sur la ligne la plus proche. */
-  aimanterEquerre(figure) {
-    if (figure.type !== "equerre") return null;
-    const longueur = figure.longueur || 500,
-      cotes = [
-        [
-          { x: 0, y: 0 },
-          { x: longueur, y: 0 },
-        ],
-        [
-          { x: 0, y: 0 },
-          { x: 0, y: (longueur * 2) / 3 },
-        ],
-      ],
-      ANGLE = 9,
+  /* le côté de l'équerre le mieux placé pour se coller à une ligne : assez droit, assez près, une règle d'abord */
+  meilleurCollage(figure, cotes, longueur) {
+    const ANGLE = 9,
       PRES = 22;
     let mieux = null;
     for (const ligne of this.lignesAimant()) {
       const angleLigne = Math.atan2(ligne.fin.y - ligne.debut.y, ligne.fin.x - ligne.debut.x),
-        longueurLigne = Math.hypot(ligne.fin.x - ligne.debut.x, ligne.fin.y - ligne.debut.y),
-        direction = {
-          x: (ligne.fin.x - ligne.debut.x) / longueurLigne,
-          y: (ligne.fin.y - ligne.debut.y) / longueurLigne,
-        },
-        normale = { x: -direction.y, y: direction.x };
+        { longueurLigne, direction, normale } = reperesDeLaLigne(ligne);
       for (const [premierPoint, secondPoint] of cotes) {
         const pointA = this.monde(figure, premierPoint),
           pointB = this.monde(figure, secondPoint),
           angleCote = Math.atan2(pointB.y - pointA.y, pointB.x - pointA.x);
-        /* écart d'angle à un demi-tour près (le côté peut être posé dans un sens ou dans l'autre) */
-        let ecartAngle = (((angleCote - angleLigne) * 180) / Math.PI) % 180;
-        if (ecartAngle > 90) ecartAngle -= 180;
-        if (ecartAngle < -90) ecartAngle += 180;
+        const ecartAngle = ecartDAngle(angleCote, angleLigne);
         if (Math.abs(ecartAngle) > ANGLE) continue;
         const marge = { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2 },
           distance = (marge.x - ligne.debut.x) * normale.x + (marge.y - ligne.debut.y) * normale.y,
@@ -854,15 +918,27 @@ const Geometrie = {
           mieux = { ligne: ligne, ecartAngle: ecartAngle, premierPoint: premierPoint, secondPoint: secondPoint, score };
       }
     }
+    return mieux;
+  },
+  /** Colle l'équerre sur la ligne la plus proche. */
+  aimanterEquerre(figure) {
+    if (figure.type !== "equerre") return null;
+    const longueur = figure.longueur || 500,
+      cotes = [
+        [
+          { x: 0, y: 0 },
+          { x: longueur, y: 0 },
+        ],
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: (longueur * 2) / 3 },
+        ],
+      ];
+    const mieux = this.meilleurCollage(figure, cotes, longueur);
     if (!mieux) return null;
     this.tourner(figure, -mieux.ecartAngle);
     const { ligne: ligne } = mieux,
-      longueurLigne = Math.hypot(ligne.fin.x - ligne.debut.x, ligne.fin.y - ligne.debut.y),
-      direction = {
-        x: (ligne.fin.x - ligne.debut.x) / longueurLigne,
-        y: (ligne.fin.y - ligne.debut.y) / longueurLigne,
-      },
-      normale = { x: -direction.y, y: direction.x },
+      { normale } = reperesDeLaLigne(ligne),
       pointA = this.monde(figure, mieux.premierPoint),
       pointB = this.monde(figure, mieux.secondPoint),
       marge = { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2 },

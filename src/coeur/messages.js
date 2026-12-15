@@ -1,7 +1,7 @@
 /* Messages en bandeau, en bas de l'écran : toast(message, type, durée).
    Couche : socle (coeur/). Rangé à part (avant : dans coeur/stockage.js, ce qui
    faisait tourner en rond le stockage, le journal des erreurs et l'application de bureau).
-   Messages en bandeau (10 novembre 2026) : les messages d'information ne s'affichent plus. Seuls les avertissements (type « warn », bandeau
+   Messages en bandeau : les messages d'information ne s'affichent plus. Seuls les avertissements (type « warn », bandeau
    orangé : erreur, fichier illisible, action impossible) restent, pour qu'un échec ne passe pas inaperçu. Les annonces utiles
    passent ailleurs (nouvelle version : conseil de l'assistant) ; les retraits s'annulent par Ctrl+Z ou par « Annuler ».
    Données : aucune.
@@ -11,7 +11,7 @@ import { Crochets } from "./crochets.js";
 import { $, el } from "./page.js";
 
 /** Un message en bandeau, en bas de l'écran. @param {string} texteHtml du HTML (échappé par l'appelant)
- *  @param {string} [type] « warn » pour un avertissement @param {number} [duree] en millisecondes */
+ *  @param {string} [type] le genre : « warn » pour un avertissement @param {number} [duree] en millisecondes */
 function toast(texteHtml, type = "", duree = 4500) {
   Crochets.annoncer("message", texteHtml, type);
   if (type !== "warn") return;

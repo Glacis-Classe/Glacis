@@ -1,5 +1,5 @@
 /* Renommer des propriétés sans rien casser : donne un nom entier aux propriétés courtes (« x.c », « { c: 3 } »,
-   « x["c"] ») d'après un plan, et prouve que rien d'autre n'a changé (table : src/coeur/noms-des-formats.js).
+   « x["c"] ») d'après un plan, et prouve que rien d'autre n'a changé (procédure : docs/RENOMMER_LES_PROPRIETES.md).
    build/renommer.mjs fait la même chose pour les variables ; une propriété demande un plan précis, position par
    position, parce que le même nom court (« c ») désigne souvent plusieurs choses dans un même module.
 
@@ -384,7 +384,7 @@ function restes(cheminPlan) {
 }
 
 /** Un plan à trier pour une forme de la table : chaque emploi de chacun de ses anciens noms dans ses modules, en
- *  consignes prêtes ; on retire à la main celles qui ont un autre sens. Les scénarios Python sont donnés en commentaire. */
+ *  consignes prêtes ; l'agent retire celles qui ont un autre sens. Les scénarios Python sont donnés en commentaire. */
 async function brouillon(nomForme, partout) {
   const { NOMS_DES_FORMATS } = await import("../src/coeur/noms-des-formats.js");
   const forme = NOMS_DES_FORMATS[nomForme];

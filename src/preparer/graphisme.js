@@ -29,7 +29,8 @@ const GR_MOTIFS = {
     k: 0.75,
     lie: true,
     trace: (x, hauteurMotif, w) =>
-      `M${x} 0C${x + 0.98 * w} ${-0.2 * hauteurMotif} ${x + 0.98 * w} ${-hauteurMotif} ${x + 0.5 * w} ${-hauteurMotif}C${x + 0.02 * w} ${-hauteurMotif} ${x + 0.02 * w} ${-0.2 * hauteurMotif} ${x + w} 0`,
+      `M${x} 0C${x + 0.98 * w} ${-0.2 * hauteurMotif} ${x + 0.98 * w} ${-hauteurMotif} ${x + 0.5 * w} ${-hauteurMotif}` +
+      `C${x + 0.02 * w} ${-hauteurMotif} ${x + 0.02 * w} ${-0.2 * hauteurMotif} ${x + w} 0`,
   },
   ponts: {
     nom: "Ponts",
@@ -132,6 +133,65 @@ const GR_DEF = () => ({
     { motif: "ronds", motif2: "carres", h: 2, mode: "continuer", depart: 4, couleur: "#2f6fd6", plein: false },
   ],
 });
+/* où commence la première frise : après la marge du lignage */
+function departDeLaFrise(lignage, unite) {
+  if (lignage.type === "seyes") return 4 * unite;
+  if (lignage.type === "carreaux") return 2 * unite;
+  return 6;
+}
+
+/* un motif d'une frise : plein (modèle, début de la frise) ou en pointillés gris (à repasser) */
+function motifDeFriseHtml(trace, bande, plein, frise, motif) {
+  const remplissage = plein && frise.plein && motif.forme ? frise.couleur : "none";
+  const pointilles = plein ? "" : ` stroke-dasharray="1.1 1"`;
+  return (
+    `<path d="${trace}" transform="translate(0 ${bande})" fill="${remplissage}" ` +
+    `stroke="${plein ? frise.couleur : "#a3abb5"}" stroke-width="${plein ? 0.6 : 0.45}" ` +
+    `stroke-linecap="round" stroke-linejoin="round"${pointilles}/>`
+  );
+}
+
+/* les hauteurs de frise proposées : en interlignes (Seyès, lignes) ou en carreaux */
+function hauteursPossibles(lignage) {
+  if (lignage.type === "mat") return [1, 2];
+  if (lignage.type === "seyes") return [1, 2, 3, 4];
+  return [1, 2, 3];
+}
+
+/* la case « Interlignes colorés » (lignage Seyès seulement) */
+function caseDesZonesHtml(modele) {
+  return (
+    `<label class="caseACocher"><input type="checkbox" id="graphismeZones"${modele.zones ? " checked" : ""}> ` +
+    `Interlignes colorés</label>`
+  );
+}
+
+/* la liste des hauteurs d'une frise, en interlignes ou en carreaux */
+function choixDeLaHauteurHtml(hauteurs, frise, lignage) {
+  const unite = lignage.type === "seyes" || lignage.type === "mat" ? "interligne" : "carreau";
+  return hauteurs
+    .map(
+      hauteur =>
+        `<option value="${hauteur}"${+frise.h === hauteur ? " selected" : ""}>` +
+        `${hauteur} ${unite}${hauteur > 1 ? "s" : ""}</option>`
+    )
+    .join("");
+}
+
+/* le nombre de motifs déjà tracés au début d'une frise */
+function choixDuDepartHtml(frise) {
+  const options = [1, 2, 3, 4].map(
+    numero =>
+      `<option value="${numero}"${+frise.depart === numero ? " selected" : ""}>${numero} motif${numero > 1 ? "s" : ""}</option>`
+  );
+  return `<label>Départ <select data-champ="depart">${options.join("")}</select></label>`;
+}
+
+/* la case « Plein » des motifs qui ont une forme à remplir */
+function casePleinHtml(frise) {
+  return `<label class="caseACocher"><input type="checkbox" data-plein${frise.plein ? " checked" : ""}> Plein</label>`;
+}
+
 /** Préparer › Graphisme : les fiches de tracés à repasser. */
 const GenGraphisme = {
   modele() {
@@ -195,7 +255,7 @@ const GenGraphisme = {
       motifBis = GR_MOTIFS[frise.motif2];
     const pas = lignage.type === "seyes" ? unite : unite / 2,
       larg = motif => Math.max(pas, Math.round((motif.k * hauteurFrise) / pas) * pas);
-    const departX = lignage.type === "seyes" ? 4 * unite : lignage.type === "carreaux" ? 2 * unite : 6,
+    const departX = departDeLaFrise(lignage, unite),
       dessin = [];
     let x = departX,
       i = 0;
@@ -210,9 +270,7 @@ const GenGraphisme = {
       const plein = i < frise.depart || frise.mode === "modele";
       if (plein || frise.mode === "repasser") {
         const trace = motif.trace(x, hauteurFrise, w); // coordonnées en mm, ligne de base à 0
-        dessin.push(
-          `<path d="${trace}" transform="translate(0 ${bande})" fill="${plein && frise.plein && motif.forme ? frise.couleur : "none"}" stroke="${plein ? frise.couleur : "#a3abb5"}" stroke-width="${plein ? 0.6 : 0.45}" stroke-linecap="round" stroke-linejoin="round"${plein ? "" : ` stroke-dasharray="1.1 1"`}/>`
-        );
+        dessin.push(motifDeFriseHtml(trace, bande, plein, frise, motif));
       }
       x += w;
       i++;
@@ -221,18 +279,19 @@ const GenGraphisme = {
   },
   /** Le texte de la consigne d'une frise. */
   consigne(frise) {
-    return frise.mode === "repasser"
-      ? "Repasse en suivant les pointillés, puis continue."
-      : frise.mode === "continuer"
-        ? "Continue la frise jusqu'au bout."
-        : "Observe, puis reproduis la frise en dessous.";
+    if (frise.mode === "repasser") return "Repasse en suivant les pointillés, puis continue.";
+    if (frise.mode === "continuer") return "Continue la frise jusqu'au bout.";
+    return "Observe, puis reproduis la frise en dessous.";
   },
   /** Dessine une bande de motifs en SVG. */
   svgBande(lignage, frise, largeurBande, zones, modele) {
     const { H: hauteurBande, base } = this.bande(lignage, frise.h);
     return {
       H: hauteurBande,
-      svg: `<svg width="${largeurBande}mm" height="${hauteurBande}mm" viewBox="0 0 ${largeurBande} ${hauteurBande}" class="graphismeBandeSvg">${this.fond(lignage, largeurBande, hauteurBande, zones)}${this.frise(lignage, modele ? { ...frise, mode: "modele" } : frise, largeurBande, base)}</svg>`,
+      svg:
+        `<svg width="${largeurBande}mm" height="${hauteurBande}mm" viewBox="0 0 ${largeurBande} ${hauteurBande}" class="graphismeBandeSvg">` +
+        `${this.fond(lignage, largeurBande, hauteurBande, zones)}` +
+        `${this.frise(lignage, modele ? { ...frise, mode: "modele" } : frise, largeurBande, base)}</svg>`,
     };
   },
   /** Construit les pages de la feuille. */
@@ -281,13 +340,22 @@ const GenGraphisme = {
       ),
     ];
   },
-  CSS: `.graphismeListe{display:flex;flex-direction:column;gap:1.5mm}.graphismeFrise{break-inside:avoid}.graphismeConsigne{font-size:11.5pt;margin:0 0 1mm}.graphismeConsigne b{display:inline-block;min-width:5.5mm;height:5.5mm;border-radius:50%;background:#1d2733;color:#fff;text-align:center;font-size:9.5pt;line-height:5.5mm;margin-right:1.5mm}
-.graphismeBandeSvg{display:block}.graphismePlanche{display:grid;gap:3mm 6mm;justify-content:center;align-content:start;margin-top:2mm}.graphismeBandes{border:.3mm dashed #8a929c;padding:1mm 0;box-sizing:content-box}`,
+  CSS:
+    `.graphismeListe{display:flex;flex-direction:column;gap:1.5mm}.graphismeFrise{break-inside:avoid}.graphismeConsigne{font-size:11.5pt;margin:0 ` +
+    `0 1mm}.graphismeConsigne ` +
+    `b{display:inline-block;min-width:5.5mm;height:5.5mm;border-radius:50%;background:#1d2733;color:#fff;text-align:center;font-size:9.5pt;line-height:5.5mm;margin-right:1.5mm}
+.graphismeBandeSvg{display:block}.graphismePlanche{display:grid;gap:3mm ` +
+    `6mm;justify-content:center;align-content:start;margin-top:2mm}.graphismeBandes{border:.3mm dashed ` +
+    `#8a929c;padding:1mm 0;box-sizing:content-box}`,
   /** Dessine l'écran dans la zone donnée. */
   rendre(zone) {
     this.zone = zone;
-    zone.innerHTML = `<div class="editeurDisposition"><div class="card editeurFormulaire" id="grForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="grInfo"></b><span style="flex:1"></span>
-      ${BarreSortie.de("grHas", "Frises au hasard : remplacer les frises par une série tirée au hasard")}${BarreSortie.imprimer("grImp", "Imprimer", "Graphisme")}</div><div class="meZone a4Zone" id="grZone"></div></div></div>`;
+    zone.innerHTML =
+      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="grForm"></div>` +
+      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="grInfo">` +
+      `</b><span style="flex:1"></span>
+      ${BarreSortie.de("grHas", "Frises au hasard : remplacer les frises par une série tirée au hasard")}${BarreSortie.imprimer("grImp", "Imprimer", "Graphisme")}</div>` +
+      `<div class="meZone a4Zone" id="grZone"></div></div></div>`;
     $("#grImp", zone).onclick = () => A4.imprimer("Graphisme", this.pages(this.modele()), { css: this.CSS });
     $("#grHas", zone).onclick = () =>
       this.regler(x => {
@@ -318,7 +386,7 @@ const GenGraphisme = {
   },
   /* le formulaire : le lignage et la feuille, les frises */
   htmlFormulaire(modele, lignage) {
-    const hauteurs = lignage.type === "mat" ? [1, 2] : lignage.type === "seyes" ? [1, 2, 3, 4] : [1, 2, 3];
+    const hauteurs = hauteursPossibles(lignage);
     /** Dessine l'icône d'un motif. */
     const icone = k => {
       const motif = GR_MOTIFS[k];
@@ -338,7 +406,7 @@ const GenGraphisme = {
             `<option value="${cle}"${modele.lignage === cle ? " selected" : ""}>${esc(libelle.nom)}</option>`
         )
         .join("")}</select>
-        ${lignage.type === "seyes" ? `<label class="caseACocher"><input type="checkbox" id="graphismeZones"${modele.zones ? " checked" : ""}> Interlignes colorés</label>` : ""}</div>
+        ${lignage.type === "seyes" ? caseDesZonesHtml(modele) : ""}</div>
       <div class="editeurLigne"><span>Format</span>${A4.seg(
         "format",
         modele.format,
@@ -348,7 +416,8 @@ const GenGraphisme = {
       <h3>2. Les frises</h3>
       <div class="graphismeFormulaireFrises">${modele.frises
         .map(
-          (frise, i) => `<div class="graphismeFormulaireFrise" data-frise="${i}">
+          (frise, i) =>
+            `<div class="graphismeFormulaireFrise" data-frise="${i}">
         <div class="grFrH"><b>${i + 1}</b><span class="grIcW" style="color:${frise.couleur}">${icone(frise.motif)}</span>
           <select data-champ="motif" aria-label="Motif">${Object.entries(GR_MOTIFS)
             .map(([cle, x]) => `<option value="${cle}"${frise.motif === cle ? " selected" : ""}>${esc(x.nom)}</option>`)
@@ -361,17 +430,19 @@ const GenGraphisme = {
                 `<option value="${cle}"${frise.motif2 === cle ? " selected" : ""}>en alternance : ${x.nom.toLowerCase()}</option>`
             )
             .join("")}</select>
-          <span style="flex:1"></span><button class="btn mini" data-deplacement="-1" title="Monter">${svg("haut")}</button><button class="btn mini" data-deplacement="1" title="Descendre">${svg("bas")}</button><button class="btn mini" data-x title="Supprimer">${svg("fermer")}</button></div>
+          <span style="flex:1"></span><button class="btn mini" data-deplacement="-1" title="Monter">${svg("haut")}</button>` +
+            `<button class="btn mini" data-deplacement="1" title="Descendre">${svg("bas")}</button>` +
+            `<button class="btn mini" data-x title="Supprimer">${svg("fermer")}</button></div>
         <div class="grFrB"><select data-champ="mode" aria-label="Mode de tracé">${Object.entries(GR_MODES)
           .map(
             ([cle, libelle]) =>
               `<option value="${cle}"${frise.mode === cle ? " selected" : ""}>${esc(libelle)}</option>`
           )
           .join("")}</select>
-          <label>Hauteur <select data-champ="h">${hauteurs.map(hauteur => `<option value="${hauteur}"${+frise.h === hauteur ? " selected" : ""}>${hauteur} ${lignage.type === "seyes" ? "interligne" : lignage.type === "mat" ? "interligne" : "carreau"}${hauteur > 1 ? "s" : ""}</option>`).join("")}</select></label>
-          ${frise.mode !== "modele" ? `<label>Départ <select data-champ="depart">${[1, 2, 3, 4].map(numero => `<option value="${numero}"${+frise.depart === numero ? " selected" : ""}>${numero} motif${numero > 1 ? "s" : ""}</option>`).join("")}</select></label>` : ""}
+          <label>Hauteur <select data-champ="h">${choixDeLaHauteurHtml(hauteurs, frise, lignage)}</select></label>
+          ${frise.mode !== "modele" ? choixDuDepartHtml(frise) : ""}
           <span class="pastillesTeintes">${GR_COUL.map(teinte => pastilleCouleur(teinte, frise.couleur === teinte)).join("")}</span>
-          ${GR_MOTIFS[frise.motif].forme ? `<label class="caseACocher"><input type="checkbox" data-plein${frise.plein ? " checked" : ""}> Plein</label>` : ""}</div></div>`
+          ${GR_MOTIFS[frise.motif].forme ? casePleinHtml(frise) : ""}</div></div>`
         )
         .join("")}</div>
       <button class="btn" id="graphismeAjouterFrise">+ Ajouter une frise</button>`;

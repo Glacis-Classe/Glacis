@@ -135,29 +135,25 @@ import { Notes } from "../entete/notes.js";
 import { ritPrefs, ritRegler } from "../rituels/rituels.js";
 import { Profils } from "../rituels/profils-niveaux.js";
 import { RitPdf } from "../rituels/pdf.js";
-import { FLR_PETALES, RitFleur } from "../rituels/fleur-des-nombres.js";
+import { nombreALaFrancaise, ritCouleurLigne, ritNiveau } from "../rituels/rituels-multi-niveaux.js";
+import { Rituels } from "../rituels/onglet-rituels.js";
 import { ritImprimer, RitMemo } from "../rituels/garder-imprimer.js";
-import { RitOrganisation } from "../rituels/organisation.js";
-import { PbManip } from "../rituels/problemes-manipuler.js";
-import { Probleme, Rituels } from "../rituels/problemes.js";
+import { RitSerie } from "../rituels/serie-de-cartes.js";
 import { RIT_CALCULS } from "../rituels/progression-banque.js";
-import { RitProblemes } from "../rituels/progression-problemes.js";
 import { RitProgression } from "../rituels/progression.js";
-import { RitCalcul } from "../rituels/rituel-calcul.js";
-import { DATE_CASES, RitDate } from "../rituels/rituel-date.js";
+import { RitCartes } from "../rituels/cartes-des-rituels.js";
 import { RitFluence } from "../rituels/rituel-fluence.js";
-import { RitLecture } from "../rituels/rituel-lecture.js";
+import { FLR_PETALES, RitFleur } from "../rituels/fleur-des-nombres.js";
+import { DATE_CASES, RitDate } from "../rituels/rituel-date.js";
+import { RitOrganisation } from "../rituels/organisation.js";
 import { NB_CARTES, NB_CASES, RitNombre } from "../rituels/rituel-nombre.js";
-import {
-  DEFI_MOT,
-  DEFI_PHRASE,
-  nombreALaFrancaise,
-  RitCartes,
-  ritCouleurLigne,
-  ritNiveau,
-  RitSerie,
-} from "../rituels/rituels-multi-niveaux.js";
+import { Probleme } from "../rituels/problemes.js";
+import { PbManip } from "../rituels/problemes-manipuler.js";
+import { RitProblemes } from "../rituels/progression-problemes.js";
+import { RitLecture } from "../rituels/rituel-lecture.js";
+import { RitCalcul } from "../rituels/rituel-calcul.js";
 import { RITUELS } from "../rituels/rituels-registre.js";
+import { DEFI_MOT, DEFI_PHRASE } from "../rituels/rituel-mot.js";
 import { Numeration } from "../outils/numeration.js";
 import { Reinit } from "./reinitialisation.js";
 import { JourneeFaites } from "../journee/journee-faites.js";

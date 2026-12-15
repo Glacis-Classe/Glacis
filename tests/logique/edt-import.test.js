@@ -1,8 +1,12 @@
-// modules: coeur/edition.js coeur/construction.js coeur/page.js coeur/temps.js journee/edt-modele.js journee/edt-excel.js
+// couvre: coeur/construction.js coeur/page.js coeur/temps.js journee/edt-modele.js journee/edt-excel.js journee/edt-excel-grille.js
 /* Lecture d'un emploi du temps venu d'Excel (journee/edt-excel.js) : heures, plages, cases, grille. */
-function niveauxClasse() {
-  return ["CP"];
-} // classe d'un seul niveau (eleves/eleves-et-appel.js n'est pas chargé)
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Store } from "../../src/coeur/stockage.js";
+import { EdtXlsx } from "../../src/journee/edt-excel.js";
+import "../../src/journee/edt-excel-grille.js";
+
+Store.mem.eleves = { liste: [], niveaux: ["CP"] }; // une classe d'un seul niveau (eleves/eleves-et-appel.js)
 bloc("heure Excel (fraction de journée) → « HH:MM »", () => {
   egal(EdtXlsx.heure(0.354166666), "08:30");
   egal(EdtXlsx.heure(0.6875), "16:30");

@@ -17,13 +17,44 @@
    de menus, et écoute les clics qui la concernent :
        await MaClasse.barre({modes:[{id:"jouer", nom:"Jouer", icone:"lectureMedia"}], mode:"jouer", reglages:"Règles du jeu", aide:null});
        MaClasse.sur("mode", d => …d.id…);  MaClasse.sur("reglages", d => …d.x…);  MaClasse.sur("aide", d => …);
-   (le canevas de l'atelier des applis, _canevas/canevas.js, le fait pour elle). */
+   (le canevas de l'atelier des applis, _canevas/canevas.js, le fait pour elle).
+   Erreurs : une erreur non rattrapée de l'appli (exception, promesse rejetée, écouteur de MaClasse.sur) est signalée à
+   Glacis (opération « erreur », sans réponse attendue), qui la note dans son journal des erreurs ; 20 au plus par
+   ouverture, et la même erreur une seule fois de suite. */
 (() => {
   if (window.MaClasse) return;
   const dansCadre = window.parent !== window,
     attente = new Map(),
     ecoutes = new Map();
-  let n = 0;
+  let n = 0,
+    erreursSignalees = 0,
+    derniereErreur = "";
+  /** Envoie un message du pont à Glacis (numéro de la demande, 0 quand aucune réponse n'est attendue). */
+  const envoyer = (numero, operation, donnees) =>
+    window.parent.postMessage({ pont: "ma-classe", n: numero, op: operation, ...donnees }, "*");
+  /** Signale une erreur de l'appli à Glacis, qui la note dans son journal (rien hors de Glacis). */
+  const signalerErreur = (message, endroit = "") => {
+    const texte = String(message || "erreur inconnue").slice(0, 300),
+      lieu = String(endroit).slice(0, 200);
+    if (!dansCadre || erreursSignalees >= 20 || texte + lieu === derniereErreur) return;
+    erreursSignalees++;
+    derniereErreur = texte + lieu;
+    envoyer(0, "erreur", { message: texte, endroit: lieu });
+  };
+  /* « ResizeObserver loop… » : simple avis du navigateur, sans effet sur l'appli : pas signalé */
+  addEventListener("error", evenement => {
+    if (!(evenement.message || evenement.error) || /^ResizeObserver loop/.test(evenement.message || "")) return;
+    const fichier = String(evenement.filename || "")
+      .split(/[\\/]/)
+      .pop();
+    signalerErreur(
+      evenement.error?.message || evenement.message,
+      evenement.lineno ? `${fichier} ligne ${evenement.lineno}:${evenement.colno}`.trim() : fichier
+    );
+  });
+  addEventListener("unhandledrejection", evenement =>
+    signalerErreur(evenement.reason?.message || String(evenement.reason), "promesse")
+  );
   addEventListener("message", evenement => {
     const message = evenement.data;
     if (evenement.source !== window.parent || !message || message.pont !== "ma-classe") return;
@@ -34,6 +65,7 @@
           ecouteur(message.donnees || {});
         } catch (e) {
           console.error(e);
+          signalerErreur(e?.message || String(e), "écouteur « " + message.evenement + " »");
         }
       });
       return;
@@ -54,7 +86,7 @@
           rejeter(new Error("Glacis ne répond pas."));
         }, delai);
       attente.set(id, { ok: resoudre, ko: rejeter, t: minuterie });
-      window.parent.postMessage({ pont: "ma-classe", n: id, op: operation, ...donnees }, "*");
+      envoyer(id, operation, donnees);
     });
   const api = (window.MaClasse = {
     version: 2,

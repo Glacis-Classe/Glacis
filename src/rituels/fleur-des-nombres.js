@@ -8,8 +8,7 @@
    Accroches : aucune.
    Pourquoi ainsi : les dessins sont dans fleur-dessins.js ; la fleur est montrée par l'entrée « Explorer un nombre » du registre (rituels-registre.js) ; avant, elle s'insérait
      dans le registre à son chargement, puis organisation.js l'en retirait.
-     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+     Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { $, esc } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { enLettres, nombreEnLettres } from "../coeur/nombres-en-lettres.js";
@@ -19,10 +18,10 @@ import { Calendrier } from "../calendrier/calendrier.js";
 import { flrDroite, flrFmt, flrMateriel, flrMonnaie } from "../outils/fleur-dessins.js";
 import { alea, REPS, ritPrefs, ritRegler } from "./rituels.js";
 import { RitCommandes } from "./commandes.js";
-import { ritImprimer, RitMemo, ritTete } from "./garder-imprimer.js";
-import { Rituels } from "./problemes.js";
-import { RitProgression } from "./progression.js";
 import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
+import { ritImprimer, RitMemo, ritTete } from "./garder-imprimer.js";
+import { RitProgression } from "./progression.js";
 
 const FLR_PLAGES = {
   GS: [

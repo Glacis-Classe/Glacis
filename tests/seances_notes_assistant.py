@@ -1,4 +1,4 @@
-"""Séances rangées, bouton de l'assistant discret, widget Notes lié aux Rappels (demandes du 14 novembre 2026), 1366 × 768, puis l'édition remplaçant.
+"""Séances rangées, bouton de l'assistant discret, widget Notes lié aux Rappels, 1366 × 768, puis l'édition remplaçant.
 Tableaux : le menu « Séances » est commun à tous les tableaux, rangé par tableau (celui affiché d'abord, marqué
 « affiché »), tuiles de couleur comme « Lier une séance » de Préparer ; une séance d'un autre tableau s'ouvre dans son
 tableau ; un type inconnu n'y est pas. Rituels : séances rangées par niveau et période (celle en cours d'abord, « en

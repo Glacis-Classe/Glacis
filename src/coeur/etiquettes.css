@@ -2,7 +2,7 @@
    (coeur/navigation.css). Variables --rf-* : styles/charte.css ; verres --vr-* : styles/verre.css. */
 .bulleEtiquette {
   position: fixed;
-  z-index: 2147483600;
+  z-index: calc(var(--rf-z-dessus) + 600);
   left: 0;
   top: 0;
   max-width: min(24rem, 60vw);

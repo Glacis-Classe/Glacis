@@ -1,4 +1,4 @@
-/* Prise en main : les premières étapes utiles après l'installation (demande du 29 novembre 2026).
+/* Prise en main : les premières étapes utiles après l'installation.
    · un bouton « Prise en main » sur l'écran d'accueil, à côté de « Je suis remplaçant·e », tant qu'une étape reste à faire
      et que l'enseignant ne l'a pas écarté ; il démarre Glacis et ouvre la fenêtre ;
    · la fenêtre liste les étapes : relier le dossier, la classe et les élèves, l'emploi du temps, l'apparence, le mode TBI,
@@ -85,6 +85,12 @@ const ETAPES = [
 const PriseEnMain = {
   ETAPES,
   etat: () => ({ faits: [], ecartee: false, ...(Prefs.lire().priseEnMain || {}) }),
+  /* « C'est fait » ou « À refaire » ; rien pour une étape que Glacis voit faite sans qu'elle ait été cochée */
+  boutonFaitHtml(etape) {
+    const cochee = this.etat().faits.includes(etape.id);
+    if (etape.fait && !cochee) return "";
+    return `<button type="button" class="btn" data-pem-fait="${etape.id}">${cochee ? "À refaire" : "C'est fait"}</button>`;
+  },
   /** Dit si une étape est faite : cochée à la main, ou détectée par sa propre vérification. */
   fait(e) {
     try {
@@ -134,11 +140,7 @@ const PriseEnMain = {
         etape => `<li class="priseEnMainEtape${this.fait(etape) ? " fait" : ""}" data-pem="${etape.id}">
           <span class="priseEnMainCoche" aria-hidden="true">${this.fait(etape) ? svg("coche") : ""}</span>
           <div><b>${esc(etape.titre)}</b><p>${esc(etape.texte)}</p>
-            <div class="priseEnMainBoutons"><button type="button" class="btn" data-pem-voir="${etape.id}">${svg("lectureMedia")} Me montrer</button>${
-              etape.fait && !this.etat().faits.includes(etape.id)
-                ? ""
-                : `<button type="button" class="btn" data-pem-fait="${etape.id}">${this.etat().faits.includes(etape.id) ? "À refaire" : "C'est fait"}</button>`
-            }</div></div></li>`
+            <div class="priseEnMainBoutons"><button type="button" class="btn" data-pem-voir="${etape.id}">${svg("lectureMedia")} Me montrer</button>${this.boutonFaitHtml(etape)}</div></div></li>`
       ).join("")}</ol>
       <div class="pemPied"><button type="button" class="btn" id="pemEcarter">Ne plus proposer sur l'écran d'accueil</button></div>`;
     corps

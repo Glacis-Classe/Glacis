@@ -458,10 +458,13 @@ import { AtelierBanque } from "./banque.js";
           ],
         },
       ],
+      // le corrigé, plus long sur la fiche A4
       note: ({ a4: estA4 }) =>
         "Corrigé : Moyen Âge ; Antiquité ; Époque contemporaine" +
         (estA4 ? " ; Préhistoire ; l'Époque contemporaine. Étiquettes : Antiquité (2e), Temps modernes (4e)." : ".") +
-        " Repères usuels : vers −3000 (invention de l'écriture, vers −3300 selon les manuels), 476 (fin de l'Empire romain d'Occident), 1492 (Christophe Colomb en Amérique ; 1453 dans certains manuels), 1789 (Révolution française).",
+        (" Repères usuels : vers −3000 (invention de l'écriture, vers −3300 selon les manuels), 476 (fin de l'Empire" +
+          " romain d'Occident), 1492 (Christophe Colomb en Amérique ; 1453 dans" +
+          " certains manuels), 1789 (Révolution française)."),
     },
     {
       id: "hge-cm2-reperes",
@@ -558,7 +561,10 @@ import { AtelierBanque } from "./banque.js";
           },
         ];
       },
-      note: "Émotions de base du programme (joie, tristesse, peur, colère, dégoût, surprise), à travailler à partir d'albums. Noms lus avec l'enseignant. Situations possibles à lire : « Le lapin a perdu sa carotte » (tristesse), « Le chat reçoit un cadeau » (joie), « Un orage gronde » (peur).",
+      note:
+        "Émotions de base du programme (joie, tristesse, peur, colère, dégoût, surprise), à travailler à partir" +
+        " d'albums. Noms lus avec l'enseignant. Situations possibles à lire : « Le lapin a perdu sa carotte »" +
+        " (tristesse), « Le chat reçoit un cadeau » (joie), « Un orage gronde » (peur).",
     },
     {
       id: "emc-ce1-emotions-autres",
@@ -664,7 +670,9 @@ import { AtelierBanque } from "./banque.js";
           objets: [fig(0, 0, largeurPage, estA4 ? 70 : 44)],
         },
       ],
-      note: "Le drapeau tricolore est un symbole de la République, présent sur la façade de l'école et de la mairie ; le bleu est près du mât. Lien possible : l'hymne national (La Marseillaise), le 14 Juillet.",
+      note:
+        "Le drapeau tricolore est un symbole de la République, présent sur la façade de l'école et de la mairie ; le" +
+        " bleu est près du mât. Lien possible : l'hymne national (La Marseillaise), le 14 Juillet.",
     },
     {
       id: "emc-cm1-symboles",

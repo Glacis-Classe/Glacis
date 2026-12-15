@@ -289,5 +289,5 @@
   background: var(--rf-sel-doux);
   border-radius: 4px;
   pointer-events: none;
-  z-index: 20;
+  z-index: var(--rf-z-vue);
 }

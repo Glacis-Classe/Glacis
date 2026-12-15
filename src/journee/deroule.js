@@ -21,7 +21,7 @@ import { ajouterJours, memeJour } from "../calendrier/calendrier.js";
 import { ecrireJour, jour } from "../eleves/eleves-et-appel.js";
 import { creneaux, prochainJourDeClasse } from "./edt-modele.js";
 
-/* ---------- Déroulé de la journée : L'ENSEIGNANT VALIDE chaque activité (décision du 14 novembre 2026) ----------
+/* ---------- Déroulé de la journée : L'ENSEIGNANT VALIDE chaque activité ----------
    Stocké dans suivi/AAAA-MM-JJ.json : deroule = { cur, journal[] } (les anciens champs i, debut et force sont ignorés).
    cur, le POINTEUR, est l'activité en cours : {i, id?, titre, depuis, ancre?, avant?}, ou {fin:true, depuis, avant?}.
    · Il est posé à la première observation de la journée commencée (Deroule.ancrer, à chaque tour de boucle) sur l'activité
@@ -70,7 +70,8 @@ function noterBilan(donneesJour, creneau, i, action) {
   action?.(x);
   return x;
 }
-/** L'ÉCRAN DE LA JOURNÉE ET LE BILAN DE PRÉPARER s'inscrivent ici (ce module n'importe ni rendu.js ni l'écran « Après la classe », qui l'importent) : le déroulé, l'aperçu et le cahier journal les font
+/** L'ÉCRAN DE LA JOURNÉE ET LE BILAN DE PRÉPARER s'inscrivent ici (ce module n'importe ni rendu.js ni l'écran « Après
+ *  la classe », qui l'importent) : le déroulé, l'aperçu et le cahier journal les font
    redessiner sans les connaître. rendu.js déclare rendre et oublier, Préparer (preparer/apres-classe.js) oublierBilan ;
    rapport.js et le mode remplaçant déclarent ce qui suit chaque geste une fois la journée finie (declarerFin). Dans la
    page construite, tous sont inscrits avant le premier geste. */
@@ -92,7 +93,58 @@ const EcranJournee = {
     this.apresFin.push(fonction);
   },
 };
-/** Le déroulé d'aujourd'hui : l'activité en cours (le pointeur, ancrer, resoudre), les gestes de l'enseignant (valider, precedente, aller, passer, rattraper, horaire, statut, note) et le seul point d'écriture de la section « deroule » (enregistrer). */
+/* le rang de l'activité du pointeur : par son identifiant, puis par son rang s'il a gardé son titre, puis par son titre */
+function rangDuPointeur(courant, plan) {
+  let i = courant.id ? plan.findIndex(creneau => creneau.id === courant.id) : -1;
+  if (
+    i < 0 &&
+    Number.isInteger(courant.i) &&
+    plan[courant.i] &&
+    (!courant.titre || plan[courant.i].titre === courant.titre)
+  )
+    i = courant.i;
+  if (i < 0 && courant.titre) i = plan.findIndex(creneau => creneau.titre === courant.titre);
+  return i;
+}
+
+/* les pauses passées s'effacent seules : l'activité qui suit commence à la fin de la pause */
+function sauterLesPausesPassees(plan, i, debut, minutes, date) {
+  while (i < plan.length && plan[i].type === "pause" && minutes >= minutesDepuisMinuit(plan[i].fin)) {
+    const finActivite = aLHeure(date, plan[i].fin);
+    if (finActivite > debut) debut = finActivite;
+    i++;
+  }
+  return { i, debut };
+}
+
+/* pas d'ancrage du pointeur en aperçu, pendant une réinitialisation, dossier connu mais pas encore relié, ni quand
+   Glacis est ouvert sur un autre poste */
+function ancrageSuspendu() {
+  return Apercu.date || Store.gele || (!Store.dir && Dossier.relie()) || Dossier.autrePoste();
+}
+
+/* l'ancien pointeur, gardé pour revenir en arrière (null s'il n'y en avait pas) */
+function pointeurDAvant(enCours) {
+  if (enCours && !enCours.fin)
+    return {
+      i: enCours.i,
+      ...(enCours.id ? { id: enCours.id } : {}),
+      titre: enCours.titre,
+      depuis: enCours.depuis,
+    };
+  if (enCours?.fin) return { fin: true, depuis: enCours.depuis };
+  return null;
+}
+
+/* le pointeur posé sur le créneau k, ou sur la fin de la journée */
+function pointeurSur(plan, k, depuis) {
+  if (k >= plan.length) return { fin: true, depuis: depuis.toISOString() };
+  return { i: k, ...(plan[k].id ? { id: plan[k].id } : {}), titre: plan[k].titre, depuis: depuis.toISOString() };
+}
+
+/** Le déroulé d'aujourd'hui : l'activité en cours (le pointeur, ancrer, resoudre), les gestes de l'enseignant
+ *  (valider, precedente, aller, passer, rattraper, horaire, statut, note) et le seul point d'écriture de la section «
+ *  deroule » (enregistrer). */
 const Deroule = {
   /* en aperçu d'un autre jour (Apercu), rien n'est lu ni noté */
   etat() {
@@ -138,24 +190,11 @@ const Deroule = {
   resoudre(courant, plan, date = maintenant()) {
     if (!courant || !plan?.length) return null;
     if (courant.fin) return { i: plan.length, debut: null };
-    let i = courant.id ? plan.findIndex(creneau => creneau.id === courant.id) : -1;
-    if (
-      i < 0 &&
-      Number.isInteger(courant.i) &&
-      plan[courant.i] &&
-      (!courant.titre || plan[courant.i].titre === courant.titre)
-    )
-      i = courant.i;
-    if (i < 0 && courant.titre) i = plan.findIndex(creneau => creneau.titre === courant.titre);
+    let i = rangDuPointeur(courant, plan);
     if (i < 0) return null;
     const minutes = date.getHours() * 60 + date.getMinutes();
     let debut = courant.depuis ? new Date(courant.depuis) : aLHeure(date, plan[i].debut);
-    /* les pauses passées s'effacent seules : l'activité qui suit commence à la fin de la pause */
-    while (i < plan.length && plan[i].type === "pause" && minutes >= minutesDepuisMinuit(plan[i].fin)) {
-      const finActivite = aLHeure(date, plan[i].fin);
-      if (finActivite > debut) debut = finActivite;
-      i++;
-    }
+    ({ i, debut } = sauterLesPausesPassees(plan, i, debut, minutes, date));
     if (plan[i]?.type === "pause")
       debut = minutes >= minutesDepuisMinuit(plan[i].debut) ? aLHeure(date, plan[i].debut) : null;
     return { i, debut };
@@ -163,21 +202,8 @@ const Deroule = {
   /* poser le pointeur sur le créneau k (k = sl.length : la journée est finie) ; l'ancien est gardé (cur.avant) pour revenir
      en arrière en décochant l'activité validée par erreur ; « depuis » : heure de début, maintenant par défaut */
   pointer(suivi, plan, k, depuis = maintenant()) {
-    const avant =
-      suivi.enCours && !suivi.enCours.fin
-        ? {
-            i: suivi.enCours.i,
-            ...(suivi.enCours.id ? { id: suivi.enCours.id } : {}),
-            titre: suivi.enCours.titre,
-            depuis: suivi.enCours.depuis,
-          }
-        : suivi.enCours?.fin
-          ? { fin: true, depuis: suivi.enCours.depuis }
-          : null;
-    suivi.enCours =
-      k >= plan.length
-        ? { fin: true, depuis: depuis.toISOString() }
-        : { i: k, ...(plan[k].id ? { id: plan[k].id } : {}), titre: plan[k].titre, depuis: depuis.toISOString() };
+    const avant = pointeurDAvant(suivi.enCours);
+    suivi.enCours = pointeurSur(plan, k, depuis);
     if (avant) suivi.enCours.avant = avant;
     delete suivi.force;
     delete suivi.i;
@@ -187,7 +213,7 @@ const Deroule = {
      demarrage.js). Jamais en aperçu, ni pendant une réinitialisation, ni dossier connu mais pas encore relié (le jour lu
      plus tard ne doit pas être écrasé), ni quand Glacis est ouvert sur un autre poste (écritures automatiques suspendues) */
   ancrer() {
-    if (Apercu.date || Store.gele || (!Store.dir && Dossier.relie()) || Dossier.autrePoste()) return false;
+    if (ancrageSuspendu()) return false;
     const date = maintenant(),
       plan = creneaux(date);
     if (!plan?.length) return false;
@@ -478,33 +504,47 @@ const aLHeure = (date, h) => {
   const [heures, minutes] = String(h).split(":").map(Number);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), heures, minutes);
 };
+/* aperçu d'un autre jour : il tient lieu de journée, mais s'arrête de lui-même au bout de 30 minutes (rend null alors,
+   ou si ce jour n'a pas de plan) */
+function etatDeLApercu() {
+  if (Date.now() - Apercu.depuis > 30 * 60000) {
+    Apercu.date = null;
+    EcranJournee.oublier();
+    return null;
+  }
+  const plan = creneaux(Apercu.date);
+  if (!plan?.length) return null;
+  const i = Math.min(Apercu.i, plan.length - 1);
+  return {
+    type: "cours",
+    sl: plan,
+    jour: Apercu.date,
+    i,
+    ih: i,
+    debut: null,
+    force: false,
+    avant: false,
+    apercu: true,
+  };
+}
+/* journée finie : dernière activité validée, ou 15 min (FIN_GRACE) après la fin prévue, sauf pointeur posé après ce délai */
+function journeeFinieAuPointeur(pointe, plan, courant, minutes, date) {
+  const fin = Math.max(...plan.map(creneau => minutesDepuisMinuit(creneau.fin))),
+    dep = courant.depuis ? new Date(courant.depuis) : null;
+  return (
+    pointe.i >= plan.length ||
+    (minutes >= fin + FIN_GRACE &&
+      !(dep && memeJour(dep, date) && dep.getHours() * 60 + dep.getMinutes() >= fin + FIN_GRACE))
+  );
+}
 /** où en est la journée : hors classe (off), en cours (cours), finie (apres) ; sans date, un aperçu ouvert depuis moins de
    30 min montre son jour. Aujourd'hui, l'activité en cours est celle du POINTEUR (validations de l'enseignant, voir plus
    haut) ; sans pointeur (journée pas encore observée, autre jour), celle de l'horaire. ih : l'activité de l'horaire ;
    force : le pointeur n'est pas sur l'activité de l'horaire (en avance ou en retard) ; avant : la classe n'a pas commencé. */
 function etatJournee(date) {
-  // aperçu d'un autre jour : il tient lieu de journée, mais s'arrête de lui-même au bout de 30 minutes
   if (Apercu.date && date === undefined) {
-    if (Date.now() - Apercu.depuis > 30 * 60000) {
-      Apercu.date = null;
-      EcranJournee.oublier();
-    } else {
-      const plan = creneaux(Apercu.date);
-      if (plan?.length) {
-        const i = Math.min(Apercu.i, plan.length - 1);
-        return {
-          type: "cours",
-          sl: plan,
-          jour: Apercu.date,
-          i,
-          ih: i,
-          debut: null,
-          force: false,
-          avant: false,
-          apercu: true,
-        };
-      }
-    }
+    const etat = etatDeLApercu();
+    if (etat) return etat;
   }
   // journée réelle : le plan du jour et l'activité que l'horaire indique
   if (date === undefined) date = maintenant();
@@ -518,15 +558,7 @@ function etatJournee(date) {
   const courant = memeJour(date, maintenant()) ? Deroule.etat().enCours : null,
     pointe = courant ? Deroule.resoudre(courant, plan, date) : null;
   if (pointe) {
-    // journée finie : dernière activité validée, ou 15 min (FIN_GRACE) après la fin prévue, sauf pointeur posé après ce délai
-    const fin = Math.max(...plan.map(creneau => minutesDepuisMinuit(creneau.fin))),
-      dep = courant.depuis ? new Date(courant.depuis) : null;
-    if (
-      pointe.i >= plan.length ||
-      (minutes >= fin + FIN_GRACE &&
-        !(dep && memeJour(dep, date) && dep.getHours() * 60 + dep.getMinutes() >= fin + FIN_GRACE))
-    )
-      return apres();
+    if (journeeFinieAuPointeur(pointe, plan, courant, minutes, date)) return apres();
     return {
       type: "cours",
       sl: plan,

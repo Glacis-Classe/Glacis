@@ -164,6 +164,11 @@ const Chrono = {
       zone.innerHTML = texte;
     }
   },
+  /* le mot du bouton principal : on arrête ce qui tourne, on reprend ce qui a commencé */
+  motDuBouton(tempsEcoule) {
+    if (this.marche) return "Arrêter";
+    return tempsEcoule ? "Reprendre" : "Démarrer";
+  },
   /** Met les boutons dans l'état du chronomètre : « Démarrer », « Arrêter » ou « Reprendre » ; tour et remise à
    *  zéro grisés quand ils ne servent à rien. */
   majBoutons() {
@@ -173,8 +178,7 @@ const Chrono = {
     const bouton = $("#chronometreDepart", fenetre),
       tempsEcoule = this.ecoule();
     bouton.innerHTML =
-      svg(this.marche ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte") +
-      (this.marche ? "Arrêter" : tempsEcoule ? "Reprendre" : "Démarrer");
+      svg(this.marche ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte") + this.motDuBouton(tempsEcoule);
     $(".chronometreCarte", corps).classList.toggle("chronometreEnMarche", this.marche);
     $(".chronometreCarte", corps).classList.toggle("pause", !this.marche && tempsEcoule > 0);
     $("#chTour", fenetre).disabled = !this.marche;
@@ -196,7 +200,9 @@ const Chrono = {
     liste.innerHTML = this.tours
       .map(
         (tour, rang) =>
-          `<li class="${tour.duree === meilleur ? "best" : ""}"><b>${this.tours.length > 1 ? `Tour ${rang + 1}` : "Temps"}</b><span>${this.fmt(tour.duree)}</span>${rang ? `<span class="small">total ${this.fmt(tour.tot)}</span>` : ""}</li>`
+          `<li class="${tour.duree === meilleur ? "best" : ""}">` +
+          `<b>${this.tours.length > 1 ? `Tour ${rang + 1}` : "Temps"}</b>` +
+          `<span>${this.fmt(tour.duree)}</span>${rang ? `<span class="small">total ${this.fmt(tour.tot)}</span>` : ""}</li>`
       )
       .reverse()
       .join("");

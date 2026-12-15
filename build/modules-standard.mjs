@@ -1,7 +1,8 @@
-/* Retrait des import / export d'un module de src/ : le texte que lisent les contrôles, les tests rapides et l'analyse.
+/* Retrait des import / export d'un module de src/ : le texte que lisent les contrôles et l'analyse.
    Même règle et même résultat que build/modules_standard.py (la construction, en Python) ; tests/logique.py le vérifie
-   pour chaque module. Employé par les tests rapides (tests/logique/lanceur.mjs) et l'analyse des dépendances
-   (build/dependances.mjs). Explications : voir build/modules_standard.py. */
+   pour chaque module. Employé par l'écriture des import / export (build/imports.mjs), l'analyse des dépendances
+   (build/dependances.mjs) et celle des données (build/donnees.mjs). Les tests de logique, eux, importent les vrais
+   modules (tests/logique/). Explications : voir build/modules_standard.py. */
 
 const IMPORTS = /^(?:import\s*\{[^}]*\}\s*from\s*"[^"\n]+";\n)+\n/m;
 const EXPORTS = /\n\nexport\s*\{[^}]*\};\n$/;

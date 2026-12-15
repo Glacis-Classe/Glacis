@@ -23,6 +23,12 @@ const flrFmt = (n, nombreDecimales) => {
     [e, chiffres] = texte.split(".");
   return e.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (chiffres ? "," + chiffres : "");
 };
+/* le début de la droite : l'unité (ou le dixième…) en dessous ; pour un entier, la dizaine en dessous, ou 5 avant une
+   dizaine ronde (sans descendre sous 0) */
+function debutDeLaDroite(n, nombreDecimales) {
+  if (nombreDecimales) return Math.floor(n * 10 ** (nombreDecimales - 1) + 1e-9) / 10 ** (nombreDecimales - 1);
+  return n % 10 ? Math.floor(n / 10) * 10 : Math.max(0, n - 5);
+}
 /* droite graduée : 10 intervalles autour du nombre, flèche sur le nombre */
 /** La droite graduée (10 intervalles) autour d'un nombre, avec une flèche sur le nombre.
  * @param {number} n
@@ -30,11 +36,7 @@ const flrFmt = (n, nombreDecimales) => {
  * @returns {string} le SVG */
 function flrDroite(n, nombreDecimales) {
   const pas = nombreDecimales ? 10 ** -nombreDecimales : 1,
-    debut = nombreDecimales
-      ? Math.floor(n * 10 ** (nombreDecimales - 1) + 1e-9) / 10 ** (nombreDecimales - 1)
-      : n % 10
-        ? Math.floor(n / 10) * 10
-        : Math.max(0, n - 5);
+    debut = debutDeLaDroite(n, nombreDecimales);
   const fin = debut + 10 * pas,
     abscisse = valeur => 22 + ((valeur - debut) / (fin - debut)) * 216,
     ecrire = valeur => flrFmt(valeur, nombreDecimales),
@@ -46,7 +48,9 @@ function flrDroite(n, nombreDecimales) {
     dessin += `<line x1="${abscisse(valeur)}" y1="${gros ? 31 : 34}" x2="${abscisse(valeur)}" y2="${gros ? 49 : 46}" stroke="#1d2733" stroke-width="${gros ? 2 : 1.3}"/>`;
   }
   dessin += `<text x="${abscisse(debut)}" y="68" class="flrDt">${ecrireCourt(debut)}</text><text x="${abscisse(fin)}" y="68" class="flrDt">${ecrireCourt(fin)}</text>`;
-  dessin += `<text x="${abscisse(n)}" y="12" class="flrDt rouge">${ecrire(n)}</text><path d="M${abscisse(n)} 16v12m-4.5-5 4.5 5 4.5-5" stroke="#d23b3b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  dessin +=
+    `<text x="${abscisse(n)}" y="12" class="flrDt rouge">${ecrire(n)}</text>` +
+    `<path d="M${abscisse(n)} 16v12m-4.5-5 4.5 5 4.5-5" stroke="#d23b3b" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   return `<svg viewBox="0 0 260 76" class="flrSvg">${dessin}</svg>`;
 }
 /* matériel : plaques, barres, cubes (même dessin que le tableau de numération) */
@@ -99,11 +103,13 @@ function flrMonnaie(cents, numer) {
   /** Une pile de « k » images de la pièce ou du billet de valeur « valeur », qui se chevauchent un peu. */
   const image = (valeur, k) => {
     const modele = PIECES.find(candidate => candidate.valeur === valeur),
-      w = modele.w ? 4.3 : (modele.diametre / 25.75) * 2.1;
+      w = modele.w ? 4.3 : (modele.diametre / 25.75) * 2.1,
+      recouvrement = `;margin-left:-${(w * (modele.w ? 0.7 : 0.5)).toFixed(2)}em`;
     return Array.from(
       { length: k },
       (_, i) =>
-        `<img src="${MONNAIE_IMG[valeur]}" class="${modele.w ? "b" : "p"}" style="width:${w.toFixed(2)}em${i ? `;margin-left:-${(w * (modele.w ? 0.7 : 0.5)).toFixed(2)}em` : ""}" alt="">`
+        `<img src="${MONNAIE_IMG[valeur]}" class="${modele.w ? "b" : "p"}" ` +
+        `style="width:${w.toFixed(2)}em${i ? recouvrement : ""}" alt="">`
     ).join("");
   };
   const ligne = groupe =>
@@ -148,7 +154,9 @@ const PIPS = {
   ],
 };
 const deSvg = n =>
-  `<svg viewBox="0 0 10 10" class="fleurDe"><rect x=".4" y=".4" width="9.2" height="9.2" rx="1.6" fill="#fff" stroke="#1d2733" stroke-width=".35"/>${(PIPS[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".95" fill="#1d2733"/>`).join("")}</svg>`;
+  `<svg viewBox="0 0 10 10" class="fleurDe">` +
+  `<rect x=".4" y=".4" width="9.2" height="9.2" rx="1.6" fill="#fff" stroke="#1d2733" stroke-width=".35"/>` +
+  `${(PIPS[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".95" fill="#1d2733"/>`).join("")}</svg>`;
 /** Une main (gauche, ou son miroir) avec « levees » doigts levés, dans l'ordre : pouce, index, majeur, annulaire,
  *  auriculaire. */
 function main_(levees, miroir) {
@@ -178,7 +186,12 @@ function main_(levees, miroir) {
     levees >= 1
       ? ""
       : `<rect x="44" y="92" width="38" height="15" rx="7.5" transform="rotate(-14 63 99)" fill="${peau}" stroke="${trait}" stroke-width="${epaisseur}"/>`;
-  return `<svg viewBox="0 0 128 150" class="rMain"${miroir ? ' style="transform:scaleX(-1)"' : ""}>${doigts}${pouce}<rect x="16" y="66" width="70" height="76" rx="22" fill="${peau}" stroke="${trait}" stroke-width="${epaisseur}"/>${levees >= 1 ? `<path d="M74 92q8 -2 12 -12" fill="none" stroke="${trait}" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>` : ""}${replie}</svg>`;
+  const paume = `<rect x="16" y="66" width="70" height="76" rx="22" fill="${peau}" stroke="${trait}" stroke-width="${epaisseur}"/>`,
+    pli = `<path d="M74 92q8 -2 12 -12" fill="none" stroke="${trait}" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`;
+  return (
+    `<svg viewBox="0 0 128 150" class="rMain"${miroir ? ' style="transform:scaleX(-1)"' : ""}>` +
+    `${doigts}${pouce}${paume}${levees >= 1 ? pli : ""}${replie}</svg>`
+  );
 }
 /** « n » points posés au hasard, sans se chevaucher. */
 function collection(n) {

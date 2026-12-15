@@ -52,9 +52,16 @@ const Accueil = {
     }
     ecranDepart.classList.add("accSortie"); /* plus aucun clic sur l'accueil ; ils passent à l'appli */
     /* chaque élément est figé à sa place, sinon tout se recentre d'un coup quand la fenêtre grandit */
-    const figes = [...ecranDepart.children]
+    const figes = [.../** @type {HTMLCollectionOf<HTMLElement>} */ (ecranDepart.children)]
       .filter(element => !element.classList.contains("thFond") && element.getClientRects().length)
-      .map(element => [element, element.style.cssText, element.getBoundingClientRect()]);
+      .map(
+        element =>
+          /** @type {[HTMLElement, string, DOMRect]} */ ([
+            element,
+            element.style.cssText,
+            element.getBoundingClientRect(),
+          ])
+      );
     figes.forEach(([element, , rect]) =>
       Object.assign(element.style, {
         position: "fixed",
@@ -85,6 +92,7 @@ const Accueil = {
       if (Math.abs(dx) + Math.abs(dy) > 0.5)
         element.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 420, easing: Mouv.doux });
     });
+    /** @type {KeyframeAnimationOptions} */
     const reglageAnim = { duration: 520, delay: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" };
     this.carte()?.animate([{ scale: "1" }, { scale: "1.05" }], reglageAnim);
     $("#app")?.animate([{ scale: "1.025" }, { scale: "1" }], { duration: 760, easing: Mouv.doux });

@@ -22,8 +22,7 @@ Preuves, sinon rien n'est écrit :
    lignes vides) sont identiques avant et après.
 
 Les plafonds des contrôles (build/cliquets-autorises.txt, build/valeurs-autorisees.txt, build/noms-autorises.txt)
-de la feuille d'origine se répartissent entre les morceaux : chacun reçoit ce qu'il contient (règle du
-6 décembre 2026). La somme reste la même, sauf pour une mesure comptée une fois par fichier (les noms courts du HTML) :
+de la feuille d'origine se répartissent entre les morceaux : chacun reçoit ce qu'il contient. La somme reste la même, sauf pour une mesure comptée une fois par fichier (les noms courts du HTML) :
 l'outil dit alors de combien elle monte.
 """
 

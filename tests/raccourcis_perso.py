@@ -1,4 +1,4 @@
-"""Raccourcis clavier modifiables (20 novembre 2026) : Réglages › Aide et raccourcis, un clic sur une
+"""Raccourcis clavier modifiables : Réglages › Aide et raccourcis, un clic sur une
 touche puis la nouvelle lettre ; la lettre déjà prise est échangée ; Suppr retire la touche ; Échap annule (la fenêtre
 des Réglages reste ouverte) ; un chiffre est refusé ; la touche change aussi dans la navigation (data-touche,
 aria-keyshortcuts, infobulle) ; « A » de la boîte à outils ne vaut plus quand sa touche change ; « Revenir aux touches

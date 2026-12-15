@@ -418,10 +418,11 @@ Resultats.declarerPartie({
         : this.bilanDe(e, this.compsLsu(k, i));
     const bande = bilan ? TRANCHES[tranche(bilan.pct)] : null,
       enT = DISC_EN[k] || "";
+    const ouvertures = k === "g" ? bande?.ouvG : bande?.ouvD;
     const parTranche = bande
       ? groupe(
           `D'après sa réussite (${this.pct(bilan.pct)})`,
-          (k === "g" ? bande.ouvG : bande.ouvD).map(phrase => phrase.replace(/\{N\}/g, e).replace(/\{en\}/g, enT))
+          ouvertures.map(phrase => phrase.replace(/\{N\}/g, e).replace(/\{en\}/g, enT))
         )
       : "";
     if (k === "g") {
@@ -555,9 +556,11 @@ const Propositions = {
     if (modele.includes("{N}")) contexte.dit = true;
     return this.remplir(modele, { ...contexte, ...extra });
   },
+  /** L'évolution de la réussite en points (« +12 points »), ou « stable » sous 3 points. */
   evolTxt(x) {
     const points = Math.round(x * 100);
-    return Math.abs(points) < 3 ? "stable" : `${points > 0 ? "+" : ""}${points} points`;
+    if (Math.abs(points) < 3) return "stable";
+    return `${points > 0 ? "+" : ""}${points} points`;
   },
   /** Remplace dans une phrase modèle les repères {N}, {en}, {L} et {X} par leurs valeurs. */
   remplir(modele, contexte) {
@@ -646,26 +649,23 @@ const Propositions = {
     let contexte;
     /** Écrit la phrase d'une liste de points : avec des noms de domaines ou avec des compétences, selon ce que
      *  contient la liste. */
-    const phrase = (elements, avecEn, deuxPoints, x = 0) =>
-      !elements.length
-        ? ""
-        : elements.every(element => !element.dom)
-          ? this.tpl(deuxPoints, n + x, contexte, { L: this.liste(elements.map(element => element.nom)) })
-          : this.tpl(avecEn, n + x, contexte, { L: this.listeEn(elements) });
+    const phrase = (elements, avecEn, deuxPoints, x = 0) => {
+      if (!elements.length) return "";
+      if (elements.every(element => !element.dom))
+        return this.tpl(deuxPoints, n + x, contexte, { L: this.liste(elements.map(element => element.nom)) });
+      return this.tpl(avecEn, n + x, contexte, { L: this.listeEn(elements) });
+    };
     const fin = bande.finD
       ? this.pick(bande.finD, n)
       : this.pick(AMORCES_D[k]?.conseils || AMORCES_D.commun.conseils, n + 3);
     const detail =
       !analyse.forts.length && !analyse.faibles.length ? this.pick(AMORCES_D[k]?.[position] || [], n + 1) || "" : "";
     /* un recul n'est signalé que s'il est net, ou si les acquis sont fragiles */
-    const evol =
-      analyse.evol == null
-        ? ""
-        : analyse.evol >= 0.15
-          ? this.pick(PROPOS.monte, n)
-          : analyse.evol <= (numeroTranche <= 3 ? -0.15 : -0.25)
-            ? this.pick(PROPOS.baisse, n)
-            : "";
+    const evol = this.phraseEvolution(analyse.evol, numeroTranche, n, {
+      monte: 0.15,
+      reculFragile: -0.15,
+      recul: -0.25,
+    });
     let nombreForts = 2,
       nombreFaibles = 2,
       texte = "";
@@ -686,8 +686,17 @@ const Propositions = {
       texte = parts.filter(Boolean).join(" ");
       if (texte.length <= LSU_LIM.discipline) break;
     }
-    const raisons = [
-      `${analyse.bilan.n} évaluation${analyse.bilan.n > 1 ? "s" : ""} · réussite ${resultats.pct(analyse.bilan.pct)} (tranche ${bande.nom}) · positionnement ${resultats.sig(position)}${man && man !== analyse.bilan.pos ? ` (livret : ${resultats.sig(man)}, choisi)` : ""}`,
+    return { texte: texte.slice(0, LSU_LIM.discipline), raisons: this.raisonsDiscipline(analyse, bande, man, i) };
+  },
+  /** Ce sur quoi s'appuie la proposition d'une discipline : réussite, positionnement, points forts, à consolider,
+   *  évolution et absences. */
+  raisonsDiscipline(analyse, bande, man, i) {
+    const resultats = Resultats,
+      position = analyse.bilan.pos,
+      pluriel = analyse.bilan.n > 1 ? "s" : "",
+      choisi = man && man !== analyse.bilan.pos ? ` (livret : ${resultats.sig(man)}, choisi)` : "";
+    return [
+      `${analyse.bilan.n} évaluation${pluriel} · réussite ${resultats.pct(analyse.bilan.pct)} (tranche ${bande.nom}) · positionnement ${resultats.sig(position)}${choisi}`,
       analyse.forts.length &&
         `Points forts : ${analyse.forts
           .slice(0, 3)
@@ -701,7 +710,16 @@ const Propositions = {
       analyse.evol != null && `Depuis ${resultats.perNom(i - 1)} : ${this.evolTxt(analyse.evol)} (réussite)`,
       analyse.abs && `Absences aux évaluations : ${analyse.abs}`,
     ].filter(Boolean);
-    return { texte: texte.slice(0, LSU_LIM.discipline), raisons };
+  },
+  /** La phrase sur l'évolution depuis la période d'avant : une montée nette, ou un recul net (signalé plus tôt quand
+   *  les acquis sont fragiles, tranches 1 à 3) ; rien sinon.
+   *  @param {number|null} evol l'écart de réussite avec la période d'avant (null : pas de période d'avant)
+   *  @param {{monte: number, reculFragile: number, recul: number}} seuils les écarts qui comptent */
+  phraseEvolution(evol, numeroTranche, n, seuils) {
+    if (evol == null) return "";
+    if (evol >= seuils.monte) return this.pick(PROPOS.monte, n);
+    if (evol <= (numeroTranche <= 3 ? seuils.reculFragile : seuils.recul)) return this.pick(PROPOS.baisse, n);
+    return "";
   },
   /** La plus belle réussite (top) et le point le plus urgent (bas), au niveau des domaines ou des compétences. */
   pointsExtremes(analyses) {
@@ -724,6 +742,27 @@ const Propositions = {
       .sort((premier, second) => premier.moy - second.moy || second.n - premier.n)[0];
     return { top, bas };
   },
+  /** Le point le plus urgent dans une phrase : un domaine se nomme seul, une compétence avec sa discipline. */
+  pointUrgent(bas) {
+    return bas.dom ? bas.nom : `${bas.nom} ${bas.en}`;
+  },
+  /** Les disciplines nettement au-dessus (3 au plus) ou au-dessous (2 au plus) de la réussite d'ensemble.
+   *  @param {object[]} analyses l'analyse de chaque discipline (detail.bilan.pct : sa réussite)
+   *  @param {number} ensemble la réussite de l'élève toutes disciplines confondues (0 à 1) */
+  disciplinesMarquantes(analyses, ensemble) {
+    const reussite = analyse => analyse.detail.bilan.pct;
+    const forts = analyses
+      .filter(
+        analyse => reussite(analyse) >= 0.65 && (reussite(analyse) >= 0.9 || reussite(analyse) >= ensemble + 0.05)
+      )
+      .sort((premier, second) => second.detail.bilan.pct - premier.detail.bilan.pct)
+      .slice(0, 3);
+    const faibles = analyses
+      .filter(analyse => reussite(analyse) < 0.65 && (reussite(analyse) < 0.35 || reussite(analyse) <= ensemble - 0.05))
+      .sort((premier, second) => premier.detail.bilan.pct - second.detail.bilan.pct)
+      .slice(0, 2);
+    return { forts, faibles };
+  },
   /* ---------- appréciation générale ---------- */
   gen(e, i, n) {
     const resultats = Resultats,
@@ -732,7 +771,6 @@ const Propositions = {
         .map(discipline => ({ x: discipline, detail: this.analyse(e, discipline.k, i) }))
         .filter(discipline => discipline.detail);
     if (!analyses.length) return null;
-    const reussite = analyse => analyse.detail.bilan.pct;
     const bilan = resultats.bilanDe(
         e,
         discs.flatMap(discipline => resultats.compsLsu(discipline.k, i))
@@ -742,18 +780,7 @@ const Propositions = {
       bande = TRANCHES[numeroTranche],
       contexte = { N: e, dit: false };
     /* disciplines nettement au-dessus ou au-dessous de la réussite d'ensemble */
-    const forts = analyses
-      .filter(
-        analyse => reussite(analyse) >= 0.65 && (reussite(analyse) >= 0.9 || reussite(analyse) >= bilan.pct + 0.05)
-      )
-      .sort((premier, second) => second.detail.bilan.pct - premier.detail.bilan.pct)
-      .slice(0, 3);
-    const faibles = analyses
-      .filter(
-        analyse => reussite(analyse) < 0.65 && (reussite(analyse) < 0.35 || reussite(analyse) <= bilan.pct - 0.05)
-      )
-      .sort((premier, second) => premier.detail.bilan.pct - second.detail.bilan.pct)
-      .slice(0, 2);
+    const { forts, faibles } = this.disciplinesMarquantes(analyses, bilan.pct);
     const enDisciplines = liste => this.liste(liste.map(entree => DISC_EN[entree.x.k]));
     const { top, bas } = this.pointsExtremes(analyses);
     const prev =
@@ -772,19 +799,21 @@ const Propositions = {
       forts.length ? this.tpl(PROPOS.fortsG, n + 1, contexte, { L: enDisciplines(forts) }) : "",
       top ? this.tpl(PROPOS.pointeG, n, contexte, { X: this.enPhrase(top) }) : "",
       faibles.length ? this.tpl(PROPOS.faiblesG, n + 2, contexte, { L: enDisciplines(faibles) }) : "",
-      bas ? this.tpl(PROPOS.prioriteG, n, contexte, { X: bas.dom ? bas.nom : `${bas.nom} ${bas.en}` }) : "",
-      evol == null
-        ? ""
-        : evol >= 0.12
-          ? this.pick(PROPOS.monte, n)
-          : evol <= (numeroTranche <= 3 ? -0.12 : -0.22)
-            ? this.pick(PROPOS.baisse, n)
-            : "",
+      bas ? this.tpl(PROPOS.prioriteG, n, contexte, { X: this.pointUrgent(bas) }) : "",
+      this.phraseEvolution(evol, numeroTranche, n, { monte: 0.12, reculFragile: -0.12, recul: -0.22 }),
       abs && abs >= (abs + nEv) * 0.3 ? PROPOS.absG[0] : "",
       acc.length ? this.remplir(this.pick(PROPOS.accG, n), { L: acc.join(", ") }) : "",
       this.pick(bande.finG, n + 1),
     ];
-    const raisons = [
+    const raisons = this.raisonsGenerale({ bilan, bande, position, analyses, top, bas, evol, abs, acc }, i);
+    return { texte: parts.filter(Boolean).join(" ").slice(0, LSU_LIM.generale), raisons };
+  },
+  /** Ce sur quoi s'appuie la proposition d'appréciation générale : ensemble, chaque discipline, plus belle réussite,
+   *  point urgent, évolution, absences et accompagnement. */
+  raisonsGenerale({ bilan, bande, position, analyses, top, bas, evol, abs, acc }, i) {
+    const resultats = Resultats,
+      reussite = analyse => analyse.detail.bilan.pct;
+    return [
       `Ensemble : ${bilan.n} évaluations · réussite ${resultats.pct(bilan.pct)} (tranche ${bande.nom}) · positionnement ${resultats.sig(position)}`,
       `Par discipline : ${analyses.map(analyse => `${analyse.x.n} ${resultats.pct(reussite(analyse))}`).join(" · ")}`,
       top && `Plus belle réussite : ${top.nom} (${top.en})`,
@@ -794,7 +823,6 @@ const Propositions = {
       acc.length && `Accompagnement : ${acc.join(", ")}`,
       "À compléter avec vos observations : attitude, participation, autonomie (amorces).",
     ].filter(Boolean);
-    return { texte: parts.filter(Boolean).join(" ").slice(0, LSU_LIM.generale), raisons };
   },
   proposer(e, k, i, essai = 0) {
     const n = this.graine(e + "|" + k + "|" + i) + essai;

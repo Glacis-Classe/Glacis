@@ -83,7 +83,7 @@
   bottom: 1rem;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 30;
+  z-index: calc(var(--rf-z-vue) + 10);
   display: flex;
   gap: 0.35rem;
   align-items: center;
@@ -284,14 +284,14 @@
   border: 0.35rem solid #e53935;
   box-shadow: 0 0 1.5rem rgba(229, 57, 53, 0.7);
   pointer-events: none;
-  z-index: 20;
+  z-index: var(--rf-z-vue);
 }
 .tbRideau {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 15;
+  z-index: calc(var(--rf-z-vue) - 5);
   background: repeating-linear-gradient(135deg, #3d4652 0 22px, #353d48 22px 44px);
 }
 .tbRidP {

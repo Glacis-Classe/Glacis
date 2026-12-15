@@ -1,7 +1,7 @@
-/* Tableaux, impression : imprimer le tableau affiché ou l'enregistrer en PDF (20 novembre 2026), par
+/* Tableaux, impression : imprimer le tableau affiché ou l'enregistrer en PDF, par
    la fenêtre d'impression du système, sur une page A4. Seul le cadre de ce qui est posé sur le tableau s'imprime
    (éléments, textes, cases, dessin et encre ; la feuille entière pour un tableau avec lignages), agrandi jusqu'à
-   remplir la page (3 fois au plus), en paysage ou en portrait selon sa forme, avec des marges de 6 mm . La page garde sa mise en page d'écran : tableaux/operations.css, html.impTab.
+   remplir la page (3 fois au plus), en paysage ou en portrait selon sa forme, avec des marges de 6 mm. La page garde sa mise en page d'écran : tableaux/operations.css, html.impTab.
    Couche : fonctions (tableaux/).
    Données : rien de lu ni d'écrit dans le dossier.
    Accroches : aucune ; écoute « afterprint » du navigateur (fin de l'impression).
@@ -13,13 +13,34 @@ import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { vue } from "../coeur/vues.js";
 import { Tableau } from "./tableaux.js";
 
+/* un élément caché (non affiché, invisible ou transparent) n'agrandit pas le cadre */
+const estCache = style => style.display === "none" || style.visibility === "hidden" || +style.opacity === 0;
+/* un élément qui se voit par lui-même : un fond (image ou couleur), un bord ou une ombre */
+function seVoitParLuiMeme(style) {
+  const fond =
+    style.backgroundImage !== "none" || !/^(transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(style.backgroundColor);
+  const bord = ["Top", "Right", "Bottom", "Left"].some(
+    cote => parseFloat(style[`border${cote}Width`]) > 0 && style[`border${cote}Style`] !== "none"
+  );
+  return fond || bord || style.boxShadow !== "none";
+}
+/* ajoute le cadre de chaque texte écrit directement dans l'élément */
+function cadresDesTextes(e, ajouter) {
+  for (const n of e.childNodes)
+    if (n.nodeType === 3 && n.textContent.trim()) {
+      const intervalle = document.createRange();
+      intervalle.selectNodeContents(n);
+      ajouter(intervalle.getBoundingClientRect());
+    }
+}
+
 /** L'impression des tableaux (membres de Tableau). */
 Tableau.declarerPartie({
-  /* IMPRIMER OU ENREGISTRER EN PDF le tableau affiché (20 novembre 2026) : la fenêtre d'impression du
+  /* IMPRIMER OU ENREGISTRER EN PDF le tableau affiché : la fenêtre d'impression du
      système, sur une page A4 paysage, avec seulement la zone du tableau (cases, bande, dessins, éléments posés), telle
      qu'à l'écran et réduite pour tenir sur la page ; « Enregistrer au format PDF » (ou PDF sur l'iPad) s'y choisit.
      La page garde sa mise en page d'écran (taille de police comprise) : tableaux/operations.css, html.impTab.
-     Zone imprimée agrandie (20 novembre 2026) : seul le cadre de
+     Zone imprimée agrandie : seul le cadre de
      ce qui est posé sur le tableau s'imprime (cadreContenu : éléments, textes, cases, dessin et encre ; la feuille entière
      pour un tableau avec lignages), agrandi jusqu'à remplir la page (3 fois au plus), sur une page en paysage ou en portrait
      selon sa forme, avec des marges de 6 mm. */
@@ -128,7 +149,7 @@ Tableau.declarerPartie({
     const voir = e => {
       if (e.matches(IGNORER)) return;
       const style = getComputedStyle(e);
-      if (style.display === "none" || style.visibility === "hidden" || +style.opacity === 0) return;
+      if (estCache(style)) return;
       const rect = e.getBoundingClientRect();
       if (e.tagName === "CANVAS") return ajouter(this.cadreCalque(e, rect));
       /* un dessin SVG de toute la zone (surface de la Géométrie) : on regarde ses figures, pas son fond quadrillé */
@@ -141,18 +162,8 @@ Tableau.declarerPartie({
         if (petit(rect)) ajouter(rect);
         return;
       }
-      const fond =
-        style.backgroundImage !== "none" || !/^(transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(style.backgroundColor);
-      const bord = ["Top", "Right", "Bottom", "Left"].some(
-        cote => parseFloat(style[`border${cote}Width`]) > 0 && style[`border${cote}Style`] !== "none"
-      );
-      if ((fond || bord || style.boxShadow !== "none") && petit(rect)) ajouter(rect);
-      for (const n of e.childNodes)
-        if (n.nodeType === 3 && n.textContent.trim()) {
-          const intervalle = document.createRange();
-          intervalle.selectNodeContents(n);
-          ajouter(intervalle.getBoundingClientRect());
-        }
+      if (seVoitParLuiMeme(style) && petit(rect)) ajouter(rect);
+      cadresDesTextes(e, ajouter);
       for (const x of e.children) voir(x);
     };
     for (const x of zone.children) voir(x);

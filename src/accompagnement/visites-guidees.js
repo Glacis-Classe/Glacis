@@ -24,7 +24,6 @@ import { Code } from "../coeur/code-protection.js";
 import { Minuteur } from "../outils/minuteur.js";
 import { Outils } from "../outils/outils.js";
 import { Cantine } from "../eleves/cantine.js";
-import { Docs } from "../documents/documents.js";
 import { Tableau } from "../tableaux/tableaux.js";
 import { Geometrie } from "../tableaux/geometrie.js";
 import { BanqueImages } from "../tableaux/banque-images.js";
@@ -36,7 +35,6 @@ import { Tirage } from "../eleves/tirage.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { Fluence } from "../tableaux/fluence.js";
 import { Rappels } from "../entete/rappels.js";
-import { Rituels } from "../rituels/problemes.js";
 import { Preparer } from "../preparer/preparer.js";
 import { Resultats } from "../resultats/resultats.js";
 import { Fenetres } from "../coeur/fenetres.js";
@@ -91,7 +89,8 @@ const Reperes = {
     return { element: null, cache, rang: -1, nombre: 0, selecteur: alts[0] };
   },
 };
-/* les visites de base ; Préparer et Résultats déclarent la leur (coeur/visites.js) */
+/* les visites de base (rituels, documents, rappels et message : visites-rituels-documents.js) ; Préparer et
+   Résultats déclarent la leur (coeur/visites.js) */
 Object.entries({
   journee: {
     titre: "L'accueil et la journée",
@@ -108,13 +107,17 @@ Object.entries({
         cible: "@journee.suivante",
         titre: "La journée avance quand vous validez",
         texte:
-          "L'activité reste à l'écran tant que vous ne l'avez pas validée. Ce bouton (Valider, suivi du nom de l'activité suivante) la note faite et passe à la suivante ; cocher sa case dans la journée fait de même. Les récréations passent seules. Quand le temps prévu est dépassé, le bouton est cerclé et l'assistant propose de valider.",
+          "L'activité reste à l'écran tant que vous ne l'avez pas validée. Ce bouton (Valider, suivi du nom de l'activité" +
+          " suivante) la note faite et passe à la suivante ; cocher sa case dans la journée fait de même. Les récréations" +
+          " passent seules. Quand le temps prévu est dépassé, le bouton est cerclé et l'assistant propose de valider.",
       },
       {
         cible: "@journee.precedente",
         titre: "On n'a pas fini ?",
         texte:
-          "« Précédente » remet l'activité précédente à l'écran, le temps de finir : sa coche s'en va. En retard de plusieurs activités sur l'horaire, un bouton Tout est fait jusqu'ici apparaît sous la carte pour rejoindre l'activité prévue maintenant.",
+          "« Précédente » remet l'activité précédente à l'écran, le temps de finir : sa coche s'en va. En retard de" +
+          " plusieurs activités sur l'horaire, un bouton Tout est fait jusqu'ici apparaît sous la carte pour" +
+          " rejoindre l'activité prévue maintenant.",
       },
       {
         cible: "#nowProg",
@@ -132,21 +135,27 @@ Object.entries({
         clic: true,
         titre: "La liste de la journée",
         texte:
-          "Le widget Journée est le cahier journal du jour. Cliquez sur une activité pour dire que c'est elle qui est en cours. La case devant l'heure la marque faite (celle de l'activité en cours la valide) ; le « Rapport du jour » reprend ces coches.",
+          "Le widget Journée est le cahier journal du jour. Cliquez sur une activité pour dire que c'est elle qui est en" +
+          " cours. La case devant l'heure la marque faite (celle de l'activité en cours la valide) ; le" +
+          " « Rapport du jour » reprend ces coches.",
       },
       {
         cible: "#btnApx",
         si: () => !Remplacant.restreint(),
         titre: "Voir une autre journée",
         texte:
-          "« Autre jour » ouvre l'aperçu d'une journée préparée, comme en classe, pour la vérifier : on la parcourt avec « Suivante », sans rien enregistrer. La visite ne l'ouvre pas ; un bouton Quitter l'aperçu ramène ensuite à aujourd'hui.",
+          "« Autre jour » ouvre l'aperçu d'une journée préparée, comme en classe, pour la vérifier : on la parcourt avec" +
+          " « Suivante », sans rien enregistrer. La visite ne l'ouvre pas ; un bouton" +
+          " Quitter l'aperçu ramène ensuite à aujourd'hui.",
       },
       {
         cible: "#wgModifier",
         si: () => !Widgets.restreint(),
         titre: "Organiser l'accueil",
         texte:
-          "Le petit bouton en bas à droite, « Modifier l'accueil », permet de déplacer les widgets, de changer leur taille, d'en retirer ou d'en ajouter (Horloge, Date, Minuteur, Tirage au sort, Notes…). La disposition est enregistrée dans le dossier de la classe.",
+          "Le petit bouton en bas à droite, « Modifier l'accueil », permet de déplacer les widgets, de changer leur" +
+          " taille, d'en retirer ou d'en ajouter (Horloge, Date, Minuteur, Tirage au sort, Notes…). La disposition est" +
+          " enregistrée dans le dossier de la classe.",
       },
     ],
   },
@@ -169,7 +178,9 @@ Object.entries({
         clic: true,
         titre: "Marquer un absent",
         texte:
-          "Dans l'appel, cliquez sur le prénom d'un absent : il est barré, un second clic le remet présent. L'absent passe alors à droite, où l'on choisit son motif ; son bouton Arrivé·e note un retard. La visite ne marque personne absent.",
+          "Dans l'appel, cliquez sur le prénom d'un absent : il est barré, un second clic le remet présent. L'absent" +
+          " passe alors à droite, où l'on choisit son motif ; son bouton Arrivé·e note un" +
+          " retard. La visite ne marque personne absent.",
       },
       {
         cible: "@appel.prevoir|#apPrevoir",
@@ -178,14 +189,18 @@ Object.entries({
         },
         titre: "Prévoir une absence",
         texte:
-          "« Prévoir une absence » ouvre ce formulaire, montré pour l'exemple (sauf code verrouillé) : élève, dates et demi-journées annoncées. Ces absences apparaissent en bleu dans l'historique de l'appel ; l'appel reste à valider le jour venu. Le formulaire se ferme sans rien enregistrer.",
+          "« Prévoir une absence » ouvre ce formulaire, montré pour l'exemple (sauf code verrouillé) : élève, dates et" +
+          " demi-journées annoncées. Ces absences apparaissent en bleu dans l'historique de l'appel ; l'appel reste à" +
+          " valider le jour venu. Le formulaire se ferme sans rien enregistrer.",
       },
       {
         cible: "#appelValider",
         clic: true,
         titre: "Valider l'appel",
         texte:
-          "« Valider l'appel » enregistre la demi-journée : le matin, puis l'après-midi, qui reprend les absents du matin. Tant que l'appel n'est pas validé, un point orange reste sur le bouton des présents, en haut de l'écran.",
+          "« Valider l'appel » enregistre la demi-journée : le matin, puis l'après-midi, qui reprend les absents du" +
+          " matin. Tant que l'appel n'est pas validé, un point orange reste sur le" +
+          " bouton des présents, en haut de l'écran.",
       },
       {
         avant: () => Panneaux.fermer("appel"),
@@ -243,7 +258,9 @@ Object.entries({
         prep: () => Tirage.ouvrir(Metiers.data().semaines[Metiers.semaine()] ? "metiers" : "groupes"),
         titre: "Les métiers de la semaine",
         texte:
-          "Les responsabilités de la semaine, réparties à tour de rôle. Si un responsable est absent, un bouton Remplacer propose un camarade. Sans répartition cette semaine, la visite montre seulement l'onglet « Métiers » : l'ouvrir créerait la répartition.",
+          "Les responsabilités de la semaine, réparties à tour de rôle. Si un responsable est absent, un bouton Remplacer" +
+          " propose un camarade. Sans répartition cette semaine, la visite montre seulement l'onglet «" +
+          " Métiers » : l'ouvrir créerait la répartition.",
       },
       { avant: () => Panneaux.fermer("tirage") },
     ],
@@ -257,13 +274,15 @@ Object.entries({
         cible: "@tableau.onglets",
         titre: "Les tableaux",
         texte:
-          "Tableau blanc, tableau avec lignages (Seyès, majuscules bâtons pour le CP), numération, opérations posées, géométrie et lecture d'un texte en couleur. L'engrenage choisit les tableaux affichés.",
+          "Tableau blanc, tableau avec lignages (Seyès, majuscules bâtons pour le CP), numération, opérations posées," +
+          " géométrie et lecture d'un texte en couleur. L'engrenage choisit les tableaux affichés.",
       },
       {
         cible: "#tbAnnuler",
         titre: "Annuler, rétablir, tout supprimer",
         texte:
-          "Sur chaque tableau, en haut à droite : ↶ annule le dernier geste, ↷ le rétablit (Ctrl+Z, Ctrl+Y) ; la corbeille rouge supprime tout ce qui est sur le tableau, sans confirmation, et ↶ remet tout.",
+          "Sur chaque tableau, en haut à droite : ↶ annule le dernier geste, ↷ le rétablit (Ctrl+Z, Ctrl+Y) ; la" +
+          " corbeille rouge supprime tout ce qui est sur le tableau, sans confirmation, et ↶ remet tout.",
       },
       {
         cible: "#tbActG",
@@ -278,7 +297,9 @@ Object.entries({
         },
         titre: "Écrire dans une bulle",
         texte:
-          "« Bulle d’écriture » ouvre aussitôt une bulle lignée, prête à écrire en cursive : un clic sur une ligne pour écrire, sa barre du haut pour la déplacer, son coin pour l’agrandir, sa petite croix pour la fermer. La visite n’en ouvre aucune.",
+          "« Bulle d’écriture » ouvre aussitôt une bulle lignée, prête à écrire en cursive : un clic sur une ligne pour" +
+          " écrire, sa barre du haut pour la déplacer, son coin pour l’agrandir, sa petite croix pour" +
+          " la fermer. La visite n’en ouvre aucune.",
       },
       {
         cible: "@dialogue",
@@ -287,7 +308,9 @@ Object.entries({
         },
         titre: "La banque d’images",
         texte:
-          "« Banque d’images » ouvre cette fenêtre, utilisable hors ligne : cherchez un mot ou choisissez un thème dans « Tous les thèmes ». « Ajouter aussi le mot » pose aussi son étiquette ; la visite referme la fenêtre sans rien ajouter.",
+          "« Banque d’images » ouvre cette fenêtre, utilisable hors ligne : cherchez un mot ou choisissez un thème dans «" +
+          " Tous les thèmes ». « Ajouter aussi le mot » pose aussi son étiquette ; la" +
+          " visite referme la fenêtre sans rien ajouter.",
       },
       {
         cible: "#acFleche",
@@ -296,7 +319,9 @@ Object.entries({
         },
         titre: "Relier avec une flèche",
         texte:
-          "« Flèches » prend l’outil et ouvre sa palette : forme, couleur, épaisseur. On trace la flèche en faisant glisser la souris, comme dans un traitement de texte ; sélectionnée, ses extrémités et son losange jaune l’ajustent.",
+          "« Flèches » prend l’outil et ouvre sa palette : forme, couleur, épaisseur. On trace la flèche en faisant" +
+          " glisser la souris, comme dans un traitement de texte ; sélectionnée, ses" +
+          " extrémités et son losange jaune l’ajustent.",
       },
       {
         cible: "#tbFond",
@@ -305,14 +330,18 @@ Object.entries({
         },
         titre: "Sélectionner, déplacer un groupe",
         texte:
-          "Sans outil : un clic sélectionne un objet, un clic maintenu dans le vide trace un cadre de sélection, un clic maintenu sur la sélection la déplace. Suppr la retire, Échap la vide. C’est pareil en Numération et en Géométrie.",
+          "Sans outil : un clic sélectionne un objet, un clic maintenu dans le vide trace un cadre de sélection, un clic" +
+          " maintenu sur la sélection la déplace. Suppr la retire, Échap la vide." +
+          " C’est pareil en Numération et en Géométrie.",
       },
       {
         avant: () => Tableau.ouvrir("geometrie"),
         cible: "#tbActG",
         titre: "Les instruments de géométrie",
         texte:
-          "« Règle » et « Équerre » proposent 10, 15 ou 20 cm ; « Compas », un écartement de 1 à 10 cm. On prend un instrument n’importe où pour le déplacer et par un rond de côté pour le tourner, même crayon en main ; un trait qui rejoint un bord le suit.",
+          "« Règle » et « Équerre » proposent 10, 15 ou 20 cm ; « Compas », un écartement de 1 à 10 cm. On prend un" +
+          " instrument n’importe où pour le déplacer et par un rond de côté pour le tourner, même crayon en main" +
+          " ; un trait qui rejoint un bord le suit.",
       },
       {
         cible: "#geoCrayon",
@@ -321,7 +350,9 @@ Object.entries({
         },
         titre: "Le crayon",
         texte:
-          "« Crayon » ouvre au-dessus sa palette : le gris crayonné d’abord, puis des couleurs et l’épaisseur. « Gomme » efface seulement la zone parcourue. Recliquer sur l’outil pris le repose ; les loupes du dock zooment sur le tableau.",
+          "« Crayon » ouvre au-dessus sa palette : le gris crayonné d’abord, puis des couleurs et l’épaisseur. « Gomme »" +
+          " efface seulement la zone parcourue. Recliquer sur l’outil pris le repose ;" +
+          " les loupes du dock zooment sur le tableau.",
       },
       {
         avant: () => {
@@ -338,7 +369,8 @@ Object.entries({
         cible: '#tbOutils [data-o="gomme"]',
         titre: "Gommer, annuler",
         texte:
-          "La gomme efface une partie du dessin. En haut à droite, ↶ et ↷ annulent ou rétablissent un trait comme tout autre geste ; la corbeille rouge efface tout ce tableau, dessin compris, et ↶ le remet.",
+          "La gomme efface une partie du dessin. En haut à droite, ↶ et ↷ annulent ou rétablissent un trait comme tout" +
+          " autre geste ; la corbeille rouge efface tout ce tableau, dessin compris, et ↶ le remet.",
       },
       {
         cible: '#tbOutils [data-o="main"]',
@@ -360,40 +392,6 @@ Object.entries({
       },
     ],
   },
-  rituels: {
-    titre: "Les rituels",
-    icone: "rituel",
-    etapes: [
-      {
-        avant: () => Rituels.ouvrir("calcul"),
-        cible: "@rituels.onglets",
-        titre: "Les rituels, du GS au CM2",
-        texte:
-          "Six onglets : « Calcul mental » (calcul réfléchi et fluence), « Explorer un nombre » (cartes ou fleur), « Lecture flash », « Mot et phrase du jour », « Problèmes » et, en GS-CP, Flash Maths. Réglez dessous le niveau et l’aide ; la période suit le calendrier.",
-      },
-      {
-        cible: "#rcFormat",
-        titre: "Calcul et fluence",
-        texte:
-          "Le menu « Activité » propose le calcul réfléchi ou la fluence. Les séries et réglages de chaque activité sont conservés.",
-      },
-      {
-        avant: () => Rituels.ouvrir("nombre"),
-        cible: "#reVue",
-        titre: "Explorer un nombre",
-        texte:
-          "Le menu « Vue » présente le même nombre en cartes ou en fleur. On peut le choisir avec « Nombre », le garder et imprimer les deux présentations.",
-      },
-      {
-        cible: "#rcImp",
-        prep: () => Rituels.ouvrir("calcul"),
-        titre: "Garder et imprimer",
-        texte:
-          "La série reste la même quand on change d’onglet. Le cadenas « Garder cette série » la fige, même après fermeture ; « Imprimer » donne une fiche pour les élèves, avec un corrigé si besoin.",
-      },
-      { avant: () => afficherVue("journee") },
-    ],
-  },
   outils: {
     titre: "Outils et minuteur",
     icone: "outils",
@@ -410,7 +408,10 @@ Object.entries({
         },
         titre: "La boîte à outils",
         texte:
-          "La touche O, ou la languette à la mallette au bord gauche (sous l'ampoule), ouvre cette fenêtre (les outils sont aussi dans « Explorer », onglet Outils) : les outils de Glacis (minuteur, horloge, droite graduée, monnaie…) et vos outils-images (une image à montrer, que vous ajoutez vous-même). Le rouage « Choisir les outils affichés » règle la grille.",
+          "La touche O, ou la languette à la mallette au bord gauche (sous l'ampoule), ouvre cette fenêtre (les outils" +
+          " sont aussi dans « Explorer », onglet Outils) : les outils de Glacis (minuteur, horloge, droite graduée," +
+          " monnaie…) et vos outils-images (une image à montrer, que vous ajoutez vous-même). Le rouage «" +
+          " Choisir les outils affichés » règle la grille.",
       },
       {
         cible: "@minuteur.durees",
@@ -427,7 +428,9 @@ Object.entries({
         },
         titre: "Le minuteur",
         texte:
-          "Choisissez une durée, ou « Fin de l’activité » ; « − 1 min », « + 1 min », « ± 10 s », « ± 5 min » l’ajustent, « Taper » permet de l’écrire ; tout cela est dans le tiroir de l’écrou. Le disque se vide ; si « Son à la fin » est coché, un son prévient à la fin.",
+          "Choisissez une durée, ou « Fin de l’activité » ; « − 1 min », « + 1 min », « ± 10 s », « ± 5 min » l’ajustent," +
+          " « Taper » permet de l’écrire ; tout cela est dans le tiroir de l’écrou. Le disque se vide ; si « Son à la" +
+          " fin » est coché, un son prévient à la fin.",
       },
       {
         cible: "#minuteurDepart",
@@ -443,86 +446,52 @@ Object.entries({
       },
     ],
   },
-  documents: {
-    titre: "Les documents",
-    icone: "dossier",
-    etapes: [
-      {
-        avant: () => {
-          afficherVue("journee");
-          Panneaux.fermer("documents");
-        },
-        cible: "#chipDocs",
-        clic: true,
-        titre: "Les documents de la classe",
-        texte:
-          "L'icône dossier, en haut, ouvre les fichiers préparés par l'enseignant : PDF, images, tableaux enregistrés, et textes Word à lire en couleur.",
-      },
-      {
-        avant: () => {
-          if (!$("#p-documents")) Docs.ouvrirPanneau();
-        },
-        cible: "@corps.documents",
-        clic: true,
-        titre: "Ouvrir un document",
-        texte:
-          "Cliquez sur un document de la liste : il s'ouvre dans sa propre fenêtre, où Page suivante et Page précédente (ou la télécommande) tournent les pages. Sans dossier relié, la liste est vide ; « Ouvrir un fichier sans l'importer » ouvre un fichier de l'ordinateur.",
-      },
-      {
-        avant: () => Panneaux.fermer("documents"),
-        cible: '#side [data-act="applis"]',
-        titre: "Le calendrier",
-        texte:
-          "Le calendrier de l'année s'ouvre depuis « Explorer », onglet Outils (ou la touche C) ; il n'est pas ouvert pendant cette visite. Un clic sur un jour le barre, pour le rituel de la date ; les flèches ← → changent de mois.",
-      },
-    ],
-  },
-  rappels: {
-    titre: "Rappels et affichage",
-    icone: "cloche",
-    etapes: [
-      {
-        avant: () => afficherVue("journee"),
-        cible: "#chipRappel",
-        clic: true,
-        titre: "Les rappels",
-        texte:
-          "Le bouton « ! » ouvre les rappels : alarmes et, pour l'enseignant, notes. Il est gris quand il n'y a rien, jaune pour une note du jour, rouge clignotant (avec un son) quand une alarme sonne ; le bouton C'est noté de son bandeau l'arrête.",
-      },
-      {
-        cible: "#top",
-        clic: true,
-        titre: "La barre de menus",
-        texte:
-          "Toujours en haut de l'écran. À droite : les rappels, les documents, les sites et, dans la classe, les présents et la cantine, puis la date et l'heure. À gauche : le nom de l'écran, ou ses onglets pendant les tableaux et les rituels. La barre de droite se range alors : sa languette Menu, au bord droit, la fait revenir.",
-      },
-      {
-        cible: "#side",
-        si: () => !Remplacant.restreint(),
-        titre: "Le dock",
-        texte:
-          "À droite, après « Explorer », le dock montre les deux derniers outils ou fonctions ouverts, puis ce que vous y gardez. Un clic droit sur une tuile, ici ou dans Explorer, propose de la garder dans le dock : outils, applis, sites et documents compris.",
-      },
-    ],
-  },
-  message: {
-    titre: "Laisser un message",
-    icone: "message",
-    si: () => Remplacant.actif,
-    etapes: [
-      // mode remplaçant de l'édition de la classe
-      {
-        avant: () => afficherVue("journee"),
-        cible: "#chipRemp",
-        clic: true,
-        titre: "Votre message pour l'enseignant",
-        texte:
-          "À tout moment, et surtout en fin de journée, cliquez sur ce bouton en haut de l'écran, puis sur « ✉ Message pour l'enseignant ». Merci !",
-      },
-    ],
-  },
 }).forEach(([id, visite]) => declarerVisite(id, visite));
 ordonnerVisites(["journee", "appel", "rappels", "eleves", "tableau", "rituels", "outils", "documents", "message"]);
+
+/* le rectangle de l'élément à l'écran ; rien s'il est trop petit pour être vu */
+function rectangleVisible(element) {
+  const rectangle = element?.getBoundingClientRect();
+  if (rectangle && (rectangle.width < 2 || rectangle.height < 2)) return null;
+  return rectangle;
+}
+
+/* la zone qui reçoit les clics d'un geste à essayer, si elle est à l'écran (null sinon) */
+function zoneDeLEssai(essai) {
+  const zone = document.querySelector(essai.zone)?.getBoundingClientRect();
+  return zone && zone.width >= 2 && zone.height >= 2 ? zone : null;
+}
+
+/* le trou du voile autour du repère (caché quand le repère n'est pas à l'écran) */
+function placerLeTrou(trou, rectangle, marge) {
+  if (!rectangle) {
+    trou.style.display = "none";
+    return;
+  }
+  Object.assign(trou.style, {
+    display: "block",
+    left: rectangle.left - marge + "px",
+    top: rectangle.top - marge + "px",
+    width: rectangle.width + 2 * marge + "px",
+    height: rectangle.height + 2 * marge + "px",
+  });
+}
+
+/* « Fais-le pour moi », « Précédent », puis « Suivant » ou « Terminer » */
+function boutonsDeNavigationHtml(essai, rang, total) {
+  return (
+    `${essai ? `<button class="btn" data-t="f">Fais-le pour moi</button>` : ""}` +
+    `${rang > 1 ? `<button class="btn" data-t="p">${svg("precedent")} Précédent</button>` : ""}` +
+    `<button class="btn actionPrincipale" data-t="n">${rang === total ? "Terminer" : `Suivant ${svg("suivant")}`}</button>`
+  );
+}
+
+/* ferme ce que le tutoriel a ouvert : « Modifier l'accueil », la fenêtre de fluence, Explorer */
+function fermerCeQueLeTutorielAOuvert(origine) {
+  if (!origine.ecrans.accueil && Widgets.edition) Widgets.modifier(false);
+  if (!origine.ecrans.fluence && Fluence.actif) Fluence.basculer();
+  if (!origine.ecrans.explorer && Applis.ouvert) Applis.fermer();
+}
 
 /** Le moteur des visites et des tutoriels : lancer(visite, fin), afficher une étape (voile, bulle, pointeur), aller, fin. */
 const Tour = {
@@ -633,12 +602,7 @@ const Tour = {
   /** Affiche l'étape en cours : trou dans le voile, bulle, pointeur. */
   async afficher() {
     const jeton = (this.jeton = (this.jeton || 0) + 1);
-    let e = this.etapes[this.i];
-    while (e && !this.montre(e)) {
-      if (!e.cible) await e.avant?.();
-      this.i++;
-      e = this.etapes[this.i];
-    } // étapes de rangement ou sans objet ici
+    const e = await this.etapeAMontrer();
     if (!this.actif || jeton !== this.jeton) return;
     if (!e) return this.fin();
     this.ranger();
@@ -652,37 +616,18 @@ const Tour = {
       bulle = $("#tourBulle"),
       main = $("#tourMain"),
       fond = $("#tourFond");
-    let rectangle = element?.getBoundingClientRect();
-    if (rectangle && (rectangle.width < 2 || rectangle.height < 2)) rectangle = null;
+    let rectangle = rectangleVisible(element);
     /* ÉTAPE INTERACTIVE (audit de l'assistant) : dans la classe de démonstration seulement, l'étape peut être
        essayée pour de vrai. essai = {consigne, zone?, debut?(), fait(d), faire()} : la zone (sinon la cible) reçoit les
        clics, « fait » dit quand le geste est réussi, « faire » le fait à la place de l'utilisateur. La phrase finale
        « Le tutoriel ne … rien. » de l'étape, vraie partout ailleurs, n'est alors pas affichée. */
-    let essai = this.detaille && DEMO && rectangle ? e.essai : null;
     clearInterval(this._essai);
     fond.style.clipPath = "";
-    if (essai?.zone) {
-      const zone = document.querySelector(essai.zone)?.getBoundingClientRect();
-      if (zone && zone.width >= 2 && zone.height >= 2) rectangle = zone;
-      else essai = null;
-    } // zone absente (geste déjà fait) : l'étape redevient une simple explication
-    /* trace lue par le test strict des tutoriels : quel état du repère a servi, combien d'éléments visibles */
-    this.trace = {
-      etape: this.i,
-      selecteur: trouvee.selecteur,
-      rang: rectangle ? trouvee.rang : -1,
-      nombre: trouvee.nombre,
-    };
+    const { essai, rectangle: rectangleVise } = this.essaiDeLEtape(e, rectangle);
+    rectangle = rectangleVise;
+    this.noterTrace(trouvee, rectangle);
     const marge = 8;
-    if (rectangle) {
-      Object.assign(trou.style, {
-        display: "block",
-        left: rectangle.left - marge + "px",
-        top: rectangle.top - marge + "px",
-        width: rectangle.width + 2 * marge + "px",
-        height: rectangle.height + 2 * marge + "px",
-      });
-    } else trou.style.display = "none";
+    placerLeTrou(trou, rectangle, marge);
     const n = this.etapes.filter(etape => this.montre(etape)).length,
       k = this.etapes.slice(0, this.i + 1).filter(etape => this.montre(etape)).length;
     bulle.setAttribute("role", "dialog");
@@ -698,6 +643,36 @@ const Tour = {
     $('[data-t="n"]', bulle)?.focus({ preventScroll: true });
     this.vus = (this.vus || 0) + 1;
     bulle.dataset.vu = this.vus;
+  },
+  /* afficher, 2 : le geste à essayer de l'étape (classe de démonstration, visite détaillée) et le rectangle qui reçoit
+     les clics ; zone absente (geste déjà fait) : l'étape redevient une simple explication */
+  essaiDeLEtape(e, rectangle) {
+    let essai = this.detaille && DEMO && rectangle ? e.essai : null;
+    if (essai?.zone) {
+      const zone = zoneDeLEssai(essai);
+      if (zone) rectangle = zone;
+      else essai = null;
+    }
+    return { essai, rectangle };
+  },
+  /* afficher, 2 : trace lue par le test strict des tutoriels : quel état du repère a servi, combien d'éléments visibles */
+  noterTrace(trouvee, rectangle) {
+    this.trace = {
+      etape: this.i,
+      selecteur: trouvee.selecteur,
+      rang: rectangle ? trouvee.rang : -1,
+      nombre: trouvee.nombre,
+    };
+  },
+  /* afficher, 0 : passe les étapes de rangement ou sans objet ici (en jouant leur préparation) ; rend l'étape à montrer */
+  async etapeAMontrer() {
+    let e = this.etapes[this.i];
+    while (e && !this.montre(e)) {
+      if (!e.cible) await e.avant?.();
+      this.i++;
+      e = this.etapes[this.i];
+    }
+    return e;
   },
   /* afficher, 1 : attendre la cible de l'étape e (panneau qui s'ouvre, vue qui se dessine) plutôt qu'un délai fixe :
      trouvée puis immobile deux images de suite, après un court temps d'installation ; au plus 1,5 s */
@@ -801,18 +776,40 @@ const Tour = {
   },
   /* afficher, 3 : le texte de la bulle (titre, texte, essai possible, boutons) */
   htmlBulle(e, essai, rectangle, trouvee, rang, total) {
-    return `<div class="visiteTitreVisite">${esc(e.visite)} · ${rang} / ${total}</div><h3>${esc(e.titre)}</h3><p>${this.textePicto(essai ? e.texte.replace(/\s+(?:Le|Ce) tutoriel ne [^.]*\.\s*$/, "") : e.texte)}</p>
-      ${this.detaille && !rectangle ? `<p class="tourIndisponible">${esc(e.absente || "Ce repère apparaît lorsque cette fonction est disponible. Le tutoriel continue sans modifier votre contenu.")}</p>` : ""}
+    return (
+      `<div class="visiteTitreVisite">${esc(e.visite)} · ${rang} / ${total}</div><h3>${esc(e.titre)}</h3>` +
+      `<p>${this.textePicto(essai ? e.texte.replace(/\s+(?:Le|Ce) tutoriel ne [^.]*\.\s*$/, "") : e.texte)}</p>
+      ${this.indisponibleHtml(e, rectangle)}
       ${this.detaille && rectangle && trouvee.rang > 0 ? `<p class="tourRepli">L’élément précis n’est pas affiché pour le moment : la zone qui le contient est mise en évidence.</p>` : ""}
       ${essai ? `<p class="tourEssai" id="tourEssai"><b>À vous :</b> ${esc(essai.consigne)} <span class="tourFait" hidden>C’est fait.</span></p>` : ""}
-      ${
-        !this.detaille
-          ? ""
-          : DEMO
-            ? `<p class="tourLecture">Classe de démonstration : ${essai ? "vos clics sont réels, rien n’est enregistré." : "rien n’est enregistré."}</p>`
-            : `<p class="tourLecture">Démonstration visuelle : aucun clic n’est effectué à votre place.${e.essai && this.guide && !Remplacant.restreint() ? " Ce geste peut s’essayer pour de vrai dans la classe de démonstration." : ""}</p>`
-      }
-      <div class="visiteBoutons"><button class="btn" data-t="x">Quitter</button>${this.detaille && !DEMO && e.essai && this.guide && !Remplacant.restreint() ? `<button class="btn" data-t="d">Essayer en démonstration</button>` : ""}<span style="flex:1"></span>${essai ? `<button class="btn" data-t="f">Fais-le pour moi</button>` : ""}${rang > 1 ? `<button class="btn" data-t="p">${svg("precedent")} Précédent</button>` : ""}<button class="btn actionPrincipale" data-t="n">${rang === total ? "Terminer" : `Suivant ${svg("suivant")}`}</button></div>`;
+      ${this.lectureHtml(e, essai)}
+      <div class="visiteBoutons"><button class="btn" data-t="x">Quitter</button>${this.boutonDemonstrationHtml(e)}<span style="flex:1">` +
+      `</span>${boutonsDeNavigationHtml(essai, rang, total)}</div>`
+    );
+  },
+  /* afficher, 3 : le repère absent de l'écran (visite détaillée) */
+  indisponibleHtml(e, rectangle) {
+    if (!this.detaille || rectangle) return "";
+    return `<p class="tourIndisponible">${esc(e.absente || "Ce repère apparaît lorsque cette fonction est disponible. Le tutoriel continue sans modifier votre contenu.")}</p>`;
+  },
+  /* afficher, 3 : l'étape a un geste à essayer pour de vrai dans la classe de démonstration (hors remplacement) */
+  essaiPossible(e) {
+    return e.essai && this.guide && !Remplacant.restreint();
+  },
+  /* afficher, 3 : ce que fait la visite détaillée (rien d'enregistré, clics réels ou non) */
+  lectureHtml(e, essai) {
+    if (!this.detaille) return "";
+    if (DEMO)
+      return `<p class="tourLecture">Classe de démonstration : ${essai ? "vos clics sont réels, rien n’est enregistré." : "rien n’est enregistré."}</p>`;
+    return (
+      `<p class="tourLecture">Démonstration visuelle : aucun clic n’est effectué à votre place.` +
+      `${this.essaiPossible(e) ? " Ce geste peut s’essayer pour de vrai dans la classe de démonstration." : ""}</p>`
+    );
+  },
+  /* afficher, 3 : « Essayer en démonstration », hors de la classe de démonstration */
+  boutonDemonstrationHtml(e) {
+    if (!(this.detaille && !DEMO && this.essaiPossible(e))) return "";
+    return `<button class="btn" data-t="d">Essayer en démonstration</button>`;
   },
   /* afficher, 4 : les boutons de la bulle (quitter, précédent, suivant, essayer en démonstration, fais-le pour moi) */
   brancherBulle(bulle, main, essai) {
@@ -844,7 +841,11 @@ const Tour = {
   },
   /* afficher, 5 : la zone à essayer reçoit les clics (le voile est percé à cet endroit) ; l'étape guette la réussite du geste */
   guetterEssai(essai, rectangle, marge, { fond, bulle, main }, jeton) {
-    fond.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${rectangle.left - marge}px ${rectangle.top - marge}px, ${rectangle.right + marge}px ${rectangle.top - marge}px, ${rectangle.right + marge}px ${rectangle.bottom + marge}px, ${rectangle.left - marge}px ${rectangle.bottom + marge}px, ${rectangle.left - marge}px ${rectangle.top - marge}px)`;
+    fond.style.clipPath =
+      `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 ` +
+      `0, ${rectangle.left - marge}px ${rectangle.top - marge}px, ${rectangle.right + marge}px ${rectangle.top - marge}px, ` +
+      `${rectangle.right + marge}px ${rectangle.bottom + marge}px, ${rectangle.left - marge}px ${rectangle.bottom + marge}px, ` +
+      `${rectangle.left - marge}px ${rectangle.top - marge}px)`;
     const depart = essai.debut ? essai.debut() : null;
     bulle.dataset.essai = "attente";
     this._essai = setInterval(() => {
@@ -945,39 +946,7 @@ const Tour = {
     if (this.origine) {
       const origine = this.origine;
       this.origine = null;
-      document.querySelectorAll(".panel[id]").forEach(panneau => {
-        if (!origine.panneaux.has(panneau.id)) Panneaux.fermer(panneau.id.slice(2));
-      });
-      Prefs.retablir(origine.prefs);
-      Preparer.retablir(origine.prep);
-      Tableau.retablir(origine.tabEtat);
-      Geometrie.retablir(origine.geometrie);
-      Resultats.choisirVue(origine.ecrans.resultats);
-      Rappels.poserOnglet(origine.ecrans.rappels);
-      Rappels.editer(origine.ecrans.edition);
-      try {
-        if (origine.ecrans.rubrique == null) sessionStorage.removeItem(MC + "-rg-rubrique");
-        else sessionStorage.setItem(MC + "-rg-rubrique", origine.ecrans.rubrique);
-      } catch {}
-      if ($("#p-rappels")) Rappels.rendre(true);
-      /* aperçu d'un autre jour ouvert par le tutoriel : refermé (ou remis sur le jour d'avant) */
-      if (!origine.ecrans.apercu && Apercu.date) Apercu.fermer();
-      else if (origine.ecrans.apercu && +Apercu.date !== +origine.ecrans.apercu.date) {
-        Apercu.ouvrir(origine.ecrans.apercu.date);
-        Apercu.aller(origine.ecrans.apercu.i);
-      }
-      afficherVue(origine.vue);
-      if (!origine.ecrans.accueil && Widgets.edition) Widgets.modifier(false); // « Modifier l'accueil » ouvert par le tutoriel
-      if (!origine.ecrans.fluence && Fluence.actif) Fluence.basculer(); // fenêtre de fluence ouverte par le tutoriel
-      if (!origine.ecrans.explorer && Applis.ouvert) Applis.fermer(); // Explorer ouvert par le tutoriel
-      choisirOngletEleves(origine.eleves);
-      Cantine.retablir({ onglet: origine.cantine });
-      if ($("#p-tirage")) afficherOngletEleves();
-      if ($("#p-cantine")) Cantine.rendre();
-      if (origine.vue === "tab") Tableau.afficherDock(origine.dock);
-      this.detaille = false;
-      if (revenir && this.retour) this.retour();
-      else if (revenir && origine.focus?.isConnected) origine.focus.focus({ preventScroll: true });
+      this.retablirOrigine(origine, revenir);
       return;
     }
     document.querySelectorAll(".panel[id]").forEach(panneau => {
@@ -990,6 +959,44 @@ const Tour = {
     if (this.typeTab) Tableau.regler(etat => (etat.type = this.typeTab));
     afficherVue("journee");
     if (revenir && this.retour) setTimeout(this.retour, 200);
+  },
+  /* fin, 1 : l'écran remis comme au lancement : fenêtres, préférences, tableaux, écrans, vue, élèves et cantine */
+  retablirOrigine(origine, revenir) {
+    document.querySelectorAll(".panel[id]").forEach(panneau => {
+      if (!origine.panneaux.has(panneau.id)) Panneaux.fermer(panneau.id.slice(2));
+    });
+    Prefs.retablir(origine.prefs);
+    Preparer.retablir(origine.prep);
+    Tableau.retablir(origine.tabEtat);
+    Geometrie.retablir(origine.geometrie);
+    this.retablirEcrans(origine);
+    afficherVue(origine.vue);
+    fermerCeQueLeTutorielAOuvert(origine);
+    choisirOngletEleves(origine.eleves);
+    Cantine.retablir({ onglet: origine.cantine });
+    if ($("#p-tirage")) afficherOngletEleves();
+    if ($("#p-cantine")) Cantine.rendre();
+    if (origine.vue === "tab") Tableau.afficherDock(origine.dock);
+    this.detaille = false;
+    if (revenir && this.retour) this.retour();
+    else if (revenir && origine.focus?.isConnected) origine.focus.focus({ preventScroll: true });
+  },
+  /* fin, 2 : Résultats, Rappels, rubrique des Réglages et aperçu d'un autre jour, comme avant le tutoriel */
+  retablirEcrans(origine) {
+    Resultats.choisirVue(origine.ecrans.resultats);
+    Rappels.poserOnglet(origine.ecrans.rappels);
+    Rappels.editer(origine.ecrans.edition);
+    try {
+      if (origine.ecrans.rubrique == null) sessionStorage.removeItem(MC + "-rg-rubrique");
+      else sessionStorage.setItem(MC + "-rg-rubrique", origine.ecrans.rubrique);
+    } catch {}
+    if ($("#p-rappels")) Rappels.rendre(true);
+    /* aperçu d'un autre jour ouvert par le tutoriel : refermé (ou remis sur le jour d'avant) */
+    if (!origine.ecrans.apercu && Apercu.date) Apercu.fermer();
+    else if (origine.ecrans.apercu && +Apercu.date !== +origine.ecrans.apercu.date) {
+      Apercu.ouvrir(origine.ecrans.apercu.date);
+      Apercu.aller(origine.ecrans.apercu.i);
+    }
   },
 };
 document.addEventListener(
@@ -1032,13 +1039,27 @@ function ouvrirVisites() {
     menuVisites(corps, ouvrirVisites)
   );
 }
+/* le nombre d'étapes d'une visite montrées ici */
+function nombreDEtapes(nomVisite) {
+  return VISITES[nomVisite].etapes.filter(etape => Tour.montre(etape)).length;
+}
+/* la carte d'une visite dans la liste : icône, titre, nombre d'étapes */
+function carteDeVisiteHtml(nomVisite) {
+  return (
+    `<button class="visiteChoixCarte" data-v="${nomVisite}"><span class="dessinOutil">${svg(VISITES[nomVisite].icone)}</span>` +
+    `<b>${esc(VISITES[nomVisite].titre)}</b><span class="small">${nombreDEtapes(nomVisite)} ` +
+    `étape${nombreDEtapes(nomVisite) > 1 ? "s" : ""}</span></button>`
+  );
+}
 /* liste des visites (onglet « Utiliser Glacis ») */
 function menuVisites(conteneur, retour) {
-  const nombreE = n => VISITES[n].etapes.filter(etape => Tour.montre(etape)).length,
-    dispo = ORDRE_VISITE.filter(nomVisite => !VISITES[nomVisite].si || VISITES[nomVisite].si());
-  conteneur.innerHTML = `<div class="tvTop"><button class="btn actionPrincipale tvAll" id="visiteCompleteBouton">${svg("lectureMedia")} Visite complète <span>${dispo.reduce((total, nomVisite) => total + nombreE(nomVisite), 0)} étapes · environ 4 min</span></button>
+  const dispo = ORDRE_VISITE.filter(nomVisite => !VISITES[nomVisite].si || VISITES[nomVisite].si());
+  conteneur.innerHTML =
+    `<div class="tvTop"><button class="btn actionPrincipale tvAll" id="visiteCompleteBouton">${svg("lectureMedia")} ` +
+    `Visite complète ` +
+    `<span>${dispo.reduce((total, nomVisite) => total + nombreDEtapes(nomVisite), 0)} étapes · environ 4 min</span></button>
       <p class="small">Un pointeur animé montre chaque bouton sur le vrai écran, sans rien modifier. Avancez avec « Suivant » (ou la flèche →), quittez avec Échap.</p></div>
-    <div class="visiteChoixGrille">${dispo.map(nomVisite => `<button class="visiteChoixCarte" data-v="${nomVisite}"><span class="dessinOutil">${svg(VISITES[nomVisite].icone)}</span><b>${esc(VISITES[nomVisite].titre)}</b><span class="small">${nombreE(nomVisite)} étape${nombreE(nomVisite) > 1 ? "s" : ""}</span></button>`).join("")}</div>`;
+    <div class="visiteChoixGrille">${dispo.map(carteDeVisiteHtml).join("")}</div>`;
   $("#visiteCompleteBouton", conteneur).onclick = () => Tour.lancer(dispo, retour);
   conteneur
     .querySelectorAll("[data-v]")

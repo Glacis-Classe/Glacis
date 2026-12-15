@@ -19,8 +19,9 @@ structure de l'école).
 | `edt-semaine.js`, `edt-periodes.js`, `edt-horaires.js`, `edt-chrono.js`, `edt-impression.js` | la semaine, les périodes particulières, le volume horaire et les horaires officiels, le calque de chronobiologie, l'impression de l'emploi du temps |
 | `edition-creneaux.js`, `ressources.js`, `annuler.js` | modifier un créneau sur la carte ; joindre des ressources à une activité ; annuler les 20 derniers changements |
 | `fiches-preparation.js` | les fiches de préparation simplifiées (`FichesPrep`) |
+| `fiches-accueil.js` | les fiches sur l'Accueil : phase en cours, extrait dans « En ce moment », consignes (partie de `FichesPrep`) |
 | `modeles-ecriture.js`, `graphisme.js`, `conjugaison.js`, `horloges.js`, `cartes.js`, `compteurs.js`, `compteurs-formes.js` | les générateurs de fiches ; chacun est un outil de Préparer |
-| `plan-de-classe.js` (et ses parties `plan-de-classe-formulaire.js`, `-placement.js`, `-sorties.js`), `structure-ecole.js` | le plan de la salle ; les effectifs et les scénarios de répartition |
+| `plan-de-classe.js` (et ses parties `plan-de-classe-formulaire.js`, `-placement.js`, `-sorties.js`), `structure-ecole.js` (et sa partie `structure-ecole-recherche.js`) | le plan de la salle ; les effectifs et les scénarios de répartition |
 | `aide.js` | les bulles du « ? » de Préparer |
 
 ## Ce que ce dossier ne fait pas

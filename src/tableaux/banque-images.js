@@ -22,7 +22,15 @@ const BanqueImages = {
   /** Ouvre la banque d'images : recherche par mot, filtre par thème, clic pour poser l'image. */
   ouvrir() {
     return Dialogue.ouvrir(
-      `<h3>Banque d’images</h3><div class="banqueFiltres"><input id="banqueRecherche" type="search" placeholder="Chat, voir, maison…" aria-label="Rechercher une image"><select id="banqueCategorie" aria-label="Catégorie"><option value="">Tous les thèmes</option>${[...new Set(BANQUE_CP.map(image => image.categorie))].map(categorie => `<option>${esc(categorie)}</option>`).join("")}</select></div><div class="banqueGrille" id="banqueGrille"></div><p class="small" id="banqueCompte" role="status"></p><p class="small">Illustrations OpenMoji · CC BY-SA 4.0. Les actions peuvent être évoquées par un symbole.</p><div class="boutonsDialogue"><label class="caseACocher"><input id="banqueEtiquette" type="checkbox">Ajouter aussi le mot</label><button class="btn" data-annuler>Fermer</button></div>`,
+      `<h3>Banque d’images</h3><div class="banqueFiltres">` +
+        `<input id="banqueRecherche" type="search" placeholder="Chat, voir, maison…" aria-label="Rechercher une image">` +
+        `<select id="banqueCategorie" aria-label="Catégorie">` +
+        `<option value="">Tous les thèmes</option>${[...new Set(BANQUE_CP.map(image => image.categorie))].map(categorie => `<option>${esc(categorie)}</option>`).join("")}</select>` +
+        `</div><div class="banqueGrille" id="banqueGrille"></div><p class="small" id="banqueCompte" role="status"></p>` +
+        `<p class="small">Illustrations OpenMoji · CC BY-SA 4.0. Les actions peuvent être évoquées par un symbole.</p>` +
+        `<div class="boutonsDialogue"><label class="caseACocher">` +
+        `<input id="banqueEtiquette" type="checkbox">Ajouter aussi le mot</label>` +
+        `<button class="btn" data-annuler>Fermer</button></div>`,
       (dialogue, fermer) => {
         dialogue.classList.add("banqueDialogue");
         /** Remplit la grille avec les images qui correspondent à la recherche et au thème. */

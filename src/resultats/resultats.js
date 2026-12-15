@@ -143,6 +143,58 @@ const RES_MODELES = [
   },
 ];
 
+/** La fin de l'aide sous le tableau du bilan de la classe : où sont les réglages, et ce que vaut la note au CP. */
+const AIDE_NOTE_DU_BILAN =
+  " Réglages : le rouage, en haut à droite. Au CP, le livret scolaire (LSU) attend un positionnement, pas une moyenne :" +
+  " la note est un repère personnel.";
+
+/** Les trois boutons de droite de la barre des résultats : réglages, classeur Excel, aide. */
+function boutonsDeDroiteHtml() {
+  const titreReglages = "Réglages des résultats : notation, niveau, coefficients, note, périodes du livret";
+  const reglages = `<button class="ppGear rsRegB" id="resultatsReglages" title="${esc(titreReglages)}">${svg("rouage")}</button>`,
+    excel =
+      `<button class="btn rsMenuB resultatsBoutonExcel" id="resultatsLierExcel" title="Lier les résultats à un classeur Excel,` +
+      ` importer ou exporter"><i class="rsXlI">X</i>Excel</button>`,
+    aide = `<button class="ppGear" id="rsAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>`;
+  return reglages + excel + aide;
+}
+
+/** La feuille de style des pages imprimées du bilan (tableau de la classe, fiche d'un élève, compétences).
+ *  @param {string} codes les règles des couleurs des codes choisis (Resultats.cssCodes)
+ *  @returns {string} les règles CSS, telles que la fenêtre d'impression les reçoit */
+function cssImpressionBilan(codes) {
+  return [
+    ".resultatsBilanTableau,.rsBCt{width:100%;border-collapse:collapse;font-size:10pt}",
+    ".resultatsBilanTableau th,.resultatsBilanTableau td,.rsBCt th,.rsBCt td{border:.3mm solid #b7bec7;padding:1.2mm 1.6mm;text-align:center;vertical-align:middle}",
+    "\n      .resultatsBilanTableau th:first-child,.rsBCt td:first-child{text-align:left}",
+    ".resultatsBilanTableau thead th{background:#eef1f5}",
+    ".resultatsBilanTableau thead th i,.rsBCh i{display:inline-block;width:2.4mm;height:2.4mm;border-radius:50%;margin-right:1mm}",
+    "\n      .resultatsBilanTableau small{display:block;font-weight:400;color:#5a6470;font-size:8pt}",
+    ".resultatsBilanValeur b{display:block}",
+    ".resultatsPastille{display:inline-block;min-width:7mm;padding:.2mm 1mm;border-radius:1mm;font-size:8.5pt;margin-top:.5mm}",
+    "\n      .v-NA{background:#fde3e3;color:#b42318}.v-PA{background:#fff1d6;color:#9a5b00}",
+    ".v-A{background:#dff3e6;color:#1d7a43}.v-D{background:#dde9fb;color:#1f4fa3}",
+    ".v-Abs{background:#eceff3;color:#5a6470}",
+    codes,
+    "\n      *{-webkit-print-color-adjust:exact;print-color-adjust:exact}",
+    ".rsBEH{display:flex;align-items:baseline;gap:5mm;border-bottom:.5mm solid #1d2733;margin-bottom:3mm}",
+    ".rsBEH h2{margin:0;font-size:18pt}",
+    "\n      .rsBEG{columns:2;column-gap:7mm}.rsBEG section{break-inside:avoid;margin-bottom:4mm}",
+    ".rsBEG h3{display:flex;gap:2mm;align-items:center;font-size:12pt;margin:0 0 1.5mm;border-left:1.6mm solid var(--dc);padding-left:2mm}",
+    ".rsBEG h3 span{flex:1}",
+    "\n      .rsBEG ul{list-style:none;margin:0;padding:0}",
+    ".rsBEG li{display:flex;gap:2mm;font-size:9.5pt;padding:.7mm 0;border-bottom:.2mm dotted #c9cfd6}",
+    ".rsBEv{min-width:9mm}.rsBEv i{color:#9aa3ad}",
+    "\n      .rsApB{margin:1.2mm 0 0;font-size:9.5pt;font-style:italic;white-space:pre-line}",
+    ".rsApG{border:.4mm solid #b7bec7;border-radius:2mm;padding:2mm 3mm;margin-top:3mm;break-inside:avoid}",
+    ".rsApG h3{margin:0 0 1mm;font-size:12pt}.rsApG h3 small{font-weight:400;color:#5a6470}",
+    ".rsApG p{margin:0;font-size:10.5pt;white-space:pre-line}",
+    "\n      .rsBar span{display:inline-block;width:22mm;height:3mm;background:#eceff3;border-radius:1mm;vertical-align:middle;margin-right:1.5mm;overflow:hidden}",
+    ".rsBar i{display:block;height:100%}.rsNoms{font-size:8.5pt;text-align:left!important}",
+    ".rsBCh{font-size:12pt;margin:4mm 0 1.5mm}.small{color:#5a6470}",
+  ].join("");
+}
+
 /** L'onglet Résultats : compétences, évaluations, appréciations, bilan. Les parties écrites ailleurs s'y ajoutent par `Resultats.declarerPartie`. */
 const Resultats = {
   /** L'écran de Résultats affiché (« saisie », « appreciations », « bilan ») ; ne redessine rien. @param {string} v */
@@ -276,13 +328,10 @@ const Resultats = {
   /* niveau d'après la réussite (0 à 1) : les seuils sont réglables */
   niveau(pourcentage, reglages = this.reg()) {
     const pourcent = Math.round(pourcentage * 1e6) / 1e4;
-    return reglages.avecD && pourcent >= reglages.seuils.D
-      ? "D"
-      : pourcent >= reglages.seuils.A
-        ? "A"
-        : pourcent >= reglages.seuils.PA
-          ? "PA"
-          : "NA";
+    if (reglages.avecD && pourcent >= reglages.seuils.D) return "D";
+    if (pourcent >= reglages.seuils.A) return "A";
+    if (pourcent >= reglages.seuils.PA) return "PA";
+    return "NA";
   },
   /* ---------- périodes : P1 à P5, ou celles du livret (T1…, S1…) si on les calque sur la saisie ---------- */
   calque() {
@@ -409,9 +458,7 @@ const Resultats = {
         ([cle, [valeur, i]]) =>
           `<button class="ppOut${this.vue === cle ? " on" : ""}" data-vue-resultats="${cle}">${svg(i)}<span>${valeur}</span></button>`
       )
-      .join(
-        ""
-      )}</nav><span style="flex:1"></span><button class="ppGear rsRegB" id="resultatsReglages" title="Réglages des résultats : notation, niveau, coefficients, note, périodes du livret">${svg("rouage")}</button><button class="btn rsMenuB resultatsBoutonExcel" id="resultatsLierExcel" title="Lier les résultats à un classeur Excel, importer ou exporter"><i class="rsXlI">X</i>Excel</button><button class="ppGear" id="rsAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button></div>
+      .join("")}</nav><span style="flex:1"></span>${boutonsDeDroiteHtml()}</div>
       <div class="ppSous" id="rsSous"></div><div class="ppZone rsZone" id="rsZone"></div>`;
     conteneur.querySelectorAll("[data-vue-resultats]").forEach(
       bouton =>
@@ -447,7 +494,9 @@ const Resultats = {
   segPer() {
     const liste = this.pers();
     if (this.per > liste.length) this.per = 0;
-    return `<div class="ppSeg">${[{ n: "Toute l'année" }, ...liste].map((periode, numero) => `<button class="${this.per === numero ? "on" : ""}" data-per="${numero}">${periode.n}</button>`).join("")}</div>`;
+    const bouton = (periode, numero) =>
+      `<button class="${this.per === numero ? "on" : ""}" data-per="${numero}">${periode.n}</button>`;
+    return `<div class="ppSeg">${[{ n: "Toute l'année" }, ...liste].map(bouton).join("")}</div>`;
   },
   /* boutons de périodes d'une compétence (P1… ou T1… si les périodes du livret sont calquées) */
   boutonsPer(competence) {
@@ -469,12 +518,14 @@ const Resultats = {
   aideNotation() {
     const reglages = this.reg(),
       sigle = code => esc(this.sig(code, reglages));
-    return `Réussite : moyenne des valeurs (${this.cycle()
-      .filter(code => code !== "Abs")
-      .map(code => `${sigle(code)} ${reglages.valeurs[code]} %`)
-      .join(
-        ", "
-      )}${reglages.coef ? ", pondérée par les coefficients" : ""}, absences exclues). Niveau : ${sigle("PA")} dès ${reglages.seuils.PA} %, ${sigle("A")} dès ${reglages.seuils.A} %${reglages.avecD ? `, ${sigle("D")} dès ${reglages.seuils.D} %` : ""}.`;
+    const valeurs = this.cycle()
+        .filter(code => code !== "Abs")
+        .map(code => `${sigle(code)} ${reglages.valeurs[code]} %`)
+        .join(", "),
+      ponderation = reglages.coef ? ", pondérée par les coefficients" : "",
+      seuilD = reglages.avecD ? `, ${sigle("D")} dès ${reglages.seuils.D} %` : "";
+    const niveaux = `${sigle("PA")} dès ${reglages.seuils.PA} %, ${sigle("A")} dès ${reglages.seuils.A} %${seuilD}`;
+    return `Réussite : moyenne des valeurs (${valeurs}${ponderation}, absences exclues). Niveau : ${niveaux}.`;
   },
   /** Branche les boutons de période de la barre. */
   lierPer(barre) {
@@ -488,7 +539,10 @@ const Resultats = {
   },
   /* écran vide, avec de quoi commencer tout de suite */
   vide(zone, titre, texteHtml) {
-    zone.innerHTML = `<div class="card rsVide">${titre ? `<h3>${esc(titre)}</h3>` : ""}<p>${texteHtml}</p><div class="rsVideB"><button class="btn actionPrincipale" data-ajouter-competence="banque">+ Depuis le programme</button><button class="btn" data-ajouter-competence="libre">+ Compétence libre</button></div></div>`;
+    const boutons =
+      `<button class="btn actionPrincipale" data-ajouter-competence="banque">+ Depuis le programme</button>` +
+      `<button class="btn" data-ajouter-competence="libre">+ Compétence libre</button>`;
+    zone.innerHTML = `<div class="card rsVide">${titre ? `<h3>${esc(titre)}</h3>` : ""}<p>${texteHtml}</p><div class="rsVideB">${boutons}</div></div>`;
     $('[data-ajouter-competence="banque"]', zone).onclick = () => this.banque();
     $('[data-ajouter-competence="libre"]', zone).onclick = () => this.nouvelleLibre();
   },
@@ -549,7 +603,7 @@ const Resultats = {
     if (this.sousVue === "comp")
       return (zone.innerHTML = `<div class="card resultatsBilanCompetences">${this.htmlComp(discs)}</div>`);
     zone.innerHTML = `<div class="card resultatsBilanClasse">${this.htmlClasse(listeEleves, discs)}</div>
-      <p class="small resultatsNoteAide">${this.aideNotation()}${donnees.note ? ` Note : la réussite rapportée à ${donnees.note}.` : ""} Réglages : le rouage, en haut à droite. Au CP, le livret scolaire (LSU) attend un positionnement, pas une moyenne : la note est un repère personnel.</p>`;
+      <p class="small resultatsNoteAide">${this.aideNotation()}${donnees.note ? ` Note : la réussite rapportée à ${donnees.note}.` : ""}${esc(AIDE_NOTE_DU_BILAN)}</p>`;
     // un clic sur le nom d'un élève dans le tableau ouvre sa fiche
     zone.querySelectorAll("[data-vue-eleve]").forEach(
       cellule =>
@@ -562,9 +616,9 @@ const Resultats = {
   },
   /** Une case du tableau de bilan : réussite, niveau et note. */
   cellule(bilan) {
-    return bilan
-      ? `<td class="resultatsBilanValeur" style="${this.teinte(bilan.pct)}"><b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}${this.donnees().note ? `<small>${this.noteTxt(bilan)}</small>` : ""}</td>`
-      : `<td class="resultatsBilanValeur"></td>`;
+    if (!bilan) return `<td class="resultatsBilanValeur"></td>`;
+    const noteHtml = this.donnees().note ? `<small>${this.noteTxt(bilan)}</small>` : "";
+    return `<td class="resultatsBilanValeur" style="${this.teinte(bilan.pct)}"><b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}${noteHtml}</td>`;
   },
   /** Le tableau de bilan de la classe : une ligne par élève, une colonne par discipline, puis la moyenne. */
   htmlClasse(listeEleves, discs) {
@@ -576,9 +630,18 @@ const Resultats = {
         const pourcentage = valeurs.reduce((cumul, bilan) => cumul + bilan.pct, 0) / valeurs.length;
         return { pct: pourcentage, note: pourcentage, pos: this.niveau(pourcentage) };
       };
-    return `<table class="resultatsBilanTableau"><thead><tr><th>Élève</th>${discs.map(discipline => `<th><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}<small>${this.comps(discipline.k).length} comp.</small></th>`).join("")}<th>Ensemble</th></tr></thead>
-      <tbody>${listeEleves.map(eleve => `<tr><th class="resultatsLienEleve" data-vue-eleve="${esc(eleve)}">${esc(eleve)}</th>${discs.map(discipline => this.cellule(this.bilanDe(eleve, this.comps(discipline.k)))).join("")}${this.cellule(this.bilanDe(eleve, tous))}</tr>`).join("")}</tbody>
-      <tfoot><tr><th>Moyenne de la classe</th>${discs.map(discipline => this.cellule(ligneMoy(listeEleves.map(eleve => this.bilanDe(eleve, this.comps(discipline.k)))))).join("")}${this.cellule(ligneMoy(listeEleves.map(eleve => this.bilanDe(eleve, tous))))}</tr></tfoot></table>`;
+    const titreDiscipline = discipline =>
+        `<th><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}<small>${this.comps(discipline.k).length} comp.</small></th>`,
+      casesDeLEleve = eleve =>
+        discs.map(discipline => this.cellule(this.bilanDe(eleve, this.comps(discipline.k)))).join("") +
+        this.cellule(this.bilanDe(eleve, tous)),
+      ligneEleve = eleve =>
+        `<tr><th class="resultatsLienEleve" data-vue-eleve="${esc(eleve)}">${esc(eleve)}</th>${casesDeLEleve(eleve)}</tr>`,
+      moyenneDe = competences => this.cellule(ligneMoy(listeEleves.map(eleve => this.bilanDe(eleve, competences)))),
+      moyennes = discs.map(discipline => moyenneDe(this.comps(discipline.k))).join("") + moyenneDe(tous);
+    return `<table class="resultatsBilanTableau"><thead><tr><th>Élève</th>${discs.map(titreDiscipline).join("")}<th>Ensemble</th></tr></thead>
+      <tbody>${listeEleves.map(ligneEleve).join("")}</tbody>
+      <tfoot><tr><th>Moyenne de la classe</th>${moyennes}</tr></tfoot></table>`;
   },
   /** Le bilan d'un élève : ensemble, puis discipline par discipline avec ses compétences. */
   htmlEleve(e, discs, nav) {
@@ -588,24 +651,45 @@ const Resultats = {
       bilanTotal = this.bilanDe(e, tous),
       periodeLivret = this.per ? this.perLsuDe(this.perApp()[0]) : 0,
       appreciation = periodeLivret ? this.appr(periodeLivret, e) : null;
-    return `<div class="rsBEH">${nav ? `<button class="btn" data-ev="-1"${i <= 0 ? " disabled" : ""}>${svg("precedent")}</button><select id="resultatsChoixEleve">${listeEleves.map(eleve => `<option${eleve === e ? " selected" : ""}>${esc(eleve)}</option>`).join("")}</select><button class="btn" data-ev="1"${i >= listeEleves.length - 1 ? " disabled" : ""}>${svg("suivant")}</button>` : `<h2>${esc(e)}</h2>`}
-        <span class="rsBEs">${bilanTotal ? `Ensemble : <b>${this.pct(bilanTotal.pct)}</b> ${this.chip(bilanTotal.pos)} ${this.noteTxt(bilanTotal)}` : "Pas encore d'évaluation."}</span></div>
-      <div class="rsBEG">${discs
-        .map(discipline => {
-          const competences = this.comps(discipline.k),
-            bilan = this.bilanDe(e, competences);
-          return `<section style="--dc:${discipline.couleur}"><h3><span>${esc(discipline.n)}</span>${bilan ? `<b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}<small>${this.noteTxt(bilan)}</small>` : ""}</h3>
-          <ul>${competences
-            .map(competence => {
-              const valeur = this.val(competence.id, e);
-              return `<li><span class="rsBEv">${valeur ? this.chip(valeur) : "<i>—</i>"}</span><span>${esc(competence.lib)}</span></li>`;
-            })
-            .join(
-              ""
-            )}</ul>${appreciation?.disciplines?.[discipline.k]?.trim() ? `<p class="rsApB">${esc(appreciation.disciplines[discipline.k].trim())}</p>` : ""}</section>`;
-        })
-        .join("")}</div>
-      ${appreciation?.generale?.trim() ? `<div class="rsApG"><h3>Appréciation générale <small>${this.perNom(periodeLivret)}</small></h3><p>${esc(appreciation.generale.trim())}</p></div>` : ""}`;
+    const tete = nav ? this.navigationEleveHtml(listeEleves, e, i) : `<h2>${esc(e)}</h2>`,
+      ensemble = bilanTotal
+        ? `Ensemble : <b>${this.pct(bilanTotal.pct)}</b> ${this.chip(bilanTotal.pos)} ${this.noteTxt(bilanTotal)}`
+        : "Pas encore d'évaluation.",
+      sections = discs.map(discipline => this.sectionBilanEleveHtml(e, discipline, appreciation)).join(""),
+      generale = appreciation?.generale?.trim();
+    const blocGenerale = generale
+      ? `<div class="rsApG"><h3>Appréciation générale <small>${this.perNom(periodeLivret)}</small></h3><p>${esc(generale)}</p></div>`
+      : "";
+    return `<div class="rsBEH">${tete}
+        <span class="rsBEs">${ensemble}</span></div>
+      <div class="rsBEG">${sections}</div>
+      ${blocGenerale}`;
+  },
+  /** Les flèches et la liste qui passent d'un élève à l'autre, en tête du bilan d'un élève. */
+  navigationEleveHtml(listeEleves, e, i) {
+    const options = listeEleves
+      .map(eleve => `<option${eleve === e ? " selected" : ""}>${esc(eleve)}</option>`)
+      .join("");
+    const precedent = `<button class="btn" data-ev="-1"${i <= 0 ? " disabled" : ""}>${svg("precedent")}</button>`,
+      suivant = `<button class="btn" data-ev="1"${i >= listeEleves.length - 1 ? " disabled" : ""}>${svg("suivant")}</button>`;
+    return `${precedent}<select id="resultatsChoixEleve">${options}</select>${suivant}`;
+  },
+  /** Une discipline dans le bilan d'un élève : sa réussite, chaque compétence et l'appréciation de la discipline. */
+  sectionBilanEleveHtml(e, discipline, appreciation) {
+    const competences = this.comps(discipline.k),
+      bilan = this.bilanDe(e, competences),
+      remarque = appreciation?.disciplines?.[discipline.k]?.trim();
+    const reussite = bilan
+      ? `<b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}<small>${this.noteTxt(bilan)}</small>`
+      : "";
+    const lignes = competences
+      .map(competence => {
+        const valeur = this.val(competence.id, e);
+        return `<li><span class="rsBEv">${valeur ? this.chip(valeur) : "<i>—</i>"}</span><span>${esc(competence.lib)}</span></li>`;
+      })
+      .join("");
+    return `<section style="--dc:${discipline.couleur}"><h3><span>${esc(discipline.n)}</span>${reussite}</h3>
+          <ul>${lignes}</ul>${remarque ? `<p class="rsApB">${esc(remarque)}</p>` : ""}</section>`;
   },
   /** Branche la navigation entre élèves du bilan. */
   lierEleve(zone, listeEleves) {
@@ -630,20 +714,34 @@ const Resultats = {
     return (
       discs
         .map(
-          discipline => `<h3 class="rsBCh"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}</h3><table class="rsBCt"><thead><tr><th>Compétence</th><th>Réussite</th><th>${this.chip("NA")} ${esc(this.lib("NA"))}</th><th>${this.chip("PA")} ${esc(this.lib("PA"))}</th><th>Non évalués</th></tr></thead><tbody>
+          discipline => `<h3 class="rsBCh"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}</h3><table class="rsBCt">${this.teteBilanCompetencesHtml()}<tbody>
       ${this.comps(discipline.k)
-        .map(competence => {
-          const taux = this.tauxComp(competence),
-            qui = code => listeEleves.filter(eleve => this.val(competence.id, eleve) === code),
-            sans = listeEleves.filter(eleve => !this.val(competence.id, eleve));
-          return `<tr><td>${esc(competence.lib)}${competence.prog ? ` <span class="small" title="${esc(PROG_PAR_ID[competence.prog]?.titre || "")}">🔗</span>` : ""}</td><td class="rsBar">${taux ? `<span><i style="width:${Math.round(taux.pct * 100)}%;${this.teinte(taux.pct)}"></i></span><b>${this.pct(taux.pct)}</b>` : ""}</td>
-          <td class="rsNoms">${qui("NA").map(esc).join(", ")}</td><td class="rsNoms">${qui("PA").map(esc).join(", ")}</td><td class="rsNoms small">${sans.length === listeEleves.length ? "tous" : sans.map(esc).join(", ")}</td></tr>`;
-        })
+        .map(competence => this.ligneBilanCompetenceHtml(competence, listeEleves))
         .join("")}</tbody></table>`
         )
         .join("") +
       `<p class="small">Les colonnes « ${esc(this.lib("NA"))} » et « ${esc(this.lib("PA"))} » donnent des groupes de besoin tout prêts pour la différenciation.</p>`
     );
+  },
+  /** La ligne des titres d'un tableau du bilan par compétence. */
+  teteBilanCompetencesHtml() {
+    const colonne = code => `<th>${this.chip(code)} ${esc(this.lib(code))}</th>`;
+    return `<thead><tr><th>Compétence</th><th>Réussite</th>${colonne("NA")}${colonne("PA")}<th>Non évalués</th></tr></thead>`;
+  },
+  /** Une compétence du bilan : sa réussite en barre, puis qui en est à NA, à PA, et qui n'est pas évalué. */
+  ligneBilanCompetenceHtml(competence, listeEleves) {
+    const taux = this.tauxComp(competence),
+      qui = code => listeEleves.filter(eleve => this.val(competence.id, eleve) === code),
+      sans = listeEleves.filter(eleve => !this.val(competence.id, eleve));
+    const lien = competence.prog
+      ? ` <span class="small" title="${esc(PROG_PAR_ID[competence.prog]?.titre || "")}">🔗</span>`
+      : "";
+    const barre = taux
+      ? `<span><i style="width:${Math.round(taux.pct * 100)}%;${this.teinte(taux.pct)}"></i></span><b>${this.pct(taux.pct)}</b>`
+      : "";
+    const nonEvalues = sans.length === listeEleves.length ? "tous" : sans.map(esc).join(", ");
+    return `<tr><td>${esc(competence.lib)}${lien}</td><td class="rsBar">${barre}</td>
+          <td class="rsNoms">${qui("NA").map(esc).join(", ")}</td><td class="rsNoms">${qui("PA").map(esc).join(", ")}</td><td class="rsNoms small">${nonEvalues}</td></tr>`;
   },
   /* ---------- impression, export ---------- */
   titrePer() {
@@ -655,15 +753,7 @@ const Resultats = {
     const listeEleves = eleves(),
       discs = RES_DISC.filter(discipline => this.comps(discipline.k).length);
     if (!discs.length) return;
-    const css = `.resultatsBilanTableau,.rsBCt{width:100%;border-collapse:collapse;font-size:10pt}.resultatsBilanTableau th,.resultatsBilanTableau td,.rsBCt th,.rsBCt td{border:.3mm solid #b7bec7;padding:1.2mm 1.6mm;text-align:center;vertical-align:middle}
-      .resultatsBilanTableau th:first-child,.rsBCt td:first-child{text-align:left}.resultatsBilanTableau thead th{background:#eef1f5}.resultatsBilanTableau thead th i,.rsBCh i{display:inline-block;width:2.4mm;height:2.4mm;border-radius:50%;margin-right:1mm}
-      .resultatsBilanTableau small{display:block;font-weight:400;color:#5a6470;font-size:8pt}.resultatsBilanValeur b{display:block}.resultatsPastille{display:inline-block;min-width:7mm;padding:.2mm 1mm;border-radius:1mm;font-size:8.5pt;margin-top:.5mm}
-      .v-NA{background:#fde3e3;color:#b42318}.v-PA{background:#fff1d6;color:#9a5b00}.v-A{background:#dff3e6;color:#1d7a43}.v-D{background:#dde9fb;color:#1f4fa3}.v-Abs{background:#eceff3;color:#5a6470}${this.cssCodes()}
-      *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rsBEH{display:flex;align-items:baseline;gap:5mm;border-bottom:.5mm solid #1d2733;margin-bottom:3mm}.rsBEH h2{margin:0;font-size:18pt}
-      .rsBEG{columns:2;column-gap:7mm}.rsBEG section{break-inside:avoid;margin-bottom:4mm}.rsBEG h3{display:flex;gap:2mm;align-items:center;font-size:12pt;margin:0 0 1.5mm;border-left:1.6mm solid var(--dc);padding-left:2mm}.rsBEG h3 span{flex:1}
-      .rsBEG ul{list-style:none;margin:0;padding:0}.rsBEG li{display:flex;gap:2mm;font-size:9.5pt;padding:.7mm 0;border-bottom:.2mm dotted #c9cfd6}.rsBEv{min-width:9mm}.rsBEv i{color:#9aa3ad}
-      .rsApB{margin:1.2mm 0 0;font-size:9.5pt;font-style:italic;white-space:pre-line}.rsApG{border:.4mm solid #b7bec7;border-radius:2mm;padding:2mm 3mm;margin-top:3mm;break-inside:avoid}.rsApG h3{margin:0 0 1mm;font-size:12pt}.rsApG h3 small{font-weight:400;color:#5a6470}.rsApG p{margin:0;font-size:10.5pt;white-space:pre-line}
-      .rsBar span{display:inline-block;width:22mm;height:3mm;background:#eceff3;border-radius:1mm;vertical-align:middle;margin-right:1.5mm;overflow:hidden}.rsBar i{display:block;height:100%}.rsNoms{font-size:8.5pt;text-align:left!important}.rsBCh{font-size:12pt;margin:4mm 0 1.5mm}.small{color:#5a6470}`;
+    const css = cssImpressionBilan(this.cssCodes());
     const tete = titreHtml =>
       `<div class="ficheA4EnTete"><h1>${titreHtml}<small>${esc(this.titrePer())}</small></h1><div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>`;
     let pages;
@@ -745,7 +835,9 @@ declarerVisite("resultats", {
       cible: '#side [data-act="resultats"]',
       titre: "Trois écrans",
       texte:
-        "Après un clic sur « Résultats », la barre propose trois écrans : Saisie (compétences, puis évaluation d'un clic : A, PA, NA, D, Abs), Appréciations (pour le livret) et Bilan (classe, élève ou compétence). La visite ne les ouvre pas, pour qu'aucun résultat ne s'affiche devant la classe.",
+        "Après un clic sur « Résultats », la barre propose trois écrans : Saisie (compétences, puis évaluation d'un clic :" +
+        " A, PA, NA, D, Abs), Appréciations (pour le livret) et Bilan (classe, élève ou compétence). La visite ne les" +
+        " ouvre pas, pour qu'aucun résultat ne s'affiche devant la classe.",
     },
   ],
 });

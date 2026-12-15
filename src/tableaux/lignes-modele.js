@@ -39,6 +39,40 @@ function retirerLigne(lignes, numero) {
   return nouvelles;
 }
 
+/* la couleur du modèle : gris pâle s'il est réglé ainsi (sauf pendant l'édition) */
+const couleurDuModele = (modele, edition) => (modele.gris && !edition ? "rgba(29,39,51,.2)" : "#1d2733");
+/* le curseur d'édition, un trait rouge à l'endroit x de la ligne de base y */
+const curseurSvg = (x, y, geometrie) =>
+  `<line class="tbCaret" x1="${x}" x2="${x}" y1="${y - 3.2 * geometrie.I}" y2="${y + 0.7 * geometrie.I}" ` +
+  `stroke="#d23b3b" stroke-width="${Math.max(2, geometrie.I * 0.09)}"/>`;
+/* le texte d'une ligne k de la marge, resserré pour ne pas dépasser le trait rouge, avec le curseur si on l'écrit */
+function texteDeMargeSvg(texte, k, geometrie, modele, edition) {
+  const y = geometrie.base(k),
+    margeX = 0.7 * geometrie.I;
+  const wMax = MARGE_C * geometrie.hauteurLigne - 1.4 * geometrie.I,
+    w = Ecriture.largeur(texte || "", geometrie.F, geometrie.I),
+    echelle = w > wMax ? wMax / w : 1,
+    tailleLettre = geometrie.F * echelle,
+    unite = geometrie.I * echelle;
+  let dessin = Ecriture.svg(texte || "", margeX, y, tailleLettre, unite, { fill: couleurDuModele(modele, edition) });
+  if (edition?.marge && edition.i === k && edition.caret != null) {
+    const x =
+      margeX + Ecriture.disposer(texte || "", tailleLettre, unite).caret(Math.min(edition.caret, (texte || "").length));
+    dessin += curseurSvg(x, y, geometrie);
+  }
+  return dessin;
+}
+/* la ligne où commence le texte de la ligne i : elle-même, ou la ligne d'une phrase trop longue qui continue jusqu'à
+   elle */
+function ligneDeDepart(lignes, i, geometrie) {
+  if (lignes[i]) return i;
+  for (let k = i - 1; k >= 0; k--) {
+    if (!lignes[k]) continue;
+    const nombre = Ecriture.couper(lignes[k], geometrie.F, geometrie.I, geometrie.W).length;
+    return k + nombre - 1 >= i ? k : i;
+  }
+  return i;
+}
 /** Le modèle d'écriture du tableau avec lignages (membres de Tableau). */
 Tableau.declarerPartie({
   /* ---------- lignes d'écriture : modèle en cursive, ligne par ligne ---------- */
@@ -105,31 +139,24 @@ Tableau.declarerPartie({
       geometrie = this.geoLignes(etat, fond),
       lignes = { ...this.lignesModele(modele) };
     if (edition && !edition.marge) lignes[edition.i] = edition.texte;
-    /* ce qui est écrit dans la marge (date, numéro…) : sur la même ligne, entre le bord et le trait rouge */
+    const margeSvg = this.margeDuModeleSvg(etat, modele, geometrie, edition),
+      texteSvg = this.texteDuModeleSvg(modele, geometrie, lignes, edition);
+    return `<svg width="100%" height="100%">${margeSvg}${texteSvg}</svg>`;
+  },
+  /* ce qui est écrit dans la marge (date, numéro…) : sur la même ligne, entre le bord et le trait rouge */
+  margeDuModeleSvg(etat, modele, geometrie, edition) {
     let margeSvg = "";
     const margesTexte = { ...(modele.marge || {}) };
     if (edition?.marge) margesTexte[edition.i] = edition.texte;
     if (etat.lignes.marge)
       for (const [k, texte] of Object.entries(margesTexte)) {
         if (!texte && !(edition?.marge && edition.i === +k)) continue;
-        const y = geometrie.base(+k),
-          margeX = 0.7 * geometrie.I;
-        /* le texte de la marge se resserre pour ne pas dépasser le trait rouge */
-        const wMax = MARGE_C * geometrie.hauteurLigne - 1.4 * geometrie.I,
-          w = Ecriture.largeur(texte || "", geometrie.F, geometrie.I),
-          echelle = w > wMax ? wMax / w : 1,
-          tailleLettre = geometrie.F * echelle,
-          unite = geometrie.I * echelle;
-        margeSvg += Ecriture.svg(texte || "", margeX, y, tailleLettre, unite, {
-          fill: modele.gris && !edition ? "rgba(29,39,51,.2)" : "#1d2733",
-        });
-        if (edition?.marge && edition.i === +k && edition.caret != null) {
-          const x =
-            margeX +
-            Ecriture.disposer(texte || "", tailleLettre, unite).caret(Math.min(edition.caret, (texte || "").length));
-          margeSvg += `<line class="tbCaret" x1="${x}" x2="${x}" y1="${y - 3.2 * geometrie.I}" y2="${y + 0.7 * geometrie.I}" stroke="#d23b3b" stroke-width="${Math.max(2, geometrie.I * 0.09)}"/>`;
-        }
+        margeSvg += texteDeMargeSvg(texte, +k, geometrie, modele, edition);
       }
+    return margeSvg;
+  },
+  /* le texte du modèle, ligne par ligne (une phrase trop longue continue sur les lignes suivantes), et le curseur */
+  texteDuModeleSvg(modele, geometrie, lignes, edition) {
     let reste = modele.pas == null || edition ? Infinity : modele.pas,
       texteSvg = "";
     for (const k of Object.keys(lignes)
@@ -142,7 +169,7 @@ Tableau.declarerPartie({
       morceaux.forEach((morceau, j) => {
         const y = geometrie.base(k + j);
         texteSvg += Ecriture.svg(morceau, geometrie.departX, y, geometrie.F, geometrie.I, {
-          fill: modele.gris && !edition ? "rgba(29,39,51,.2)" : "#1d2733",
+          fill: couleurDuModele(modele, edition),
           reste,
         });
         /* curseur d'édition, placé d'après le tracé réel (majuscules bâtons comprises) */
@@ -153,7 +180,7 @@ Tableau.declarerPartie({
             const x =
               geometrie.departX +
               Ecriture.disposer(morceau, geometrie.F, geometrie.I).caret(Math.min(curseur, morceau.length));
-            texteSvg += `<line class="tbCaret" x1="${x}" x2="${x}" y1="${y - 3.2 * geometrie.I}" y2="${y + 0.7 * geometrie.I}" stroke="#d23b3b" stroke-width="${Math.max(2, geometrie.I * 0.09)}"/>`;
+            texteSvg += curseurSvg(x, y, geometrie);
             edition.caret = null;
           }
         }
@@ -161,7 +188,7 @@ Tableau.declarerPartie({
         reste -= morceau.length + 1;
       });
     }
-    return `<svg width="100%" height="100%">${margeSvg}${texteSvg}</svg>`;
+    return texteSvg;
   },
   /** Dessine sur le fond le modèle écrit, les lignes colorées et les interlignes remplis. */
   rendreModele(etat, fond) {
@@ -201,15 +228,7 @@ Tableau.declarerPartie({
     if (etat.lignes.marge && x < MARGE_C * geometrie.hauteurLigne) return this.editerLigne(i, { marge: true });
     /* un clic sur la suite d'une phrase trop longue renvoie à sa ligne de départ */
     const lignes = this.lignesModele(etat.lignes.modele);
-    let dep = i;
-    if (!lignes[i]) {
-      for (let k = i - 1; k >= 0; k--) {
-        if (!lignes[k]) continue;
-        const nombre = Ecriture.couper(lignes[k], geometrie.F, geometrie.I, geometrie.W).length;
-        if (k + nombre - 1 >= i) dep = k;
-        break;
-      }
-    }
+    const dep = ligneDeDepart(lignes, i, geometrie);
     /* ligne vide : on commence là où l'on a cliqué (des espaces « avancent » dans les carreaux) */
     const esp = Ecriture.largeur(" ", geometrie.F, geometrie.I) || geometrie.I,
       avance = !lignes[dep] && dep === i ? Math.max(0, Math.floor((x - geometrie.departX) / esp)) : 0;

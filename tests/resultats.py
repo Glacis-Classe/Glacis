@@ -321,7 +321,9 @@ async def verifier_informations_du_livret(page, valeurs):
     verifier("A+PA→60%→PA" in exemples and "A→80%→A" in exemples, f"exemples de notation : {exemples}")
     await page.fill("#resultatsSeuilA", "20")
     await page.wait_for_timeout(100)
-    verifier(await page.locator("#rgErr:not(.hidden)").count() == 1, "seuils incohérents non signalés")
+    verifier(
+        await page.locator("#resultatsReglagesErreur:not(.hidden)").count() == 1, "seuils incohérents non signalés"
+    )
     await page.fill("#resultatsSeuilA", "65")
     await page.check("#resultatsReglagesCoefficients")
     await page.click(".fenetreDialogue [data-ok]")
@@ -352,7 +354,7 @@ async def verifier_notation_personnalisee(page, resultat):
     await page.wait_for_timeout(250)
     await page.click('.fenetreDialogue [data-mod="2"]')
     await page.wait_for_timeout(100)
-    verifier("V" in await page.text_content('.fenetreDialogue tr[data-v="A"] .rgApe'), "aperçu du sigle")
+    verifier("V" in await page.text_content('.fenetreDialogue tr[data-code-reglage="A"] .rgApe'), "aperçu du sigle")
     await page.click(".fenetreDialogue [data-ok]")
     await page.wait_for_timeout(300)
     resultat = await page.evaluate(

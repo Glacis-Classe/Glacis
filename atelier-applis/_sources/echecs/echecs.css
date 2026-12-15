@@ -1,0 +1,150 @@
+/* =====================================================================
+   ÉCHECS — styles de l'appli (charte de Glacis : « doux et arrondi »)
+   © 2026 Franck VARAULT — licence GNU GPL version 3 ou ultérieure
+   (SPDX : GPL-3.0-or-later).
+   L'échiquier, les pièces et le panneau viennent de l'ancien tableau
+   « Échecs » de l'application ; le cadre (barre, dialogues, messages) est
+   propre à l'appli. Palette de Glacis : papier crème, bleu d'encre,
+   surlignage miel, alerte corail (variables --ech-* ci-dessous).
+   ===================================================================== */
+@font-face{font-family:"Glacis Lecture";font-weight:400;font-style:normal;src:url(data:font/woff2;base64,@@LECTURE400@@) format("woff2")}
+@font-face{font-family:"Glacis Lecture";font-weight:700;font-style:normal;src:url(data:font/woff2;base64,@@LECTURE700@@) format("woff2")}
+:root{
+  --bg:#f7f4ec; --paper:#fffdf7; --ink:#1d2733; --muted:#5c6876;
+  --accent:#2f4fa8; --soft:#e6edfb;
+  /* échiquier : cases claires papier, cases foncées bleu de réglure ; dernier coup en miel ; échec en corail */
+  --ech-clair:#f6f1e3; --ech-fonce:#8ea6dd; --ech-coup-clair:#fbe6a2; --ech-coup-fonce:#e9c35c; --ech-alerte:#e2553f;
+  --teinte:color-mix(in srgb, var(--accent) 9%, #fff);
+  --teinte2:color-mix(in srgb, var(--accent) 16%, #fff);
+  --trait:color-mix(in srgb, var(--accent) 14%, rgba(29,39,51,.10));
+  --line:var(--trait);
+  --piste:rgba(118,118,128,.13);
+  --ombre:0 .08rem .15rem color-mix(in srgb, var(--accent) 12%, transparent), 0 .7rem 1.8rem -.6rem color-mix(in srgb, var(--accent) 28%, transparent);
+  --ombre-haute:0 .2rem .4rem color-mix(in srgb, var(--accent) 14%, transparent), 0 1.4rem 3.2rem -.8rem color-mix(in srgb, var(--accent) 38%, rgba(10,20,40,.2));
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;font-family:"Glacis Lecture",system-ui,"Segoe UI",sans-serif;font-size:1rem;color:var(--ink);
+  background:radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--soft) 70%, var(--bg)) 0%, var(--bg) 55%)}
+button,select,input{font:inherit;color:inherit}
+.small{font-size:.95rem;color:var(--muted)}
+
+/* ---------- boutons : pilules tonales ---------- */
+.btn{border:0;border-radius:99rem;background:var(--teinte);padding:.45rem 1rem;box-shadow:inset 0 0 0 1px var(--trait);cursor:pointer;white-space:nowrap;
+  transition:background .15s, box-shadow .15s, transform .08s}
+.btn:hover{background:var(--teinte2)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb, var(--accent) 55%, #fff);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.prim{background:var(--accent);color:#fff;font-weight:700;box-shadow:0 .35rem .9rem -.3rem color-mix(in srgb, var(--accent) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.22)}
+.btn.prim:hover{background:color-mix(in srgb, var(--accent) 86%, #000)}
+.btn.danger{background:#b02a2a;color:#fff;box-shadow:none}
+.seg{display:inline-flex;gap:0;background:var(--piste);border-radius:99rem;padding:.2rem;width:max-content}
+.seg .btn{background:transparent;box-shadow:none;font-weight:600}
+.seg .btn.on{background:#fff;color:var(--ink);box-shadow:0 .12rem .45rem rgba(0,0,0,.13), 0 0 0 .5px rgba(0,0,0,.04)}
+select{border:0;border-radius:99rem;background:#fff;padding:.45rem 2.1rem .45rem .95rem;box-shadow:inset 0 0 0 1px var(--trait);cursor:pointer;max-width:100%;
+  -webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6876' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right .7rem center;background-size:1rem}
+
+/* ---------- en-tête et ligne d'options : canevas commun des applis de Glacis (_canevas/canevas.css) ---------- */
+.cvLigne{flex:none}
+
+/* ---------- zone de jeu ---------- */
+#zone{flex:1;min-height:0;position:relative}
+.ech{height:100%;display:flex;gap:1.4rem;align-items:center;justify-content:center;padding:.6rem 1rem}
+.ech.col{height:auto;flex-direction:column;align-items:center;padding-bottom:1.2rem}
+body.etroit{overflow:auto}
+body.etroit #zone{flex:none}
+.echPlat{display:flex;flex-direction:column;gap:.25rem}
+.echB{position:relative;width:var(--plat,560px);height:var(--plat,560px);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:.35rem;overflow:hidden;
+  box-shadow:0 .4rem 1.4rem rgba(0,0,0,.25);user-select:none;-webkit-user-select:none;touch-action:none}
+.echB .sq{position:relative;display:grid;place-items:center}
+.sq.l{background:var(--ech-clair)}.sq.d{background:var(--ech-fonce)}
+.sq.der.l,.sq.sel.l{background:var(--ech-coup-clair)}.sq.der.d,.sq.sel.d{background:var(--ech-coup-fonce)}
+.sq::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+.sq.echec::after{background:color-mix(in srgb, var(--ech-alerte) 34%, transparent);box-shadow:inset 0 0 0 calc(var(--plat,560px) / 75) var(--ech-alerte)}
+.sq.ctrl::after{background:rgba(220,40,40,.28)}
+.sq.an-r::after{background:rgba(235,97,80,.82)}.sq.an-b::after{background:rgba(82,176,220,.82)}.sq.an-j::after{background:rgba(255,200,0,.7)}.sq.an-v::after{background:rgba(120,190,80,.85)}
+.echB .pc{width:90%;height:90%;position:relative;z-index:2;cursor:grab}
+.pc.w *{fill:#fafafa;stroke:#262421;stroke-width:3.2;stroke-linejoin:round}.pc.w .tr{fill:none}.pc.w .oe{fill:#262421;stroke:none}
+.pc.b *{fill:#2b2a28;stroke:#111;stroke-width:3.2;stroke-linejoin:round}.pc.b .tr{fill:none;stroke:#bdbab5;stroke-width:2.2}.pc.b .oe{fill:#e8e6e2;stroke:none}
+.echB .pt{position:absolute;width:31%;height:31%;border-radius:50%;background:rgba(0,0,0,.16);z-index:3;pointer-events:none}
+.echB .pr{position:absolute;inset:3%;border-radius:50%;box-shadow:inset 0 0 0 calc(var(--plat,560px) / 90) rgba(0,0,0,.16);z-index:3;pointer-events:none}
+.crd{position:absolute;font-style:normal;font-weight:700;font-size:calc(var(--plat,560px) / 40);z-index:2;pointer-events:none}
+.sq.l .crd{color:color-mix(in srgb, var(--ech-fonce) 78%, var(--accent))}.sq.d .crd{color:var(--ech-clair)}
+.crd.r{top:2%;left:4%}.crd.f{bottom:1%;right:5%}
+.echB .etl{position:absolute;z-index:2;color:#f2b705;font-size:calc(var(--plat,560px) / 10);line-height:1;text-shadow:0 .15rem .3rem rgba(0,0,0,.35);animation:etl 2s ease-in-out infinite}
+@keyframes etl{50%{transform:scale(1.12) rotate(8deg)}}
+.echFl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.flL{stroke:rgba(255,170,0,.82);stroke-width:17}.flT{fill:rgba(255,170,0,.82)}
+.echPromo{position:absolute;width:12.5%;z-index:6;display:flex;flex-direction:column;background:#fff;box-shadow:0 .3rem 1rem rgba(0,0,0,.45);border-radius:.3rem;overflow:hidden}
+.echPromo button{aspect-ratio:1;border:0;background:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.echPromo button:hover{background:#f0e6c8}.echPromo .pc{width:88%;height:88%}
+.echGl{position:fixed;z-index:999;pointer-events:none;filter:drop-shadow(0 .4rem .5rem rgba(0,0,0,.35))}
+.echGl.w *{fill:#fafafa;stroke:#262421;stroke-width:3.2;stroke-linejoin:round}.echGl.w .tr{fill:none}.echGl.b *{fill:#2b2a28;stroke:#111;stroke-width:3.2}.echGl.b .tr{fill:none;stroke:#bdbab5}
+.echCap{height:2.1rem;display:flex;align-items:center;padding-left:.3rem}
+.echCap .cp svg{width:1.8rem;height:1.8rem;margin-right:-.55rem}
+.cpN{margin-left:1rem;color:#5b6570;font-size:1.1rem}
+
+/* ---------- panneau de côté ---------- */
+.echSide{width:24rem;align-self:stretch;display:flex;flex-direction:column;gap:.6rem;background:var(--paper);border-radius:1.5rem;box-shadow:var(--ombre);padding:1rem 1.1rem;overflow:auto}
+.ech.col .echSide{align-self:center;width:min(100%,var(--plat,560px));min-height:22rem}
+.echT{font-size:1.35rem;font-weight:700}
+.echTrait{display:flex;align-items:center;gap:.6rem;font-size:1.25rem;background:#fff;border-radius:1rem;padding:.5rem .7rem;box-shadow:inset 0 0 0 1.5px var(--trait)}
+.echTrait i{width:1.3rem;height:1.3rem;border-radius:50%;border:2px solid #262421;flex:none}.echTrait i.w{background:#fff}.echTrait i.b{background:#262421}.echTrait i.libre{background:linear-gradient(90deg,#fff 50%,#262421 50%)}
+.echTrait .rouge{color:#c62828}
+.echFin{font-size:1.3rem;background:#fff4c4;border:2px solid #e9c45a;border-radius:1rem;padding:.6rem .8rem;line-height:1.35}
+.echEt{font-size:1.2rem;color:#9a6b00;font-weight:700}
+.echAide{margin:0;font-size:1.05rem;color:var(--muted);line-height:1.35}
+.echCoups{flex:1;min-height:6rem;overflow:auto;display:grid;grid-template-columns:2.4rem 1fr 1fr;align-content:start;gap:.15rem .4rem;font-size:1.15rem;background:#fff;border-radius:1rem;box-shadow:inset 0 0 0 1.5px var(--trait);padding:.5rem .6rem}
+.echCoups .mn{color:var(--muted);text-align:right}.echCoups .l2{grid-column:span 2}.echCoups > .small{grid-column:1/-1}
+.ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}
+.echPal .ico{width:62%;height:62%;vertical-align:baseline}
+.echBt{display:flex;gap:.4rem}.echBt .echIc{flex:0 0 3.4rem}.echBt .btn{flex:1;font-size:1.05rem}
+.echGo{font-size:1.2rem;padding:.6rem}
+.echPal{display:grid;grid-template-columns:repeat(6,1fr);gap:.3rem;max-width:19rem}
+.echSide .small{margin:0}
+.echPal button{aspect-ratio:1;border:2px solid var(--line);border-radius:.6rem;background:var(--ech-clair);display:grid;place-items:center;padding:0;font-size:1.5rem;cursor:pointer}
+.echPal button:nth-child(n+7){background:color-mix(in srgb, var(--ech-fonce) 45%, var(--ech-clair))}
+.echPal button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.echPal .pc{width:88%;height:88%}.echPal .etl{color:#f2b705}
+.echL{display:flex;align-items:center;gap:.6rem;font-size:1.1rem}
+.echBot{display:flex;flex-direction:column;gap:.45rem;background:#fff;border-radius:1rem;box-shadow:inset 0 0 0 1.5px var(--trait);padding:.5rem .6rem}
+.echBot .echL{flex-wrap:wrap;gap:.4rem}.echBot .seg .btn{font-size:1rem;padding:.3rem .65rem}
+.echBot select{font-size:1rem;padding:.3rem 2rem .3rem .7rem}
+.echBotOff{margin:0}
+.echRefl{font-size:1.1rem;color:var(--accent);font-weight:700}
+.echRefl .pts i{font-style:normal;animation:pts 1.2s infinite}.echRefl .pts i:nth-child(2){animation-delay:.2s}.echRefl .pts i:nth-child(3){animation-delay:.4s}
+@keyframes pts{0%,60%,100%{opacity:.2}30%{opacity:1}}
+
+/* ---------- dialogues : verre, titre centré, petit élan ---------- */
+dialog.dlg{border:0;padding:0;border-radius:1.5rem;color:var(--ink);width:min(92vw,36rem);max-height:90vh;
+  background:color-mix(in srgb, var(--paper) 90%, transparent);-webkit-backdrop-filter:blur(18px) saturate(2) brightness(1.08);backdrop-filter:blur(18px) saturate(2) brightness(1.08);
+  box-shadow:var(--ombre-haute), inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px rgba(20,30,45,.08)}
+dialog.dlg[open]{animation:elan .32s cubic-bezier(.2,1.25,.4,1)}
+dialog.dlg::backdrop{background:rgba(20,30,45,.3)}
+.dlgIn{padding:1.2rem 1.4rem 1.1rem}
+.dlgIn h3{margin:0 0 .5rem;text-align:center;font-size:1.3rem}
+.dlgIn p{margin:.3rem 0 .6rem;line-height:1.35}
+.dlgIn input[type=text]{width:100%;border:0;border-radius:.7rem;background:#fff;padding:.6rem .8rem;box-shadow:inset 0 0 0 1.5px var(--trait);font-size:1.1rem}
+.dlgIn input[type=text]:focus{outline:3px solid color-mix(in srgb, var(--accent) 45%, #fff)}
+.dlgB{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+.echRg{display:flex;flex-direction:column;gap:.7rem;font-size:1.08rem;margin:.6rem 0 .4rem}
+.echRg label{display:flex;align-items:flex-start;gap:.55rem;line-height:1.3;cursor:pointer}
+.echRg input[type=checkbox]{width:1.2rem;height:1.2rem;margin:.1rem 0 0;flex:none;accent-color:var(--accent)}
+.echRg .ligne{flex-wrap:wrap;align-items:center}
+.echRg select{font-size:1rem}
+.astuce{margin:.9rem 0 0;padding:.6rem .8rem;border-radius:1rem;background:var(--teinte);font-size:.95rem;line-height:1.35;color:var(--muted)}
+@keyframes elan{from{opacity:0;transform:scale(.92) translateY(.6rem)}}
+
+/* ---------- message ---------- */
+.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);z-index:1000;max-width:min(92vw,40rem);padding:.65rem 1.2rem;border-radius:99rem;font-size:1.05rem;
+  background:color-mix(in srgb, var(--paper) 88%, transparent);-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);
+  box-shadow:var(--ombre-haute), 0 0 0 1px rgba(20,30,45,.08);animation:elanBas .3s cubic-bezier(.2,1.25,.4,1)}
+.toast.warn{background:#fff4c4;box-shadow:var(--ombre-haute), inset 0 0 0 2px #e9c45a}
+@keyframes elanBas{from{opacity:0;transform:translate(-50%,.8rem)}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

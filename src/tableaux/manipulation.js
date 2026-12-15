@@ -18,13 +18,13 @@
    10 identiques : le paquet ; sinon le panneau « Attention ») ; « Casser » dès que la sélection contient une dizaine
    (centaine…), chacune étant cassée en 10. Sinon (un seul élément, ou seulement des unités), l'outil est pris.
    Après « Faire un paquet » et « Casser », on revient au déplacement (réglable dans les Réglages de la Numération).
-   Animation (16 novembre 2026) : pour un paquet, les 10 éléments filent un à un, en 0,5 s environ, à leur place exacte dans le dessin du
+   Animation : pour un paquet, les 10 éléments filent un à un, en 0,5 s environ, à leur place exacte dans le dessin du
    rang supérieur (cases de la boîte de dix, jetons de la constellation, cubes de la barre, bûchettes du fagot, perles de
    la tige, pièces sur le billet ; dizaines en rangées dans la plaque, plaques en couches dans le gros cube), puis
    l'élément du rang supérieur apparaît ; « Casser » fait l'inverse (les 10 sortent de leur place). Les éléments qui
    filent sont des copies posées au-dessus de la page (.mnpG) : l'état est enregistré tout de suite. Rien en mode léger
    ni quand le système demande moins d'animations (Mouv.reduit).
-   Couleurs, forme et sens (16 novembre 2026) :
+   Couleurs, forme et sens :
    · les unités suivent les couleurs choisies, y compris « Deux couleurs : 5 + 5 » : chaque unité garde son rang k dans
      un groupe de dix (0 à 4 : couleur des unités ; 5 à 9 : 2ᵉ couleur), donné quand elle est posée (ranger, + 1 unité)
      ou quand elle sort d'une dizaine cassée (sa place dans la dizaine) ; déplacer une unité ne change pas sa couleur ;
@@ -34,7 +34,7 @@
    · les dizaines suivent le sens choisi (debout / couché) pour toutes les représentations, plus seulement les fagots.
    Zoom des éléments (− 100 % +, dans le dock) : prefs.tableau.maths.zoom, multiplie la taille de case du niveau ;
    il ne dépend pas du niveau, et les éléments se rangent de nouveau quand il change.
-   Couleurs gardées dans les paquets (20 novembre 2026) :
+   Couleurs gardées dans les paquets :
    · un paquet fait de 10 éléments garde leurs couleurs, chacun à la place qu'il prend dans le dessin, dans l'ordre où ils
      étaient (ordre de lecture : rangée après rangée ; colonne après colonne pour une boîte ou une barre debout ; pour la
      double constellation, au plus près) ; « Casser » rend à chaque élément sa couleur ; réglage « Un paquet garde les
@@ -76,6 +76,13 @@ const FORMES_SEL = {
   rect: { nom: "Rectangle", ic: "selRect" },
   ovale: { nom: "Ovale", ic: "selOvale" },
 };
+/* le détail du total, en mots : « = 2 dizaines et 3 unités » (rien s'il n'y a aucun élément) */
+function detailDuTotalHtml(parts) {
+  if (!parts.length) return "";
+  const enMots = parts.length > 1 ? parts.slice(0, -1).join(", ") + " et " + parts.at(-1) : parts[0];
+  return ` <small>= ${enMots}</small>`;
+}
+
 /** La manipulation du tableau Numération : éléments posés, déplacés, sélectionnés, mis en paquets, cassés, coloriés. */
 const Manip = {
   /** « Faire un paquet » et « Casser » (manipulation-paquets.js), la sélection et « Colorier » (manipulation-gestes.js)
@@ -111,7 +118,8 @@ const Manip = {
     Tableau.outils();
   },
   set lasso(valeur) {
-    this.mode = valeur ? "paquet" : this.mode === "paquet" ? null : this.mode;
+    if (valeur) this.mode = "paquet";
+    else if (this.mode === "paquet") this.mode = null;
   },
   etat() {
     return Tableau.prefs().maths.manip || { on: true, items: [] };
@@ -121,7 +129,7 @@ const Manip = {
   },
   /* un clic sur l'outil allumé l'éteint (on revient au déplacement) */
   choisir(mode, silence) {
-    /* éléments déjà choisis avec la sélection (12 novembre 2026) : « Faire un paquet » et « Casser »
+    /* éléments déjà choisis avec la sélection : « Faire un paquet » et « Casser »
        s'appliquent tout de suite à eux, sans prendre l'outil */
     if (
       !silence &&
@@ -137,11 +145,15 @@ const Manip = {
     if (!silence) {
       Tableau.majNombre();
       Tableau.outils();
+      this.annoncerOutil();
     }
-    if (!silence && this.mode === "casser") toast("Cliquez sur une dizaine (ou une centaine…) pour la casser en 10.");
-    if (!silence && this.mode === "paquet")
+  },
+  /* le mode d'emploi de l'outil qu'on vient de prendre, en bas de l'écran */
+  annoncerOutil() {
+    if (this.mode === "casser") toast("Cliquez sur une dizaine (ou une centaine…) pour la casser en 10.");
+    if (this.mode === "paquet")
       toast("Entourez 10 éléments identiques (forme libre, rectangle ou ovale : au-dessus de l'outil).");
-    if (!silence && this.mode === "colorier")
+    if (this.mode === "colorier")
       toast(
         this.choisis.size
           ? "Choisissez la couleur des éléments sélectionnés, au-dessus de l'outil."
@@ -156,7 +168,8 @@ const Manip = {
   forme(outil) {
     const k = outil === "paquet" ? "paquetForme" : "selForme",
       forme = Tableau.prefs().maths[k];
-    return FORMES_SEL[forme] ? forme : outil === "paquet" ? "libre" : "rect";
+    if (FORMES_SEL[forme]) return forme;
+    return outil === "paquet" ? "libre" : "rect";
   },
   /* contour d'une forme tracée de (x0, y0) à (x, y) : rectangle ou ovale inscrit (polygone de 40 points) */
   contour(forme, departX, departY, x, y) {
@@ -218,7 +231,11 @@ const Manip = {
     return Object.entries(FORMES_SEL)
       .map(
         ([cle, x]) =>
-          `<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${esc(titre)} : ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.6">${ICONES[x.ic]}</svg>${esc(x.nom)}</button>`
+          `<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${esc(titre)} ` +
+          `: ${x.nom.toLowerCase()}">` +
+          (`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ` +
+            `stroke-linecap="round" stroke-linejoin="round" ` +
+            `stroke-dasharray="3 2.6">${ICONES[x.ic]}</svg>${esc(x.nom)}</button>`)
       )
       .join("");
   },
@@ -305,9 +322,8 @@ const Manip = {
   },
   /* description d'un élément, gardée par le paquet qu'il rejoint */
   desc(bloc) {
-    return bloc.rang === "u"
-      ? this.coulSure(bloc.couleur) || (Number.isInteger(bloc.numero) ? bloc.numero : 0)
-      : (bloc.couleurs ?? null);
+    if (bloc.rang === "u") return this.coulSure(bloc.couleur) || (Number.isInteger(bloc.numero) ? bloc.numero : 0);
+    return bloc.couleurs ?? null;
   },
   /* 10 descriptions de la même couleur : la couleur seule */
   normaliser(liste) {
@@ -345,7 +361,10 @@ const Manip = {
         ? {
             w: 1.2,
             h: 1.2,
-            svg: `<svg viewBox="0 0 12 12"><rect x="1" y="3" width="8" height="8" fill="${couleurUnite}" stroke="#1d2733" stroke-width=".6"/><path d="M1 3l2-2h8l-2 2z" fill="${couleurUnite}" opacity=".65" stroke="#1d2733" stroke-width=".4"/><path d="M9 3l2-2v8l-2 2z" fill="${couleurUnite}" opacity=".8" stroke="#1d2733" stroke-width=".4"/></svg>`,
+            svg:
+              `<svg viewBox="0 0 12 12"><rect x="1" y="3" width="8" height="8" fill="${couleurUnite}" stroke="#1d2733" stroke-width=".6"/>` +
+              `<path d="M1 3l2-2h8l-2 2z" fill="${couleurUnite}" opacity=".65" stroke="#1d2733" stroke-width=".4"/>` +
+              `<path d="M9 3l2-2v8l-2 2z" fill="${couleurUnite}" opacity=".8" stroke="#1d2733" stroke-width=".4"/></svg>`,
           }
         : {
             w: 1,
@@ -506,7 +525,7 @@ const Manip = {
         el(
           "div",
           { class: "dizainesTotal manipulationTotal" },
-          `${this.total(elements).toLocaleString("fr-FR")}${parts.length ? ` <small>= ${parts.length > 1 ? parts.slice(0, -1).join(", ") + " et " + parts.at(-1) : parts[0]}</small>` : ""}`
+          `${this.total(elements).toLocaleString("fr-FR")}${detailDuTotalHtml(parts)}`
         )
       );
     this.brancherLasso(plateau, zone);

@@ -24,6 +24,58 @@ import { heureTexte, heureVers, minutesDepuisMinuit, plage, texteDeRecherche } f
 import { toast } from "../coeur/messages.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 
+/* un vrai créneau (un objet), pas un trou de la liste */
+const estUnCreneau = creneau => creneau && typeof creneau === "object";
+/* même activité : même titre (sans accents ni majuscules) et même niveau */
+const memeActivite = (ancien, creneau) =>
+  texteDeRecherche(ancien.titre) === texteDeRecherche(creneau.titre) &&
+  (ancien.niveau || "") === (creneau.niveau || "");
+/* règles de reprise d'un identifiant, de la plus sûre à la moins sûre (toujours même niveau) : titre et horaires,
+   titre et début, titre seul, horaires et type */
+const REGLES_DE_REPRISE = [
+  (ancien, creneau) => memeActivite(ancien, creneau) && ancien.debut === creneau.debut && ancien.fin === creneau.fin,
+  (ancien, creneau) => memeActivite(ancien, creneau) && ancien.debut === creneau.debut,
+  memeActivite,
+  (ancien, creneau) =>
+    ancien.debut === creneau.debut &&
+    ancien.fin === creneau.fin &&
+    ancien.type === creneau.type &&
+    (ancien.niveau || "") === (creneau.niveau || ""),
+];
+
+/* le message d'une activité posée à côté d'une autre : son niveau, ou « en parallèle » */
+function messageDeMemeLigne(creneau, liste, rangee, i, copie) {
+  return (
+    `« ${esc(creneau.titre)} » a lieu en même temps que ` +
+    `« ${esc(liste[rangee.k.find(rangCreneau => rangCreneau !== i)]?.titre || "")} ` +
+    `»${copie[i].niveau ? ` (${copie[i].niveau})` : " (en parallèle)"}.`
+  );
+}
+
+/* un identifiant en double est retiré : seul le premier créneau le garde ; rend les identifiants gardés */
+function retirerLesDoublons(liste) {
+  const pris = new Set();
+  for (const creneau of liste) {
+    if (!estUnCreneau(creneau)) continue;
+    if (creneau.id && !pris.has(creneau.id)) pris.add(creneau.id);
+    else delete creneau.id;
+  }
+  return pris;
+}
+
+/* chaque règle, dans l'ordre, rend à un créneau sans identifiant celui de l'ancien qui lui ressemble */
+function reprendreLesIdentifiants(liste, libres, pris) {
+  for (const regle of REGLES_DE_REPRISE)
+    for (const creneau of liste) {
+      if (!estUnCreneau(creneau) || creneau.id) continue;
+      const k = libres.findIndex(ancien => regle(ancien, creneau));
+      if (k < 0) continue;
+      creneau.id = libres[k].id;
+      pris.add(creneau.id);
+      libres.splice(k, 1);
+    }
+}
+
 /** Les listes de créneaux : rangées (activités au même moment), échanger, à côté, vers un créneau libre, déplacer, pauses, identifiants (ids, nouvelId), html d'une liste. */
 const Creneaux = {
   m(h) {
@@ -238,43 +290,15 @@ const Creneaux = {
   /** Garde les identifiants des créneaux déjà connus. */
   ids(liste, ref = []) {
     if (!Array.isArray(liste)) return liste;
-    // un identifiant en double est retiré : seul le premier créneau le garde
-    const vrai = creneau => creneau && typeof creneau === "object",
-      pris = new Set();
-    for (const creneau of liste) {
-      if (!vrai(creneau)) continue;
-      if (creneau.id && !pris.has(creneau.id)) pris.add(creneau.id);
-      else delete creneau.id;
-    }
+    const pris = retirerLesDoublons(liste);
     // identifiants de la liste d'avant que plus aucun créneau ne porte
-    const libres = (Array.isArray(ref) ? ref : []).filter(ancien => vrai(ancien) && ancien.id && !pris.has(ancien.id));
-    const meme = (ancien, creneau) =>
-      texteDeRecherche(ancien.titre) === texteDeRecherche(creneau.titre) &&
-      (ancien.niveau || "") === (creneau.niveau || "");
-    // règles de reprise, de la plus sûre à la moins sûre (toujours même niveau) : titre et horaires, titre et début, titre seul, horaires et type
-    const regles = [
-      (ancien, creneau) => meme(ancien, creneau) && ancien.debut === creneau.debut && ancien.fin === creneau.fin,
-      (ancien, creneau) => meme(ancien, creneau) && ancien.debut === creneau.debut,
-      meme,
-      (ancien, creneau) =>
-        ancien.debut === creneau.debut &&
-        ancien.fin === creneau.fin &&
-        ancien.type === creneau.type &&
-        (ancien.niveau || "") === (creneau.niveau || ""),
-    ];
-    // chaque règle, dans l'ordre, rend à un créneau sans identifiant celui de l'ancien qui lui ressemble
-    for (const regle of regles)
-      for (const creneau of liste) {
-        if (!vrai(creneau) || creneau.id) continue;
-        const k = libres.findIndex(ancien => regle(ancien, creneau));
-        if (k < 0) continue;
-        creneau.id = libres[k].id;
-        pris.add(creneau.id);
-        libres.splice(k, 1);
-      }
+    const libres = (Array.isArray(ref) ? ref : []).filter(
+      ancien => estUnCreneau(ancien) && ancien.id && !pris.has(ancien.id)
+    );
+    reprendreLesIdentifiants(liste, libres, pris);
     // les créneaux restants reçoivent un identifiant neuf, jamais déjà pris
     for (const creneau of liste) {
-      if (!vrai(creneau) || creneau.id) continue;
+      if (!estUnCreneau(creneau) || creneau.id) continue;
       let id;
       do id = this.nouvelId();
       while (pris.has(id));
@@ -300,7 +324,10 @@ const Creneaux = {
       }
     return null;
   },
-  poignee: `<span class="cgPoi" data-poi title="Clic maintenu pour déplacer : sur une autre activité (échange), entre deux lignes, sur un créneau libre, ou sur le bord droit d'une ligne (en même temps)">⠿</span>`,
+  poignee:
+    `<span class="cgPoi" data-poi title="Clic maintenu pour déplacer : sur une autre activité ` +
+    `(échange), entre deux lignes, sur un créneau libre, ou sur le bord ` +
+    `droit d'une ligne (en même temps)">⠿</span>`,
   /* le HTML des rangées ; carte(i, s) rend une activité et porte data-ci="i" */
   html(liste, carte, { libres = true } = {}) {
     const rangees = this.rangees(liste);
@@ -314,7 +341,10 @@ const Creneaux = {
       }
       const cartes = rangee.k.map(i => carte(i, liste[i])).filter(Boolean);
       if (!cartes.length) return;
-      h += `<div class="rangeeCartesCreneaux${cartes.length > 1 ? " multi" : ""}${rangee.pause ? " pz" : ""}" data-numero-rangee-creneaux="${numeroRangee}" style="--n:${cartes.length}">${cartes.join("")}${rangee.pause ? "" : `<div class="cgCote" data-cote="${numeroRangee}" title="Lâcher ici : en même temps">∥</div>`}</div>`;
+      h +=
+        `<div class="rangeeCartesCreneaux${cartes.length > 1 ? " multi" : ""}${rangee.pause ? " pz" : ""}" ` +
+        `data-numero-rangee-creneaux="${numeroRangee}" ` +
+        `style="--n:${cartes.length}">${cartes.join("")}${rangee.pause ? "" : `<div class="cgCote" data-cote="${numeroRangee}" title="Lâcher ici : en même temps">∥</div>`}</div>`;
     });
     return h + `<div class="cgIns" data-ins="${rangees.length}"></div>`;
   },
@@ -404,6 +434,22 @@ const GlisserC = {
       return { type: "ech", element: carte, numero: +carte.dataset.ci };
     return null;
   },
+  /* une pause se pose seulement entre deux rangées ; elle ne passe pas par-dessus une autre pause */
+  lacherPause(i, zoneCible, liste, rangees, ecrire) {
+    const creneau = liste[i];
+    if (zoneCible.type !== "ins") return;
+    const copie = Creneaux.deplacerPause(liste, i, zoneCible.numero);
+    const from = rangees.findIndex(rangee => rangee.k.includes(i));
+    if (!copie) {
+      if (zoneCible.numero !== from && zoneCible.numero !== from + 1)
+        toast(
+          `« ${esc(creneau.titre)} » ne passe pas par-dessus une autre pause : déplacez-la d'abord jusqu'à elle.`,
+          "warn"
+        );
+      return;
+    }
+    return ecrire(copie, `« ${esc(creneau.titre)} » : ${plage(copie[i])}.`);
+  },
   /** Pose le créneau à l'endroit visé. */
   lacher(i, zoneCible, lire, ecrire) {
     // on travaille sur une copie : la liste d'origine ne change que par ecrire
@@ -412,21 +458,7 @@ const GlisserC = {
       creneau = liste[i];
     let copie = null,
       message = "";
-    // une pause se pose seulement entre deux rangées ; elle ne passe pas par-dessus une autre pause
-    if (creneau.type === "pause") {
-      if (zoneCible.type !== "ins") return;
-      copie = Creneaux.deplacerPause(liste, i, zoneCible.numero);
-      const from = rangees.findIndex(rangee => rangee.k.includes(i));
-      if (!copie) {
-        if (zoneCible.numero !== from && zoneCible.numero !== from + 1)
-          toast(
-            `« ${esc(creneau.titre)} » ne passe pas par-dessus une autre pause : déplacez-la d'abord jusqu'à elle.`,
-            "warn"
-          );
-        return;
-      }
-      return ecrire(copie, `« ${esc(creneau.titre)} » : ${plage(copie[i])}.`);
-    }
+    if (creneau.type === "pause") return this.lacherPause(i, zoneCible, liste, rangees, ecrire);
     // une activité : échange d'horaires (ech), même ligne qu'une autre (cote), créneau libre (lib) ou entre deux rangées (ins)
     if (zoneCible.type === "ech") {
       if (zoneCible.numero === i) return;
@@ -436,7 +468,7 @@ const GlisserC = {
       const rangee = rangees[zoneCible.numero];
       if (!rangee || (rangee.k.includes(i) && rangee.k.length === 1)) return;
       copie = Creneaux.aCote(liste, i, rangee);
-      message = `« ${esc(creneau.titre)} » a lieu en même temps que « ${esc(liste[rangee.k.find(rangCreneau => rangCreneau !== i)]?.titre || "")} »${copie[i].niveau ? ` (${copie[i].niveau})` : " (en parallèle)"}.`;
+      message = messageDeMemeLigne(creneau, liste, rangee, i, copie);
     } else if (zoneCible.type === "lib") {
       copie = Creneaux.versLibre(liste, i, rangees[zoneCible.numero]);
       message = `« ${esc(creneau.titre)} » : ${plage(copie[i])}.`;

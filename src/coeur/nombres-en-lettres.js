@@ -38,19 +38,22 @@ function enLettres(n, feminin = false) {
   if (n >= 1000) return nombreEnLettres(Math.floor(n));
   if (n < 17) return auFeminin(PETITS_NOMBRES[n]);
   if (n < 20) return "dix-" + PETITS_NOMBRES[n - 10];
-  if (n < 70) {
-    const dizaine = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"][Math.floor(n / 10)],
-      unite = n % 10;
-    return unite === 0 ? dizaine : unite === 1 ? auFeminin(dizaine + "-et-un") : dizaine + "-" + PETITS_NOMBRES[unite];
-  }
+  if (n < 70) return deVingtASoixanteNeuf(n, auFeminin);
   if (n < 80) return n === 71 ? "soixante-et-onze" : "soixante-" + enLettres(n - 60);
   if (n < 100) return n === 80 ? "quatre-vingts" : "quatre-vingt-" + enLettres(n - 80, feminin);
   const centaines = Math.floor(n / 100),
     reste = n % 100;
-  return (
-    (centaines === 1 ? "cent" : PETITS_NOMBRES[centaines] + "-cent" + (reste ? "" : "s")) +
-    (reste ? "-" + enLettres(reste, feminin) : "")
-  );
+  // « cent », « deux-cents » (avec s s'il n'y a rien après), « deux-cent-trois »
+  const pluriel = reste ? "" : "s";
+  const cent = centaines === 1 ? "cent" : PETITS_NOMBRES[centaines] + "-cent" + pluriel;
+  return cent + (reste ? "-" + enLettres(reste, feminin) : "");
+}
+/* de 20 à 69 : la dizaine, puis « -et-un » ou « -deux »… (« un » s'accorde au féminin) */
+function deVingtASoixanteNeuf(n, auFeminin) {
+  const dizaine = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"][Math.floor(n / 10)],
+    unite = n % 10;
+  if (unite === 0) return dizaine;
+  return unite === 1 ? auFeminin(dizaine + "-et-un") : dizaine + "-" + PETITS_NOMBRES[unite];
 }
 /**
  * Un nombre entier en toutes lettres, jusqu'aux milliards (orthographe rectifiée : « mille-deux-cent-trente-quatre » ;

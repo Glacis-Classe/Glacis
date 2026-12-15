@@ -24,6 +24,21 @@ const HG_DEF = () => ({
   chiffres: true,
   heures: [],
 });
+/* les heures qu'on peut tirer : le matin, l'après-midi ou toute la journée */
+function heuresDuMoment(moment) {
+  if (moment === "matin") return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  if (moment === "apm") return [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+  return [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+}
+
+/* le titre et la consigne de la fiche, selon qu'on lit l'heure, qu'on place les aiguilles ou les deux */
+function titreEtConsigne(sens) {
+  if (sens === "lire") return ["Lire l'heure", "Écris l'heure sous chaque horloge."];
+  if (sens === "placer")
+    return ["Placer les aiguilles", `Dessine la petite aiguille (heures) et la grande aiguille (minutes).`];
+  return ["Les horloges", "Écris l'heure, ou dessine les aiguilles."];
+}
+
 /** Préparer › Horloges : fiche d'horloges à lire ou à régler, son corrigé, ses réglages (prefs.prep.horloges). */
 const GenHorloges = {
   modele() {
@@ -55,12 +70,7 @@ const GenHorloges = {
   /** Tire au hasard les heures à lire. */
   tirer(modele) {
     const mins = this.minutesPossibles(modele),
-      heures =
-        modele.moment === "matin"
-          ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-          : modele.moment === "apm"
-            ? [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
-            : [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+      heures = heuresDuMoment(modele.moment);
     const out = [],
       vus = new Set(),
       sens = ["lire", "placer"];
@@ -75,8 +85,11 @@ const GenHorloges = {
     }
     return out;
   },
+  /* le moment de la journée d'une heure : le matin, l'après-midi ou le soir */
   moment(h) {
-    return h < 12 ? "le matin" : h < 18 ? "l'après-midi" : "le soir";
+    if (h < 12) return "le matin";
+    if (h < 18) return "l'après-midi";
+    return "le soir";
   },
   texte(h, minutes) {
     return `${h} h ${String(minutes).padStart(2, "0")}`;
@@ -85,41 +98,61 @@ const GenHorloges = {
   horloge(modele, h, minutes, aiguilles) {
     const cinq = modele.min.cinq || modele.min.une,
       dessin = [`<svg viewBox="${cinq ? "-128 -128 256 256" : "-108 -108 216 216"}" class="horlogeFicheDessin">`];
+    // le cadran : 60 graduations, plus épaisses toutes les cinq minutes
     dessin.push(`<circle r="100" fill="#fff" stroke="#1d2733" stroke-width="4"/>`);
     for (let k = 0; k < 60; k++) {
       const angle = (k * Math.PI) / 30,
         estCinq = k % 5 === 0,
         rayonDebut = estCinq ? 86 : 92;
       dessin.push(
-        `<line x1="${(rayonDebut * Math.sin(angle)).toFixed(1)}" y1="${(-rayonDebut * Math.cos(angle)).toFixed(1)}" x2="${(97 * Math.sin(angle)).toFixed(1)}" y2="${(-97 * Math.cos(angle)).toFixed(1)}" stroke="#1d2733" stroke-width="${estCinq ? 3.2 : 1.3}"/>`
+        `<line x1="${(rayonDebut * Math.sin(angle)).toFixed(1)}" y1="${(-rayonDebut * Math.cos(angle)).toFixed(1)}"` +
+          ` x2="${(97 * Math.sin(angle)).toFixed(1)}" y2="${(-97 * Math.cos(angle)).toFixed(1)}" stroke="#1d2733" stroke-width="${estCinq ? 3.2 : 1.3}"/>`
       );
     }
+    // les chiffres des heures, puis (au besoin) les minutes autour du cadran
     if (modele.chiffres)
       for (let k = 1; k <= 12; k++) {
         const angle = (k * Math.PI) / 6;
         dessin.push(
-          `<text x="${(72 * Math.sin(angle)).toFixed(1)}" y="${(-72 * Math.cos(angle) + 7.5).toFixed(1)}" text-anchor="middle" font-size="21" font-family="Glacis Lecture" font-weight="700" fill="#1d2733">${k}</text>`
+          `<text x="${(72 * Math.sin(angle)).toFixed(1)}" y="${(-72 * Math.cos(angle) + 7.5).toFixed(1)}"` +
+            ` text-anchor="middle" font-size="21" font-family="Glacis Lecture" font-weight="700" fill="#1d2733">${k}</text>`
         );
       }
     if (cinq)
       for (let k = 0; k < 12; k++) {
         const angle = (k * Math.PI) / 6;
         dessin.push(
-          `<text x="${(114 * Math.sin(angle)).toFixed(1)}" y="${(-114 * Math.cos(angle) + 4.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-family="Glacis Lecture" fill="#6b7480">${String(k * 5).padStart(2, "0")}</text>`
+          `<text x="${(114 * Math.sin(angle)).toFixed(1)}" y="${(-114 * Math.cos(angle) + 4.5).toFixed(1)}"` +
+            ` text-anchor="middle" font-size="12.5" font-family="Glacis Lecture" fill="#6b7480">${String(k * 5).padStart(2, "0")}</text>`
         );
       }
+    // les aiguilles : la petite (heures), puis la grande (minutes)
     if (aiguilles) {
       const angleMinutes = (minutes * Math.PI) / 30,
         angleHeures = (((h % 12) + minutes / 60) * Math.PI) / 6;
       dessin.push(
-        `<line x1="0" y1="0" x2="${(52 * Math.sin(angleHeures)).toFixed(1)}" y2="${(-52 * Math.cos(angleHeures)).toFixed(1)}" stroke="${modele.couleurHeures}" stroke-width="9" stroke-linecap="round"/>`
+        `<line x1="0" y1="0" x2="${(52 * Math.sin(angleHeures)).toFixed(1)}" y2="${(-52 * Math.cos(angleHeures)).toFixed(1)}"` +
+          ` stroke="${modele.couleurHeures}" stroke-width="9" stroke-linecap="round"/>`
       );
       dessin.push(
-        `<line x1="0" y1="0" x2="${(80 * Math.sin(angleMinutes)).toFixed(1)}" y2="${(-80 * Math.cos(angleMinutes)).toFixed(1)}" stroke="${modele.couleurMinutes}" stroke-width="5.5" stroke-linecap="round"/>`
+        `<line x1="0" y1="0" x2="${(80 * Math.sin(angleMinutes)).toFixed(1)}" y2="${(-80 * Math.cos(angleMinutes)).toFixed(1)}"` +
+          ` stroke="${modele.couleurMinutes}" stroke-width="5.5" stroke-linecap="round"/>`
       );
     }
     dessin.push(`<circle r="5.5" fill="#1d2733"/></svg>`);
     return dessin.join("");
+  },
+  /* une case de la fiche : le numéro, l'horloge, puis l'heure à écrire, la réponse ou l'heure à placer */
+  celluleHtml(modele, heure, numero, corrige, dit) {
+    const lire = heure.sens === "lire";
+    return `<div class="horlogeCellule"><span class="horlogeNumero">${numero}</span>${this.horloge(modele, heure.h, heure.minutes, lire || corrige)}
+          <div class="horlogeTexteHeure">${this.reponseHtml(heure, lire, corrige)}${dit ? `<span class="horlogeMoment">${this.moment(heure.h)}</span>` : ""}</div></div>`;
+  },
+  /* sous l'horloge : deux traits pour écrire l'heure, la réponse au corrigé, ou l'heure dont on place les aiguilles */
+  reponseHtml(heure, lire, corrige) {
+    if (!lire) return `<b>${this.texte(heure.h, heure.minutes)}</b>`;
+    if (corrige) return `<b class="horlogeFicheReponse">${this.texte(heure.h, heure.minutes)}</b>`;
+    return `<span class="horlogeLigne"></span> h <span class="horlogeLigne"></span>`;
   },
   /** Construit les pages d'horloges (et le corrigé). */
   pages(modele, cor) {
@@ -127,27 +160,17 @@ const GenHorloges = {
       par = taille.colonnes * taille.rangees,
       pages = [],
       dit = modele.moment !== "matin";
-    const titre =
-      modele.sens === "lire" ? "Lire l'heure" : modele.sens === "placer" ? "Placer les aiguilles" : "Les horloges";
-    const sous =
-      modele.sens === "lire"
-        ? "Écris l'heure sous chaque horloge."
-        : modele.sens === "placer"
-          ? `Dessine la petite aiguille (heures) et la grande aiguille (minutes).`
-          : "Écris l'heure, ou dessine les aiguilles.";
+    const [titre, sous] = titreEtConsigne(modele.sens);
     for (let numeroPage = 0; numeroPage * par < modele.heures.length; numeroPage++) {
       const cel = modele.heures
         .slice(numeroPage * par, (numeroPage + 1) * par)
-        .map((heure, i) => {
-          const lire = heure.sens === "lire",
-            corrige = cor;
-          return `<div class="horlogeCellule"><span class="horlogeNumero">${numeroPage * par + i + 1}</span>${this.horloge(modele, heure.h, heure.minutes, lire || corrige)}
-          <div class="horlogeTexteHeure">${lire ? (corrige ? `<b class="horlogeFicheReponse">${this.texte(heure.h, heure.minutes)}</b>` : `<span class="horlogeLigne"></span> h <span class="horlogeLigne"></span>`) : `<b>${this.texte(heure.h, heure.minutes)}</b>`}${dit ? `<span class="horlogeMoment">${this.moment(heure.h)}</span>` : ""}</div></div>`;
-        })
+        .map((heure, i) => this.celluleHtml(modele, heure, numeroPage * par + i + 1, cor, dit))
         .join("");
       pages.push(
         A4.page(
-          `${A4.tete(titre, sous, cor)}<div class="horlogeGrille t-${modele.taille}" style="grid-template-columns:repeat(${taille.colonnes},1fr);grid-template-rows:repeat(${taille.rangees},1fr)">${cel}</div>`
+          `${A4.tete(titre, sous, cor)}` +
+            `<div class="horlogeGrille t-${modele.taille}" style="grid-template-columns:repeat(${taille.colonnes},1fr);` +
+            `grid-template-rows:repeat(${taille.rangees},1fr)">${cel}</div>`
         )
       );
     }
@@ -166,8 +189,12 @@ const GenHorloges = {
   /** Dessine l'écran dans la zone donnée. */
   rendre(zone, barre) {
     this.zone = zone;
-    zone.innerHTML = `<div class="editeurDisposition"><div class="card editeurFormulaire" id="hgForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="hgInfo"></b><span style="flex:1"></span>
-      ${BarreSortie.de("hgTir", "Nouveau tirage")}${BarreSortie.corrige({ voir: "hgVoirC", imprimer: "hgImpC" }, "Horloges")}${BarreSortie.imprimer("hgImp", "Imprimer la fiche", "Horloges")}</div><div class="meZone a4Zone" id="hgZone"></div></div></div>`;
+    zone.innerHTML =
+      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="hgForm"></div>` +
+      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="hgInfo">` +
+      `</b><span style="flex:1"></span>
+      ${BarreSortie.de("hgTir", "Nouveau tirage")}${BarreSortie.corrige({ voir: "hgVoirC", imprimer: "hgImpC" }, "Horloges")}${BarreSortie.imprimer("hgImp", "Imprimer la fiche", "Horloges")}</div>` +
+      `<div class="meZone a4Zone" id="hgZone"></div></div></div>`;
     $("#hgTir", zone).onclick = () => this.regler(() => {}, false, true);
     $("#hgImp", zone).onclick = () => A4.imprimer("Horloges", this.pages(this.modele(), false), { css: this.CSS });
     $("#hgImpC", zone).onclick = () =>
@@ -187,7 +214,8 @@ const GenHorloges = {
   },
   /* le formulaire : l'exercice, les heures, la page */
   htmlFormulaire(modele) {
-    return `<h3>1. L'exercice</h3>
+    return (
+      `<h3>1. L'exercice</h3>
       <div class="editeurLigne"><span>Sens</span>${A4.seg("sens", modele.sens, [
         ["lire", "Lire l'heure"],
         ["placer", "Placer les aiguilles"],
@@ -216,11 +244,19 @@ const GenHorloges = {
         modele.taille,
         Object.entries(HG_TAILLES).map(([cle, libelle]) => [cle, libelle.nom])
       )}</div>
-      <div class="editeurLigne"><span>Nombre</span><input aria-label="Nombre" type="number" min="1" max="60" value="${modele.nombreHorloges}" id="horlogeNombre" style="width:5rem"> <span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
-      <div class="editeurLigne"><span>Aiguilles</span><label class="caseACocher">heures <input type="color" data-col="couleurHeures" value="${modele.couleurHeures}"></label><label class="caseACocher">minutes <input type="color" data-col="couleurMinutes" value="${modele.couleurMinutes}"></label>
+      <div class="editeurLigne"><span>Nombre</span>` +
+      `<input aria-label="Nombre" type="number" min="1" max="60" value="${modele.nombreHorloges}" id="horlogeNombre" style="width:5rem"> ` +
+      `<span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
+      <div class="editeurLigne"><span>Aiguilles</span>` +
+      `<label class="caseACocher">heures <input type="color" data-col="couleurHeures" value="${modele.couleurHeures}">` +
+      `</label>` +
+      `<label class="caseACocher">minutes <input type="color" data-col="couleurMinutes" value="${modele.couleurMinutes}"></label>
         <button class="btn mini" id="hgNoir" title="Plus lisible en photocopie">Noir pour les deux</button></div>
       <div class="editeurLigne"><span>Cadran</span><label class="caseACocher"><input type="checkbox" id="horlogeChiffres"${modele.chiffres ? " checked" : ""}> Chiffres de 1 à 12</label></div>
-      <p class="small">Avec « de 5 en 5 » ou « toutes les minutes », les minutes (05, 10…) sont écrites autour du cadran. Après-midi : sous chaque horloge, « l'après-midi » ou « le soir » indique d'écrire 15 h, 18 h…</p>`;
+      <p class="small">Avec « de 5 en 5 » ou « toutes les minutes », les minutes (05, 10…) sont écrites ` +
+      `autour du cadran. Après-midi : sous chaque horloge, « l'après-midi » ou « ` +
+      `le soir » indique d'écrire 15 h, 18 h…</p>`
+    );
   },
   /* les réglages de l'exercice */
   brancherFormulaire(formulaire) {

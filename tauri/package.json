@@ -5,7 +5,8 @@
   "description": "Outils de construction de l'application de bureau Glacis (Tauri)",
   "scripts": {
     "icones": "tauri icon icone.png",
-    "construire": "tauri build --bundles nsis"
+    "construire": "tauri build --bundles nsis",
+    "construire:linux": "tauri build --bundles deb,appimage"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.4"

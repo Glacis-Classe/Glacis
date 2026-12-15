@@ -63,7 +63,7 @@ et **aucune fonction perdue** en harmonisant.
 | `--rf-trait-fort` | `rgba(32,43,55,.18)` | contour d'un champ, d'une pastille |
 | `--rf-t-1` … `--rf-t-6` | `max(.72rem, 13px)`, `max(.85rem, 13px)`, `1rem`, `1.15rem`, `1.45rem`, `2rem` | **six tailles de texte** ; les deux petites ne descendent jamais sous 13 px (§ 2) |
 | `--rf-h-s` / `-m` / `-l` | `max(1.8rem, 32px)` / `max(2.2rem, 36px)` / `max(2.8rem, 44px)` | **trois hauteurs de commande** : compacte, courante, grande (36, 44, 56 px à 1920 × 1080 ; § 13) |
-| `--rf-z-contenu`, `-barre`, `-fenetre`, `-menu`, `-dialogue`, `-dessus` | 1, 60, 300, 9999, 10000, 2147483000 | **six plans** pour le code nouveau (les `z-index` anciens ne sont pas encore convertis) |
+| `--rf-z-contenu`, `-vue`, `-panneau`, `-barre`, `-objet`, `-fenetre`, `-incrustation`, `-aide`, `-menu`, `-dialogue`, `-dessus` | 1, 20, 50, 60, 70, 300, 400, 650, 9999, 10000, 2147483000 | **onze plans d'empilement**, du plus bas au plus haut (valeurs de l'ancien empilement, ordre inchangé). Tout `z-index` de 10 ou plus passe par un plan, avec au besoin un écart : `calc(var(--rf-z-barre) + 1)`. Un `z-index` local de 0 à 9 (un enjolivement au-dessus de son voisin dans le même composant) reste libre. Cliquet `plan` = 0 |
 | `--rf-flou` | `blur(16px) saturate(1.15)` | verre (aucun en mode léger) |
 | `--rf-anim` | `200ms cubic-bezier(.2,.7,.3,1)` | transitions |
 | `--rf-nav` | `5rem` | largeur réservée au dock de navigation (7,2 rem avant le 11 novembre 2026) |
@@ -230,6 +230,7 @@ l'ancienne colonne des thèmes importés restent à adapter.
 | **Dock des tableaux** | palette en **verre** (`--vr-verre`, flou, arête claire), **tuiles mates** (pas de reflet ni de grossissement) ; contour sombre et point sous l'outil allumé ; petite languette de verre (poignée bleue quand un outil est allumé) ; **épinglé, il survole le tableau** sans réduire sa zone utile (11 novembre 2026) ; chaque tableau a **son** dock (lignages : Surligneur, Règle, Remplir, Gomme ; Numération : Faire un paquet, Casser ; Géométrie : Crayon, Gomme, Règle, Équerre, Compas, Figures, zoom) avec une **palette au-dessus de l'outil pris** (style commun `.dkMenu`) ; sélectionner se fait sans outil | `tableaux/dock.css`, `tableaux/outils-lignes.*` |
 | **Menu « Séances »** | même menu natif (`popover`) dans les Rituels et chaque Tableau, **dans la barre de menus** à la suite des onglets, suivi de l'**enregistrement** et de l'**écrou** (choix des onglets) ; dans le menu : ouvrir, modifier, supprimer | `rituels/seances.js`, `tableaux/pages-enregistrees.js` |
 | **↶ ↷ et corbeille des tableaux** | trois boutons ronds (2,15 rem), **seuls** au bout de la ligne d'options de chaque tableau, en haut à droite (`#tbPgDroite`) : même place sur chaque tableau, jamais à la ligne ; l'enregistrement et l'écrou sont dans la barre de menus (11 novembre 2026) ; ↶ ↷ grisés quand il n'y a rien à annuler ou rétablir ; **corbeille rouge** (#c62828, fond rosé au survol) qui supprime tout sans confirmation. Plus aucun bouton texte « Tout effacer », « Vider » ou « ↺ 0 ». Préparer a les mêmes ↶ ↷ ronds (5.2.18) | `tableaux/historique.*` |
+| **Panneau « Comment je fais ? »** (rituel de calcul, 14 décembre 2026) | bouton `.btn.grand.actionPrincipale` près de l'objectif ; panneau **papier opaque** (`--rf-papier`, rayon `--rf-r-xl`) sur un voile clair **sans flou** (mode léger compris), par-dessus les cartes seulement ; textes en grand pour le fond de la classe (phrase à dire 2 rem, calculs 2,3 rem) ; bandeau « Je regarde » orangé doux (`--rf-reduire`), phrase sur `--soft`, mots-clés en `--accent` ; jetons des boîtes de 10 : départ `--rf-fermer`, ajout `--rf-sel`, retrait hachuré ; résultat sur fond `--ok` ; « Attention » en `--rf-danger` | `rituels/procedure-panneau.js`, `rituels/rituels.css` |
 
 ## 5. Navigation et barre de menus (refonte du 4 novembre 2026, version 4.18 ; barre de menus du 11 novembre 2026)
 
@@ -445,6 +446,8 @@ pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence do
 ## 10. Contraintes permanentes
 
 - **Crédit** « Conçu par Franck VARAULT » et mention de droits (accueil, Réglages › À propos) : toujours visibles.
+  « À propos » ne mentionne plus l’aide de l’IA (décision du 15 novembre 2026 : seulement la page de présentation du dépôt public), sans nom
+  de fournisseur ou de modèle ni signature de co-écriture d’assistant (décision du 7 novembre 2026).
 - **Laïcité** : aucun symbole religieux (thèmes de fêtes compris). **Droits d'auteur** : jamais de personnage protégé,
   de logo ou d'œuvre reproduits, même « dans le style de ».
 - **Images** : pictogrammes dessinés en SVG ; illustrations sous licence libre documentée dans `vendor/LICENCES.md`
@@ -462,7 +465,7 @@ pictogramme blanc) sont « moins lisibles et reconnaissables » ; référence do
    clavier** visibles.
 5. Publier seulement après validation (voir Publication).
 
-## 12. Historique de la charte
+## 12. Le skill `design-applis-classe`
 
 Principaux changements depuis la version 4.2 :
 
@@ -556,7 +559,7 @@ imprimés des élèves ni le dessin des thèmes, qui gardent leurs propres règl
     sobres par `coeur/physique.js` (rebonds de la monnaie et de la boîte de 10 adoucis), coupés en mode léger et avec
     « animations réduites ».
 11. **L'identité Glacis** : crème, bleu d'encre, une seule couleur de sélection, Glacis Lecture, verre pour ce qui flotte,
-    papier pour ce qu'on lit ; crédit « Conçu par Franck VARAULT » ; laïcité ;
+    papier pour ce qu'on lit ; crédit « Conçu par Franck VARAULT » ; aucune mention de l'IA dans l'appli ; laïcité ;
     aucune voix de synthèse.
 12. **Rien n'entre sans la charte** : un écran nouveau ou retouché passe la liste de contrôle (§ 14.3) ; une exception
     se décide explicitement et s'écrit dans le message du commit.
@@ -767,7 +770,7 @@ de la partie, pas des commandes.
 **Choix laissés ouverts.** « Recommencer », « Retourner l'échiquier », « Position de départ », « Vider », « Jouer cette
 situation » (bouton principal) et « Garder cette situation… » restent écrits avec un pictogramme : le lexique n'a pas d'icône
 pour ces actions. Les phrases d'exercice des situations (« Le fou reste toujours sur les cases de sa couleur ») sont du contenu
-pour l'élève : gardées. Les sources d'Échecs vivent aussi dans `Applis-classe` : la retouche y reste à recopier.
+pour l'élève : gardées. Les sources d'Échecs vivent aussi dans l'atelier des applis ([`atelier-applis/`](../atelier-applis/LISEZ-MOI.md)) : la retouche y reste à recopier.
 
 ### 14.13 Ce que le lot H8 a posé (29 novembre 2026) : le dernier rangement
 
@@ -826,6 +829,7 @@ vidéoprojecteur, les écrans sans inventaire.
 
 ### 14.15 Lot 1 de l'audit d'interface (30 novembre 2026) : tailles et cibles
 
+Audit détaillé : `AUDIT_INTERFACE.md`.
 
 - **Taille de base** (`styles/base.css`) : `min(max(1366px / 96, 100vw / 96), 100vh / 54)`. Sur un écran moins large que
   1366 px, l'interface ne rétrécit plus (textes de moins de 13 px : environ 1 000 → 18 sur iPad en paysage, comme à 1366) ;

@@ -1,5 +1,5 @@
 /* =====================================================================
-   VERSION EN LIGNE : LES FONCTIONS GRISÉES ET LEURS APERÇUS (demande du 5 décembre 2026)
+   VERSION EN LIGNE : LES FONCTIONS GRISÉES ET LEURS APERÇUS
    La version en ligne (python3 build/construire.py --en-ligne) est une classe de démonstration ouverte sur le site, qui
    sert aussi de version d'essai. Elle n'ouvre aucun fichier de l'ordinateur et ne connaît aucun prénom de la classe.
    Les fonctions qui ont besoin du dossier de la classe y sont grisées : un clic montre, à la place, un aperçu (une phrase
@@ -25,6 +25,8 @@ import { Dialogue } from "./dialogues.js";
 
 /** La page qui présente la version installée de Glacis et son téléchargement. */
 const ADRESSE_VERSION_INSTALLEE = "https://glacis-classe.fr/";
+/* le lien vers la page qui présente la version installée */
+const DECOUVRIR_LA_VERSION_INSTALLEE = `<a class="btn" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Découvrir la version installée</a>`;
 
 /** Ce que montre chaque fonction grisée : un titre, ce qu'elle fait dans la version installée, et les scènes du mode
    d'emploi (docs/manuel/scenes.json) dont la capture l'illustre. Une scène sans capture est simplement omise. */
@@ -50,7 +52,8 @@ const APERCUS = {
   resultats: {
     titre: "Résultats",
     texte:
-      "Vous saisissez les évaluations ; Glacis propose les appréciations et dresse le bilan de chaque élève, avec import et export Excel. Les résultats restent dans le dossier de la classe, protégés par le code.",
+      "Vous saisissez les évaluations ; Glacis propose les appréciations et dresse le bilan de chaque élève, avec import et export Excel. " +
+      "Les résultats restent dans le dossier de la classe, protégés par le code.",
     scenes: ["resultats"],
   },
   reglages: {
@@ -112,7 +115,7 @@ function htmlApercu(apercu) {
     <h3>${esc(apercu.titre)}</h3>
     <p>${esc(apercu.texte)}</p>
     ${captures ? `<div class="enLigneCaptures">${captures}</div>${vignettes}` : ""}
-    <div class="enLigneBoutons"><a class="btn" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Découvrir la version installée</a><button type="button" class="btn" data-fermer>Fermer</button></div>
+    <div class="enLigneBoutons">${DECOUVRIR_LA_VERSION_INSTALLEE}<button type="button" class="btn" data-fermer>Fermer</button></div>
   </div>`;
 }
 

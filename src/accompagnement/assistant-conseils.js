@@ -36,6 +36,185 @@ import { Apres } from "../preparer/apres-classe.js";
 import { AideAssistant } from "./assistant-tutoriels.js";
 import { Assistant } from "./assistant.js";
 
+/* des activités ont commencé à cette minute de la journée */
+function dejaCommence(activites, minutes) {
+  return activites.length > 0 && minutes >= Math.min(...activites.map(creneau => minutesDepuisMinuit(creneau.debut)));
+}
+
+/* l'appel de la demi-journée en cours est attendu : elle a commencé, la classe n'est pas finie, il n'est pas validé et
+   des élèves sont inscrits aujourd'hui */
+function appelAttendu(activites, contexte, minutes) {
+  const demi = activites.filter(
+    creneau => (minutesDepuisMinuit(creneau.debut) < 12 * 60 + 45 ? "matin" : "apm") === contexte.demi
+  );
+  if (!dejaCommence(demi, minutes) || contexte.termine) return false;
+  return !appelDe(jour())[contexte.demi]?.valide && inscritsAuj().length > 0;
+}
+
+/* une activité (hors pause) dont le contenu n'est pas écrit */
+function sansContenu(creneau) {
+  return creneau.type !== "pause" && !String(creneau.contenu || "").trim();
+}
+
+/* l'entrée du bilan, seulement si elle correspond encore à l'activité : par son identifiant, ou (ancien suivi) par son
+   titre */
+function entreeDeLActivite(entree, creneau) {
+  if (!entree) return null;
+  const memeActivite = entree.id ? entree.id === creneau.id : entree.titre === creneau.titre;
+  return memeActivite ? entree : null;
+}
+
+/* conseil : des pièces jointes d'un jour sont introuvables ou inaccessibles (aujourd'hui passe avant le prochain jour) */
+function conseilDesDocuments(date, resume, contexte, noter) {
+  const auj = date === texteDeLaDate(contexte.instant),
+    j = dateDuTexte(date);
+  noter(
+    "documents",
+    auj ? 75 : 65,
+    auj ? "Vérifier les documents d’aujourd’hui" : "Vérifier les documents du prochain jour",
+    `${resume.absents} document${resume.absents > 1 ? "s" : ""} ` +
+      `introuvable${resume.absents > 1 ? "s" : ""} et ${resume.inaccessibles} ` +
+      `inaccessible${resume.inaccessibles > 1 ? "s" : ""} parmi les pièces ` +
+      `jointes ${auj ? "d’aujourd’hui" : "du " + dateTexte(j)}.`,
+    "Ouvrir cette journée",
+    "preparer",
+    j
+  );
+}
+
+/* le texte du conseil « Préparer » : activités sans contenu, ou journée qui suit encore l'emploi du temps type */
+function textePreparation(contexte) {
+  if (!contexte.prepare)
+    return "Cette journée suit encore l’emploi du temps type ; aucune préparation propre à cette date n’est enregistrée.";
+  return `${contexte.sansContenu} activité${contexte.sansContenu > 1 ? "s" : ""} sans contenu écrit. À compléter seulement si cela vous est utile.`;
+}
+
+/* le moment de la journée, testé dans cet ordre : pas de classe, après la classe, avant le début, pause, sinon en classe */
+function momentDuJour(edt, etat) {
+  if (edt.type === "off") return "sansClasse";
+  if (edt.type === "apres") return "apres";
+  if (etat.avant) return "avant";
+  return edt.activite?.type === "pause" ? "pause" : "classe";
+}
+
+/* un rappel compté par la sonde : une alarme à venir ou qui sonne, ou (hors remplacement) un rappel actif non archivé */
+function rappelActif(rappel, remp) {
+  if (rappel.x.type === "alarme") return ["sonne", "avenir", "attente"].includes(rappel.e);
+  return !remp && !rappel.x.archive && rappel.e === "actif";
+}
+
+/* la cantine du jour, en nombres : faite (validée ou non), pas encore faite, ou rien si la classe n'a pas de cantine */
+function etatDeLaCantine(j, cantine) {
+  if (j.cantine) return { valide: !!j.cantine.valide, repas: (j.cantine.liste || []).length };
+  const dejaPrevue = Object.keys(cantine.habitudes || {}).length || Object.keys(cantine.inscriptions || {}).length;
+  return dejaPrevue ? { valide: false, repas: null } : null;
+}
+
+/* une heure du point du jour, donnée en minutes ou en « HH:MM » */
+function heureDuPoint(x) {
+  return heureTexte(typeof x === "number" ? x : minutesDepuisMinuit(x));
+}
+
+/* « 1 rappel », « 3 rappels » */
+function enPluriel(n, mot) {
+  return `${n} ${mot}${n > 1 ? "s" : ""}`;
+}
+
+/* la ligne du moment de la journée [icône, html] : pas de classe, avant, après, ou l'activité en cours (rien sinon) */
+function ligneDuMoment(sonde) {
+  const e = sonde.edt,
+    jourVise = sonde.jour;
+  if (sonde.moment === "sansClasse") {
+    if (!jourVise.activites) return ["calendrier", "Pas de classe aujourd’hui."];
+    return [
+      "calendrier",
+      `Pas de classe aujourd’hui. Prochain jour de classe : <b>${esc(dateTexte(dateDuTexte(jourVise.date)))}</b>, ` +
+        `de ${heureDuPoint(jourVise.debut)} à ${heureDuPoint(jourVise.fin)}.`,
+    ];
+  }
+  if (sonde.moment === "avant")
+    return [
+      "horloge",
+      `La classe commence à <b>${heureDuPoint(jourVise.debut)}</b>${e.activite ? ` : ${esc(e.activite.titre)}` : ""}.`,
+    ];
+  if (sonde.moment === "apres") return ["horloge", `La classe est terminée pour aujourd’hui.`];
+  if (e.activite) return ["horloge", texteEnCeMoment(e)];
+  return null;
+}
+
+/* l'avance ou le retard sur l'horaire, quand l'enseignant a avancé lui-même dans la journée */
+function decalageTexte(e) {
+  if (!(e.force && e.avance)) return "";
+  return ` Vous avez ${enPluriel(Math.abs(e.avance), "activité")} ${e.avance < 0 ? "de retard" : "d’avance"} sur l’horaire.`;
+}
+
+/* l'activité en cours : jusqu'à quand, temps dépassé, avance ou retard, et la suivante */
+function texteEnCeMoment(e) {
+  return (
+    `En ce moment : <b>${esc(e.activite.titre)}</b>, ` +
+    `jusqu’à ${heureDuPoint(e.activite.fin)}${e.reste > 0 ? ` (encore ${e.reste} min)` : ""}.` +
+    `${e.commencee && e.retard >= 5 ? ` Le temps prévu est dépassé de ${e.retard} min.` : ""}${decalageTexte(e)}` +
+    `${e.ensuite ? ` Ensuite : ${esc(e.ensuite.titre)} à ${heureDuPoint(e.ensuite.debut)}.` : ""}`
+  );
+}
+
+/* les périodes particulières du jour (rien s'il n'y en a pas) */
+function texteDesPeriodes(periodes) {
+  if (!periodes.length) return "";
+  return `Période${periodes.length > 1 ? "s" : ""} particulière${periodes.length > 1 ? "s" : ""} : <b>${periodes.map(esc).join(", ")}</b>.`;
+}
+
+/* la semaine A ou B et les périodes particulières */
+function texteDeLaSemaine(jourVise) {
+  return [jourVise.semaine ? `Semaine ${jourVise.semaine}.` : "", texteDesPeriodes(jourVise.periodes)]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/* l'appel d'une demi-journée : validé (présents sur inscrits) ou à valider (absences déjà notées) */
+function texteDUneDemiJournee(appelDemi, nom, inscrits) {
+  if (appelDemi?.valide) {
+    const presents = inscrits - appelDemi.absents;
+    return `${nom} validé (${presents} présent${presents > 1 ? "s" : ""} sur ${inscrits})`;
+  }
+  if (!appelDemi?.absents) return `${nom} à valider`;
+  return `${nom} à valider, ${enPluriel(appelDemi.absents, "absence")} déjà notée${appelDemi.absents > 1 ? "s" : ""}`;
+}
+
+/* l'appel du matin, et celui de l'après-midi quand il a commencé ou qu'il existe */
+function texteDeLAppel(etat) {
+  const appel = etat.appel;
+  const apresMidi =
+    etat.demi === "apm" || appel.apm
+      ? ` ; ${texteDUneDemiJournee(appel.apm || { absents: appel.matin.absents, valide: false }, "après-midi", etat.inscrits)}`
+      : "";
+  return `Appel : ${texteDUneDemiJournee(appel.matin, "matin", etat.inscrits)}${apresMidi}.`;
+}
+
+/* la cantine : validée, pas encore faite, ou notée à valider */
+function texteDeLaCantine(cantine) {
+  if (cantine.valide) return `Cantine validée : ${cantine.repas} repas.`;
+  return cantine.repas == null ? "Cantine : pas encore faite." : `Cantine : ${cantine.repas} repas notés, à valider.`;
+}
+
+/* les pièces jointes du jour : combien, et combien sont à vérifier */
+function texteDesDocumentsJoints(documentsJour) {
+  const aVerifier = documentsJour.absents + documentsJour.inaccessibles;
+  if (aVerifier) return `${enPluriel(documentsJour.total, "document joint")} : ${aVerifier} à vérifier.`;
+  return `${enPluriel(documentsJour.total, "document joint")}${documentsJour.total > 1 ? ", tous trouvés." : ", trouvé."}`;
+}
+
+/* les gestes du moment (place « point ») en boutons, sous le point du jour */
+function gestesDuPointHtml(gestes) {
+  if (!gestes.length) return "";
+  return `<div class="asGestes asGestesPoint">${gestes
+    .map(
+      (geste, indice) =>
+        `<button class="btn" data-as-point="${indice}">${geste.icone ? svg(geste.icone) + " " : ""}${esc(geste.nom)}</button>`
+    )
+    .join("")}</div>`;
+}
+
 Assistant.declarerPartie({
   /** Lit tout ce dont les conseils ont besoin : l'heure, l'emploi du temps, l'appel, le bilan, les documents et les
    *  actions proposées. */
@@ -53,19 +232,10 @@ Assistant.declarerPartie({
     const creneauxDuJour = creneaux(instant) || [],
       acts = creneauxDuJour.filter(creneau => creneau.type !== "pause"),
       minutes = instant.getHours() * 60 + instant.getMinutes();
-    contexte.commence =
-      acts.length > 0 && minutes >= Math.min(...acts.map(creneau => minutesDepuisMinuit(creneau.debut)));
+    contexte.commence = dejaCommence(acts, minutes);
     contexte.termine = acts.length > 0 && minutes >= Math.max(...acts.map(creneau => minutesDepuisMinuit(creneau.fin)));
     contexte.demi = demiCourante();
-    const demi = acts.filter(
-      creneau => (minutesDepuisMinuit(creneau.debut) < 12 * 60 + 45 ? "matin" : "apm") === contexte.demi
-    );
-    contexte.appel =
-      demi.length > 0 &&
-      minutes >= Math.min(...demi.map(creneau => minutesDepuisMinuit(creneau.debut))) &&
-      !contexte.termine &&
-      !appelDe(jour())[contexte.demi]?.valide &&
-      inscritsAuj().length > 0;
+    contexte.appel = appelAttendu(acts, contexte, minutes);
     contexte.bilanDate = contexte.commence ? instant : Apres.dernierJourClasse(ajouterJours(instant, -1));
     if (contexte.bilanDate && (instant - contexte.bilanDate) / 864e5 < 8) await this.contexteBilan(contexte, instant);
     /* emploi du temps lu autrefois dans le fichier Excel, jamais importé ni exporté depuis : le fichier n'est plus
@@ -78,9 +248,7 @@ Assistant.declarerPartie({
     if (contexte.prochain) {
       const plan = planComplet(contexte.prochain) || [];
       contexte.prepare = !!planDuJour(contexte.prochain);
-      contexte.sansContenu = plan.filter(
-        creneau => creneau.type !== "pause" && !String(creneau.contenu || "").trim()
-      ).length;
+      contexte.sansContenu = plan.filter(sansContenu).length;
     }
     await this.verifierDocuments(contexte, instant, acts, verifier);
     /* les propositions du registre, en dernier : elles lisent ce qui précède (bilan, reprises, documents…) */
@@ -96,9 +264,7 @@ Assistant.declarerPartie({
     const valides = plan
       .map((creneau, i) => ({
         s: creneau,
-        x: (x => (x && (x.id ? x.id === creneau.id : x.titre === creneau.titre) ? x : null))(
-          entreeBilan(journalBilan, creneau, i)
-        ),
+        x: entreeDeLActivite(entreeBilan(journalBilan, creneau, i), creneau),
       }))
       .filter(({ s: creneau }) => creneau.type !== "pause");
     contexte.reprises = valides.filter(
@@ -224,28 +390,20 @@ Assistant.declarerPartie({
         });
     }
   },
-  /* conseils, 2 : documents à vérifier, emploi du temps venu d'Excel, prochain jour à préparer ; aujourd'hui (classe en cours ou à venir) passe avant le prochain jour : le support manque pour une séance de la journée */
+  /* conseils, 2 : documents à vérifier, emploi du temps venu d'Excel, prochain jour à préparer ; aujourd'hui (classe
+     en cours ou à venir) passe avant le prochain jour : le support manque pour une séance de la journée */
   conseilsPreparation(contexte, noter) {
     for (const [date, resume] of Object.entries(contexte.documents?.jours || {})) {
       if (!resume.absents && !resume.inaccessibles) continue;
-      const auj = date === texteDeLaDate(contexte.instant),
-        j = dateDuTexte(date);
-      noter(
-        "documents",
-        auj ? 75 : 65,
-        auj ? "Vérifier les documents d’aujourd’hui" : "Vérifier les documents du prochain jour",
-        `${resume.absents} document${resume.absents > 1 ? "s" : ""} introuvable${resume.absents > 1 ? "s" : ""} et ${resume.inaccessibles} inaccessible${resume.inaccessibles > 1 ? "s" : ""} parmi les pièces jointes ${auj ? "d’aujourd’hui" : "du " + dateTexte(j)}.`,
-        "Ouvrir cette journée",
-        "preparer",
-        j
-      );
+      conseilDesDocuments(date, resume, contexte, noter);
     }
     if (contexte.edtExcel)
       noter(
         "edt-excel",
         45,
         "L’emploi du temps se modifie maintenant dans Glacis",
-        "Le fichier Excel n’est plus relu tout seul. Dans Préparer › Emploi du temps, « Importer depuis Excel… » le lit et montre les changements avant de les appliquer ; « Exporter vers Excel » en garde une copie.",
+        "Le fichier Excel n’est plus relu tout seul. Dans Préparer › Emploi du temps, « Importer depuis Excel… » le lit" +
+          " et montre les changements avant de les appliquer ; « Exporter vers Excel » en garde une copie.",
         "Voir l’emploi du temps",
         "edt",
         contexte.instant
@@ -255,9 +413,7 @@ Assistant.declarerPartie({
         "preparation",
         40,
         `Préparer ${dateTexte(contexte.prochain)}`,
-        contexte.prepare
-          ? `${contexte.sansContenu} activité${contexte.sansContenu > 1 ? "s" : ""} sans contenu écrit. À compléter seulement si cela vous est utile.`
-          : "Cette journée suit encore l’emploi du temps type ; aucune préparation propre à cette date n’est enregistrée.",
+        textePreparation(contexte),
         "Ouvrir cette journée",
         "preparer",
         contexte.prochain
@@ -280,16 +436,7 @@ Assistant.declarerPartie({
       classe: { niveaux: niveauxClasse(), coursDouble: coursDouble(), ecole: Calendrier.estEcole(instant) },
     };
     // le moment de la journée, testé dans cet ordre : pas de classe, après la classe, avant le début, pause, sinon en classe
-    sonde.moment =
-      edt.type === "off"
-        ? "sansClasse"
-        : edt.type === "apres"
-          ? "apres"
-          : e.avant
-            ? "avant"
-            : edt.activite?.type === "pause"
-              ? "pause"
-              : "classe";
+    sonde.moment = momentDuJour(edt, e);
     // le jour visé : aujourd'hui, ou le prochain jour de classe ; les pauses ne comptent pas dans l'amplitude
     const jourVise = dateDuTexte(edt.jour),
       plan = (planComplet(jourVise) || []).filter(activite => activite.type !== "pause"),
@@ -316,14 +463,7 @@ Assistant.declarerPartie({
         })),
     };
     // les alarmes à venir ou qui sonnent, plus, hors remplacement, les autres rappels actifs non archivés (0 sans dossier)
-    sonde.rappels =
-      sonde.dossier || remp
-        ? Rappels.aujourdhui().filter(rappel =>
-            rappel.x.type === "alarme"
-              ? ["sonne", "avenir", "attente"].includes(rappel.e)
-              : !remp && !rappel.x.archive && rappel.e === "actif"
-          ).length
-        : 0;
+    sonde.rappels = sonde.dossier || remp ? Rappels.aujourdhui().filter(rappel => rappelActif(rappel, remp)).length : 0;
     // l'état de la journée (appel, cantine), en nombres : dossier connecté, hors remplacement, aujourd'hui s'il y a classe
     if (sonde.dossier && !remp && sonde.jour.aujourdhui && plan.length) {
       const j = jour(),
@@ -338,11 +478,7 @@ Assistant.declarerPartie({
           matin: { valide: !!appel.matin.valide, absents: n(appel.matin.absents) },
           apm: appel.apm ? { valide: !!appel.apm.valide, absents: n(appel.apm.absents) } : null,
         },
-        cantine: j.cantine
-          ? { valide: !!j.cantine.valide, repas: (j.cantine.liste || []).length }
-          : Object.keys(cantine.habitudes || {}).length || Object.keys(cantine.inscriptions || {}).length
-            ? { valide: false, repas: null }
-            : null,
+        cantine: etatDeLaCantine(j, cantine),
       };
     }
     return sonde;
@@ -351,82 +487,33 @@ Assistant.declarerPartie({
      cantine, documents joints, rappels), en HTML */
   lignesPoint(contexte, sonde) {
     const lignes = [],
-      noter = (icone, html) => lignes.push(`<li>${svg(icone)}<span>${html}</span></li>`),
-      h = x => heureTexte(typeof x === "number" ? x : minutesDepuisMinuit(x));
-    const e = sonde.edt,
-      jourVise = sonde.jour,
-      pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+      noter = (icone, html) => lignes.push(`<li>${svg(icone)}<span>${html}</span></li>`);
+    const jourVise = sonde.jour;
     // où en est la journée : pas de classe, avant, après, ou l'activité en cours
-    if (sonde.moment === "sansClasse")
-      noter(
-        "calendrier",
-        jourVise.activites
-          ? `Pas de classe aujourd’hui. Prochain jour de classe : <b>${esc(dateTexte(dateDuTexte(jourVise.date)))}</b>, de ${h(jourVise.debut)} à ${h(jourVise.fin)}.`
-          : "Pas de classe aujourd’hui."
-      );
-    else if (sonde.moment === "avant")
-      noter(
-        "horloge",
-        `La classe commence à <b>${h(jourVise.debut)}</b>${e.activite ? ` : ${esc(e.activite.titre)}` : ""}.`
-      );
-    else if (sonde.moment === "apres") noter("horloge", `La classe est terminée pour aujourd’hui.`);
-    else if (e.activite) {
-      const decale =
-        e.force && e.avance
-          ? ` Vous avez ${pluriel(Math.abs(e.avance), "activité")} ${e.avance < 0 ? "de retard" : "d’avance"} sur l’horaire.`
-          : "";
-      noter(
-        "horloge",
-        `En ce moment : <b>${esc(e.activite.titre)}</b>, jusqu’à ${h(e.activite.fin)}${e.reste > 0 ? ` (encore ${e.reste} min)` : ""}.${e.commencee && e.retard >= 5 ? ` Le temps prévu est dépassé de ${e.retard} min.` : ""}${decale}${e.ensuite ? ` Ensuite : ${esc(e.ensuite.titre)} à ${h(e.ensuite.debut)}.` : ""}`
-      );
-    }
+    const moment = ligneDuMoment(sonde);
+    if (moment) noter(...moment);
     // la semaine A ou B et les périodes particulières
-    if (jourVise.semaine || jourVise.periodes.length)
-      noter(
-        "calendrier",
-        [
-          jourVise.semaine ? `Semaine ${jourVise.semaine}.` : "",
-          jourVise.periodes.length
-            ? `Période${jourVise.periodes.length > 1 ? "s" : ""} particulière${jourVise.periodes.length > 1 ? "s" : ""} : <b>${jourVise.periodes.map(esc).join(", ")}</b>.`
-            : "",
-        ]
-          .filter(Boolean)
-          .join(" ")
-      );
+    if (jourVise.semaine || jourVise.periodes.length) noter("calendrier", texteDeLaSemaine(jourVise));
     // lieux et intervenants : trois lignes au plus, le reste est résumé en une
     for (const x of jourVise.ailleurs.slice(0, 3))
-      noter("groupe", `${h(x.debut)} · ${esc(x.titre)} : ${esc([x.lieu, x.intervenant].filter(Boolean).join(" · "))}`);
+      noter(
+        "groupe",
+        `${heureDuPoint(x.debut)} · ${esc(x.titre)} : ${esc([x.lieu, x.intervenant].filter(Boolean).join(" · "))}`
+      );
     if (jourVise.ailleurs.length > 3)
-      noter("groupe", `Et ${pluriel(jourVise.ailleurs.length - 3, "autre activité")} avec un lieu ou un intervenant.`);
+      noter(
+        "groupe",
+        `Et ${enPluriel(jourVise.ailleurs.length - 3, "autre activité")} avec un lieu ou un intervenant.`
+      );
     // appel puis cantine, seulement si la sonde a lu l'état de la journée
     if (sonde.etat) {
-      const appel = sonde.etat.appel,
-        demi = (x, nom) =>
-          x?.valide
-            ? `${nom} validé (${sonde.etat.inscrits - x.absents} présent${sonde.etat.inscrits - x.absents > 1 ? "s" : ""} sur ${sonde.etat.inscrits})`
-            : `${nom} à valider${x?.absents ? `, ${pluriel(x.absents, "absence")} déjà notée${x.absents > 1 ? "s" : ""}` : ""}`;
-      noter(
-        "eleves",
-        `Appel : ${demi(appel.matin, "matin")}${sonde.etat.demi === "apm" || appel.apm ? ` ; ${demi(appel.apm || { absents: appel.matin.absents, valide: false }, "après-midi")}` : ""}.`
-      );
+      noter("eleves", texteDeLAppel(sonde.etat));
       const cantine = sonde.etat.cantine;
-      if (cantine)
-        noter(
-          "repas",
-          cantine.valide
-            ? `Cantine validée : ${cantine.repas} repas.`
-            : cantine.repas == null
-              ? "Cantine : pas encore faite."
-              : `Cantine : ${cantine.repas} repas notés, à valider.`
-        );
+      if (cantine) noter("repas", texteDeLaCantine(cantine));
     }
     const documentsJour = contexte.documents?.jours?.[jourVise.date];
-    if (documentsJour?.total)
-      noter(
-        "dossier",
-        `${pluriel(documentsJour.total, "document joint")}${documentsJour.absents + documentsJour.inaccessibles ? ` : ${documentsJour.absents + documentsJour.inaccessibles} à vérifier.` : documentsJour.total > 1 ? ", tous trouvés." : ", trouvé."}`
-      );
-    if (sonde.rappels) noter("cloche", `${pluriel(sonde.rappels, "rappel")} aujourd’hui.`);
+    if (documentsJour?.total) noter("dossier", texteDesDocumentsJoints(documentsJour));
+    if (sonde.rappels) noter("cloche", `${enPluriel(sonde.rappels, "rappel")} aujourd’hui.`);
     return lignes;
   },
   /* « Le point du jour », en tête des conseils : la situation lue par la sonde, sans rien proposer de faire */
@@ -445,7 +532,7 @@ Assistant.declarerPartie({
       .filter(proposition => proposition.definition.place === "point")
       .flatMap(proposition => proposition.gestes || []));
     zone.hidden = !lignes.length;
-    zone.innerHTML = `<h3>Le point du jour</h3><ul>${lignes.join("")}</ul>${gestes.length ? `<div class="asGestes asGestesPoint">${gestes.map((geste, indice) => `<button class="btn" data-as-point="${indice}">${geste.icone ? svg(geste.icone) + " " : ""}${esc(geste.nom)}</button>`).join("")}</div>` : ""}`;
+    zone.innerHTML = `<h3>Le point du jour</h3><ul>${lignes.join("")}</ul>${gestesDuPointHtml(gestes)}`;
     zone.querySelectorAll("[data-as-point]").forEach(
       element =>
         (element.onclick = () => {

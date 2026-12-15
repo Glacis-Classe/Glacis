@@ -1,4 +1,4 @@
-/* CALQUE DE CHRONOBIOLOGIE de l'emploi du temps (20 novembre 2026). Option, désactivée par défaut
+/* CALQUE DE CHRONOBIOLOGIE de l'emploi du temps. Option, désactivée par défaut
    (prefs.edtChrono) ; s'allume dans Préparer › Emploi du temps (bande sous la grille) et › La semaine (en-tête).
    · une jauge de la vigilance des élèves le long de chaque jour (Préparer, grille horaire), par demi-heure : forte, moyenne,
      faible ; dans « Le jour », une pastille devant l'heure de chaque activité ; une légende avec ce qu'il vaut mieux placer
@@ -23,6 +23,12 @@ import { Prefs } from "../coeur/preferences.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { dateDuTexte } from "../calendrier/calendrier.js";
 import { inscritsAuj, niveauxClasse } from "../eleves/eleves-et-appel.js";
+
+/* ce que le jour de la semaine ajoute à la vigilance, le matin ou l'après-midi (0 pour un jour sans repère) */
+function modulationDuJour(donnees, minutes) {
+  if (!donnees) return 0;
+  return minutes < 720 ? donnees.matin : donnees.apresMidi;
+}
 
 /** Calque de chronobiologie de l'emploi du temps : profil de vigilance selon l'âge des élèves, jauges, pastilles, légende. */
 const EdtChrono = {
@@ -174,9 +180,12 @@ const EdtChrono = {
       .filter(Boolean);
     return ages.length ? ages.reduce((somme, age) => somme + age, 0) / ages.length : this.AGES.CP;
   },
+  /* le profil de vigilance d'après l'âge moyen de la classe : GS, CP, CE ou CM */
   cleProfil() {
     const age = this.ageMoyen();
-    return age < 6 ? "gs" : age < 8 ? "cp" : age < 10 ? "ce" : "cm";
+    if (age < 6) return "gs";
+    if (age < 8) return "cp";
+    return age < 10 ? "ce" : "cm";
   },
   profil() {
     return this.PROFILS[this.cleProfil()];
@@ -193,19 +202,24 @@ const EdtChrono = {
     const valeurs = this.profil().valeurs,
       tailleCase = Math.max(480, Math.min(1050, Math.floor(minutes / 30) * 30));
     const donnees = this.JOURS[jour],
-      mod = donnees ? (minutes < 720 ? donnees.matin : donnees.apresMidi) : 0;
+      mod = modulationDuJour(donnees, minutes);
     return Math.max(0.5, Math.min(3, valeurs[tailleCase] + mod));
   },
+  /* le degré de vigilance (1 faible, 2 moyen, 3 fort) à la minute donnée, un jour donné */
   niveau(minutes, jour) {
     const x = this.valeur(minutes, jour);
-    return x >= 2.5 ? 3 : x <= 1.25 ? 1 : 2;
+    if (x >= 2.5) return 3;
+    return x <= 1.25 ? 1 : 2;
   },
   /** Le titre de la case, selon le moment de la journée et le jour. */
   titre(minutes, jour) {
     const n = this.niveau(minutes, jour),
       niveau = this.NIVEAUX[n],
       donnees = this.JOURS[jour];
-    return `${heureTexte(minutes)} : vigilance ${niveau.nom} · ${niveau.conseil}${donnees && (minutes < 720 ? donnees.matin : donnees.apresMidi) ? ` · ${donnees.txt}` : ""}`;
+    return (
+      `${heureTexte(minutes)} : vigilance ${niveau.nom} · ${niveau.conseil}` +
+      `${modulationDuJour(donnees, minutes) ? ` · ${donnees.txt}` : ""}`
+    );
   },
   /** la jauge d'une colonne de la grille horaire (preparer/edt-grille.js) : une barre par demi-heure, hors pause méridienne */
   jauge(mise, cle) {
@@ -226,7 +240,13 @@ const EdtChrono = {
         dern.titres.push(this.titre(debutTranche, jour));
       } else morceaux.push({ debut: debutTranche, fin: finTranche, n, titres: [this.titre(debutTranche, jour)] });
     }
-    return `<div class="egChr" aria-hidden="true">${morceaux.map(morceau => `<i class="edtChronoDegre${morceau.n}" style="top:${mise.y(morceau.debut) + 1}px;height:${Math.max(2, mise.y(morceau.fin) - mise.y(morceau.debut) - 2)}px" title="${esc(morceau.titres.join("\n"))}"></i>`).join("")}</div>`;
+    return `<div class="egChr" aria-hidden="true">${morceaux
+      .map(
+        morceau =>
+          `<i class="edtChronoDegre${morceau.n}" style="top:${mise.y(morceau.debut) + 1}px;` +
+          `height:${Math.max(2, mise.y(morceau.fin) - mise.y(morceau.debut) - 2)}px" title="${esc(morceau.titres.join("\n"))}"></i>`
+      )
+      .join("")}</div>`;
   },
   /** la pastille d'une activité dans « Le jour » (apres-classe.js) : la vigilance à son début */
   pastille(creneau, dateJour) {
@@ -243,16 +263,37 @@ const EdtChrono = {
   /** Le bouton qui allume ou éteint le calque. @returns {string} */
   bouton() {
     const actif = this.actif();
-    return `<button class="btn mini${actif ? " on" : ""}" data-chr aria-pressed="${actif}" title="${actif ? "Masquer la vigilance des élèves" : "Afficher la vigilance des élèves au fil de la journée (chronobiologie), selon l'âge moyen de la classe"}">${svg("soleil")} Chronobiologie</button>`;
+    const aideHtml = actif
+      ? "Masquer la vigilance des élèves"
+      : "Afficher la vigilance des élèves au fil de la journée (chronobiologie), selon l'âge moyen de la classe";
+    return `<button class="btn mini${actif ? " on" : ""}" data-chr aria-pressed="${actif}" title="${aideHtml}">${svg("soleil")} Chronobiologie</button>`;
+  },
+  /* un degré de vigilance dans la légende : pastille, nom, conseil */
+  degreDeLaLegendeHtml(degre) {
+    return (
+      `<span class="ehChrN" title="${esc(this.NIVEAUX[degre].conseil)}"><i class="edtChronoPastille edtChronoDegre${degre}"></i>` +
+      `<b>${esc(this.NIVEAUX[degre].nom)}</b> <span class="small">${esc(this.NIVEAUX[degre].conseil.split(",")[0])}</span></span>`
+    );
+  },
+  /* l'avertissement des périodes fatigantes de l'année (rien le reste du temps) */
+  periodeFatiganteHtml() {
+    if (!this.periodeDifficile()) return "";
+    return (
+      `<span class="small ehChrA" title="L'automne et la fin de l'hiver (fin février, début mars) sont les périodes les plus ` +
+      `fatigantes de l'année">Période fatigante de l'année : alléger les nouveautés</span>`
+    );
   },
   /** La légende du calque (ce qu'il vaut mieux placer à chaque moment), vide s'il est éteint. @returns {string} */
   legende() {
     if (!this.actif()) return "";
     const profil = this.profil();
-    return `<div class="ehChr" id="edtChronoBande"><span class="ehChrT">Vigilance des élèves <span class="small">· repères ${esc(profil.nom)}${profil.sur ? "" : ", profil encore en place à cet âge"}</span></span>
-      ${[3, 2, 1].map(degre => `<span class="ehChrN" title="${esc(this.NIVEAUX[degre].conseil)}"><i class="edtChronoPastille edtChronoDegre${degre}"></i><b>${esc(this.NIVEAUX[degre].nom)}</b> <span class="small">${esc(this.NIVEAUX[degre].conseil.split(",")[0])}</span></span>`).join("")}
-      ${this.periodeDifficile() ? `<span class="small ehChrA" title="L'automne et la fin de l'hiver (fin février, début mars) sont les périodes les plus fatigantes de l'année">Période fatigante de l'année : alléger les nouveautés</span>` : ""}
-      <button class="btn mini" data-chr-aide title="D'où viennent ces repères ?">${svg("aide")}</button></div>`;
+    return (
+      `<div class="ehChr" id="edtChronoBande">` +
+      `<span class="ehChrT">Vigilance des élèves <span class="small">· repères ${esc(profil.nom)}${profil.sur ? "" : ", profil encore en place à cet âge"}</span></span>
+      ${[3, 2, 1].map(degre => this.degreDeLaLegendeHtml(degre)).join("")}
+      ${this.periodeFatiganteHtml()}
+      <button class="btn mini" data-chr-aide title="D'où viennent ces repères ?">${svg("aide")}</button></div>`
+    );
   },
   /** Le texte d'aide sur la fatigue de la journée. */
   aide() {
@@ -260,10 +301,22 @@ const EdtChrono = {
       age = this.ageMoyen();
     Dialogue.ouvrir(
       `<h3>Chronobiologie : la vigilance des élèves</h3>
-      <p>La jauge le long de chaque jour montre la vigilance moyenne des élèves, par demi-heure, pour des enfants de ${esc(profilJour.nom)} (âge moyen de la classe : ${String(Math.round(age * 10) / 10).replace(".", ",")} ans). Survoler la jauge donne le conseil du moment.</p>
-      <ul><li><b>Forte</b> (fin de matinée, milieu d'après-midi) : ${esc(this.NIVEAUX[3].conseil)}.</li><li><b>Moyenne</b> : ${esc(this.NIVEAUX[2].conseil)}.</li><li><b>Faible</b> (arrivée, avant le repas, début d'après-midi) : ${esc(this.NIVEAUX[1].conseil)}.</li></ul>
-      <p><b>Sur la semaine</b> : le lundi est le moins bon jour (coupure du week-end), le jeudi après-midi et le vendredi matin les meilleurs. <b>Sur l'année</b> : l'automne et la fin de l'hiver sont les plus fatigants.</p>
-      <p class="small">Repères : formation de la DSDEN de la Moselle (16 novembre 2026) ; Académie nationale de médecine, <i>Aménagement du temps scolaire et santé de l'enfant</i> (Touitou et Bégué, 2010) ; travaux de F. Testu sur les rythmes de l'enfant. Le profil change avec l'âge : il se met en place en grande section et au CP, le creux du début d'après-midi s'atténue vers 8-10 ans, la remontée de fin d'après-midi est plus forte en CM2. Ce sont des moyennes : chaque classe, chaque élève a son rythme, et aucune directive officielle n'impose d'horaire par discipline.</p>
+      <p>La jauge le long de chaque jour montre la vigilance moyenne des élèves, par demi-heure, pour des ` +
+        `enfants de ${esc(profilJour.nom)} (âge moyen de la classe ` +
+        `: ${String(Math.round(age * 10) / 10).replace(".", ",")} ans). Survoler ` +
+        `la jauge donne le conseil du moment.</p>
+      <ul><li><b>Forte</b> (fin de matinée, milieu d'après-midi) : ${esc(this.NIVEAUX[3].conseil)}.</li><li>` +
+        `<b>Moyenne</b> : ${esc(this.NIVEAUX[2].conseil)}.</li><li>` +
+        `<b>Faible</b> (arrivée, avant le repas, début d'après-midi) : ${esc(this.NIVEAUX[1].conseil)}.</li></ul>
+      <p><b>Sur la semaine</b> : le lundi est le moins bon jour (coupure du week-end), le jeudi après-midi et ` +
+        `le vendredi matin les meilleurs. <b>Sur l'année</b> : l'automne et la ` +
+        `fin de l'hiver sont les plus fatigants.</p>
+      <p class="small">Repères : formation de la DSDEN de la Moselle (16 novembre 2026) ; Académie nationale ` +
+        `de médecine, <i>Aménagement du temps scolaire et santé de l'enfant</i> (Touitou et Bégué, 2010) ; travaux de ` +
+        `F. Testu sur les rythmes de l'enfant. Le profil change avec l'âge : il se met en place en grande section et ` +
+        `au CP, le creux du début d'après-midi s'atténue vers 8-10 ans, la remontée de fin d'après-midi est plus forte ` +
+        `en CM2. Ce sont des moyennes : chaque classe, chaque élève a son rythme, et aucune directive ` +
+        `officielle n'impose d'horaire par discipline.</p>
       <div class="boutonsDialogue"><button class="btn actionPrincipale" data-annuler>Fermer</button></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = () => fermer();

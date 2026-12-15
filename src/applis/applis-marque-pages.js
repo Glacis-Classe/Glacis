@@ -1,6 +1,4 @@
-/* Explorer, les Essentiels et les marque-pages (partie de Applis ; maquette du 2 décembre 2026 validée :
-   applis « cœur » = Atelier, Préparer, Résultats et Élèves ; marque-pages = « option a », des favoris qui mêlent applis,
-   outils, sites et documents, seulement dans Explorer).
+/* Explorer, les Essentiels et les marque-pages.
    Couche : fonctions (applis/). Emploie applis.js (l'objet Applis, auquel ce fichier ajoute ses membres) et le socle
      (icônes, animations).
    Données : la liste ordonnée des clés des marque-pages (« f:atelier », « o:minuteur », « a:identifiant », « s:adresse »,
@@ -84,13 +82,20 @@ Applis.declarerPartie({
     if (!this.peutEtreMarque(element) || this.choix) return "";
     const marque = this.marquePages().includes(element.cle);
     const titre = marque ? "Retirer des marque-pages" : "Ajouter aux marque-pages";
-    return `<span class="apRuban${marque ? " marque" : ""}" role="button" tabindex="0" title="${esc(titre)}" aria-label="${esc(titre)}" aria-pressed="${marque}" data-cle="${esc(element.cle)}">${svg("marquePage")}</span>`;
+    return (
+      `<span class="apRuban${marque ? " marque" : ""}" role="button" tabindex="0" title="${esc(titre)}" aria-label="${esc(titre)}" ` +
+      `aria-pressed="${marque}" data-cle="${esc(element.cle)}">${svg("marquePage")}</span>`
+    );
   },
   /** Une tuile ordinaire ou, pour les Essentiels, une grande carte (icône, nom, ce qu'on y fait).
    *  @param {object} element @param {number} rang sa place dans this.items @param {boolean} [carte] @param {boolean} [rangeable] @returns {string} */
   tuileHtml(element, rang, carte = false, rangeable = false) {
     const choisie = this.choix && element.cle;
-    const attributs = `class="appliTuile${carte ? " apCarte" : ""}${element.masque ? " apMasque" : ""}" data-i="${rang}" title="${esc(element.desc || element.nom)}"${rangeable ? ' draggable="true"' : ""}${choisie ? ` role="checkbox" aria-checked="${!element.masque}"` : ""}`;
+    const deplacable = rangeable ? ' draggable="true"' : "";
+    const caseACocher = choisie ? ` role="checkbox" aria-checked="${!element.masque}"` : "";
+    const attributs =
+      `class="appliTuile${carte ? " apCarte" : ""}${element.masque ? " apMasque" : ""}" data-i="${rang}" ` +
+      `title="${esc(element.desc || element.nom)}"${deplacable}${caseACocher}`;
     const etiquetteHtml = element.etiquette
       ? `<span class="appliMarquePageEtiquette">${esc(element.etiquette)}</span>`
       : "";

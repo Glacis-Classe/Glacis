@@ -25,7 +25,7 @@
 }
 .mnFant {
   position: fixed;
-  z-index: 400;
+  z-index: var(--rf-z-incrustation);
   pointer-events: none;
   filter: drop-shadow(0 0.4rem 0.6rem rgba(0, 0, 0, 0.45));
   transform: rotate(-4deg);

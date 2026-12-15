@@ -237,7 +237,7 @@
 }
 .menuAct {
   position: fixed;
-  z-index: 400;
+  z-index: var(--rf-z-incrustation);
   background: var(--paper);
   padding: 0.6rem;
   display: flex;

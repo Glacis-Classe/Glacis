@@ -3,8 +3,7 @@
    Données : lit et écrit les préférences des rituels (ritPrefs, ritRegler, Prefs.lire) : rituels visibles ou masqués, vue du nombre du jour, format du calcul.
    Accroches : aucune.
    Pourquoi ainsi : la liste des six entrées est celle du registre (rituels-registre.js), qui emploie vueNombre ; avant, ce module l'ajustait à son chargement (retrait de la date, de la fluence et de la fleur).
-     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+     Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { $, esc } from "../coeur/page.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
@@ -14,11 +13,11 @@ import { Dialogue } from "../coeur/dialogues.js";
 import { VueCal } from "../calendrier/calendrier.js";
 import { NIVEAUX } from "../eleves/eleves-et-appel.js";
 import { ritMasquer, ritPrefs, ritRegler } from "./rituels.js";
+import { ritCouleurQuestion, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { Rituels } from "./onglet-rituels.js";
 import { RitMemo } from "./garder-imprimer.js";
-import { Rituels } from "./problemes.js";
 import { RitProgression } from "./progression.js";
 import { DATE_CARTES, RitDate } from "./rituel-date.js";
-import { ritCouleurQuestion, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 
 /** L'organisation des six rituels : migration des anciens réglages, rituels visibles, vue et clé du nombre du jour, format du calcul. */
 const RitOrganisation = {

@@ -20,21 +20,30 @@ const SYL_PRE_NOM = listeDeMots(
 );
 /** Mots en « -ent » qui ne sont pas des verbes (absent, argent, content, comment…). */
 const SYL_ENT_NOM = listeDeMots(
-  "absent accent accident adolescent agent aimant argent arpent cent client comment compliment content continent courant dent différent dirigeant élément évident excellent fréquent gent impatient incident indulgent innocent instrument intelligent lent moment monument occident orient parent patient pendant présent président prudent récent régiment rent sentiment serpent souvent talent torrent trident urgent vent violent vêtement ciment piment jument froment clément aliment argument"
+  "absent accent accident adolescent agent aimant argent arpent cent client comment compliment content continent" +
+    " courant dent différent dirigeant élément évident excellent fréquent gent impatient incident indulgent" +
+    " innocent instrument intelligent lent moment monument occident orient parent patient pendant présent président" +
+    " prudent récent régiment rent sentiment serpent souvent talent torrent trident urgent vent violent vêtement" +
+    " ciment piment jument froment clément aliment argument"
 );
 /** Verbes conjugués en « -ment » (aiment, ferment, dorment…). */
 const SYL_VERBES_MENT = listeDeMots(
-  "aiment sèment fument riment liment ferment dorment endorment calment chôment priment suppriment impriment expriment allument consument présument assument abîment animent déciment estiment arment alarment charment forment informent transforment fument hument"
+  "aiment sèment fument riment liment ferment dorment endorment calment chôment priment suppriment impriment" +
+    " expriment allument consument présument assument abîment animent déciment estiment arment alarment charment" +
+    " forment informent transforment fument hument"
 );
 /** Mots où le « s » final se prononce (bus, fils, maïs, os…). */
 const SYL_S_PRON = listeDeMots(
-  "bus autobus os ours hélas fils tennis maïs vis jadis mars bis cactus virus rhinocéros albatros iris oasis lotus atlas campus terminus blocus couscous cassis gratis ibis myosotis pancréas papyrus métis lapsus sinus humus aloès agnès vasistas plexus anus bonus focus hiatus rébus prospectus thermos"
+  "bus autobus os ours hélas fils tennis maïs vis jadis mars bis cactus virus rhinocéros albatros iris oasis" +
+    " lotus atlas campus terminus blocus couscous cassis gratis ibis myosotis pancréas papyrus métis lapsus sinus" +
+    " humus aloès agnès vasistas plexus anus bonus focus hiatus rébus prospectus thermos"
 );
 /** Mots où le « x » final se prononce (six, dix, index…). */
 const SYL_X_PRON = listeDeMots("six dix index lynx box fax silex thorax larynx phénix félix max relax pirex");
 /** Mots où le « t » final se prononce (huit, net, test, direct…). */
 const SYL_T_PRON = listeDeMots(
-  "huit cet net chut zut brut mat fat dot rut scout kit déficit transit granit set jet but ouest test zest est-ce direct correct exact intact contact tact strict compact infect abject verdict district sept yacht tacet"
+  "huit cet net chut zut brut mat fat dot rut scout kit déficit transit granit set jet but ouest test zest est-ce" +
+    " direct correct exact intact contact tact strict compact infect abject verdict district sept yacht tacet"
 );
 /** Mots où le « d » final se prononce (sud, raid, stand…). */
 const SYL_D_PRON = listeDeMots("sud bled david raid stand alfred lad");

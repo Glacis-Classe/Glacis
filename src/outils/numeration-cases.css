@@ -256,12 +256,12 @@
   overflow: hidden;
   background: #fff;
 }
-.tableauNumerationRang .btn {
+/* le préfixe .tbOpts rend la règle plus précise que les boutons des barres d'options (styles/composants.css), sans !important */
+.tbOpts .tableauNumerationRang .btn {
   border: none;
   border-radius: 0;
-  /* les boutons des barres d'options (styles/composants.css, liste .tbOpts) ont la même précision et passent après : seul !important la bat */
-  padding: 0.15rem 0.5rem !important;
-  font-size: 1.05rem !important;
+  padding: 0.15rem 0.5rem;
+  font-size: 1.05rem;
   background: transparent;
 }
 .numerationChiffre {

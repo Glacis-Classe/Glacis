@@ -7,6 +7,16 @@
 import { $, el, esc } from "./page.js";
 import { svg } from "./icones.js";
 
+/* « saisir » : le champ d'une seule ligne */
+function champSurUneLigne(valeur, placeholder) {
+  return `<input type="text" id="champTexteDialogue" value="${esc(valeur)}" placeholder="${esc(placeholder)}">`;
+}
+/* le pavé du code : une case vide, un chiffre, ou la touche qui efface le dernier chiffre */
+function toucheDuPaveHtml(touche) {
+  if (touche === "") return "<span></span>";
+  if (touche !== "eff") return `<button class="btn" data-k="${touche}">${touche}</button>`;
+  return `<button class="btn" data-k="eff" title="Effacer le dernier chiffre" aria-label="Effacer le dernier chiffre">${svg("gomme")}</button>`;
+}
 /** Les fenêtres de dialogue de Glacis (à la place de alert, confirm, prompt) : confirmer, demander, choisir… */
 const Dialogue = {
   fermer: null,
@@ -44,7 +54,7 @@ const Dialogue = {
   saisir({ titre, aide = "", valeur = "", multi = false, ok: texteOk = "Enregistrer", placeholder = "" }) {
     return this.ouvrir(
       `<h3>${esc(titre)}</h3>${aide ? `<p class="small">${aide}</p>` : ""}
-      ${multi ? `<textarea id="champTexteDialogue" rows="5" placeholder="${esc(placeholder)}">${esc(valeur)}</textarea>` : `<input type="text" id="champTexteDialogue" value="${esc(valeur)}" placeholder="${esc(placeholder)}">`}
+      ${multi ? `<textarea id="champTexteDialogue" rows="5" placeholder="${esc(placeholder)}">${esc(valeur)}</textarea>` : champSurUneLigne(valeur, placeholder)}
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>${esc(texteOk)}</button></div>`,
       (dialogue, fermer) => {
         const champ = $("#champTexteDialogue", dialogue);
@@ -54,7 +64,7 @@ const Dialogue = {
         }, 30);
         $("[data-annuler]", dialogue).onclick = () => fermer(null);
         $("[data-ok]", dialogue).onclick = () => fermer(champ.value);
-        champ.addEventListener("keydown", evenement => {
+        champ.addEventListener("keydown", (/** @type {KeyboardEvent} */ evenement) => {
           if (evenement.key === "Enter" && (!multi || evenement.ctrlKey)) {
             evenement.preventDefault();
             fermer(champ.value);
@@ -80,13 +90,7 @@ const Dialogue = {
     return this.ouvrir(
       `<h3>${esc(titre)}</h3>${aide ? `<p class="small">${aide}</p>` : ""}
       <div class="pinPts">${"<i></i>".repeat(4)}</div>
-      <div class="pinPad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "eff"]
-        .map(touche =>
-          touche === ""
-            ? "<span></span>"
-            : `<button class="btn" data-k="${touche}"${touche === "eff" ? ' title="Effacer le dernier chiffre" aria-label="Effacer le dernier chiffre"' : ""}>${touche === "eff" ? svg("gomme") : touche}</button>`
-        )
-        .join("")}</div>
+      <div class="pinPad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "eff"].map(toucheDuPaveHtml).join("")}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
       (dialogue, fermer) => {
         let saisie = "";

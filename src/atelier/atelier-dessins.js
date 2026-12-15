@@ -10,6 +10,12 @@ import { TexteRiche } from "./texte-riche.js";
 import { Imagier } from "./imagier.js";
 import { Atelier } from "./atelier.js";
 
+/* l'inclinaison du fléau de la balance (en degrés) selon le côté qui penche */
+const ANGLES_DE_LA_BALANCE = new Map([
+  ["gauche", -7],
+  ["droite", 7],
+]);
+
 Atelier.declarerPartie({
   DESSIN: {
     /** Dessine des lignes d'écriture (Seyès). */
@@ -30,10 +36,11 @@ Atelier.declarerPartie({
         const ligne = e.lignes?.[k];
         if (!ligne?.texte) continue;
         const styleLigne = ligne.style || e.style;
-        const traitLigne =
-          styleLigne === "pointille"
-            ? `fill="none" stroke="#6b7684" stroke-width="${Math.max(0.2, pasLigne * 0.09)}" stroke-dasharray="${pasLigne * 0.3} ${pasLigne * 0.22}" stroke-linecap="round"`
-            : `fill="${styleLigne === "plein" ? "#1f2a44" : "#c3cad3"}"`;
+        const pointilles =
+          `fill="none" stroke="#6b7684" stroke-width="${Math.max(0.2, pasLigne * 0.09)}" ` +
+          `stroke-dasharray="${pasLigne * 0.3} ${pasLigne * 0.22}" stroke-linecap="round"`;
+        const couleurPleine = styleLigne === "plein" ? "#1f2a44" : "#c3cad3";
+        const traitLigne = styleLigne === "pointille" ? pointilles : `fill="${couleurPleine}"`;
         morceaux.push(
           `<text x="${4 * pasLigne + 1}" y="${(4 * k + 3) * pasLigne}" font-family="Marelle" font-size="${taillePolice}" xml:space="preserve" ${traitLigne}>${esc(ligne.texte)}</text>`
         );
@@ -62,9 +69,11 @@ Atelier.declarerPartie({
         morceaux.push(
           `<path d="M${x} ${y - (grande ? 2 : 1.3)}V${y + (grande ? 2 : 1.3)}" stroke="#111" stroke-width=".35"/>`
         );
+        const largeurVide = Math.min(largeurCase, ecartGraduation * 0.9);
         if (vides.some(vide => Math.abs(vide - valeur) < 1e-6))
           morceaux.push(
-            `<rect x="${x - Math.min(largeurCase, ecartGraduation * 0.9) / 2}" y="${y + 3.2}" width="${Math.min(largeurCase, ecartGraduation * 0.9)}" height="6.4" rx=".8" fill="#fff" stroke="#111" stroke-width=".3"/>`
+            `<rect x="${x - largeurVide / 2}" y="${y + 3.2}" width="${largeurVide}" height="6.4" rx=".8" ` +
+              `fill="#fff" stroke="#111" stroke-width=".3"/>`
           );
         else if (e.etiq && i % e.etiq === 0)
           morceaux.push(
@@ -101,8 +110,14 @@ Atelier.declarerPartie({
         nomsRang = { m: "milliers", c: "centaines", d: "dizaines", u: "unités" },
         morceaux = [];
       colonnes.forEach((cleRang, i) => {
+        const fondTitre = e.couleurs ? couleursRang[cleRang] : "#fff",
+          encre = e.couleurs ? "#fff" : "#111",
+          nomDuRang = largeurCol > 18 ? nomsRang[cleRang] : cleRang;
         morceaux.push(
-          `<rect x="${i * largeurCol}" y="0" width="${largeurCol}" height="${hauteurTitre}" fill="${e.couleurs ? couleursRang[cleRang] : "#fff"}" stroke="#111" stroke-width=".35"/><text x="${i * largeurCol + largeurCol / 2}" y="5.4" text-anchor="middle" font-size="3.3" font-weight="700" font-family="Glacis Lecture" fill="${e.couleurs ? "#fff" : "#111"}">${largeurCol > 18 ? nomsRang[cleRang] : cleRang}</text>`
+          `<rect x="${i * largeurCol}" y="0" width="${largeurCol}" height="${hauteurTitre}" fill="${fondTitre}" ` +
+            `stroke="#111" stroke-width=".35"/>` +
+            `<text x="${i * largeurCol + largeurCol / 2}" y="5.4" text-anchor="middle" font-size="3.3" ` +
+            `font-weight="700" font-family="Glacis Lecture" fill="${encre}">${nomDuRang}</text>`
         );
         for (let rangee = 0; rangee < e.lignes; rangee++)
           morceaux.push(
@@ -114,7 +129,7 @@ Atelier.declarerPartie({
     /** Dessine une balance. */
     balance(e) {
       const centreX = e.w / 2,
-        angle = e.etat === "gauche" ? -7 : e.etat === "droite" ? 7 : 0,
+        angle = ANGLES_DE_LA_BALANCE.get(e.etat) || 0,
         hautBras = 7,
         bras = e.w * 0.36,
         largeurPlateau = e.w * 0.36,
@@ -130,13 +145,19 @@ Atelier.declarerPartie({
               hauteurPlateau * 0.5,
               (largeurPlateau * 1.7) / Math.max(4, String(texte).length)
             );
-          return `<path d="M${x} ${y}L${x - largeurPlateau / 2} ${plateauY}M${x} ${y}L${x + largeurPlateau / 2} ${plateauY}" stroke="#111" stroke-width=".3"/><rect x="${x - largeurPlateau / 2}" y="${plateauY}" width="${largeurPlateau}" height="${hauteurPlateau}" rx="1.2" fill="#fff" stroke="#111" stroke-width=".4"/><text x="${x}" y="${plateauY + hauteurPlateau / 2 + taillePolice * 0.35}" text-anchor="middle" font-size="${taillePolice}" font-family="Glacis Lecture">${esc(texte)}</text>`;
+          return (
+            `<path d="M${x} ${y}L${x - largeurPlateau / 2} ${plateauY}M${x} ${y}L${x + largeurPlateau / 2} ${plateauY}" stroke="#111" stroke-width=".3"/>` +
+            `<rect x="${x - largeurPlateau / 2}" y="${plateauY}" width="${largeurPlateau}" height="${hauteurPlateau}" rx="1.2" fill="#fff" stroke="#111" stroke-width=".4"/>` +
+            `<text x="${x}" y="${plateauY + hauteurPlateau / 2 + taillePolice * 0.35}" text-anchor="middle" font-size="${taillePolice}" font-family="Glacis Lecture">${esc(texte)}</text>`
+          );
         };
       const [gaucheX, gaucheY] = bout(-1),
         [dx, dy] = bout(1);
       return Atelier.svgmm(
         e,
-        `<path d="M${centreX} ${hautBras}V${e.h - 2.5}M${centreX - 8} ${e.h - 1}h16l-3-2.5h-10z" fill="#fff" stroke="#111" stroke-width=".5" stroke-linejoin="round"/><path d="M${gaucheX} ${gaucheY}L${dx} ${dy}" stroke="#111" stroke-width=".7" stroke-linecap="round"/><circle cx="${centreX}" cy="${hautBras}" r="1.3" fill="#111"/>${plat(-1, e.gauche)}${plat(1, e.droite)}`
+        `<path d="M${centreX} ${hautBras}V${e.h - 2.5}M${centreX - 8} ${e.h - 1}h16l-3-2.5h-10z" fill="#fff" stroke="#111" stroke-width=".5" stroke-linejoin="round"/>` +
+          `<path d="M${gaucheX} ${gaucheY}L${dx} ${dy}" stroke="#111" stroke-width=".7" stroke-linecap="round"/>` +
+          `<circle cx="${centreX}" cy="${hautBras}" r="1.3" fill="#111"/>${plat(-1, e.gauche)}${plat(1, e.droite)}`
       );
     },
     /** Dessine une figure géométrique. */
@@ -145,24 +166,10 @@ Atelier.declarerPartie({
         forme = e.forme,
         enCm = valeur => String(Math.round(valeur) / 10).replace(".", ",") + " cm",
         sommets = Atelier.sommets(e);
-      const corps =
-        forme === "cercle"
-          ? `<ellipse cx="${e.w / 2}" cy="${e.h / 2}" rx="${e.w / 2}" ry="${e.h / 2}" ${styleForme}/>`
-          : forme === "triangle"
-            ? `<path d="M0 ${e.h}H${e.w}L0 0z" ${styleForme}/>`
-            : forme === "segment"
-              ? `<path d="M0 ${e.h / 2}H${e.w}M0 ${e.h / 2 - 1.5}v3M${e.w} ${e.h / 2 - 1.5}v3" ${styleForme}/>`
-              : forme === "carre"
-                ? `<rect width="${e.w}" height="${e.h}" ${styleForme}/>`
-                : `<path d="M${sommets.map(point => point.join(" ")).join("L")}z" ${styleForme}/>`;
+      const corps = Atelier.contourDeFigure(e, sommets, styleForme);
       const extra = Atelier.figureExtra(e, sommets);
       const cotes =
-        !e.cotes || !["carre", "triangle", "segment", "cercle"].includes(forme)
-          ? ""
-          : `<text x="${e.w / 2}" y="${(forme === "segment" ? e.h / 2 : e.h) + 4.3}" text-anchor="middle" font-size="3.4" font-family="Glacis Lecture" fill="#596575">${enCm(e.w)}</text>` +
-            (forme === "segment" || forme === "cercle"
-              ? ""
-              : `<text x="${e.w + 1.5}" y="${e.h / 2 + 1.2}" font-size="3.4" font-family="Glacis Lecture" fill="#596575">${enCm(e.h)}</text>`);
+        !e.cotes || !["carre", "triangle", "segment", "cercle"].includes(forme) ? "" : Atelier.cotesDeFigure(e, enCm);
       return Atelier.svgmm(e, corps + cotes + extra);
     },
     /** Dessine un quadrillage. */
@@ -201,7 +208,11 @@ Atelier.declarerPartie({
         h += `<tr style="height:${hauteurLigne}mm">`;
         for (let k = 0; k < e.colonnes; k++) {
           const estTitre = (e.entete && rangee === 0) || (e.titres1 && k === 0);
-          h += `<td style="background:${TexteRiche.couleur(e.fonds?.[rangee + "," + k]) || (estTitre ? "#e6ecf8" : "#fff")};font-weight:${estTitre || e.gras ? 700 : 400};text-align:${Atelier.alignCase(e, rangee, k)}"><span class="atTxtC">${esc(e.cases?.[rangee]?.[k] || "")}</span></td>`;
+          const fond = TexteRiche.couleur(e.fonds?.[rangee + "," + k]) || (estTitre ? "#e6ecf8" : "#fff");
+          h +=
+            `<td style="background:${fond};font-weight:${estTitre || e.gras ? 700 : 400};` +
+            `text-align:${Atelier.alignCase(e, rangee, k)}">` +
+            `<span class="atTxtC">${esc(e.cases?.[rangee]?.[k] || "")}</span></td>`;
         }
         h += "</tr>";
       }
@@ -215,32 +226,15 @@ Atelier.declarerPartie({
         taillePolice = cote * 0.72,
         premiereColonne = pose.de;
       // les fonds de couleur d'abord : chiffres et traits se dessinent par-dessus
-      for (const [k, valeur] of Object.entries(e.fonds || {})) {
-        const [rangee, x] = k.split(",").map(Number),
-          fond = TexteRiche.couleur(valeur);
-        if (fond && rangee < pose.rows && x < pose.cols)
-          morceaux.push(
-            `<rect x="${x * cote}" y="${Atelier.yOp(pose, cote, rangee)}" width="${cote}" height="${rangee < pose.rangeesRetenue ? cote * 0.55 : cote}" fill="${fond}"/>`
-          );
-      }
+      morceaux.push(...Atelier.fondsDOperation(e, pose, cote));
       // le quadrillage est facultatif ; la rangée des retenues est plus basse (55 % d'une case)
-      if (e.grille) {
-        const styleGrille = `stroke="#c3cad3" stroke-width=".15"`;
-        for (let rangee = 0; rangee < pose.rows; rangee++) {
-          const y = Atelier.yOp(pose, cote, rangee),
-            hauteurRangee = rangee < pose.rangeesRetenue ? cote * 0.55 : cote;
-          for (let k = premiereColonne; k < pose.cols; k++)
-            // pas de case sur la colonne de la potence d'une division
-            if (pose.barre === undefined || Math.abs(k - (pose.barre - 0.5)) > 0.1)
-              morceaux.push(
-                `<rect x="${k * cote}" y="${y}" width="${cote}" height="${hauteurRangee}" fill="none" ${styleGrille}/>`
-              );
-        }
-      }
+      if (e.grille) morceaux.push(...Atelier.grilleDOperation(pose, cote, premiereColonne));
       // les chiffres ; ceux qui sont grisés sont les zéros de décalage d'un produit partiel
       for (const x of pose.C)
         morceaux.push(
-          `<text x="${(x.col + 0.5) * cote}" y="${Atelier.yOp(pose, cote, x.row) + cote * 0.76}" text-anchor="middle" font-size="${taillePolice}" font-family="Glacis Lecture"${x.gris ? ' fill="#8a94a3"' : ""}>${x.chiffre}</text>`
+          `<text x="${(x.col + 0.5) * cote}" y="${Atelier.yOp(pose, cote, x.row) + cote * 0.76}" ` +
+            `text-anchor="middle" font-size="${taillePolice}" font-family="Glacis Lecture"` +
+            `${x.gris ? ' fill="#8a94a3"' : ""}>${x.chiffre}</text>`
         );
       for (const virgule of pose.V)
         morceaux.push(
@@ -290,23 +284,22 @@ Atelier.declarerPartie({
         largeurUtile = e.w - 0.4,
         departX = 0.2,
         h = 9,
-        etiquette = (x, y, texte) =>
-          `<text x="${x}" y="${y}" text-anchor="middle" font-size="${texte === "?" ? taillePolice * 1.2 : taillePolice}" font-weight="${texte === "?" ? 700 : 400}" font-family="Glacis Lecture">${esc(texte)}</text>`;
+        /** Une étiquette centrée ; le « ? » s'écrit plus gros et en gras. */
+        etiquette = (x, y, texte) => {
+          const question = texte === "?";
+          return (
+            `<text x="${x}" y="${y}" text-anchor="middle" font-size="${question ? taillePolice * 1.2 : taillePolice}" ` +
+            `font-weight="${question ? 700 : 400}" font-family="Glacis Lecture">${esc(texte)}</text>`
+          );
+        };
+      /** Une barre et son étiquette ; en pointillé (fond blanc) pour l'écart d'une comparaison. */
       const boite = (x, y, w, couleurBoite, texte, poin) =>
-        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${poin ? "#fff" : couleurBoite}" stroke="#111" stroke-width=".3"${poin ? ' stroke-dasharray="1 .8"' : ""}/>` +
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${poin ? "#fff" : couleurBoite}" stroke="#111" ` +
+        `stroke-width=".3"${poin ? ' stroke-dasharray="1 .8"' : ""}/>` +
         etiquette(x + w / 2, y + h / 2 + 1.5, texte);
       // modèle « comparaison » : une barre longue, une barre courte et, en pointillé, l'écart qui les sépare
       if (e.modele === "comparaison") {
-        let valeurHaut = Atelier.valeurBarre(e.haut),
-          valeurBas = Atelier.valeurBarre(e.bas);
-        const ecart = Atelier.valeurBarre(e.ecart);
-        if (valeurHaut === null && valeurBas !== null && ecart !== null) valeurHaut = valeurBas + ecart;
-        if (valeurBas === null && valeurHaut !== null && ecart !== null) valeurBas = valeurHaut - ecart;
-        // valeurs absentes ou incohérentes : on dessine quand même un schéma lisible (10 et 6)
-        if (valeurHaut === null || valeurBas === null || valeurBas <= 0 || valeurBas >= valeurHaut) {
-          valeurHaut = 10;
-          valeurBas = 6;
-        }
+        const [valeurHaut, valeurBas] = Atelier.valeursComparees(e);
         // la barre du bas garde au moins 15 % de la largeur pour rester visible
         const largeurBas = Math.max(largeurUtile * 0.15, (largeurUtile * valeurBas) / valeurHaut);
         morceaux.push(
@@ -327,12 +320,11 @@ Atelier.declarerPartie({
         inc = valeurs.length - connues.length,
         somme = connues.reduce((cumul, connue) => cumul + connue, 0);
       // une part inconnue (?) prend sa part de ce qui reste du total, sinon la moyenne des parts connues
-      if (inc)
-        valeurs = valeurs.map(
-          valeur =>
-            valeur ??
-            (total !== null && total > somme ? (total - somme) / inc : connues.length ? somme / connues.length : 1)
-        );
+      if (inc) {
+        const moyenne = connues.length ? somme / connues.length : 1;
+        const partInconnue = total !== null && total > somme ? (total - somme) / inc : moyenne;
+        valeurs = valeurs.map(valeur => valeur ?? partInconnue);
+      }
       const sommeValeurs = valeurs.reduce((cumul, valeur) => cumul + valeur, 0);
       // aucune part sous 10 % de la somme, pour y écrire son nom
       valeurs = valeurs.map(valeur => Math.max(valeur, sommeValeurs * 0.1));
@@ -428,7 +420,8 @@ Atelier.declarerPartie({
           [minuteX, minuteY] = point((minutes * Math.PI) / 30, rayon * 0.8),
           [heureX, heureY] = point((((h % 12) + minutes / 60) * Math.PI) / 6, rayon * 0.5);
         morceaux.push(
-          `<path d="M${centre} ${centre}L${heureX} ${heureY}" stroke="#111" stroke-width="${Math.max(0.9, rayon * 0.07)}" stroke-linecap="round"/><path d="M${centre} ${centre}L${minuteX} ${minuteY}" stroke="#111" stroke-width="${Math.max(0.5, rayon * 0.035)}" stroke-linecap="round"/>`
+          `<path d="M${centre} ${centre}L${heureX} ${heureY}" stroke="#111" stroke-width="${Math.max(0.9, rayon * 0.07)}" stroke-linecap="round"/>` +
+            `<path d="M${centre} ${centre}L${minuteX} ${minuteY}" stroke="#111" stroke-width="${Math.max(0.5, rayon * 0.035)}" stroke-linecap="round"/>`
         );
       }
       morceaux.push(`<circle cx="${centre}" cy="${centre}" r="${Math.max(0.6, rayon * 0.05)}" fill="#111"/>`);
@@ -438,8 +431,11 @@ Atelier.declarerPartie({
           y = diametre + 2,
           w = Math.min(diametre, 28),
           x = (diametre - w) / 2;
+        const heureEcrite = e.numerique === "heure" ? `${h} h ${String(minutes).padStart(2, "0")}` : "...... h ......";
         morceaux.push(
-          `<rect x="${x}" y="${y}" width="${w}" height="8" rx="1.2" fill="#fff" stroke="#111" stroke-width=".35"/><text x="${diametre / 2}" y="${y + 5.8}" text-anchor="middle" font-size="5" font-family="Glacis Lecture">${e.numerique === "heure" ? `${h} h ${String(minutes).padStart(2, "0")}` : "...... h ......"}</text>`
+          `<rect x="${x}" y="${y}" width="${w}" height="8" rx="1.2" fill="#fff" stroke="#111" stroke-width=".35"/>` +
+            `<text x="${diametre / 2}" y="${y + 5.8}" text-anchor="middle" font-size="5" ` +
+            `font-family="Glacis Lecture">${heureEcrite}</text>`
         );
       }
       return Atelier.svgmm(e, morceaux.join(""));
@@ -461,9 +457,18 @@ Atelier.declarerPartie({
       const cote = e.w,
         taillePolice = (+e.taille || 14) * 0.3528,
         connu = Imagier.DESSINS[e.nom];
+      const cadre =
+          `<rect x=".3" y=".3" width="${cote - 0.6}" height="${cote - 0.6}" rx="2" fill="none" ` +
+          `stroke="#111" stroke-width=".35"/>`,
+        inconnu = '<text x="50" y="64" text-anchor="middle" font-size="40" fill="#999">?</text>',
+        image = connu ? Imagier.svg(e.nom, { enNoirEtBlanc: e.enNoirEtBlanc }) : inconnu,
+        motHtml =
+          `<text x="${cote / 2}" y="${cote + taillePolice * 1.05}" text-anchor="middle" font-size="${taillePolice}" ` +
+          `font-family="Glacis Lecture">${esc(e.mot)}</text>`;
+      const place = `x="${cote * 0.06}" y="${cote * 0.06}" width="${cote * 0.88}" height="${cote * 0.88}"`;
       return Atelier.svgmm(
         e,
-        `${e.cadre ? `<rect x=".3" y=".3" width="${cote - 0.6}" height="${cote - 0.6}" rx="2" fill="none" stroke="#111" stroke-width=".35"/>` : ""}<svg x="${cote * 0.06}" y="${cote * 0.06}" width="${cote * 0.88}" height="${cote * 0.88}" viewBox="0 0 100 100">${connu ? Imagier.svg(e.nom, { enNoirEtBlanc: e.enNoirEtBlanc }) : '<text x="50" y="64" text-anchor="middle" font-size="40" fill="#999">?</text>'}</svg>${e.mot ? `<text x="${cote / 2}" y="${cote + taillePolice * 1.05}" text-anchor="middle" font-size="${taillePolice}" font-family="Glacis Lecture">${esc(e.mot)}</text>` : ""}`
+        `${e.cadre ? cadre : ""}<svg ${place} viewBox="0 0 100 100">${image}</svg>${e.mot ? motHtml : ""}`
       );
     },
     /** Dessine un exercice « relier ». */
@@ -505,10 +510,14 @@ Atelier.declarerPartie({
       return Atelier.svgmm(
         e,
         placement.items
-          .map(
-            i =>
-              `<rect x="${i.x + 0.2}" y="${i.y + 0.2}" width="${i.w - 0.4}" height="${placement.hauteurLigne - 0.4}" rx="${e.style === "cadre" ? 1 : 0}" fill="#fff" ${styleTrait}/>${Atelier.txtSvg(i.x + i.w / 2, i.y + placement.hauteurLigne / 2 + placement.taillePolice * 0.35, i.mot, placement.taillePolice, 'text-anchor="middle"')}`
-          )
+          .map(i => {
+            const texteY = i.y + placement.hauteurLigne / 2 + placement.taillePolice * 0.35,
+              mot = Atelier.txtSvg(i.x + i.w / 2, texteY, i.mot, placement.taillePolice, 'text-anchor="middle"');
+            return (
+              `<rect x="${i.x + 0.2}" y="${i.y + 0.2}" width="${i.w - 0.4}" height="${placement.hauteurLigne - 0.4}" ` +
+              `rx="${e.style === "cadre" ? 1 : 0}" fill="#fff" ${styleTrait}/>${mot}`
+            );
+          })
           .join("")
       );
     },
@@ -587,68 +596,11 @@ Atelier.declarerPartie({
       }
       return Atelier.svgmm(e, morceaux.join(""));
     },
-    /** Dessine une fraction. */
+    /** Dessine une fraction : disque, droite graduée ou bande partagée. */
     fraction(e) {
-      const n = e.n,
-        k = e.partsColoriees,
-        couleurPart = "#bcd0f5",
-        morceaux = [],
-        styleTrait = `stroke="#111" stroke-width=".35"`;
-      // modèle « disque » : n parts égales dont les k premières sont colorées
-      if (e.modele === "disque") {
-        const rayon = Math.min(e.w, e.h) / 2 - 0.3,
-          centreX = e.w / 2,
-          centreY = e.h / 2;
-        if (n === 1)
-          morceaux.push(
-            `<circle cx="${centreX}" cy="${centreY}" r="${rayon}" fill="${k ? couleurPart : "#fff"}" ${styleTrait}/>`
-          );
-        else
-          for (let i = 0; i < n; i++) {
-            const angleDebut = (i * 2 * Math.PI) / n,
-              angleFin = ((i + 1) * 2 * Math.PI) / n,
-              point = angle => `${centreX + rayon * Math.sin(angle)} ${centreY - rayon * Math.cos(angle)}`;
-            morceaux.push(
-              `<path d="M${centreX} ${centreY}L${point(angleDebut)}A${rayon} ${rayon} 0 ${angleFin - angleDebut > Math.PI ? 1 : 0} 1 ${point(angleFin)}z" fill="${i < k ? couleurPart : "#fff"}" ${styleTrait} stroke-linejoin="round"/>`
-            );
-          }
-      } else if (e.modele === "droite") {
-        // modèle « droite » : graduée de 0 à a, partagée en n parts par unité ; les fractions de « vides » sont des cases à remplir
-        const departX = 4,
-          unite = (e.w - 9) / e.unites,
-          y = 5,
-          vides = String(e.vides ?? "")
-            .split(/[\s;]+/)
-            .map(fraction => {
-              const [numerateur, denominateur] = fraction.split("/").map(Number);
-              return denominateur ? numerateur / denominateur : NaN;
-            })
-            .filter(Number.isFinite);
-        morceaux.push(
-          `<path d="M${departX - 2} ${y}H${e.w - 1.5}M${e.w - 4} ${y - 1.7}l2.5 1.7-2.5 1.7" fill="none" stroke="#111" stroke-width=".4" stroke-linecap="round"/>`
-        );
-        for (let j = 0; j <= e.unites * n; j++) {
-          const x = departX + (j * unite) / n,
-            ent = j % n === 0;
-          morceaux.push(
-            `<path d="M${x} ${y - (ent ? 2.2 : 1.3)}V${y + (ent ? 2.2 : 1.3)}" stroke="#111" stroke-width="${ent ? 0.4 : 0.25}"/>`
-          );
-          if (vides.some(vide => Math.abs(vide - j / n) < 1e-6))
-            morceaux.push(
-              `<rect x="${x - 4}" y="${y + 3.2}" width="8" height="6.4" rx=".8" fill="#fff" stroke="#111" stroke-width=".3"/>`
-            );
-          else if (ent)
-            morceaux.push(
-              `<text x="${x}" y="${y + 7.8}" text-anchor="middle" font-size="4" font-family="Glacis Lecture">${j / n}</text>`
-            );
-        }
-      } else
-        // autre modèle : une bande découpée en n parts dont les k premières sont colorées
-        for (let i = 0; i < n; i++)
-          morceaux.push(
-            `<rect x="${0.2 + (i * (e.w - 0.4)) / n}" y=".2" width="${(e.w - 0.4) / n}" height="${e.h - 0.4}" fill="${i < k ? couleurPart : "#fff"}" ${styleTrait}/>`
-          );
-      return Atelier.svgmm(e, morceaux.join(""));
+      if (e.modele === "disque") return Atelier.svgmm(e, Atelier.fractionDisque(e).join(""));
+      if (e.modele === "droite") return Atelier.svgmm(e, Atelier.fractionDroite(e).join(""));
+      return Atelier.svgmm(e, Atelier.fractionBande(e).join(""));
     },
     icone(e) {
       return Atelier.ico(e.i, e.couleur);
@@ -658,6 +610,140 @@ Atelier.declarerPartie({
     },
   },
 
+  /** Le contour d'une figure : cercle, triangle rectangle, segment, carré ou polygone de ses sommets. */
+  contourDeFigure(e, sommets, styleForme) {
+    if (e.forme === "cercle")
+      return `<ellipse cx="${e.w / 2}" cy="${e.h / 2}" rx="${e.w / 2}" ry="${e.h / 2}" ${styleForme}/>`;
+    if (e.forme === "triangle") return `<path d="M0 ${e.h}H${e.w}L0 0z" ${styleForme}/>`;
+    if (e.forme === "segment")
+      return `<path d="M0 ${e.h / 2}H${e.w}M0 ${e.h / 2 - 1.5}v3M${e.w} ${e.h / 2 - 1.5}v3" ${styleForme}/>`;
+    if (e.forme === "carre") return `<rect width="${e.w}" height="${e.h}" ${styleForme}/>`;
+    return `<path d="M${sommets.map(point => point.join(" ")).join("L")}z" ${styleForme}/>`;
+  },
+  /** Les longueurs écrites d'une figure : la largeur dessous, la hauteur à droite (sauf segment et cercle). */
+  cotesDeFigure(e, enCm) {
+    const police = `font-size="3.4" font-family="Glacis Lecture" fill="#596575"`;
+    const basY = (e.forme === "segment" ? e.h / 2 : e.h) + 4.3;
+    const largeur = `<text x="${e.w / 2}" y="${basY}" text-anchor="middle" ${police}>${enCm(e.w)}</text>`;
+    if (e.forme === "segment" || e.forme === "cercle") return largeur;
+    return largeur + `<text x="${e.w + 1.5}" y="${e.h / 2 + 1.2}" ${police}>${enCm(e.h)}</text>`;
+  },
+  /** Les fonds de couleur des cases d'une opération posée (la rangée des retenues est plus basse). */
+  fondsDOperation(e, pose, cote) {
+    const morceaux = [];
+    for (const [k, valeur] of Object.entries(e.fonds || {})) {
+      const [rangee, x] = k.split(",").map(Number),
+        fond = TexteRiche.couleur(valeur);
+      if (!fond || rangee >= pose.rows || x >= pose.cols) continue;
+      const hauteur = rangee < pose.rangeesRetenue ? cote * 0.55 : cote;
+      morceaux.push(
+        `<rect x="${x * cote}" y="${Atelier.yOp(pose, cote, rangee)}" width="${cote}" height="${hauteur}" fill="${fond}"/>`
+      );
+    }
+    return morceaux;
+  },
+  /** Le quadrillage d'une opération posée, sans case sur la colonne de la potence d'une division. */
+  grilleDOperation(pose, cote, premiereColonne) {
+    const morceaux = [],
+      styleGrille = `stroke="#c3cad3" stroke-width=".15"`;
+    for (let rangee = 0; rangee < pose.rows; rangee++) {
+      const y = Atelier.yOp(pose, cote, rangee),
+        hauteurRangee = rangee < pose.rangeesRetenue ? cote * 0.55 : cote;
+      for (let k = premiereColonne; k < pose.cols; k++)
+        if (pose.barre === undefined || Math.abs(k - (pose.barre - 0.5)) > 0.1)
+          morceaux.push(
+            `<rect x="${k * cote}" y="${y}" width="${cote}" height="${hauteurRangee}" fill="none" ${styleGrille}/>`
+          );
+    }
+    return morceaux;
+  },
+  /** Les deux valeurs d'une comparaison en barres : celle qui manque se déduit de l'écart ; absentes ou
+   *  incohérentes, on dessine quand même un schéma lisible (10 et 6). */
+  valeursComparees(e) {
+    let valeurHaut = Atelier.valeurBarre(e.haut),
+      valeurBas = Atelier.valeurBarre(e.bas);
+    const ecart = Atelier.valeurBarre(e.ecart);
+    if (valeurHaut === null && valeurBas !== null && ecart !== null) valeurHaut = valeurBas + ecart;
+    if (valeurBas === null && valeurHaut !== null && ecart !== null) valeurBas = valeurHaut - ecart;
+    if (valeurHaut === null || valeurBas === null || valeurBas <= 0 || valeurBas >= valeurHaut) return [10, 6];
+    return [valeurHaut, valeurBas];
+  },
+  /** Fraction en disque : n parts égales dont les k premières sont colorées. */
+  fractionDisque(e) {
+    const n = e.n,
+      k = e.partsColoriees,
+      couleurPart = "#bcd0f5",
+      morceaux = [],
+      styleTrait = `stroke="#111" stroke-width=".35"`;
+    const rayon = Math.min(e.w, e.h) / 2 - 0.3,
+      centreX = e.w / 2,
+      centreY = e.h / 2;
+    if (n === 1)
+      morceaux.push(
+        `<circle cx="${centreX}" cy="${centreY}" r="${rayon}" fill="${k ? couleurPart : "#fff"}" ${styleTrait}/>`
+      );
+    else
+      for (let i = 0; i < n; i++) {
+        const angleDebut = (i * 2 * Math.PI) / n,
+          angleFin = ((i + 1) * 2 * Math.PI) / n,
+          point = angle => `${centreX + rayon * Math.sin(angle)} ${centreY - rayon * Math.cos(angle)}`;
+        const grandArc = angleFin - angleDebut > Math.PI ? 1 : 0,
+          arc = `A${rayon} ${rayon} 0 ${grandArc} 1 ${point(angleFin)}`;
+        morceaux.push(
+          `<path d="M${centreX} ${centreY}L${point(angleDebut)}${arc}z" fill="${i < k ? couleurPart : "#fff"}" ` +
+            `${styleTrait} stroke-linejoin="round"/>`
+        );
+      }
+    return morceaux;
+  },
+  /** Fraction sur une droite graduée de 0 à a, partagée en n parts par unité ; les fractions de « vides » sont des
+   *  cases à remplir. */
+  fractionDroite(e) {
+    const n = e.n,
+      morceaux = [];
+    const departX = 4,
+      unite = (e.w - 9) / e.unites,
+      y = 5,
+      vides = String(e.vides ?? "")
+        .split(/[\s;]+/)
+        .map(fraction => {
+          const [numerateur, denominateur] = fraction.split("/").map(Number);
+          return denominateur ? numerateur / denominateur : NaN;
+        })
+        .filter(Number.isFinite);
+    morceaux.push(
+      `<path d="M${departX - 2} ${y}H${e.w - 1.5}M${e.w - 4} ${y - 1.7}l2.5 1.7-2.5 1.7" fill="none" stroke="#111" stroke-width=".4" stroke-linecap="round"/>`
+    );
+    for (let j = 0; j <= e.unites * n; j++) {
+      const x = departX + (j * unite) / n,
+        ent = j % n === 0;
+      morceaux.push(
+        `<path d="M${x} ${y - (ent ? 2.2 : 1.3)}V${y + (ent ? 2.2 : 1.3)}" stroke="#111" stroke-width="${ent ? 0.4 : 0.25}"/>`
+      );
+      if (vides.some(vide => Math.abs(vide - j / n) < 1e-6))
+        morceaux.push(
+          `<rect x="${x - 4}" y="${y + 3.2}" width="8" height="6.4" rx=".8" fill="#fff" stroke="#111" stroke-width=".3"/>`
+        );
+      else if (ent)
+        morceaux.push(
+          `<text x="${x}" y="${y + 7.8}" text-anchor="middle" font-size="4" font-family="Glacis Lecture">${j / n}</text>`
+        );
+    }
+    return morceaux;
+  },
+  /** Fraction en bande découpée en n parts dont les k premières sont colorées. */
+  fractionBande(e) {
+    const n = e.n,
+      k = e.partsColoriees,
+      couleurPart = "#bcd0f5",
+      morceaux = [],
+      styleTrait = `stroke="#111" stroke-width=".35"`;
+    for (let i = 0; i < n; i++)
+      morceaux.push(
+        `<rect x="${0.2 + (i * (e.w - 0.4)) / n}" y=".2" width="${(e.w - 0.4) / n}" height="${e.h - 0.4}" fill="${i < k ? couleurPart : "#fff"}" ${styleTrait}/>`
+      );
+    return morceaux;
+  },
   /* frise graduée en années : axe, graduations, évènements (traits puis étiquettes) */
   friseDates(e, corps) {
     const taillePolice = corps * 0.3528,
@@ -712,10 +798,18 @@ Atelier.declarerPartie({
         `<path d="M${positionX} ${axeY}V${boiteY}" fill="none" stroke="#d23b3b" stroke-width=".35"/><circle cx="${positionX}" cy="${axeY}" r="1" fill="#d23b3b"/>`
       );
     places.forEach(({ evenement: evenement, boiteY: boiteY, vide, w, centreX: centreX }) => {
+      const hauteurVide = Math.max(7, taillePolice * 1.5),
+        hauteur = taillePolice * 1.5;
+      const caseVide =
+        `<rect x="${centreX - w / 2}" y="${boiteY - hauteurVide}" width="${w}" height="${hauteurVide}" fill="#fff" ` +
+        `stroke="#111" stroke-width=".3" stroke-dasharray="1.2 .8"/>`;
+      const texte = () =>
+        Atelier.txtSvg(centreX, boiteY - taillePolice * 0.4, evenement.texte, taillePolice, 'text-anchor="middle"');
       morceaux.push(
         vide
-          ? `<rect x="${centreX - w / 2}" y="${boiteY - Math.max(7, taillePolice * 1.5)}" width="${w}" height="${Math.max(7, taillePolice * 1.5)}" fill="#fff" stroke="#111" stroke-width=".3" stroke-dasharray="1.2 .8"/>`
-          : `<rect x="${centreX - w / 2}" y="${boiteY - taillePolice * 1.5}" width="${w}" height="${taillePolice * 1.5}" rx="1" fill="#fff3a3" stroke="none"/>${Atelier.txtSvg(centreX, boiteY - taillePolice * 0.4, evenement.texte, taillePolice, 'text-anchor="middle"')}`
+          ? caseVide
+          : `<rect x="${centreX - w / 2}" y="${boiteY - hauteur}" width="${w}" height="${hauteur}" rx="1" ` +
+              `fill="#fff3a3" stroke="none"/>${texte()}`
       );
     });
     return Atelier.svgmm(e, morceaux.join(""));
@@ -771,11 +865,17 @@ Atelier.declarerPartie({
           hautCases + hauteurCase + 2.4 + taillePolice * 0.85,
           texte,
           taillePolice * 0.85,
-          `text-anchor="${positionX < 1 ? "start" : positionX > largeurUtile - 1 ? "end" : "middle"}"`
+          `text-anchor="${Atelier.ancrageDeBorne(positionX, largeurUtile)}"`
         )
       );
     });
     return Atelier.svgmm(e, morceaux.join(""));
+  },
+
+  /* une borne collée au bord de la frise s'aligne vers l'intérieur */
+  ancrageDeBorne(positionX, largeurUtile) {
+    if (positionX < 1) return "start";
+    return positionX > largeurUtile - 1 ? "end" : "middle";
   },
 
   estTexte: e => e.type === "texte" || e.type === "consigne",
@@ -817,11 +917,33 @@ Atelier.declarerPartie({
   /** Écrit un élément de la page en HTML. */
   htmlEl(e, ecran) {
     const choisi = ecran && Atelier.elementChoisi === e.id;
-    if (Atelier.estTexte(e))
-      return `<div class="atelierElement atTxt${choisi ? " elementChoisi" : ""}" data-id="${e.id}" style="left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;font-size:${e.taille}pt;line-height:${+e.interligne || 1.25};font-weight:${e.gras ? 700 : 400};font-style:${e.italique ? "italic" : "normal"};text-decoration:${e.souligne && !TexteRiche.avecMorceaux(e) ? "underline" : "none"};color:${esc(TexteRiche.couleur(e.couleur) || "#111111")};text-align:${Atelier.AL[e.alignement] || "left"};${TexteRiche.police(e.police)}">${e.numero ? `<span class="atNum" contenteditable="false">${+e.numero}</span>` : ""}<span class="t">${TexteRiche.html(e, esc)}</span></div>`;
+    if (Atelier.estTexte(e)) return Atelier.htmlTexte(e, choisi);
     const zoneCases = choisi && Atelier.caseAct?.id === e.id ? Atelier.zoneCases(e) : null;
     const forme = Atelier.formeMots(e);
-    return `<div class="atelierElement${choisi ? " elementChoisi" : ""}${forme.classes}" data-id="${e.id}" style="left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;height:${e.h}mm${forme.style}">${(Atelier.DESSIN[e.type] || Atelier.DESSIN.quadrillage)(e)}${zoneCases ? `<i class="atCaseAct" style="left:${zoneCases.x}mm;top:${zoneCases.y}mm;width:${zoneCases.w}mm;height:${zoneCases.h}mm"></i>` : ""}${choisi && !e.attache ? '<i class="atPoignee"></i>' : ""}</div>`;
+    const caseActive = zoneCases
+      ? `<i class="atCaseAct" style="left:${zoneCases.x}mm;top:${zoneCases.y}mm;` +
+        `width:${zoneCases.w}mm;height:${zoneCases.h}mm"></i>`
+      : "";
+    const place = `left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;height:${e.h}mm${forme.style}`;
+    return (
+      `<div class="atelierElement${choisi ? " elementChoisi" : ""}${forme.classes}" data-id="${e.id}" style="${place}">` +
+      `${(Atelier.DESSIN[e.type] || Atelier.DESSIN.quadrillage)(e)}${caseActive}` +
+      `${choisi && !e.attache ? '<i class="atPoignee"></i>' : ""}</div>`
+    );
+  },
+  /** Écrit un texte ou une consigne de la page en HTML : sa mise en forme, son numéro, ses mots. */
+  htmlTexte(e, choisi) {
+    const decoration = e.souligne && !TexteRiche.avecMorceaux(e) ? "underline" : "none";
+    const style =
+      `left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;font-size:${e.taille}pt;line-height:${+e.interligne || 1.25};` +
+      `font-weight:${e.gras ? 700 : 400};font-style:${e.italique ? "italic" : "normal"};text-decoration:${decoration};` +
+      `color:${esc(TexteRiche.couleur(e.couleur) || "#111111")};text-align:${Atelier.AL[e.alignement] || "left"};` +
+      TexteRiche.police(e.police);
+    const numero = e.numero ? `<span class="atNum" contenteditable="false">${+e.numero}</span>` : "";
+    return (
+      `<div class="atelierElement atTxt${choisi ? " elementChoisi" : ""}" data-id="${e.id}" style="${style}">` +
+      `${numero}<span class="t">${TexteRiche.html(e, esc)}</span></div>`
+    );
   },
 
   htmlPage: (page, ecran = false) => page.elements.map(element => Atelier.htmlEl(element, ecran)).join(""),
@@ -833,7 +955,10 @@ Atelier.declarerPartie({
   mini: (page, fmt, larg) => {
     const format = Atelier.FORMATS[fmt],
       k = larg / (format.w * Atelier.PX);
-    return `<span class="atMini" style="width:${larg}px;height:${Math.round(format.h * Atelier.PX * k)}px"><span class="atelierPage" style="width:${format.w}mm;height:${format.h}mm;transform:scale(${k})">${Atelier.htmlPage(page)}</span></span>`;
+    return (
+      `<span class="atMini" style="width:${larg}px;height:${Math.round(format.h * Atelier.PX * k)}px">` +
+      `<span class="atelierPage" style="width:${format.w}mm;height:${format.h}mm;transform:scale(${k})">${Atelier.htmlPage(page)}</span></span>`
+    );
   },
 
   /* ---------- icônes aimantées à une consigne ---------- */

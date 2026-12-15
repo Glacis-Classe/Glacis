@@ -4,13 +4,14 @@
    Données : rien d'écrit ; lit le calendrier de la classe (vacances, jours d'école) et la date du jour.
    Accroches : aucune.
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel ; la série et les cartes viennent du socle.
-     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+     Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
 import { $, esc } from "../coeur/page.js";
 import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
-import { RitCartes, ritNiveau, RitSerie, selonPalier } from "./rituels-multi-niveaux.js";
+import { ritNiveau, selonPalier } from "./rituels-multi-niveaux.js";
+import { RitSerie } from "./serie-de-cartes.js";
+import { RitCartes } from "./cartes-des-rituels.js";
 
 /* ---------- DATE DU JOUR ---------- */
 const ROMAIN = n =>

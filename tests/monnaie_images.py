@@ -1,5 +1,5 @@
 """Monnaie (Tableaux › Numération) : pièces et billets visibles même quand la page refuse les images « blob: »
-(21 novembre 2026, capture d'écran : images cassées, page dont la politique de sécurité ne permet que « data: »).
+.
 La page est servie par un petit serveur local, une fois sans politique (adresses « blob: » courtes, comme avant), une fois
 avec « img-src 'self' data: » : Glacis repasse aux adresses « data: » et aucune image n'est plus refusée."""
 

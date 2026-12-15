@@ -1,6 +1,8 @@
 /* =====================================================================
    APPLICATION DE BUREAU (Tauri, dossier tauri/ du dépôt)
-   La même page tourne dans le navigateur et dans l'application Windows « Glacis ».
+   La même page tourne dans le navigateur et dans l'application de bureau « Glacis », pour Windows (WebView2) et pour
+   Linux (WebKitGTK ; paquet .deb ou AppImage). Ce qui diffère entre les deux systèmes reste côté Rust ; la page demande
+   seulement lequel (systeme) pour choisir le paquet de mise à jour et nommer l'application.
    Dans l'application (window.__TAURI__ présent) :
    · le dossier « Glacis » est lu et écrit par l'application elle-même (commandes Rust : lister,
      infos, lire, ecrire, creer_dossier, supprimer) ; son chemin est retenu par l'application (fichier de
@@ -27,11 +29,16 @@ import { JournalErreurs } from "./journal-erreurs.js";
 const AppliBureau = {
   actif: !DEMO && !!window.__TAURI__?.core?.invoke, // la classe de démonstration ne parle jamais à l'application (coeur/edition.js)
   CLE: MC + "-bureau-dossier",
+  infoSysteme: null, // réponse de la commande « systeme » (nom, architecture, format), une fois connue
+  demandeSysteme: null, // la même, en attente (une seule demande à l'application)
   appeler(commande, args, options) {
     return window.__TAURI__.core.invoke(commande, args, options);
   },
+  /* dans l'application seulement : classe « bureau » sur la page, et demande du système (nomSysteme) */
   init() {
-    if (this.actif) document.documentElement.classList.add("bureau");
+    if (!this.actif) return;
+    document.documentElement.classList.add("bureau");
+    this.systeme().then(infos => (this.infoSysteme = infos));
   },
   /* ----- dossier de la classe ----- */
   chemin() {
@@ -86,6 +93,64 @@ const AppliBureau = {
         .pop() || chemin;
     return new DossierBureau(chemin.replace(/[\\/]+$/, ""), nom);
   },
+  /* ----- système ----- */
+  /* le système et le format d'installation, dits par l'application (commande « systeme ») : { nom, architecture, format }, format
+     valant « nsis » (Windows), « deb » ou « appimage » (Linux), ou null (pas de mise à jour automatique). Une coquille
+     plus ancienne ne connaît pas la commande : c'était forcément l'application Windows. */
+  async systeme() {
+    this.demandeSysteme ??= this.appeler("systeme").catch(() => ({
+      nom: "windows",
+      architecture: "x86_64",
+      format: "nsis",
+    }));
+    return this.demandeSysteme;
+  },
+  /* « Windows » ou « Linux », pour les textes (« application Linux ») : réponse de « systeme », demandée dès le démarrage
+     (init) ; avant la réponse, ou avec une coquille d'avant, « Windows » */
+  nomSysteme() {
+    return this.infoSysteme?.nom === "linux" ? "Linux" : "Windows";
+  },
+  /* Les noms de plateforme cherchés dans la fiche latest.json, du plus précis au plus général, selon le système et le
+     format d'installation (systeme) : « windows-x86_64 » ; « linux-x86_64-deb » ; « linux-x86_64-appimage »
+     puis « linux-x86_64 » (nom donné par Tauri à l'AppImage). Application installée sans format : aucune mise à jour
+     automatique, la page de téléchargement reste proposée. */
+  async clesPlateforme() {
+    const systeme = await this.systeme(),
+      base = `${systeme.nom}-${systeme.architecture}`;
+    if (!systeme.format)
+      throw new Error("cette application ne se met pas à jour toute seule (lancée hors d'une installation)");
+    if (systeme.nom === "windows") return [base];
+    return systeme.format === "appimage" ? [`${base}-appimage`, base] : [`${base}-${systeme.format}`];
+  },
+  /** Le paquet de ce système dans une fiche latest.json (clés de clesPlateforme), ou null quand la fiche n'en a pas
+      pour Linux (pas encore publié sur ce canal : rien à proposer). Refuse une fiche incomplète. */
+  paquetDansLaFiche(fiche, cles) {
+    const paquet = cles.map(cle => fiche?.platforms?.[cle]).find(Boolean);
+    if (!paquet && fiche?.version && fiche?.platforms && !cles[0].startsWith("windows")) return null;
+    if (!fiche?.version || !paquet?.url || !paquet.signature)
+      throw new Error("la fiche de l'application est incomplète");
+    return paquet;
+  },
+  /** Ce que la question d'installation d'une mise à jour promet ; le paquet .deb s'installe avec les droits
+      d'administrateur : Linux demandera le mot de passe, on le dit avant. */
+  async questionInstallation() {
+    const systeme = await this.systeme(),
+      motDePasse = systeme.format === "deb" ? " L'ordinateur demandera le mot de passe d'administrateur." : "";
+    return `Glacis se ferme, s'installe en quelques secondes puis se rouvre ; le dossier et les réglages sont gardés.${motDePasse}`;
+  },
+  /** Les composants de l'application de bureau, pour Réglages › À propos : Tauri et le moteur d'affichage du
+      système (WebView2 sous Windows, WebKitGTK sous Linux). Rend "" dans un navigateur. */
+  creditsHtml() {
+    if (!this.actif) return "";
+    const moteur =
+      this.nomSysteme() === "Linux"
+        ? " et le moteur d'affichage WebKitGTK avec GTK (GNU LGPL 2.1 ou ultérieure), fournis par le système ou inclus dans l'AppImage"
+        : " et le chargeur WebView2 de Microsoft";
+    return (
+      ` Application ${this.nomSysteme()} : Tauri (Tauri Programme within The Commons Conservancy, MIT ou Apache 2.0), ` +
+      `ses bibliothèques Rust${moteur}, chacun sous sa propre licence.`
+    );
+  },
   /* ----- fenêtre, sites ----- */
   /* plein écran de la fenêtre : etat true / false, ou rien pour basculer ; rend l'état d'avant */
   pleinEcran(etat) {
@@ -126,7 +191,7 @@ const AppliBureau = {
 
 /* erreurs comme celles du navigateur : le reste de l'appli teste e.name */
 const erreurBureau = (nom, message) => new DOMException(message, nom);
-/** Le type MIME d'un fichier d'après son nom (extension). @param {string} n @returns {string} */
+/** Le type MIME d'un fichier d'après son nom (extension). @param {string} nomFichier @returns {string} */
 const typeMime = nomFichier =>
   ({
     pdf: "application/pdf",
@@ -150,6 +215,7 @@ class EntreeBureau {
     this.chemin = chemin;
     this.name = nom;
   }
+  /** Vrai si l'autre entrée désigne le même fichier ou le même dossier. @this {EntreeBureau & {kind: string}} */
   async isSameEntry(autre) {
     return !!autre && autre.kind === this.kind && autre.chemin === this.chemin;
   }

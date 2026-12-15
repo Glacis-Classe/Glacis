@@ -1,7 +1,14 @@
-// modules: coeur/edition.js coeur/construction.js coeur/cadence.js coeur/icones.js coeur/donnees-par-defaut.js
 // couvre: coeur/cadence.js coeur/icones.js coeur/donnees-par-defaut.js
 /* Petits modules du cœur, appelés au démarrage de chaque scénario mais jamais vérifiés :
    horloge unique (coeur/cadence.js), pictogrammes (coeur/icones.js), journée type par défaut (coeur/donnees-par-defaut.js). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Crochets } from "../../src/coeur/crochets.js";
+import { Cadence } from "../../src/coeur/cadence.js";
+import { icone, ICONES, svg } from "../../src/coeur/icones.js";
+import { EDT_DEFAUT, ELEVES_DEFAUT } from "../../src/coeur/donnees-par-defaut.js";
+
+/* une horloge simulée (Date.now) pendant f, qu'on avance de d secondes ; la vraie est remise ensuite */
 const horloge = async f => {
   const vrai0 = Date.now;
   let t = 1_000_000;

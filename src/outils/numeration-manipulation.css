@@ -106,7 +106,7 @@
   background: rgba(47, 111, 214, 0.08);
   border-radius: 0.4rem;
   pointer-events: none;
-  z-index: 70;
+  z-index: var(--rf-z-objet);
 }
 .manipulationTotal {
   position: relative;

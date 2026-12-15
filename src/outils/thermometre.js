@@ -16,6 +16,15 @@ const THERMO_PRESETS = {
   corps: { nom: "Le corps : de 35 à 42 °C", min: 35, max: 42, pas: 0.1 },
   perso: { nom: "Personnalisé…" },
 };
+/* le tube du thermomètre dans son dessin : bord gauche et largeur */
+const ABSCISSE_DU_TUBE = 64,
+  LARGEUR_DU_TUBE = 26;
+/* les pas des graduations selon l'étendue : un nombre écrit tous les 10, 5 ou 1 degrés, un trait moyen entre deux */
+function pasDesGraduations(ecart) {
+  if (ecart > 25) return { lab: 10, moy: 5 };
+  if (ecart > 12) return { lab: 5, moy: 1 };
+  return { lab: 1, moy: 0.5 };
+}
 /** Le thermomètre : échelle réglable, liquide à glisser, valeur à cacher. `Thermometre.ouvrir()` ouvre sa fenêtre. */
 const Thermometre = {
   /** Fenêtre du thermomètre quand elle est ouverte (sinon null). */
@@ -100,22 +109,25 @@ const Thermometre = {
   /** Dessine le contenu du tiroir des réglages : plage, bornes et graduations (en mode libre), repères. */
   dessinerTiroir(zone) {
     const preferences = this.prefs();
-    zone.innerHTML = `<div class="grpNom">Plage</div><select id="thermometrePlage" aria-label="Plage de températures">${Object.entries(
-      THERMO_PRESETS
-    )
-      .map(
-        ([cle, preset]) =>
-          `<option value="${cle}"${preferences.preset === cle ? " selected" : ""}>${esc(preset.nom)}</option>`
+    zone.innerHTML =
+      `<div class="grpNom">Plage</div><select id="thermometrePlage" aria-label="Plage de températures">${Object.entries(
+        THERMO_PRESETS
       )
-      .join("")}</select>
+        .map(
+          ([cle, preset]) =>
+            `<option value="${cle}"${preferences.preset === cle ? " selected" : ""}>${esc(preset.nom)}</option>`
+        )
+        .join("")}</select>
       ${
         preferences.preset === "perso"
           ? `<div class="grpNom">De</div><input type="number" id="thermometreMinimum" value="${preferences.min}" step="1" aria-label="Début de l'échelle">
         <div class="grpNom">À</div><input type="number" id="thermometreMaximum" value="${preferences.max}" step="1" aria-label="Fin de l'échelle">
-        <div class="grpNom">Graduations</div><select id="thermometrePas" aria-label="Écart entre deux graduations">${[0.1, 0.5, 1, 2, 5, 10].map(pas => `<option value="${pas}"${preferences.pas === pas ? " selected" : ""}>${String(pas).replace(".", ",")} °C</option>`).join("")}</select>`
+        <div class="grpNom">Graduations</div><select id="thermometrePas" aria-label="Écart entre deux ` +
+            `graduations">${[0.1, 0.5, 1, 2, 5, 10].map(pas => `<option value="${pas}"${preferences.pas === pas ? " selected" : ""}>${String(pas).replace(".", ",")} °C</option>`).join("")}</select>`
           : ""
       }
-      <label class="caseACocher" title="0 °C : l'eau gèle · 100 °C : l'eau bout · 37 °C : le corps"><input type="checkbox" id="thermometreReperes"${preferences.reperes ? " checked" : ""}> repères (eau, corps)</label>`;
+      <label class="caseACocher" title="0 °C : l'eau gèle · 100 °C : l'eau bout · 37 °C : le corps">` +
+      `<input type="checkbox" id="thermometreReperes"${preferences.reperes ? " checked" : ""}> repères (eau, corps)</label>`;
     this.brancherReglages(zone);
     $("#thermometreReperes", zone).onchange = evenement => {
       this.regler(x => (x.reperes = evenement.target.checked));
@@ -280,45 +292,73 @@ const Thermometre = {
     const preferences = this.prefs();
     const y = valeur =>
       this.Y1 - ((valeur - preferences.min) / (preferences.max - preferences.min)) * (this.Y1 - this.Y0);
-    const ecart = preferences.max - preferences.min,
-      lab = ecart > 25 ? 10 : ecart > 12 ? 5 : 1,
-      moy = lab === 10 ? 5 : lab === 5 ? 1 : 0.5;
-    const xTube = 64,
-      largeurTube = 26;
+    // la zone du froid (sous 0), les graduations, les repères, puis le tube et son liquide
+    const xTube = ABSCISSE_DU_TUBE,
+      largeurTube = LARGEUR_DU_TUBE;
     let trace = "";
     if (preferences.min < 0)
       trace += `<rect x="${xTube + largeurTube}" y="${y(Math.min(0, preferences.max))}" width="${170 - xTube - largeurTube}" height="${this.Y1 - y(Math.min(0, preferences.max))}" class="thFroid"/>`;
+    trace += this.graduations(preferences, y);
+    if (preferences.reperes) trace += this.reperes(preferences, y);
+    trace += this.tube(y(preferences.valeur));
+    dessin.innerHTML = trace;
+    this.ecrireLaTemperature(preferences);
+  },
+  /* les graduations : un trait par pas, plus long tous les 5 ou 10 degrés, où le nombre est écrit */
+  graduations(preferences, y) {
+    const xTube = ABSCISSE_DU_TUBE,
+      largeurTube = LARGEUR_DU_TUBE,
+      ecart = preferences.max - preferences.min,
+      { lab, moy } = pasDesGraduations(ecart);
+    let trace = "";
     const n = Math.round(ecart / preferences.pas);
     for (let k = 0; k <= n; k++) {
       const valeur = Math.round((preferences.min + k * preferences.pas) * 10) / 10,
         ordonnee = y(valeur).toFixed(1);
       const maj = Math.abs(valeur / lab - Math.round(valeur / lab)) < 1e-6,
         mid = !maj && Math.abs(valeur / moy - Math.round(valeur / moy)) < 1e-6;
-      const longueur = maj ? 20 : mid ? 13 : 7;
+      let longueur = mid ? 13 : 7;
+      if (maj) longueur = 20;
       if (n > 160 && !maj && !mid) continue;
-      trace += `<line x1="${xTube + largeurTube}" x2="${xTube + largeurTube + longueur}" y1="${ordonnee}" y2="${ordonnee}" class="thermometreTrait${maj ? " maj" : ""}"/><line x1="${xTube}" x2="${xTube - longueur * 0.6}" y1="${ordonnee}" y2="${ordonnee}" class="thermometreTrait"/>`;
+      trace +=
+        `<line x1="${xTube + largeurTube}" x2="${xTube + largeurTube + longueur}" y1="${ordonnee}" y2="${ordonnee}" class="thermometreTrait${maj ? " maj" : ""}"/>` +
+        `<line x1="${xTube}" x2="${xTube - longueur * 0.6}" y1="${ordonnee}" y2="${ordonnee}" class="thermometreTrait"/>`;
       if (maj)
         trace += `<text x="${xTube + largeurTube + 25}" y="${ordonnee}" class="thLab">${(valeur < 0 ? "−" : "") + Math.abs(valeur)}</text>`;
     }
-    /* repères écrits sur deux lignes, à la taille des nombres (sur une ligne, 7 px à 1366 × 768) */
-    if (preferences.reperes)
-      [
-        [0, "l'eau", "gèle"],
-        [100, "l'eau", "bout"],
-        [37, "le", "corps"],
-      ].forEach(([temperature, ligne1, ligne2]) => {
-        if (temperature > preferences.min && temperature < preferences.max) {
-          const ordonnee = y(temperature);
-          trace += `<line x1="4" x2="${xTube - 2}" y1="${ordonnee}" y2="${ordonnee}" class="thRep"/><text x="4" y="${ordonnee - 25}" class="thRepT"><tspan x="4">${ligne1}</tspan><tspan x="4" dy="17">${ligne2}</tspan></text>`;
-        }
-      });
-    const ordonneeLiquide = y(preferences.valeur);
-    trace += `<rect x="${xTube}" y="${this.Y0 - 22}" width="${largeurTube}" height="${this.Y1 - this.Y0 + 60}" rx="${largeurTube / 2}" class="thTube"/>
+    return trace;
+  },
+  /* repères écrits sur deux lignes, à la taille des nombres (sur une ligne, 7 px à 1366 × 768) */
+  reperes(preferences, y) {
+    const xTube = ABSCISSE_DU_TUBE;
+    let trace = "";
+    [
+      [0, "l'eau", "gèle"],
+      [100, "l'eau", "bout"],
+      [37, "le", "corps"],
+    ].forEach(([temperature, ligne1, ligne2]) => {
+      if (temperature > preferences.min && temperature < preferences.max) {
+        const ordonnee = y(temperature);
+        trace +=
+          `<line x1="4" x2="${xTube - 2}" y1="${ordonnee}" y2="${ordonnee}" class="thRep"/>` +
+          `<text x="4" y="${ordonnee - 25}" class="thRepT"><tspan x="4">${ligne1}</tspan>` +
+          `<tspan x="4" dy="17">${ligne2}</tspan></text>`;
+      }
+    });
+    return trace;
+  },
+  /* le tube, son bulbe et le liquide jusqu'à la température */
+  tube(ordonneeLiquide) {
+    const xTube = ABSCISSE_DU_TUBE,
+      largeurTube = LARGEUR_DU_TUBE;
+    return `<rect x="${xTube}" y="${this.Y0 - 22}" width="${largeurTube}" height="${this.Y1 - this.Y0 + 60}" rx="${largeurTube / 2}" class="thTube"/>
       <circle cx="${xTube + largeurTube / 2}" cy="${this.Y1 + 52}" r="30" class="thBulbe"/>
       <rect x="${xTube + 7}" y="${ordonneeLiquide}" width="${largeurTube - 14}" height="${this.Y1 + 52 - ordonneeLiquide}" class="thLiq"/>
       <circle cx="${xTube + largeurTube / 2}" cy="${this.Y1 + 52}" r="22" class="thLiqB"/>
       <text x="${xTube + largeurTube / 2}" y="${this.Y0 - 30}" class="thermometreUnite">°C</text>`;
-    dessin.innerHTML = trace;
+  },
+  /* la température en chiffres et en mots, ou la question si elle est cachée */
+  ecrireLaTemperature(preferences) {
     const nombre = $("#thermometreNombre", this.corps),
       texteMots = $("#thMots", this.corps);
     if (nombre) {

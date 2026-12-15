@@ -58,7 +58,11 @@ Tableau.declarerPartie({
   /** Demande des mots et pose une étiquette par mot. */
   async ajouterEtiquettes() {
     const choix = await Dialogue.ouvrir(
-      `<h3>Étiquettes</h3><p class="small">Séparez les mots par des virgules ou des espaces.</p><input id="etiTexte" placeholder="le, chat, dort"><label>Écriture <select id="etiPolice"><option value="script">Script</option><option value="cursive">Cursive</option></select></label><div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Créer</button></div>`,
+      `<h3>Étiquettes</h3><p class="small">Séparez les mots par des virgules ou des espaces.</p>` +
+        `<input id="etiTexte" placeholder="le, chat, dort"><label>Écriture <select id="etiPolice">` +
+        `<option value="script">Script</option><option value="cursive">Cursive</option></select></label>` +
+        `<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>` +
+        `<button class="btn actionPrincipale" data-ok>Créer</button></div>`,
       (element, fermer) => {
         $("[data-annuler]", element).onclick = () => fermer(null);
         $("[data-ok]", element).onclick = () =>
@@ -273,7 +277,9 @@ Tableau.declarerPartie({
         el(
           "span",
           { class: "tbElB" },
-          `${e.kind === "etiquette" ? '<button data-a="police" title="Changer script / cursive">Aa</button>' : ""}<button data-a="moins" title="Plus petit">${svg("moins")}</button><button data-a="plus" title="Plus grand">${svg("ajouter")}</button><button data-a="x" title="Retirer (Suppr)">${svg("fermer")}</button>`
+          `${e.kind === "etiquette" ? '<button data-a="police" title="Changer script / cursive">Aa</button>' : ""}<button data-a="moins" title="Plus petit">${svg("moins")}</button>` +
+            `<button data-a="plus" title="Plus grand">${svg("ajouter")}</button>` +
+            `<button data-a="x" title="Retirer (Suppr)">${svg("fermer")}</button>`
         )
       );
     this.brancherEl(element, e, lay, fond, cle, multi, e.kind === "bulle" ? $(".tbBulleTete", element) : element);

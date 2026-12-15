@@ -1,5 +1,4 @@
-/* Comparer des nombres : deux nombres, plusieurs représentations à basculer sans changer les nombres (29 novembre
-   2026).
+/* Comparer des nombres : deux nombres, plusieurs représentations à basculer sans changer les nombres.
    · cinq représentations, en icônes dans l'en-tête : barres (longueurs), jetons alignés un à un, dizaines et unités,
      droite graduée, balance ;
    · le signe (<, > ou =) entre les deux nombres : caché, il devient « ? » et un clic le montre (faire prévoir) ;
@@ -41,7 +40,16 @@ const MODES = [
 const MAXS = [10, 20, 100, 1000];
 const LARGEUR_DESSIN = 1000;
 
-const signe = (premier, second) => (premier < second ? "<" : premier > second ? ">" : "=");
+/* le signe qui compare deux nombres */
+const signe = (premier, second) => {
+  if (premier < second) return "<";
+  return premier > second ? ">" : "=";
+};
+/* les graduations de la droite selon le plus grand nombre : le pas des traits et celui des nombres écrits */
+function graduationsJusqua(max) {
+  if (max <= 20) return { pas: 1, ecrit: 1 };
+  return max <= 100 ? { pas: 5, ecrit: 10 } : { pas: 50, ecrit: 100 };
+}
 
 /** L'outil « Comparer des nombres » : `ouvrir()`, `regler(fn)`, `dessin()` (le SVG de la représentation choisie). */
 const Comparer = {
@@ -111,13 +119,21 @@ const Comparer = {
   /** Dessine le tiroir des réglages : jusqu'à quel nombre aller (10, 20, 100 ou 1 000). */
   tiroirHtml(zone) {
     const preferences = this.prefs();
-    zone.innerHTML = `<div class="grpNom">Nombres jusqu'à</div><select id="comparerMaximum" aria-label="Nombres jusqu'à">${MAXS.map(plafond => `<option value="${plafond}"${plafond === preferences.max ? " selected" : ""}>${plafond}</option>`).join("")}</select>`;
+    zone.innerHTML =
+      `<div class="grpNom">Nombres jusqu'à</div>` +
+      (`<select id="comparerMaximum" aria-label="Nombres ` +
+        `jusqu'à">${MAXS.map(plafond => `<option value="${plafond}"${plafond === preferences.max ? " selected" : ""}>${plafond}</option>`).join("")}</select>`);
     $("#comparerMaximum", zone).onchange = evenement => this.regler(x => (x.max = +evenement.target.value));
   },
   /* un nombre à régler : − , le nombre (un clic pour l'écrire), + */
   pas(k, preferences) {
     const n = k === "a" ? "premier" : "second";
-    return `<span class="pasApas cpPas cp${k.toUpperCase()}" id="cp${k.toUpperCase()}"><button type="button" class="btnIc" data-comparer-nombre="${k}" data-s="-1" title="Le ${n} nombre : un de moins" aria-label="Le ${n} nombre : un de moins">${svg("moins")}</button><b class="valeur" data-cpv="${k}" title="Écrire le ${n} nombre" tabindex="0" role="button">${preferences[PROPRIETE_DE_LA_LETTRE[k]]}</b><button type="button" class="btnIc" data-comparer-nombre="${k}" data-s="1" title="Le ${n} nombre : un de plus" aria-label="Le ${n} nombre : un de plus">${svg("ajouter")}</button></span>`;
+    return (
+      `<span class="pasApas cpPas cp${k.toUpperCase()}" id="cp${k.toUpperCase()}">` +
+      `<button type="button" class="btnIc" data-comparer-nombre="${k}" data-s="-1" title="Le ${n} nombre : un de moins" aria-label="Le ${n} nombre : un de moins">${svg("moins")}</button>` +
+      `<b class="valeur" data-cpv="${k}" title="Écrire le ${n} nombre" tabindex="0" role="button">${preferences[PROPRIETE_DE_LA_LETTRE[k]]}</b>` +
+      `<button type="button" class="btnIc" data-comparer-nombre="${k}" data-s="1" title="Le ${n} nombre : un de plus" aria-label="Le ${n} nombre : un de plus">${svg("ajouter")}</button></span>`
+    );
   },
   /** Redessine toute la fenêtre : les deux nombres, le signe, la représentation choisie, les commandes du bas. */
   rendre() {
@@ -126,15 +142,23 @@ const Comparer = {
     const preferences = this.prefs(),
       signeNombres = signe(preferences.premier, preferences.second);
     this.modes?.choisir(preferences.mode);
-    corps.innerHTML = `<div class="comparerEnsemble"><div class="cpTete"><span class="comparerNombre" style="color:${COUL.textePremier}">${preferences.premier}</span>
-        <button type="button" class="cpSigne${preferences.signe ? "" : " cache"}" id="cpSigne" title="${preferences.signe ? "Cacher le signe" : "Montrer le signe"}" aria-label="${preferences.signe ? `Signe : ${signeNombres}` : "Signe caché"}">${preferences.signe ? signeNombres : "?"}</button>
+    corps.innerHTML =
+      `<div class="comparerEnsemble"><div class="cpTete"><span class="comparerNombre" style="color:${COUL.textePremier}">${preferences.premier}</span>
+        <button type="button" class="cpSigne${preferences.signe ? "" : " cache"}" id="cpSigne" ` +
+      `title="${preferences.signe ? "Cacher le signe" : "Montrer le signe"}" ` +
+      `aria-label="${preferences.signe ? `Signe : ${signeNombres}` : "Signe caché"}">${preferences.signe ? signeNombres : "?"}</button>
         <span class="comparerNombre" style="color:${COUL.texteSecond}">${preferences.second}</span></div>
-      <svg class="cpSvg" id="comparerDessinSvg" viewBox="0 0 ${LARGEUR_DESSIN} 330" role="img" aria-label="${preferences.premier} ${preferences.signe ? signeNombres : "comparé à"} ${preferences.second}">${this.dessin(preferences)}</svg></div>`;
+      <svg class="cpSvg" id="comparerDessinSvg" viewBox="0 0 ${LARGEUR_DESSIN} 330" role="img" ` +
+      `aria-label="${preferences.premier} ${preferences.signe ? signeNombres : "comparé à"} ${preferences.second}">${this.dessin(preferences)}</svg></div>`;
     Panneaux.capsule(
       this.fenetre,
       `${this.pas("a", preferences)}<span class="filet"></span>${this.pas("b", preferences)}<span class="filet"></span>
-      <button type="button" class="btnIc${preferences.signe ? " on" : ""}" id="cpVoir" aria-pressed="${preferences.signe}" title="${preferences.signe ? "Cacher le signe" : "Montrer le signe"}" aria-label="Montrer le signe">${svg(preferences.signe ? "oeil" : "cache")}</button>
-      <button type="button" class="btnIc${preferences.ecart ? " on" : ""}" id="cpEcart" aria-pressed="${preferences.ecart}" title="Montrer l'écart" aria-label="Montrer l'écart">${svg("comparer")}</button>
+      <button type="button" class="btnIc${preferences.signe ? " on" : ""}" id="cpVoir" ` +
+        `aria-pressed="${preferences.signe}" ` +
+        `title="${preferences.signe ? "Cacher le signe" : "Montrer le signe"}" aria-label="Montrer ` +
+        `le signe">${svg(preferences.signe ? "oeil" : "cache")}</button>
+      <button type="button" class="btnIc${preferences.ecart ? " on" : ""}" id="cpEcart" aria-pressed="${preferences.ecart}" title="Montrer ` +
+        `l'écart" aria-label="Montrer l'écart">${svg("comparer")}</button>
       <button type="button" class="btn actionPrincipale" id="cpHasard">${svg("de", "iconeSvg iconeDansTexte")}Au hasard</button>`
     );
     this.brancher();
@@ -290,7 +314,10 @@ const Comparer = {
           trace += `<line x1="${x}" y1="${30 + j * cote}" x2="${x + cote}" y2="${30 + j * cote}" stroke="${COUL.papier}" stroke-opacity=".7"/>`;
       }
       for (let k = 0; k < unites; k++)
-        trace += `<rect x="${x + 6 + (k % 2) * (cote + 4)}" y="${30 + cote * 10 - (Math.floor(k / 2) + 1) * (cote + 4)}" width="${cote}" height="${cote}" rx="2" fill="${teinte}" stroke="${COUL.encre}" stroke-opacity=".5"/>`;
+        trace +=
+          `<rect x="${x + 6 + (k % 2) * (cote + 4)}" ` +
+          `y="${30 + cote * 10 - (Math.floor(k / 2) + 1) * (cote + 4)}" width="${cote}" height="${cote}" rx="2" ` +
+          `fill="${teinte}" stroke="${COUL.encre}" stroke-opacity=".5"/>`;
       const lib = `${cent ? cent + " c, " : ""}${diz} d, ${unites} u`;
       return trace + `<text x="${departX}" y="${30 + cote * 10 + 34}" class="cpLib" fill="${COUL.encre}">${lib}</text>`;
     };
@@ -306,17 +333,20 @@ const Comparer = {
       longueur = 880,
       ordonneeAxe = 190,
       abscisse = valeur => departX + (valeur * longueur) / preferences.max,
-      pas = preferences.max <= 20 ? 1 : preferences.max <= 100 ? 5 : 50,
-      ecrit = preferences.max <= 20 ? 1 : preferences.max <= 100 ? 10 : 100;
+      { pas, ecrit } = graduationsJusqua(preferences.max);
     let trace = `<line x1="${departX - 10}" y1="${ordonneeAxe}" x2="${departX + longueur + 20}" y2="${ordonneeAxe}" stroke="${COUL.encre}" stroke-width="4"/>`;
     for (let graduation = 0; graduation <= preferences.max; graduation += pas) {
       const fort = graduation % ecrit === 0;
-      trace += `<line x1="${abscisse(graduation)}" y1="${ordonneeAxe - (fort ? 14 : 8)}" x2="${abscisse(graduation)}" y2="${ordonneeAxe + (fort ? 14 : 8)}" stroke="${COUL.encre}" stroke-width="${fort ? 3 : 2}"/>`;
+      trace +=
+        `<line x1="${abscisse(graduation)}" y1="${ordonneeAxe - (fort ? 14 : 8)}" ` +
+        `x2="${abscisse(graduation)}" y2="${ordonneeAxe + (fort ? 14 : 8)}" stroke="${COUL.encre}" ` +
+        `stroke-width="${fort ? 3 : 2}"/>`;
       if (fort)
         trace += `<text x="${abscisse(graduation)}" y="${ordonneeAxe + 46}" class="comparerGraduation" text-anchor="middle" fill="${COUL.encre}">${graduation}</text>`;
     }
     const point = (valeur, teinte, h) =>
-      `<path d="M${abscisse(valeur)} ${ordonneeAxe - 6}l-14 -${h}h28z" fill="${teinte}"/><circle cx="${abscisse(valeur)}" cy="${ordonneeAxe}" r="11" fill="${teinte}" stroke="${COUL.papier}" stroke-width="3"/>`;
+      `<path d="M${abscisse(valeur)} ${ordonneeAxe - 6}l-14 -${h}h28z" fill="${teinte}"/>` +
+      `<circle cx="${abscisse(valeur)}" cy="${ordonneeAxe}" r="11" fill="${teinte}" stroke="${COUL.papier}" stroke-width="3"/>`;
     if (preferences.ecart && preferences.premier !== preferences.second) {
       const petit = Math.min(preferences.premier, preferences.second),
         grand = Math.max(preferences.premier, preferences.second),
@@ -340,15 +370,19 @@ const Comparer = {
       droiteX = centreX + longueurFleau * Math.cos(ang),
       droiteY = centreY + longueurFleau * Math.sin(ang);
     const plateau = (x, y, nombre, teinte) =>
-      `<line x1="${x}" y1="${y}" x2="${x - 70}" y2="${y + 110}" stroke="${COUL.encre}" stroke-width="2.5"/><line x1="${x}" y1="${y}" x2="${x + 70}" y2="${y + 110}" stroke="${COUL.encre}" stroke-width="2.5"/>
+      `<line x1="${x}" y1="${y}" x2="${x - 70}" y2="${y + 110}" stroke="${COUL.encre}" stroke-width="2.5"/>` +
+      `<line x1="${x}" y1="${y}" x2="${x + 70}" y2="${y + 110}" stroke="${COUL.encre}" stroke-width="2.5"/>
       <path d="M${x - 95} ${y + 110}h190l-22 26h-146z" fill="${teinte}"/><text x="${x}" y="${y + 100}" class="cpBal" text-anchor="middle" fill="${teinte}">${nombre}</text>`;
-    return `<rect x="${centreX - 70}" y="300" width="140" height="18" rx="9" fill="${COUL.encre}"/><rect x="${centreX - 8}" y="${centreY}" width="16" height="212" rx="6" fill="${COUL.encre}"/>
-      <line x1="${gaucheX}" y1="${gaucheY}" x2="${droiteX}" y2="${droiteY}" stroke="${COUL.encre}" stroke-width="12" stroke-linecap="round"/><circle cx="${centreX}" cy="${centreY}" r="12" fill="${COUL.papier}" stroke="${COUL.encre}" stroke-width="4"/>
-      ${plateau(gaucheX, gaucheY, preferences.premier, COUL.premier)}${plateau(droiteX, droiteY, preferences.second, COUL.second)}${this.texteEcart(preferences, centreX, 40)}`;
+    return (
+      `<rect x="${centreX - 70}" y="300" width="140" height="18" rx="9" fill="${COUL.encre}"/><rect x="${centreX - 8}" y="${centreY}" width="16" height="212" rx="6" fill="${COUL.encre}"/>
+      <line x1="${gaucheX}" y1="${gaucheY}" x2="${droiteX}" y2="${droiteY}" stroke="${COUL.encre}" stroke-width="12" stroke-linecap="round"/>` +
+      `<circle cx="${centreX}" cy="${centreY}" r="12" fill="${COUL.papier}" stroke="${COUL.encre}" stroke-width="4"/>
+      ${plateau(gaucheX, gaucheY, preferences.premier, COUL.premier)}${plateau(droiteX, droiteY, preferences.second, COUL.second)}${this.texteEcart(preferences, centreX, 40)}`
+    );
   },
 };
 
-/* Comparer des nombres (30 novembre 2026, choix retenu) : deux cartes « 7 > 4 », le signe et les nombres se lisent
+/* Comparer des nombres : deux cartes « 7 > 4 », le signe et les nombres se lisent
    tout de suite (avant : deux barres et un petit chevron, trop abstraits) */
 declarerIconesIllustrees({
   comparer: {

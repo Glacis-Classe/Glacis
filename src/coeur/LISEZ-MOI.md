@@ -31,6 +31,8 @@ couche du bas du code. Les autres dossiers (journée, tableaux, rituels…) s'ap
 | `xlsx-lecture.js`, `zip.js` | lire et fabriquer les fichiers Word et Excel, sans bibliothèque |
 
 Les feuilles de style du dossier (`verre-liquide.css`, `navigation.css`, `fenetres.css`…) vont avec le module du même nom.
+`navigateur.d.ts` ne fabrique rien : il décrit à TypeScript ce que le navigateur et l'application ajoutent à la page
+(choisir un dossier, commandes de l'application…), pour la vérification des types du cœur (`npm run types`).
 
 ## Ce que ce dossier ne fait pas
 

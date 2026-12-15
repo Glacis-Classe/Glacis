@@ -1,8 +1,11 @@
-// modules: coeur/page.js coeur/temps.js coeur/noms-des-formats.js coeur/conversion-noms.js
 // couvre: coeur/noms-des-formats.js coeur/conversion-noms.js
 /* Conversion des noms, groupe « classe » (lisibilité, vague 2, 4 décembre 2026) : les données de la classe (plans de
    classe, …) écrites avec les anciens noms courts sont relues avec les noms entiers de la vraie table ; idempotent.
    Une donnée ancienne s'écrit ici comme dans son fichier, en texte JSON : ses noms courts ne sont pas ceux du code. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { ConversionNoms } from "../../src/coeur/conversion-noms.js";
+
 const ancienne = texte => JSON.parse(texte);
 
 bloc("plans de classe : salle et meubles anciens relus avec les noms entiers", () => {

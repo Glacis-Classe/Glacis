@@ -21,6 +21,12 @@ import { EdtSemaine } from "./edt-semaine.js";
 import { ConfigClasse } from "../journee/configuration-classe.js";
 import { EdtGrille } from "./edt-grille.js";
 
+/* le geste n'a rien changé : mêmes horaires, même colonne, même niveau */
+function rienNaChange(geste) {
+  if (geste.nd !== geste.debut || geste.nf !== geste.fin || geste.cible !== geste.indexColonne) return false;
+  return !geste.voie || geste.voie === geste.creneau.niveau;
+}
+
 EdtGrille.declarerPartie({
   /** Appui sur une carte ou sur le fond : prépare le déplacement ou le redimensionnement. */
   appui(evenement, corps) {
@@ -113,40 +119,53 @@ EdtGrille.declarerPartie({
       const dur = geste.fin - geste.debut;
       geste.nd = Math.max(geste.bornesPause.lo, Math.min(geste.bornesPause.hi - dur, this.pas(geste.debut + ecart)));
       geste.nf = geste.nd + dur;
-    } else {
-      geste.nd = Math.max(6 * 60, Math.min(21 * 60, this.pas(geste.debut + ecart)));
-      geste.nf = geste.nd + geste.fin - geste.debut;
-      const colonne = document
-        .elementsFromPoint(e.clientX, e.clientY)
-        .find(element => element.classList?.contains("grilleJour") && !element.classList.contains("off"));
-      if (colonne && +colonne.dataset.col !== geste.cible) {
-        geste.cible = +colonne.dataset.col;
-        colonne.append(geste.carte);
-        geste.carte.style.left = "2px";
-        geste.carte.style.width = "calc(100% - 4px)";
-      }
-      /* cours double : une activité d'un niveau glissée dans une autre colonne change de niveau */
-      const niveaux = niveauxClasse(),
-        jourEl = colonne || geste.carte.closest(".grilleJour");
-      if (niveaux.length > 1 && geste.creneau.niveau && jourEl) {
-        const rect = jourEl.getBoundingClientRect(),
-          k = Math.min(
-            niveaux.length - 1,
-            Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * niveaux.length))
-          );
-        if (geste.voie !== niveaux[k]) {
-          geste.voie = niveaux[k];
-          geste.carte.style.left = `calc(${(k * 100) / niveaux.length}% + var(--egG0, 2px))`;
-          geste.carte.style.width = `calc(${100 / niveaux.length}% - var(--egGw, 4px))`;
-        }
-      }
-    }
+    } else this.deplacerDansLaGrille(geste, ecart, e);
     const positionDebut = this.L.y(geste.nd);
     geste.carte.style.top = positionDebut + 1 + "px";
     geste.carte.style.height = Math.max(14, this.L.y(geste.nf) - positionDebut - 3) + "px";
     const entete = $(".grilleCarteHoraire", geste.carte);
     if (entete) entete.textContent = `${heureTexte(geste.nd)} – ${heureTexte(geste.nf)}`;
     /* sur une autre activité : échange, ou en même temps sur son tiers droit */
+    const copie = this.activiteSurvolee(geste, e);
+    if (geste.sur?.element !== copie?.element || geste.sur?.cote !== copie?.cote) {
+      geste.sur?.element.classList.remove("cible", "cibleCote");
+      copie?.element.classList.add(copie.cote ? "cibleCote" : "cible");
+    }
+    geste.sur = copie;
+    geste.carte.classList.toggle("conflit", !copie && !geste.bornesPause && this.conflitCandidat(geste));
+  },
+  /* bouger, 1 : une activité déplacée suit la souris d'une colonne (jour) à l'autre */
+  deplacerDansLaGrille(geste, ecart, e) {
+    geste.nd = Math.max(6 * 60, Math.min(21 * 60, this.pas(geste.debut + ecart)));
+    geste.nf = geste.nd + geste.fin - geste.debut;
+    const colonne = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find(element => element.classList?.contains("grilleJour") && !element.classList.contains("off"));
+    if (colonne && +colonne.dataset.col !== geste.cible) {
+      geste.cible = +colonne.dataset.col;
+      colonne.append(geste.carte);
+      geste.carte.style.left = "2px";
+      geste.carte.style.width = "calc(100% - 4px)";
+    }
+    this.changerDeVoie(geste, colonne || geste.carte.closest(".grilleJour"), e);
+  },
+  /* bouger, 2 : cours double : une activité d'un niveau glissée dans une autre colonne change de niveau */
+  changerDeVoie(geste, jourEl, e) {
+    const niveaux = niveauxClasse();
+    if (!(niveaux.length > 1 && geste.creneau.niveau && jourEl)) return;
+    const rect = jourEl.getBoundingClientRect(),
+      k = Math.min(
+        niveaux.length - 1,
+        Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * niveaux.length))
+      );
+    if (geste.voie !== niveaux[k]) {
+      geste.voie = niveaux[k];
+      geste.carte.style.left = `calc(${(k * 100) / niveaux.length}% + var(--egG0, 2px))`;
+      geste.carte.style.width = `calc(${100 / niveaux.length}% - var(--egGw, 4px))`;
+    }
+  },
+  /* bouger, 3 : sur une autre activité : échange, ou en même temps sur son tiers droit (null ailleurs) */
+  activiteSurvolee(geste, e) {
     const sur =
       geste.mode === "deplacer" &&
       !geste.bornesPause &&
@@ -159,20 +178,13 @@ EdtGrille.declarerPartie({
             !element.classList.contains("pz") &&
             !element.classList.contains("fond")
         );
-    const copie = sur
-      ? {
-          element: sur,
-          indexColonne: +sur.dataset.col,
-          i: +sur.dataset.carteRang,
-          cote: e.clientX > sur.getBoundingClientRect().left + (sur.offsetWidth * 2) / 3,
-        }
-      : null;
-    if (geste.sur?.element !== copie?.element || geste.sur?.cote !== copie?.cote) {
-      geste.sur?.element.classList.remove("cible", "cibleCote");
-      copie?.element.classList.add(copie.cote ? "cibleCote" : "cible");
-    }
-    geste.sur = copie;
-    geste.carte.classList.toggle("conflit", !copie && !geste.bornesPause && this.conflitCandidat(geste));
+    if (!sur) return null;
+    return {
+      element: sur,
+      indexColonne: +sur.dataset.col,
+      i: +sur.dataset.carteRang,
+      cote: e.clientX > sur.getBoundingClientRect().left + (sur.offsetWidth * 2) / 3,
+    };
   },
   /* les listes après le geste : {colonne: liste} ; m : l'activité déplacée */
   candidat(geste) {
@@ -224,6 +236,23 @@ EdtGrille.declarerPartie({
         x.fin = heureVers(minutesDepuisMinuit(x.fin) + delta);
       }
   },
+  /* lacher, 1 : une pause ne change que d'horaire (refusé : elle reprend sa place) */
+  lacherPause(geste) {
+    const plan = structuredClone(this.cols[geste.indexColonne].lire());
+    if (!Creneaux.bougerPause(plan, geste.i, geste.nd, geste.nf)) return Preparer.rendre();
+    return this.cols[geste.indexColonne].ecrire(
+      plan,
+      `« ${esc(geste.creneau.titre)} » : ${heureTexte(geste.nd)} – ${heureTexte(geste.nf)}`
+    );
+  },
+  /* lacher, 2 : le message annoncé : nouvelle fin, ou nouvel horaire (avec le jour et la colonne du niveau s'ils changent) */
+  messageDuGeste(geste, titre) {
+    if (geste.mode === "etirer") return `« ${esc(titre)} » finit à ${heureTexte(geste.nf)}`;
+    return (
+      `« ${esc(titre)} » déplacé à ${heureTexte(geste.nd)}${geste.cible !== geste.indexColonne ? " (" + esc(this.cols[geste.cible].nomJour) + ")" : ""}` +
+      `${geste.voie && geste.voie !== geste.creneau.niveau ? ` : colonne du ${esc(geste.voie)}` : ""}`
+    );
+  },
   /** Pose le créneau à sa nouvelle place. */
   async lacher(geste) {
     // fin du geste : on retire les surlignages de la cible
@@ -238,22 +267,9 @@ EdtGrille.declarerPartie({
     // lâché sur une autre activité : traité à part
     if (geste.sur) return this.surActivite(geste);
     // rien n'a changé (mêmes horaires, même colonne, même niveau) : on redessine simplement
-    if (
-      geste.nd === geste.debut &&
-      geste.nf === geste.fin &&
-      geste.cible === geste.indexColonne &&
-      (!geste.voie || geste.voie === geste.creneau.niveau)
-    )
-      return Preparer.rendre();
+    if (rienNaChange(geste)) return Preparer.rendre();
     // une pause ne change que d'horaire
-    if (geste.bornesPause) {
-      const plan = structuredClone(this.cols[geste.indexColonne].lire());
-      if (!Creneaux.bougerPause(plan, geste.i, geste.nd, geste.nf)) return Preparer.rendre();
-      return this.cols[geste.indexColonne].ecrire(
-        plan,
-        `« ${esc(geste.creneau.titre)} » : ${heureTexte(geste.nd)} – ${heureTexte(geste.nf)}`
-      );
-    }
+    if (geste.bornesPause) return this.lacherPause(geste);
     // plans résultant du geste, calculés avant d'écrire ; un déplacement sur un moment déjà occupé est refusé
     const { L: lignes, modele } = this.candidat(geste),
       titre = geste.creneau.titre;
@@ -262,10 +278,7 @@ EdtGrille.declarerPartie({
       return Preparer.rendre();
     }
     // message annoncé à l'écran, qui sert aussi de libellé pour annuler
-    const message =
-      geste.mode === "etirer"
-        ? `« ${esc(titre)} » finit à ${heureTexte(geste.nf)}`
-        : `« ${esc(titre)} » déplacé à ${heureTexte(geste.nd)}${geste.cible !== geste.indexColonne ? " (" + esc(this.cols[geste.cible].nomJour) + ")" : ""}${geste.voie && geste.voie !== geste.creneau.niveau ? ` : colonne du ${esc(geste.voie)}` : ""}`;
+    const message = this.messageDuGeste(geste, titre);
     // même colonne : une seule écriture ; sinon deux colonnes changent, annulées ensemble en un seul geste
     if (geste.cible === geste.indexColonne)
       return this.cols[geste.indexColonne].ecrire(Creneaux.normaliser(lignes[geste.indexColonne]), message);
@@ -351,7 +364,9 @@ EdtGrille.declarerPartie({
         !Creneaux.bougerPause(colonne.creneaux, colonne.k, nouveauDebut, nouvelleFin)
       ) {
         toast(
-          `« ${esc(second.creneau.titre)} » ne peut pas aller de ${heureTexte(nouveauDebut)} à ${heureTexte(nouvelleFin)} : elle recouvrirait une activité (${esc(this.cols[colonne.indexColonne].nomJour)}).`,
+          `« ${esc(second.creneau.titre)} » ne peut pas aller de ${heureTexte(nouveauDebut)} ` +
+            `à ${heureTexte(nouvelleFin)} : elle recouvrirait une activité ` +
+            `(${esc(this.cols[colonne.indexColonne].nomJour)}).`,
           "warn"
         );
         return Preparer.rendre();
@@ -380,9 +395,15 @@ EdtGrille.declarerPartie({
       panneau = el("div", { class: "egPan", id: "panneauEdit", role: "dialog", "aria-label": "Modifier la pause" });
       document.body.append(panneau);
     }
-    panneau.innerHTML = `<div class="egPanH"><span class="grilleIcone" style="--c:${couleur("pause")}">${svg(second.creneau.icone || "soleil")}</span><b>Tous les jours · ${heureTexte(second.debut)} – ${heureTexte(second.fin)}</b><button class="grillePanneauFermer" data-fermer-panneau title="Fermer (Échap)" aria-label="Fermer">${svg("fermer")}</button></div>
+    panneau.innerHTML =
+      `<div class="egPanH"><span class="grilleIcone" style="--c:${couleur("pause")}">${svg(second.creneau.icone || "soleil")}</span>` +
+      `<b>Tous les jours · ${heureTexte(second.debut)} – ${heureTexte(second.fin)}</b>` +
+      `<button class="grillePanneauFermer" data-fermer-panneau title="Fermer (Échap)" aria-label="Fermer">${svg("fermer")}</button></div>
       <label class="grilleChamp">Titre<input id="grilleTitre" value="${esc(second.creneau.titre)}" placeholder="Récréation, pause méridienne…"></label>
-      <div class="grilleChamp">Horaires<div class="egHeures"><input type="time" id="grilleDebut" value="${second.creneau.debut}" step="300" aria-label="Début"> – <input type="time" id="grilleFin" value="${second.creneau.fin}" step="300" aria-label="Fin"><span class="small">${EdtSemaine.duree(second.fin - second.debut)}</span></div>
+      <div class="grilleChamp">Horaires<div class="egHeures">` +
+      `<input type="time" id="grilleDebut" value="${second.creneau.debut}" step="300" aria-label="Début"> – ` +
+      `<input type="time" id="grilleFin" value="${second.creneau.fin}" step="300" aria-label="Fin">` +
+      `<span class="small">${EdtSemaine.duree(second.fin - second.debut)}</span></div>
         <span class="small">${esc(jours.join(", "))} : l'activité juste avant et celle juste après suivent. La bande se glisse aussi.</span></div>
       <div class="egPanB"><span style="flex:1"></span><button class="btn egSuppr" data-retirer-creneau>${svg("corbeille")} Retirer de tous les jours</button></div>`;
     $("[data-fermer-panneau]", panneau).onclick = () => this.fermer();
@@ -510,7 +531,7 @@ EdtGrille.declarerPartie({
       `Nouvelle activité${niveau ? " du " + niveau : ""} à ${heureTexte(debut)}`
     );
   },
-  /* COLONNES DE L'EMPLOI DU TEMPS (20 novembre 2026) : une colonne par niveau de la classe ; en ajouter ou en retirer change
+  /* COLONNES DE L'EMPLOI DU TEMPS : une colonne par niveau de la classe ; en ajouter ou en retirer change
      les niveaux de la classe, par la configuration de la classe (journee/configuration-classe.js : Glacis propose les
      réglages utiles, à cocher). Rien n'est effacé : les activités d'un niveau retiré restent dans l'emploi du temps. */
   colonnes(bouton) {

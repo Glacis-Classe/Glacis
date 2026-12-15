@@ -36,11 +36,10 @@ function declarerOutils(...outils) {
   OUTILS.push(...outils);
   OUTILS.sort((premier, second) => premier.rang - second.rang);
 }
-/** LA BOÎTE À OUTILS (20 novembre 2026) :
-   · elle s'ouvre par sa languette du bord gauche, sous l'ampoule de l'assistant (sur tous les écrans, Tableaux compris :
-     choix retenu le 20 novembre, après un premier bouton dans la barre de menus) ou par la touche O ; ce n'est plus
+/** LA BOÎTE À OUTILS :
+   · elle s'ouvre par sa languette du bord gauche, sous l'ampoule de l'assistant ou par la touche O ; ce n'est plus
      une fonction du dock ni d'Explorer ;
-   · UN TIROIR (20 novembre 2026) : la languette « Outils » est
+   · UN TIROIR : la languette « Outils » est
      sa poignée ; un clic (ou la touche O) l'ouvre et le referme, on peut aussi la tirer vers la droite pour l'ouvrir et la
      repousser vers le bord pour le fermer ; il se replie quand on prend un outil, quand on touche ailleurs, ou par Échap ;
    · « Garder la boîte ouverte » (épingle, prefs.boiteOutils.gardee) : le tiroir reste sorti quand on y prend un outil
@@ -123,7 +122,7 @@ const BoiteOutils = {
     addEventListener("pointercancel", fin);
   },
   /* la languette « Outils » du bord gauche, sous l'ampoule de l'assistant, sur tous les écrans, Tableaux et Rituels compris
-     (20 novembre 2026, piste C retenue) : le
+     (20 novembre 2026) : le
      logo de la boîte et le mot « Outils » écrit de bas en haut, comme la languette « Menu » du bord droit */
   init() {
     if ($("#boPoignee")) return;
@@ -168,6 +167,24 @@ const BoiteOutils = {
     );
   },
 };
+/* la carte d'un outil de la liste */
+const carteDOutilHtml = outil =>
+  `<button class="carteOutil" data-o="${outil.id}" title="${esc(outil.desc)}">${iconeOutil(outil.id, outil.icone)}` +
+  `<b>${esc(outil.nom)}</b><span class="small">${outil.desc}</span></button>`;
+/* la carte d'un outil fait à partir d'images, avec son crayon pour le modifier */
+const carteDOutilPersoHtml = outil => {
+  const description = outil.desc || (outil.faces.length > 1 ? outil.faces.length + " images" : "Image");
+  return (
+    `<div class="carteOutilEnveloppe"><button class="carteOutil" data-outil-perso="${outil.id}">` +
+    `${iconeOutil("p:" + outil.id, outil.icone)}<b>${esc(outil.nom)}</b><span class="small">${esc(description)}</span>` +
+    `</button><button class="boutonModifierOutil" data-outil-edition="${outil.id}" title="Modifier : nom, icône, images" ` +
+    `aria-label="Modifier : nom, icône, images">${svg("crayonEdit", "iconeSvg")}</button></div>`
+  );
+};
+/* le rappel des outils masqués, avec le lien pour les choisir */
+const outilsMasquesHtml = nombre =>
+  `<p class="small outMq">${nombre} outil${nombre > 1 ? "s masqués" : " masqué"} · ` +
+  `<button class="boutonLien" id="outVoir">choisir les outils</button></p>`;
 /** La fenêtre « Outils » : la liste des outils proposés et le choix des outils affichés. */
 const Outils = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -228,7 +245,8 @@ const Outils = {
     // mode réglage : une case à cocher par outil, les permanents puis ceux de l'enseignant ; décocher masque l'outil sans le supprimer
     if (this.reglage) {
       const ligne = (cle, icone, nom, desc) =>
-        `<label class="ligneOutil"><input type="checkbox" data-outil-masque="${esc(cle)}"${masques.includes(cle) ? "" : " checked"}>${iconeOutil(cle, icone)}<span class="outRT"><b>${esc(nom)}</b><span class="small">${esc(desc)}</span></span></label>`;
+        `<label class="ligneOutil"><input type="checkbox" data-outil-masque="${esc(cle)}"${masques.includes(cle) ? "" : " checked"}>${iconeOutil(cle, icone)}<span class="outRT">` +
+        `<b>${esc(nom)}</b><span class="small">${esc(desc)}</span></span></label>`;
       corps.innerHTML = `<div class="outReg"><p class="small">Cochez les outils à montrer dans la boîte à outils et dans Explorer. Un outil décoché reste disponible : il suffit de le recocher ici.</p>
         <h4>Outils permanents</h4><div class="outRL">${OUTILS.map(outil => ligne(outil.id, outil.icone, outil.nom, outil.desc)).join("")}</div>
         ${perso.length ? `<h4>Vos outils (images)</h4><div class="outRL">${perso.map(outil => ligne("p:" + outil.id, outil.icone, outil.nom, outil.desc || "Image")).join("")}</div>` : ""}
@@ -248,10 +266,13 @@ const Outils = {
     // mode normal : la grille des outils non masqués, puis « Nouvel outil »
     const vis = OUTILS.filter(outil => !masques.includes(outil.id)),
       outilsPerso = perso.filter(outil => !masques.includes("p:" + outil.id));
-    corps.innerHTML = `<div class="grilleOutils">${vis.map(outil => `<button class="carteOutil" data-o="${outil.id}" title="${esc(outil.desc)}">${iconeOutil(outil.id, outil.icone)}<b>${esc(outil.nom)}</b><span class="small">${outil.desc}</span></button>`).join("")}
-      ${outilsPerso.map(outil => `<div class="carteOutilEnveloppe"><button class="carteOutil" data-outil-perso="${outil.id}">${iconeOutil("p:" + outil.id, outil.icone)}<b>${esc(outil.nom)}</b><span class="small">${esc(outil.desc || (outil.faces.length > 1 ? outil.faces.length + " images" : "Image"))}</span></button><button class="boutonModifierOutil" data-outil-edition="${outil.id}" title="Modifier : nom, icône, images" aria-label="Modifier : nom, icône, images">${svg("crayonEdit", "iconeSvg")}</button></div>`).join("")}
-      <button class="carteOutil carteNouvelle" id="outNouv"><span class="dessinOutil">${svg("ajouter", "iconeSvg")}</span><b>Nouvel outil</b><span class="small">À partir d'une image</span></button></div>
-      ${masques.length ? `<p class="small outMq">${masques.length} outil${masques.length > 1 ? "s masqués" : " masqué"} · <button class="boutonLien" id="outVoir">choisir les outils</button></p>` : ""}`;
+    corps.innerHTML =
+      `<div class="grilleOutils">${vis.map(carteDOutilHtml).join("")}
+      ${outilsPerso.map(carteDOutilPersoHtml).join("")}
+      <button class="carteOutil carteNouvelle" id="outNouv">` +
+      `<span class="dessinOutil">${svg("ajouter", "iconeSvg")}</span><b>Nouvel outil</b>` +
+      `<span class="small">À partir d'une image</span></button></div>
+      ${masques.length ? outilsMasquesHtml(masques.length) : ""}`;
     // prendre un outil referme le tiroir, sauf s'il est gardé ouvert (BoiteOutils.pris)
     corps.querySelectorAll("[data-o]").forEach(
       element =>

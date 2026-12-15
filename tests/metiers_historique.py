@@ -1,8 +1,9 @@
-"""Historique des métiers (eleves/metiers-historique.js).
+"""Historique des métiers (eleves/metiers-historique.js ).
 Onglet « Par élève » (compte par métier, total, dernières semaines, ancien élève, élève sans métier) ; clic sur une
 semaine → onglet « Par semaine » ; ajouter une semaine passée (refus d'une semaine future ou déjà là) ; remplacer un élève
 (échange quand le remplaçant avait déjà un métier), ajouter un élève (déplacé depuis son autre métier), retirer ;
 supprimer une semaine (annuler garde tout) ; l'équité du tirage suivant tient compte des corrections. Prénoms fictifs.
+Hasard rejouable (graine fixe) : les métiers tirés à l'ouverture sont les mêmes à chaque passage, un échec se rejoue.
 """
 
 import asyncio
@@ -16,12 +17,16 @@ PREP = """(() => { Store.set('eleves', {liste:%s, horsTirage:[], niveaux:['CP']}
                 '2026-10-19':{distrib:['Alice','Jules'], ramass:['Kim','Bruno'], rang:[], effaceur:['Chloé'], facteur:[], date:['David']}};
   Store.set('metiers', m); })(), 0""" % ELEVES
 SEM = "(w => Metiers.data().semaines[w])"
+# hasard rejouable (mulberry32, graine fixe, comme tests/captures.py)
+HASARD_FIXE = """(() => { let g = 20261105; Math.random = () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })()"""
 
 
 async def ouvrir_l_historique(erreurs, playwright):
     """Ouvre l'historique des métiers et vérifie ce qu'il montre au départ."""
     navigateur = await lancer(playwright)
     contexte = await navigateur.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
+    await contexte.add_init_script(HASARD_FIXE)
     page = await contexte.new_page()
     page.on("pageerror", lambda e: erreurs.append(str(e)))
     evaluer = page.evaluate

@@ -1,5 +1,4 @@
-/* Texte mis en forme de l'Atelier : une partie du mot en gras, en couleur, d'une autre taille… (21 novembre
-   2026).
+/* Texte mis en forme de l'Atelier : une partie du mot en gras, en couleur, d'une autre taille….
    Couche : fonctions (atelier/). Emploie coeur/journal-erreurs.js. Fonctions pures, sauf lire, positions et placer, qui
      lisent le texte de la page ou posent la sélection du navigateur.
    Données : un texte garde son texte brut (e.texte, lu partout ailleurs) et, s'il le faut, ses MORCEAUX mis en forme
@@ -36,22 +35,13 @@ const TexteRiche = {
     return forme;
   },
   /** Donne la valeur de base d'un réglage du texte (gras, taille, couleur…). */
-  base: (e, k) =>
-    k === "gras"
-      ? !!e.gras
-      : k === "italique"
-        ? !!e.italique
-        : k === "souligne"
-          ? !!e.souligne
-          : k === "couleur"
-            ? TexteRiche.couleur(e.couleur) || "#111111"
-            : k === "taille"
-              ? +e.taille || 14
-              : k === "police"
-                ? TexteRiche.POLICES.includes(e.police)
-                  ? e.police
-                  : "lecture"
-                : "",
+  base(e, k) {
+    if (k === "gras" || k === "italique" || k === "souligne") return !!e[k];
+    if (k === "couleur") return TexteRiche.couleur(e.couleur) || "#111111";
+    if (k === "taille") return +e.taille || 14;
+    if (k !== "police") return "";
+    return TexteRiche.POLICES.includes(e.police) ? e.police : "lecture";
+  },
   /** Change la valeur de base d'un réglage du texte. */
   poserBase(e, k, valeur) {
     if (k === "gras") e.gras = !!valeur;
@@ -164,12 +154,16 @@ const TexteRiche = {
     return [debut, fin];
   },
   /* (guillemets simples : le style est écrit dans un attribut entre guillemets doubles) */
-  police: police =>
-    police === "cursive"
-      ? "font-family:'Marelle',cursive;text-transform:none"
-      : police === "capitales"
-        ? "font-family:'Glacis Lecture',sans-serif;text-transform:uppercase"
-        : "font-family:'Glacis Lecture',sans-serif;text-transform:none",
+  police(police) {
+    if (police === "cursive") return "font-family:'Marelle',cursive;text-transform:none";
+    const casse = police === "capitales" ? "uppercase" : "none";
+    return `font-family:'Glacis Lecture',sans-serif;text-transform:${casse}`;
+  },
+  /* le style d'un réglage posé sur le morceau (oui ou non) ; rien s'il suit le bloc */
+  styleSiPose: (reglage, siOui, siNon) => {
+    if (reglage === undefined) return "";
+    return reglage ? siOui : siNon;
+  },
   /* le texte dans la page ; le soulignement se pose morceau par morceau (celui du bloc ne se retire pas dans un morceau) */
   html(e, esc) {
     const liste = TexteRiche.morceaux(e);
@@ -177,8 +171,8 @@ const TexteRiche = {
     return liste
       .map(morceau => {
         const styles = [
-          morceau.gras !== undefined ? `font-weight:${morceau.gras ? 700 : 400}` : "",
-          morceau.italique !== undefined ? `font-style:${morceau.italique ? "italic" : "normal"}` : "",
+          TexteRiche.styleSiPose(morceau.gras, "font-weight:700", "font-weight:400"),
+          TexteRiche.styleSiPose(morceau.italique, "font-style:italic", "font-style:normal"),
           `text-decoration:${(morceau.souligne ?? !!e.souligne) ? "underline" : "none"}`,
           morceau.couleur ? `color:${morceau.couleur}` : "",
           morceau.surlignage ? `background-color:${morceau.surlignage}` : "",

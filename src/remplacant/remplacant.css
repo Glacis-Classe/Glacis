@@ -30,7 +30,7 @@
 }
 .rmpBulle {
   position: fixed;
-  z-index: 450;
+  z-index: calc(var(--rf-z-incrustation) + 50);
   width: 340px;
   background: #1d2733;
   color: #fff;

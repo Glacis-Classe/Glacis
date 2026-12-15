@@ -3,12 +3,11 @@
    Données : rien lu ni écrit en propre ; lit la progression (RitProgression.contexte) et consomme Math.random pour tirer les nombres.
    Accroches : aucune.
    Pourquoi ainsi : tirerUn est coupé en une méthode par famille de situations ; l'ordre des tirages au hasard est celui d'avant.
-     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+     Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { alea, choix } from "./rituels.js";
-import { Probleme } from "./problemes.js";
-import { RitProgression } from "./progression.js";
 import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
+import { RitProgression } from "./progression.js";
+import { Probleme } from "./problemes.js";
 
 /** Le tirage d'un problème pour un objectif de la période : situations du cours moyen, aides, nombres respectant la limite. */
 const RitProblemes = {

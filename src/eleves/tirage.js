@@ -11,7 +11,7 @@
    Pourquoi ainsi : boucle écrite avec panneau-eleves.js et appel.js : le tirage s'ouvre dans le panneau, l'appel le
      met à jour. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Store } from "../coeur/stockage.js";
 import { son } from "../coeur/son-et-ecran.js";
@@ -20,6 +20,13 @@ import { Panneaux } from "../coeur/panneaux.js";
 import { absents, coursDouble, duNiveau, eleves, horsTirage, niveauDe, niveauxClasse } from "./eleves-et-appel.js";
 import { afficherOngletEleves, choisirOngletEleves, monterEnTeteEleves, PanneauAppel } from "./panneau-eleves.js";
 
+/* les boutons « Combien ? » : tirer 1 à 4 élèves à la fois */
+const COMBIEN_TIRER = [1, 2, 3, 4].map(combien => html`<button class="btn" data-n="${combien}">${combien}</button>`);
+/** l'info-bulle du bouton d'un élève : absent, déjà tiré dans ce tour, ou rien */
+function titreDuBouton(absent, dejaPasse) {
+  if (absent) return "Absent·e (onglet Appel)";
+  return dejaPasse ? "Déjà tiré·e dans ce tour" : "";
+}
 /** Le tirage au sort des élèves : tour équitable, absents exclus, élèves hors tirage, élève « préparé ». `Tirage.ouvrir(onglet)` ouvre le panneau Élèves. */
 const Tirage = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -61,23 +68,31 @@ const Tirage = {
       "tirage",
       { titre: "Élèves", icone: "de", largeur: 62, h: 42, agrandir: true },
       (conteneur, panneauOuvert) => {
-        conteneur.innerHTML = `<div class="elevesContenu" id="elevesOngletContenu"></div>`;
+        conteneur.innerHTML = html`<div class="elevesContenu" id="elevesOngletContenu"></div>`;
         monterEnTeteEleves(panneauOuvert); // les modes en icônes, l'écrou des règles, le « ? » : dans l'en-tête
         afficherOngletEleves();
       }
     );
   },
+  /* en cours double : tirer parmi tous ou parmi les élèves d'un niveau */
+  parmiHtml() {
+    const niveauChoisi = this.etat().niveau || "tous";
+    const bouton = niveau =>
+      html`<button class="btn${niveauChoisi === niveau ? " on" : ""}" data-tirage-niveau="${niveau}">${niveau === "tous" ? "tous" : "les " + niveau}</button>`;
+    return html`<div class="boutonsSegmentes">Parmi ${["tous", ...niveauxClasse()].map(bouton)}</div>`;
+  },
   /* l'onglet Tirage du panneau Élèves */
   construire(conteneur) {
-    conteneur.innerHTML = `<div class="colonnePleineHauteur">
+    conteneur.innerHTML = html`<div class="colonnePleineHauteur">
       <div class="tirageResultats vide" id="tirageResultatsZone"><div class="tslot">Qui va être choisi ?</div></div>
-      <div class="tctrl" data-tour="tirage.reglages">${coursDouble() ? `<div class="boutonsSegmentes">Parmi ${["tous", ...niveauxClasse()].map(niveau => `<button class="btn${(this.etat().niveau || "tous") === niveau ? " on" : ""}" data-tirage-niveau="${niveau}">${niveau === "tous" ? "tous" : "les " + niveau}</button>`).join("")}</div>` : ""}<div class="boutonsSegmentes">Combien ? ${[1, 2, 3, 4].map(combien => `<button class="btn" data-n="${combien}">${combien}</button>`).join("")}</div></div>
+      <div class="tctrl" data-tour="tirage.reglages">${coursDouble() ? this.parmiHtml() : ""}<div class="boutonsSegmentes">Combien ? ${COMBIEN_TIRER}</div></div>
       <div class="tags" id="tirageEleves"></div>
     </div>`;
     /* l'action principale et « Nouveau tour » : la capsule en bas de la fenêtre (charte § 14, article 5) */
     Panneaux.capsule(
       conteneur.closest(".panel"),
-      `<button class="btn actionPrincipale" id="btnTirer">${svg("de")}Tirer au sort</button><span class="filet"></span><button type="button" class="btnIc" id="tirageNouveauTour" title="Nouveau tour : tout le monde peut repasser" aria-label="Nouveau tour">${svg("actualiser")}</button>`
+      html`<button class="btn actionPrincipale" id="btnTirer">${html.brut(svg("de"))}Tirer au sort</button><span class="filet"></span>` +
+        html`<button type="button" class="btnIc" id="tirageNouveauTour" title="Nouveau tour : tout le monde peut repasser" aria-label="Nouveau tour">${html.brut(svg("actualiser"))}</button>`
     );
     conteneur.querySelectorAll("[data-n]").forEach(
       element =>
@@ -132,13 +147,9 @@ const Tirage = {
         "button",
         {
           class: `tag${horsNiv ? " horsNiv" : ""}${abs.includes(nom) ? " absent" : ""}${etat.passes.includes(nom) ? " passe" : ""}${this.prepare === nom ? " prep" : ""}`,
-          title: abs.includes(nom)
-            ? "Absent·e (onglet Appel)"
-            : etat.passes.includes(nom)
-              ? "Déjà tiré·e dans ce tour"
-              : "",
+          title: titreDuBouton(abs.includes(nom), etat.passes.includes(nom)),
         },
-        esc(nom)
+        html`${nom}`
       );
       let minut = null,
         long = false;
@@ -218,8 +229,8 @@ const Tirage = {
     if (!choix.length) {
       resultat.className = "tirageResultats vide";
       resultat.innerHTML = eleves().length
-        ? `<div class="tslot">Personne n'est présent.</div>`
-        : `<div class="tslot">Aucun élève dans la classe.</div><button class="btn actionPrincipale" id="tAjout">${svg("eleves")}Ajouter les élèves</button>`;
+        ? html`<div class="tslot">Personne n'est présent.</div>`
+        : html`<div class="tslot">Aucun élève dans la classe.</div><button class="btn actionPrincipale" id="tAjout">${html.brut(svg("eleves"))}Ajouter les élèves</button>`;
       const ajout = $("#tAjout");
       if (ajout) ajout.onclick = () => Crochets.annoncer("classe:ouvrir");
       return;
@@ -227,7 +238,7 @@ const Tirage = {
     this.enCours = true;
     $("#btnTirer").disabled = true;
     resultat.className = "tirageResultats";
-    resultat.innerHTML = choix.map(() => `<div class="tslot tirageEmplacementTourne"></div>`).join("");
+    resultat.innerHTML = html`${choix.map(() => html`<div class="tslot tirageEmplacementTourne"></div>`)}`;
     const slots = [...resultat.children];
     let finis = 0;
     slots.forEach((fente, i) => {
@@ -276,4 +287,4 @@ Lanceur.declarerFonction({
   panneauId: "tirage",
 });
 
-export { Tirage };
+export { titreDuBouton, Tirage };

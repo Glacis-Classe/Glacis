@@ -43,86 +43,224 @@ import { EdtReglages } from "../journee/edt-reglages.js";
 import { ouvrirVisites } from "./visites-guidees.js";
 import { Raccourcis } from "./raccourcis.js";
 
+/* la rubrique où va le clavier : Début, Fin, ou la suivante (↓) et la précédente (↑), en boucle */
+function rangVoulu(touche, position, nombre) {
+  if (touche === "Home") return 0;
+  if (touche === "End") return nombre - 1;
+  return (position + (touche === "ArrowDown" ? 1 : -1) + nombre) % nombre;
+}
+/* Réglages › Affichage : projection contrastée, mode léger, mode TBI (les deux derniers pour ce poste seulement) */
+function sectionAffichageHtml(preferences) {
+  return (
+    `<section data-tour="reglages.affichage"><h3>Affichage</h3>
+          <label class="rgProjection"><input type="checkbox" id="rgProjection"${preferences.projectionContrastee ? " checked" : ""}> Projection contrastée</label>
+          <p class="small">Renforce les textes et les contours et rend les fonds des fenêtres plus opaques pour le vidéoprojecteur. Le thème choisi est conservé.</p>
+          <label class="rgLeger"><input type="checkbox" id="rgLeger"${ModeLeger.actif() ? " checked" : ""}> Mode léger (sur ce poste)</label>
+          <p class="small">Pour un PC ancien ou peu puissant : sans flou ni reflets, ombres simplifiées, ` +
+    `sans animations. ` +
+    `Ce réglage ne concerne que cet ordinateur.${ModeLeger.modeste() ? " <b>Conseillé ici</b> : ce PC semble peu puissant." : ""}</p>
+          <label class="rgTbi"><input type="checkbox" id="reglagesModeTbi"${ModeTBI.actif() ? " checked" : ""}> Mode TBI / ENI (sur ce poste)</label>
+          <p class="small">Pour un tableau blanc interactif ou un écran numérique interactif : « Écrire » et « Effacer » au début du dock des Tableaux (l'écriture est gardée avec le tableau, ` +
+    `comme ses éléments), et une pastille en bas à gauche pour écrire par-dessus les autres écrans (Rituels, ` +
+    `applis, documents…). ` +
+    `Ce réglage ne concerne que cet ordinateur.${ModeTBI.tactile() && !ModeTBI.actif() ? " <b>Écran tactile détecté</b> sur ce poste." : ""}</p>
+        </section>`
+  );
+}
+/* l'aide sous le dossier : quel dossier choisir (remplaçant ou classe), ou pourquoi ce navigateur ne le peut pas */
+function aideDuDossierTexte() {
+  if (!Dossier.supporte)
+    return (
+      "Ce navigateur ne permet pas d'enregistrer dans un dossier. " +
+      "Utilisez Microsoft Edge, ou dans Brave activez « native file system API » dans brave://flags puis redémarrez."
+    );
+  if (EditionRemp.actif)
+    return (
+      "Choisissez un dossier pour vos documents et réglages, par exemple « Données » sur votre clé USB. " +
+      "Ils y sont rangés, et seulement là."
+    );
+  return (
+    "Choisissez le dossier « Glacis » qui contient ce logiciel, par exemple synchronisé par Nuage ou sur une clé USB. " +
+    "Les données de la classe y sont rangées, et seulement là : le navigateur n'en garde pas de copie."
+  );
+}
+/* Réglages › Dossier : l'état du dossier de la classe, le choisir ou le recharger */
+function sectionDossierHtml() {
+  return `<section><h3>Dossier « Glacis »</h3>
+          <div class="ligne"><span class="etatDossier${Store.dir ? " ok" : ""}">${Store.dir ? "Connecté : " + esc(Dossier.nom) : "Non connecté"}</span>
+            <button class="btn" id="rgDossier">${svg("dossier")} ${Store.dir ? "Changer de dossier" : "Choisir le dossier"}</button>
+            ${Store.dir ? `<button class="btn" id="rgRecharger">Recharger depuis le dossier</button>` : ""}</div>
+          <p class="small">${aideDuDossierTexte()}</p>
+        </section>`;
+}
+/* Réglages › Code de protection : ce qu'il protège, et comment le retirer en cas d'oubli */
+function sectionCodeHtml() {
+  const aideDuCode = Code.defini()
+    ? "Un code protège les réglages, les notes, les rapports et la modification du calendrier. " +
+      "Il se reverrouille après 30 minutes sans activité. Notez quelque part ce qui suit, au cas où vous l'oublieriez : " +
+      "le code se retire depuis l'ordinateur, en ouvrant le fichier « " +
+      DOSSIER_NOM +
+      "/reglages/preferences.json » et en effaçant la ligne « codeHash »."
+    : "Aucun code : tout le monde peut ouvrir les réglages, les notes et les rapports.";
+  const boutonsDuCodeHtml = Code.defini()
+    ? `<button class="btn" id="rgCodeX">Supprimer le code</button>` +
+      `<button class="btn" id="rgLock">${svg("verrou", "iconeSvg iconeDansTexte")}Verrouiller maintenant</button>`
+    : "";
+  return `<section><h3>Code de protection</h3>
+          <p class="small" style="margin-top:0">${aideDuCode}</p>
+          <div class="ligne"><button class="btn" id="rgCode">${Code.defini() ? "Changer le code" : "Définir un code"}</button>${boutonsDuCodeHtml}</div>
+        </section>`;
+}
+/* les sauvegardes, dossier relié : la dernière, les documents inclus ou non, sauvegarder ou restaurer */
+function sauvegardesDuDossierHtml(preferences) {
+  const derniereHtml = preferences.derniereSauvegarde
+    ? ` Dernière : ${dateTexte(new Date(preferences.derniereSauvegarde))}.`
+    : "";
+  return (
+    `<p class="small" style="margin-top:0">Copie automatique de vos données chaque vendredi ` +
+    `(et au moins une fois par semaine) dans « sauvegardes ». Les 8 dernières sont gardées.${derniereHtml}</p>
+            ${htmlDocumentsSauvegardes()}
+            <div class="ligne"><button class="btn" id="rgSauv">Sauvegarder maintenant</button>` +
+    `<select id="rgListe"><option value="">Restaurer une sauvegarde…</option></select></div>`
+  );
+}
+/* Réglages › Sauvegardes : la dernière, les documents inclus ou non, sauvegarder ou restaurer (avec un dossier) */
+function sectionSauvegardesHtml(preferences) {
+  return `<section><h3>Sauvegardes</h3>
+          ${Store.dir ? sauvegardesDuDossierHtml(preferences) : `<p class="small">Connectez le dossier « ${DOSSIER_NOM} » pour activer les sauvegardes.</p>`}
+        </section>`;
+}
+/* Réglages › Pour le remplaçant : le mot de l'enseignant et la notice Word de la classe */
+function sectionRemplacantHtml(preferences, notice) {
+  const laNoticeHtml = notice
+    ? `Notice : ${esc(notice.nom)} (${dateTexte(new Date(notice.date))})`
+    : "Votre notice Word, affichée dans l'onglet « Notice de la classe ».";
+  return (
+    `<section><h3>Pour le remplaçant</h3>
+          <p class="small" style="margin-top:0">Affiché quand quelqu'un choisit « Je suis remplaçant·e » au démarrage : habitudes de la classe, élèves à besoins particuliers, contacts utiles…</p>
+          <textarea id="rgRemp" rows="4" placeholder="Le mot de l'enseignant (court) : affiché en premier." ` +
+    `style="width:100%;font-size:1rem;padding:.4rem .6rem;border:2px solid var(--line);border-radius:.6rem">${esc(preferences.infosRemplacant || "")}</textarea>
+          <div class="ligne" style="margin-top:.5rem"><button class="btn" id="rgNotice">${svg("fichier")} ${notice ? "Remplacer la notice (.docx)…" : "Importer la notice (.docx)…"}</button>
+            <span class="small">${laNoticeHtml}</span>
+            ${notice ? `<button class="btn" id="rgNoticeV">Aperçu</button>` : ""}<input type="file" id="rgNoticeIn" accept=".docx" class="hidden"></div>
+        </section>`
+  );
+}
+/* l'édition de la page (hors application Windows) : en version remplaçant, de quoi l'utiliser pour sa classe */
+function editionHtml() {
+  if (AppliBureau.actif) return "";
+  if (EditionRemp.actif)
+    return (
+      `<div class="ligne"><span class="small">Cette page est en <b>version remplaçant</b> : sans données de classe, ` +
+      `vos réglages restent à part.</span><button class="btn" id="rgEdition" data-e="classe">Utiliser pour ma propre classe</button></div>`
+    );
+  return `<div class="ligne"><span class="small">La même page sert aussi aux remplaçants : « Je suis remplaçant·e », sur l'accueil.</span></div>`;
+}
+/* Réglages › À propos : auteur, licence, marque, version, calendrier, édition, crédits des composants */
+function sectionAProposHtml() {
+  const creditsDeLAppliHtml = AppliBureau.creditsHtml();
+  const numeroHtml = MiseAJour.libelle(VERSION_APPLI) !== VERSION_APPLI ? ` (n° ${esc(VERSION_APPLI)})` : "";
+  const calendrierAVenirHtml = ANNEE_CAL_CONNUE
+    ? ""
+    : ` (le calendrier ${esc(ANNEE_CAL)} n'est pas encore intégré : une mise à jour l'apportera)`;
+  return (
+    `<section><h3>À propos</h3>
+          <p style="margin:.2rem 0;font-size:1.1rem"><b>Glacis™ – Ma classe</b> a été conçu et créé par <b>Franck VARAULT</b>.</p>
+          <p class="small">© 2026 Franck VARAULT. ` +
+    `Logiciel libre sous licence <b>GNU GPL version 3 ou ultérieure</b> : chacun peut l'utiliser, l'étudier, ` +
+    `le modifier et le redistribuer, ` +
+    `à condition de garder le nom de l'auteur et de partager ses modifications sous la même licence. ` +
+    `Fourni sans aucune garantie. Documentation et contenus : licence CC BY-SA 4.0.</p>
+          <p class="small"><b>Glacis™</b> est une marque déposée de Franck VARAULT (INPI, n° 5323435). ` +
+    `La licence ne donne aucun droit sur ce nom ni sur l'icône de Glacis : une version modifiée porte un autre nom et une autre icône, ` +
+    `et garde ici la mention de l'auteur (termes additionnels de l'article 7 de la licence, ` +
+    `fichier MARQUE.md du code source).</p>
+          <p class="small">Version ${esc(MiseAJour.libelle(VERSION_APPLI))}${numeroHtml} (${VERSION_DATE}) · ` +
+    `calendrier ${esc(Calendrier.data().annee || "")} zone B, jours fériés d'Alsace-Moselle inclus${calendrierAVenirHtml} ` +
+    `; années connues : ${Object.keys(CALENDRIERS).join(", ")}.</p>
+          ${editionHtml()}
+          <p class="small">Police cursive Marelle © Ministère de l'Éducation nationale, L. Bourcellier, J. ` +
+    `Fabreguettes et R. Wagner, sous licence SIL Open Font License 1.1. ` +
+    `Police de lecture Glacis Lecture : version réduite et renommée de la police Andika © SIL International (SIL Open Font License 1.1). ` +
+    `Lecteur PDF : pdf.js (Mozilla, licence Apache 2.0). Cartes : Natural Earth (domaine public), world-atlas, ` +
+    `d3-geo, d3-array et topojson-client (Mike Bostock, ISC), datamaps (Mark DiMarco, ` +
+    `MIT) ; contient des informations issues de world-countries, ` +
+    `disponibles sous la licence Open Database License (ODbL) 1.0. Banque d'images : OpenMoji (CC BY-SA 4.0). ` +
+    `Chiffres des pièces et billets : tracés de la police Glacis Lecture (OFL 1.1).${creditsDeLAppliHtml}</p>
+          <details id="reglagesLicences">` +
+    `<summary class="small">Licences des composants (textes complets)</summary>` +
+    `<pre class="small" style="white-space:pre-wrap;max-height:24rem;overflow:auto;margin:.4rem 0 0"></pre>` +
+    `</details></section>`
+  );
+}
 /* Le contenu des Réglages, en deux morceaux mis bout à bout : la classe (thème, affichage, dossier, configuration, élèves,
    emploi du temps, code, sauvegardes), puis le poste et l'aide (sites, remplaçant, ce poste, visites, raccourcis, mises à
    jour, erreurs, à propos). */
 function htmlReglagesClasse(preferences) {
-  return `<div class="rg">
+  return (
+    `<div class="rg">
         ${Themes.html(preferences)}
-        <section data-tour="reglages.affichage"><h3>Affichage</h3>
-          <label class="rgProjection"><input type="checkbox" id="rgProjection"${preferences.projectionContrastee ? " checked" : ""}> Projection contrastée</label>
-          <p class="small">Renforce les textes et les contours et rend les fonds des fenêtres plus opaques pour le vidéoprojecteur. Le thème choisi est conservé.</p>
-          <label class="rgLeger"><input type="checkbox" id="rgLeger"${ModeLeger.actif() ? " checked" : ""}> Mode léger (sur ce poste)</label>
-          <p class="small">Pour un PC ancien ou peu puissant : sans flou ni reflets, ombres simplifiées, sans animations. Ce réglage ne concerne que cet ordinateur.${ModeLeger.modeste() ? " <b>Conseillé ici</b> : ce PC semble peu puissant." : ""}</p>
-          <label class="rgTbi"><input type="checkbox" id="reglagesModeTbi"${ModeTBI.actif() ? " checked" : ""}> Mode TBI / ENI (sur ce poste)</label>
-          <p class="small">Pour un tableau blanc interactif ou un écran numérique interactif : « Écrire » et « Effacer » au début du dock des Tableaux (l'écriture est gardée avec le tableau, comme ses éléments), et une pastille en bas à gauche pour écrire par-dessus les autres écrans (Rituels, applis, documents…). Ce réglage ne concerne que cet ordinateur.${ModeTBI.tactile() && !ModeTBI.actif() ? " <b>Écran tactile détecté</b> sur ce poste." : ""}</p>
-        </section>
-        <section><h3>Dossier « Glacis »</h3>
-          <div class="ligne"><span class="etatDossier${Store.dir ? " ok" : ""}">${Store.dir ? "Connecté : " + esc(Dossier.nom) : "Non connecté"}</span>
-            <button class="btn" id="rgDossier">${svg("dossier")} ${Store.dir ? "Changer de dossier" : "Choisir le dossier"}</button>
-            ${Store.dir ? `<button class="btn" id="rgRecharger">Recharger depuis le dossier</button>` : ""}</div>
-          <p class="small">${Dossier.supporte ? (EditionRemp.actif ? "Choisissez un dossier pour vos documents et réglages, par exemple « Données » sur votre clé USB. Ils y sont rangés, et seulement là." : "Choisissez le dossier « Glacis » qui contient ce logiciel, par exemple synchronisé par Nuage ou sur une clé USB. Les données de la classe y sont rangées, et seulement là : le navigateur n'en garde pas de copie.") : "Ce navigateur ne permet pas d'enregistrer dans un dossier. Utilisez Microsoft Edge, ou dans Brave activez « native file system API » dans brave://flags puis redémarrez."}</p>
-        </section>
+        ${sectionAffichageHtml(preferences)}
+        ${sectionDossierHtml()}
         <section><h3>Configuration de la classe</h3><div id="rgConf"></div></section>
         <section><h3>Élèves de la classe</h3>
-          <div class="ligne"><button class="btn" id="rgClasse">${svg("eleves")} Modifier la liste des élèves…</button><span class="small">${eleves().length} élèves : ajouter, renommer, changer l'ordre, retirer, tirage au sort et métiers.</span></div>
+          <div class="ligne">` +
+    `<button class="btn" id="rgClasse">${svg("eleves")} Modifier la liste des élèves…</button>` +
+    `<span class="small">${eleves().length} élèves : ajouter, renommer, changer l'ordre, retirer, ` +
+    `tirage au sort et métiers.</span></div>
         </section>
         <section><h3>Emploi du temps et Excel</h3><div id="reglagesEmploiDuTemps"></div></section>
-        <section><h3>Code de protection</h3>
-          <p class="small" style="margin-top:0">${Code.defini() ? "Un code protège les réglages, les notes, les rapports et la modification du calendrier. Il se reverrouille après 30 minutes sans activité. Notez quelque part ce qui suit, au cas où vous l'oublieriez : le code se retire depuis l'ordinateur, en ouvrant le fichier « " + DOSSIER_NOM + "/reglages/preferences.json » et en effaçant la ligne « codeHash »." : "Aucun code : tout le monde peut ouvrir les réglages, les notes et les rapports."}</p>
-          <div class="ligne"><button class="btn" id="rgCode">${Code.defini() ? "Changer le code" : "Définir un code"}</button>${Code.defini() ? `<button class="btn" id="rgCodeX">Supprimer le code</button><button class="btn" id="rgLock">${svg("verrou", "iconeSvg iconeDansTexte")}Verrouiller maintenant</button>` : ""}</div>
-        </section>
-        <section><h3>Sauvegardes</h3>
-          ${
-            Store.dir
-              ? `<p class="small" style="margin-top:0">Copie automatique de vos données chaque vendredi (et au moins une fois par semaine) dans « sauvegardes ». Les 8 dernières sont gardées.${preferences.derniereSauvegarde ? ` Dernière : ${dateTexte(new Date(preferences.derniereSauvegarde))}.` : ""}</p>
-            <p class="small">Les résultats, les préparations et les tableaux enregistrés sont inclus. Pour une copie complète avec les documents joints et les classeurs Excel, copiez aussi le dossier « ${DOSSIER_NOM} ».</p>
-            <div class="ligne"><button class="btn" id="rgSauv">Sauvegarder maintenant</button><select id="rgListe"><option value="">Restaurer une sauvegarde…</option></select></div>`
-              : `<p class="small">Connectez le dossier « ${DOSSIER_NOM} » pour activer les sauvegardes.</p>`
-          }
-        </section>
-        `;
+        ${sectionCodeHtml()}
+        ${sectionSauvegardesHtml(preferences)}
+        `
+  );
+}
+/* La case « Inclure les documents » des sauvegardes : décochée au départ, car les documents (PDF, Word, images,
+   classeurs) pèsent bien plus lourd que les données et huit sauvegardes sont gardées. */
+function htmlDocumentsSauvegardes() {
+  const inclus = Sauvegarde.documentsInclus();
+  const reste = inclus
+    ? "Les documents de l'enseignant y sont aussi copiés."
+    : `Pour garder aussi les documents, cochez la case ou copiez le dossier « ${DOSSIER_NOM} ».`;
+  return (
+    `<p class="small">Les résultats, les préparations et les tableaux enregistrés sont toujours inclus. ${reste}</p>
+            <label class="rgSauvDocs">` +
+    `<input type="checkbox" id="rgSauvDocs"${inclus ? " checked" : ""}> Inclure les documents (PDF, Word, images, ` +
+    `classeurs Excel) : sauvegardes bien plus lourdes</label>`
+  );
 }
 /** Le second morceau des Réglages : sites, remplaçant, ce poste, aide, mises à jour, erreurs, à propos. */
 function htmlReglagesPoste(preferences) {
   const notice = preferences.notice;
-  return `<section><h3>Sites internet</h3><div id="rgLiens"></div></section>
-        <section><h3>Pour le remplaçant</h3>
-          <p class="small" style="margin-top:0">Affiché quand quelqu'un choisit « Je suis remplaçant·e » au démarrage : habitudes de la classe, élèves à besoins particuliers, contacts utiles…</p>
-          <textarea id="rgRemp" rows="4" placeholder="Le mot de l'enseignant (court) : affiché en premier." style="width:100%;font-size:1rem;padding:.4rem .6rem;border:2px solid var(--line);border-radius:.6rem">${esc(preferences.infosRemplacant || "")}</textarea>
-          <div class="ligne" style="margin-top:.5rem"><button class="btn" id="rgNotice">${svg("fichier")} ${notice ? "Remplacer la notice (.docx)…" : "Importer la notice (.docx)…"}</button>
-            <span class="small">${notice ? `Notice : ${esc(notice.nom)} (${dateTexte(new Date(notice.date))})` : "Votre notice Word, affichée dans l'onglet « Notice de la classe »."}</span>
-            ${notice ? `<button class="btn" id="rgNoticeV">Aperçu</button>` : ""}<input type="file" id="rgNoticeIn" accept=".docx" class="hidden"></div>
-        </section>
+  return (
+    `<section><h3>Sites internet</h3><div id="rgLiens"></div></section>
+        ${sectionRemplacantHtml(preferences, notice)}
         <section><h3>Ce poste</h3>
-          <div class="ligne"><input type="text" id="rgPoste" value="${esc(Dossier.poste())}"><span class="small">Nom de cet ordinateur. Si « Glacis » est ouvert en même temps sur un autre ordinateur avec le même dossier, celui-ci prévient : « Glacis est peut-être ouvert sur … » (pour éviter les doublons dans le dossier synchronisé).</span></div>
+          <div class="ligne"><input type="text" id="rgPoste" value="${esc(Dossier.poste())}">` +
+    `<span class="small">Nom de cet ordinateur. ` +
+    `Si « Glacis » est ouvert en même temps sur un autre ordinateur avec le même dossier, ` +
+    `celui-ci prévient : « Glacis est peut-être ouvert sur … » (pour éviter les doublons dans le dossier synchronisé).</span>` +
+    `</div>
         </section>
         <section><h3>Visites guidées</h3>
-          <div class="ligne"><button class="btn" id="rgTour">${svg("lectureMedia", "iconeSvg iconeDansTexte")}Voir les visites guidées</button><span class="small">Les mêmes que dans le mode remplaçant : un pointeur animé présente chaque fonction.</span></div>
+          <div class="ligne">` +
+    `<button class="btn" id="rgTour">${svg("lectureMedia", "iconeSvg iconeDansTexte")}Voir les visites guidées</button>` +
+    `<span class="small">Les mêmes que dans le mode remplaçant : un pointeur animé présente chaque fonction.</span>` +
+    `</div>
         </section>
         <section><h3>Télécommande de présentation</h3>
-          <p class="small" style="margin-top:0">Touche « suivant » : passer à l'activité suivante, tourner la page d'un PDF, carte suivante en Flash Maths, tirage au sort (panneau Élèves ouvert). Touche « précédent » : revenir en arrière.</p>
+          <p class="small" style="margin-top:0">Touche « suivant » : passer à l'activité suivante, ` +
+    `tourner la page d'un PDF, carte suivante en Flash Maths, tirage au sort (panneau Élèves ouvert). ` +
+    `Touche « précédent » : revenir en arrière.</p>
         </section>
         <section><h3>Raccourcis clavier</h3>
           ${Raccourcis.aide()}
         </section>
         <section><h3>Mises à jour</h3><div id="reglagesMisesAJour"></div></section>
         <section><h3>Journal des erreurs</h3><div id="rgErr"></div></section>
-        <section><h3>À propos</h3>
-          <p style="margin:.2rem 0;font-size:1.1rem"><b>Glacis™ – Ma classe</b> a été conçu et créé par <b>Franck VARAULT</b>.</p>
-          <p class="small">© 2026 Franck VARAULT. Logiciel libre sous licence <b>GNU GPL version 3 ou ultérieure</b> : chacun peut l'utiliser, l'étudier, le modifier et le redistribuer, à condition de garder le nom de l'auteur et de partager ses modifications sous la même licence. Fourni sans aucune garantie. Documentation et contenus : licence CC BY-SA 4.0.</p>
-          <p class="small"><b>Glacis™</b> est une marque déposée de Franck VARAULT (INPI, n° 5323435). La licence ne donne aucun droit sur ce nom ni sur l'icône de Glacis : une version modifiée porte un autre nom et une autre icône, et garde ici la mention de l'auteur (termes additionnels de l'article 7 de la licence, fichier MARQUE.md du code source).</p>
-          <p class="small">Version ${esc(MiseAJour.libelle(VERSION_APPLI))}${MiseAJour.libelle(VERSION_APPLI) !== VERSION_APPLI ? ` (n° ${esc(VERSION_APPLI)})` : ""} (${VERSION_DATE}) · calendrier ${esc(Calendrier.data().annee || "")} zone B, jours fériés d'Alsace-Moselle inclus${ANNEE_CAL_CONNUE ? "" : ` (le calendrier ${esc(ANNEE_CAL)} n'est pas encore intégré : une mise à jour l'apportera)`} ; années connues : ${Object.keys(CALENDRIERS).join(", ")}.</p>
-          ${
-            AppliBureau.actif
-              ? ""
-              : EditionRemp.actif
-                ? `<div class="ligne"><span class="small">Cette page est en <b>version remplaçant</b> : sans données de classe, vos réglages restent à part.</span><button class="btn" id="rgEdition" data-e="classe">Utiliser pour ma propre classe</button></div>`
-                : `<div class="ligne"><span class="small">La même page sert aussi aux remplaçants : « Je suis remplaçant·e », sur l'accueil.</span></div>`
-          }
-          <p class="small">Police cursive Marelle © Ministère de l'Éducation nationale, L. Bourcellier, J. Fabreguettes et R. Wagner, sous licence SIL Open Font License 1.1. Police de lecture Glacis Lecture : version réduite et renommée de la police Andika © SIL International (SIL Open Font License 1.1). Lecteur PDF : pdf.js (Mozilla, licence Apache 2.0). Cartes : Natural Earth (domaine public), world-atlas, d3-geo, d3-array et topojson-client (Mike Bostock, ISC), datamaps (Mark DiMarco, MIT) ; contient des informations issues de world-countries, disponibles sous la licence Open Database License (ODbL) 1.0. Banque d'images : OpenMoji (CC BY-SA 4.0). Chiffres des pièces et billets : tracés de la police Glacis Lecture (OFL 1.1).${AppliBureau.actif ? " Application Windows : Tauri (Tauri Programme within The Commons Conservancy, MIT ou Apache 2.0), ses bibliothèques Rust et le chargeur WebView2 de Microsoft, chacun sous sa propre licence." : ""}</p>
-          <details id="reglagesLicences"><summary class="small">Licences des composants (textes complets)</summary><pre class="small" style="white-space:pre-wrap;max-height:24rem;overflow:auto;margin:.4rem 0 0"></pre></details></section>
-        ${htmlContact()}</div>`;
+        ${sectionAProposHtml()}
+        ${htmlContact()}</div>`
+  );
 }
 /** L'adresse de contact du site glacis-classe.fr (la même que sur le site et dans MARQUE.md). */
 const ADRESSE_CONTACT = "contact@glacis-classe.fr";
@@ -210,6 +348,10 @@ function brancherSectionsEtDonnees(contenu, rendre) {
   $("#rgRemp", contenu).onchange = evenement => {
     Prefs.ecrire({ infosRemplacant: evenement.target.value });
   };
+  $("#rgSauvDocs", contenu)?.addEventListener("change", evenement => {
+    Sauvegarde.inclureDocuments(evenement.target.checked);
+    rendre();
+  });
   $("#rgSauv", contenu)?.addEventListener("click", async () => {
     if (await Sauvegarde.faire()) {
       toast("Sauvegarde faite.");
@@ -316,7 +458,8 @@ const RubriquesReglages = {
       {
         sur: ".rgNav",
         texte:
-          "Les rubriques : l'apparence (thème, affichage), la classe, le dossier et les sauvegardes, les sites, le remplaçant, le code de protection, l'aide et les raccourcis, les mises à jour, le contact. Une rubrique à la fois.",
+          "Les rubriques : l'apparence (thème, affichage), la classe, le dossier et les sauvegardes, les sites, " +
+          "le remplaçant, le code de protection, l'aide et les raccourcis, les mises à jour, le contact. Une rubrique à la fois.",
       },
       { sur: ".rgCorps", texte: "Les réglages de la rubrique choisie dans le sommaire." },
     ];
@@ -371,12 +514,7 @@ const RubriquesReglages = {
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(evenement.key)) return;
       const boutons = [...nav.querySelectorAll("[data-rub]")],
         position = boutons.indexOf(document.activeElement);
-      const suivant =
-        evenement.key === "Home"
-          ? 0
-          : evenement.key === "End"
-            ? boutons.length - 1
-            : (position + (evenement.key === "ArrowDown" ? 1 : -1) + boutons.length) % boutons.length;
+      const suivant = rangVoulu(evenement.key, position, boutons.length);
       evenement.preventDefault();
       boutons[suivant].focus();
       this.montrer(contenu, boutons[suivant].dataset.rub);
@@ -429,7 +567,8 @@ Actions.declarer({
       titre: `${nombre} erreur${nombre > 1 ? "s notées" : " notée"} sur ce poste`,
       bouton: "Copier le journal",
       raison:
-        "Une fonction a rencontré un problème. Si un outil ne marche pas comme prévu, le journal copié (date, message, sans donnée de la classe) aide à trouver la cause. Réglages › Mises à jour, à propos le montre en entier.",
+        "Une fonction a rencontré un problème. Si un outil ne marche pas comme prévu, le journal copié (date, message, " +
+        "sans donnée de la classe) aide à trouver la cause. Réglages › Mises à jour, à propos le montre en entier.",
       gestes: [
         { nom: "Voir le journal", faire: () => ouvrirRubriqueReglages("systeme") },
         { nom: "Enregistrer en fichier", faire: () => JournalErreurs.enregistrer() },

@@ -84,6 +84,19 @@ const MODES_BALANCE = [
   { id: "masses", icone: "balance", nom: "Masses" },
   { id: "nombres", icone: "nombres", nom: "Égalités" },
 ];
+/* un jeton de la palette : un objet dessiné, une masse ou un nombre, à glisser sur un plateau */
+const jetonDeLaPalette = (jetonPalette, i) => {
+  const dessin = jetonPalette.type === "o" ? iconeObjet(jetonPalette.lab) : esc(jetonPalette.lab);
+  return (
+    `<button class="balJt t${jetonPalette.type}" data-balance-jeton="${i}" ` +
+    `title="${esc(jetonPalette.nom || jetonPalette.lab)} : glisser sur un plateau">${dessin}</button>`
+  );
+};
+/* la taille de l'étiquette d'un jeton : plus petite au-delà de trois, puis quatre caractères */
+function tailleDEtiquette(longueur) {
+  if (longueur > 4) return 11;
+  return longueur > 3 ? 13 : 17;
+}
 /** La balance à plateaux (outil) : poser des masses et voir l'équilibre. */
 const Balance = {
   /** Les objets posés sur le plateau de gauche ({ t : genre, v : valeur, lab : étiquette, id }). */
@@ -200,17 +213,21 @@ const Balance = {
     const corps = this.corps;
     if (!corps?.isConnected) return;
     const preferences = this.prefs();
-    const voirNom = preferences.mode === "masses" ? "Masses des objets" : "Valeur du ?";
-    corps.innerHTML = `<div class="balanceEnsemble">
+    const voirNom = preferences.mode === "masses" ? "Masses des objets" : "Valeur du ?",
+      voirTitre =
+        preferences.mode === "masses" ? "Montrer la masse de chaque objet" : "Montrer la valeur cachée sous « ? »";
+    corps.innerHTML =
+      `<div class="balanceEnsemble">
       <div class="balScene"><svg id="balSvg" viewBox="0 0 900 420" preserveAspectRatio="xMidYMid meet"></svg><div class="balMsg" id="balMsg"></div>
         <div class="balZone" data-cote="g"><span>plateau de gauche</span></div><div class="balZone" data-cote="d"><span>plateau de droite</span></div></div>
-      <div class="balVals"><button type="button" class="valeur${preferences.totaux ? " on" : ""}" id="balanceBasculeTotaux" aria-pressed="${preferences.totaux}" title="Montrer ou cacher le total de chaque plateau">${svg(preferences.totaux ? "oeil" : "cache", "iconeSvg iconeDansTexte")}Totaux</button>
-          <button type="button" class="valeur${this.voir ? " on" : ""}" id="balanceBasculeValeurs" aria-pressed="${this.voir}" title="${preferences.mode === "masses" ? "Montrer la masse de chaque objet" : "Montrer la valeur cachée sous « ? »"}">${svg(this.voir ? "oeil" : "cache", "iconeSvg iconeDansTexte")}${voirNom}</button></div>
+      <div class="balVals"><button type="button" class="valeur${preferences.totaux ? " on" : ""}" id="balanceBasculeTotaux" ` +
+      `aria-pressed="${preferences.totaux}" title="Montrer ou cacher le total de chaque plateau">` +
+      `${svg(preferences.totaux ? "oeil" : "cache", "iconeSvg iconeDansTexte")}Totaux</button>
+          <button type="button" class="valeur${this.voir ? " on" : ""}" id="balanceBasculeValeurs" ` +
+      `aria-pressed="${this.voir}" title="${voirTitre}">` +
+      `${svg(this.voir ? "oeil" : "cache", "iconeSvg iconeDansTexte")}${voirNom}</button></div>
       <div class="balPal" data-tour="balance.jetons"><div class="balanceJetons">${this.palette()
-        .map(
-          (jetonPalette, i) =>
-            `<button class="balJt t${jetonPalette.type}" data-balance-jeton="${i}" title="${esc(jetonPalette.nom || jetonPalette.lab)} : glisser sur un plateau">${jetonPalette.type === "o" ? iconeObjet(jetonPalette.lab) : esc(jetonPalette.lab)}</button>`
-        )
+        .map(jetonDeLaPalette)
         .join("")}</div></div></div>`;
     this.tete?.modes.choisir(preferences.mode);
     $("#balanceBasculeTotaux", corps).onclick = () => {
@@ -239,9 +256,11 @@ const Balance = {
       plateau =
         cote => `<g class="balPlG" data-cote="${cote}"><g class="balSec"><path d="M0 0L-120 140M0 0L120 140" class="balFil"/>
       <path d="M-135 146h270a135 18 0 0 1 -270 0z" class="balPla"/><g class="balItems" data-cote="${cote}"></g></g></g>`;
-    dessin.innerHTML = `<rect x="390" y="388" width="120" height="16" rx="6" class="balPied"/><path d="M450 388L436 ${axeY}h28z" class="balMat"/>
+    dessin.innerHTML =
+      `<rect x="390" y="388" width="120" height="16" rx="6" class="balPied"/><path d="M450 388L436 ${axeY}h28z" class="balMat"/>
       <path class="balRep" d="M${axeX - 44} ${axeY - 56}a${64} ${64} 0 0 1 88 0M${axeX} ${axeY - 70}v-8M${axeX - 40} ${axeY - 66}l-5 -6M${axeX + 40} ${axeY - 66}l5 -6"/>
-      <g class="balFlG"><line x1="${axeX - demiFleau}" y1="${axeY}" x2="${axeX + demiFleau}" y2="${axeY}" class="balFl"/><path d="M${axeX - 5} ${axeY - 6}L${axeX} ${axeY - 62}L${axeX + 5} ${axeY - 6}z" class="balAig"/></g>
+      <g class="balFlG"><line x1="${axeX - demiFleau}" y1="${axeY}" x2="${axeX + demiFleau}" y2="${axeY}" class="balFl"/>` +
+      `<path d="M${axeX - 5} ${axeY - 6}L${axeX} ${axeY - 62}L${axeX + 5} ${axeY - 6}z" class="balAig"/></g>
       <circle cx="${axeX}" cy="${axeY}" r="11" class="balPiv"/>${plateau("g")}${plateau("d")}
       <g class="balTotG" data-cote="g"><text class="balTot" y="200"></text></g><g class="balTotG" data-cote="d"><text class="balTot" y="200"></text></g>`;
     const chercher = x => dessin.querySelector(x),
@@ -306,9 +325,7 @@ const Balance = {
         fant = el(
           "div",
           { class: `balJt t${item.type} balFant` },
-          item.type === "o"
-            ? iconeObjet(item.lab)
-            : esc(item.type === "m" ? (this.voir && item.valeur != null ? String(item.valeur) : "?") : item.lab)
+          item.type === "o" ? iconeObjet(item.lab) : esc(this.etiquetteQuiGlisse(item))
         );
         document.body.append(fant);
       }
@@ -385,11 +402,8 @@ const Balance = {
   },
   /** Écrit une masse (« 1,5 kg », « 250 g ») ou, en mode égalités, un nombre. */
   fmt(valeur) {
-    return this.prefs().mode === "nombres"
-      ? String(valeur)
-      : valeur >= 1000
-        ? `${String(valeur / 1000).replace(".", ",")} kg`
-        : `${valeur} g`;
+    if (this.prefs().mode === "nombres") return String(valeur);
+    return valeur >= 1000 ? `${String(valeur / 1000).replace(".", ",")} kg` : `${valeur} g`;
   },
   /* ---------- simulation (boucle commune : coeur/physique.js) ---------- */
   /* angle d'équilibre du fléau (radians, positif : le côté droit descend) ; un objet en train de tomber ne compte pas encore */
@@ -518,15 +532,44 @@ const Balance = {
       }
     }
   },
+  /* ce qu'on lit sur un jeton posé : sa valeur, « ? » pour une masse inconnue tant qu'on ne la montre pas */
+  etiquette(x) {
+    if (x.type !== "m") return x.lab;
+    return this.voir ? String(x.valeur) : "?";
+  },
+  /* ce qu'on lit sur le jeton qu'on fait glisser (une masse inconnue sans valeur reste « ? ») */
+  etiquetteQuiGlisse(item) {
+    if (item.type !== "m") return item.lab;
+    return this.voir && item.valeur != null ? String(item.valeur) : "?";
+  },
   /* ---------- contenu : seulement quand un objet est ajouté, déplacé ou retiré ---------- */
   htmlObjet(x, i, cote) {
     const [placeX, placeY] = this.place(i),
-      lab = x.type === "m" ? (this.voir ? String(x.valeur) : "?") : x.lab;
+      lab = this.etiquette(x);
     const sous =
       x.type === "o" && this.voir
         ? `<text x="${placeX}" y="${placeY + 26}" class="balSous">${this.fmt(x.valeur)}</text>`
         : "";
-    return `<g class="balIt t${x.type}" data-cote="${cote}" data-id="${x.id}"><title>Glisser vers l'autre plateau, ou hors de la balance pour retirer ; clic : retirer</title><rect x="${placeX - 21}" y="${placeY - 18}" width="42" height="36" rx="${x.type === "o" ? 18 : 6}"/>${x.type === "o" ? dessinObjet(lab, placeX, placeY) : `<text x="${placeX}" y="${placeY}" class="balLab" style="font-size:${lab.length > 4 ? 11 : lab.length > 3 ? 13 : 17}px">${esc(lab)}</text>`}${sous}</g>`;
+    const dessin =
+      x.type === "o"
+        ? dessinObjet(lab, placeX, placeY)
+        : `<text x="${placeX}" y="${placeY}" class="balLab" style="font-size:${tailleDEtiquette(lab.length)}px">${esc(lab)}</text>`;
+    return (
+      `<g class="balIt t${x.type}" data-cote="${cote}" data-id="${x.id}">` +
+      `<title>Glisser vers l'autre plateau, ou hors de la balance pour retirer ; clic : retirer</title>` +
+      `<rect x="${placeX - 21}" y="${placeY - 18}" width="42" height="36" rx="${x.type === "o" ? 18 : 6}"/>${dessin}${sous}</g>`
+    );
+  },
+  /* le message sous la balance : la consigne, l'équilibre (avec les sommes s'il y a lieu), ou le côté qui descend */
+  message(diff, egal, cote, sommes) {
+    if (!this.g.length && !this.d.length) return "Glissez des jetons sur les plateaux.";
+    if (diff === 0)
+      return egal
+        ? `<b class="ok">Égalité : les deux côtés valent autant.${sommes}</b>`
+        : `<b class="ok">Équilibre : les deux plateaux ont la même masse.</b>`;
+    return egal
+      ? `Le côté de <b>${cote}</b> est plus grand, l'autre est plus petit : le plateau de ${cote} descend.`
+      : `Le plateau de <b>${cote}</b> est plus lourd : il descend.`;
   },
   /** Réécrit les objets de chaque plateau, les totaux et le message ; « animer » relance la simulation. */
   contenu(animer = true) {
@@ -551,27 +594,17 @@ const Balance = {
     for (const cotePlateau of ["g", "d"]) {
       const total = this.elementsDom.tot[cotePlateau].firstElementChild,
         objets = this[cotePlateau];
-      total.textContent = preferences.totaux
-        ? objets.some(objet => objet.type === "m") && !this.voir
-          ? "?"
-          : this.fmt(cotePlateau === "g" ? totalGauche : totalDroite)
-        : "";
+      const inconnu = objets.some(objet => objet.type === "m") && !this.voir,
+        totalDuPlateau = cotePlateau === "g" ? totalGauche : totalDroite,
+        valeur = inconnu ? "?" : this.fmt(totalDuPlateau);
+      total.textContent = preferences.totaux ? valeur : "";
     }
     /* mode « Égalités » : des nombres, pas des masses ; les sommes ne sont données que si aucun « ? » n'est caché */
     const message = $("#balMsg", this.corps),
       egal = preferences.mode === "nombres",
       cote = diff < 0 ? "gauche" : "droite";
-    if (message)
-      message.innerHTML =
-        !this.g.length && !this.d.length
-          ? "Glissez des jetons sur les plateaux."
-          : diff === 0
-            ? egal
-              ? `<b class="ok">Égalité : les deux côtés valent autant.${preferences.totaux && !cache ? ` ${totalGauche} = ${totalDroite}.` : ""}</b>`
-              : `<b class="ok">Équilibre : les deux plateaux ont la même masse.</b>`
-            : egal
-              ? `Le côté de <b>${cote}</b> est plus grand, l'autre est plus petit : le plateau de ${cote} descend.`
-              : `Le plateau de <b>${cote}</b> est plus lourd : il descend.`;
+    const sommes = preferences.totaux && !cache ? ` ${totalGauche} = ${totalDroite}.` : "";
+    if (message) message.innerHTML = this.message(diff, egal, cote, sommes);
     this.dessiner();
     if (animer) this.boucle();
   },

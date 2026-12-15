@@ -4,7 +4,7 @@
      AtelierBanque.ajouter. CP, lecture : une fiche par graphème ; mots, syllabes et phrases décodables avec les graphèmes
      annoncés dans la note (« supposés connus », dans l'ordre a i o u e é, l, m, r, s, f, ch, v, n, p, t, c, d, ou, on) et
      quelques mots-outils ; les lettres muettes sont signalées dans la note (à griser si besoin). Aucun mot à dicter sur la
-     page élève : ils sont dans la note (règle de la classe). Modèles d'écriture en cursive (police Marelle) ; au CP, pas de
+     page élève : ils sont dans la note. Modèles d'écriture en cursive (police Marelle) ; au CP, pas de
      majuscule dans les modèles (majuscules bâton). Corrigés dans la note (pour l'enseignant, jamais imprimée).
    Accroches : AtelierBanque.ajouter("fr", …). */
 import { AtelierBanque } from "./banque.js";
@@ -95,7 +95,10 @@ import { AtelierBanque } from "./banque.js";
         ],
       },
     ],
-    note: `Graphèmes supposés connus : ${donnees.connus}. Mots-outils : ${OUTILS}.${donnees.muettes ? " Lettres muettes : " + donnees.muettes + "." : ""} Phrase à remettre en ordre (A4) : « ${donnees.reponse} ». Dictée possible : ${donnees.dictee}.`,
+    note:
+      `Graphèmes supposés connus : ${donnees.connus}. Mots-outils : ${OUTILS}.` +
+      `${donnees.muettes ? " Lettres muettes : " + donnees.muettes + "." : ""} ` +
+      `Phrase à remettre en ordre (A4) : « ${donnees.reponse} ». Dictée possible : ${donnees.dictee}.`,
   });
 
   /* « Synonymes et contraires » (CE2) : le mot à compléter et la réponse attendue, pour la note de corrigé */
@@ -571,7 +574,8 @@ import { AtelierBanque } from "./banque.js";
               0,
               0,
               largeurPage,
-              "Le petit chat de Léa s'appelle Moustache. Ce matin, il a grimpé dans le grand arbre du jardin. Il ne peut plus descendre ! Léa appelle son papa. Papa prend l'échelle et va chercher Moustache.",
+              "Le petit chat de Léa s'appelle Moustache. Ce matin, il a grimpé dans le grand arbre du jardin. " +
+                "Il ne peut plus descendre ! Léa appelle son papa. Papa prend l'échelle et va chercher Moustache.",
               { taille: 14, interligne: 1.4 }
             ),
           ],
@@ -1124,7 +1128,10 @@ import { AtelierBanque } from "./banque.js";
             : []),
         ];
       },
-      note: "Corrigé : je chante, tu chantes, il chante, nous chantons, vous chantez, ils chantent (de même pour jouer et parler) ; jouons, danses, écoutent (A4 : marchez, aime, regarde). Terminaisons : -e, -es, -e, -ons, -ez, -ent.",
+      note:
+        "Corrigé : je chante, tu chantes, il chante, nous chantons, vous chantez, " +
+        "ils chantent (de même pour jouer et parler) ; jouons, danses, écoutent (A4 : marchez, aime, regarde). " +
+        "Terminaisons : -e, -es, -e, -ons, -ez, -ent.",
     },
     {
       id: "fr-ce2-futur",
@@ -1378,7 +1385,9 @@ import { AtelierBanque } from "./banque.js";
               0,
               0,
               largeurPage,
-              "Le hérisson est un petit mammifère couvert de piquants. Quand il a peur, il se roule en boule. Il se nourrit surtout d'insectes, de vers et de limaces : c'est un ami du jardinier. Il chasse la nuit et dort le jour. En hiver, il hiberne : il dort plusieurs mois sous un tas de feuilles." +
+              "Le hérisson est un petit mammifère couvert de piquants. Quand il a peur, il se roule en boule. " +
+                "Il se nourrit surtout d'insectes, de vers et de limaces : c'est un ami du jardinier. " +
+                "Il chasse la nuit et dort le jour. En hiver, il hiberne : il dort plusieurs mois sous un tas de feuilles." +
                 (estA4
                   ? " Au printemps, la femelle donne naissance à quatre ou cinq petits, nés sans piquants visibles."
                   : ""),
@@ -1425,7 +1434,8 @@ import { AtelierBanque } from "./banque.js";
               0,
               0,
               largeurPage,
-              "Ce matin-là, en ouvrant la porte du grenier, Noé découvre une vieille malle couverte de poussière. Sur le couvercle, quelqu'un a écrit : « Ne pas ouvrir ». Noé hésite, puis il soulève doucement le couvercle…",
+              "Ce matin-là, en ouvrant la porte du grenier, Noé découvre une vieille malle couverte de poussière. " +
+                "Sur le couvercle, quelqu'un a écrit : « Ne pas ouvrir ». Noé hésite, puis il soulève doucement le couvercle…",
               { taille: 14, interligne: 1.4 }
             ),
           ],
@@ -1734,7 +1744,10 @@ import { AtelierBanque } from "./banque.js";
             ]
           : []),
       ],
-      note: "Corrigé (exemples) : terrain, enterrer ; dentiste, dentifrice ; chanter, chanteur (A4 : laitier, laitage ; journée, journal ; fleuriste, fleurir) ; intrus : mardi, pâte (A4 : portrait, lentille ; radical : jardin) ; refaire, repartir, relire.",
+      note:
+        "Corrigé (exemples) : terrain, enterrer ; dentiste, dentifrice ; chanter, chanteur (A4 : laitier, laitage ; " +
+        "journée, journal ; fleuriste, fleurir) ; intrus : mardi, pâte (A4 : portrait, lentille ; radical : jardin) ; " +
+        "refaire, repartir, relire.",
     },
     {
       id: "fr-cm1-comprendre",
@@ -1751,7 +1764,11 @@ import { AtelierBanque } from "./banque.js";
               0,
               0,
               largeurPage,
-              "Le vieux gardien du phare n'avait plus vu de bateau depuis des semaines. Chaque soir, pourtant, il montait les cent vingt marches pour allumer la grande lampe. Une nuit de tempête, il aperçut une petite lumière qui clignotait au loin. Il saisit sa lampe de poche et répondit trois fois. Le lendemain, un pêcheur trempé frappa à sa porte : « Sans votre lumière, je serais perdu. »" +
+              "Le vieux gardien du phare n'avait plus vu de bateau depuis des semaines. " +
+                "Chaque soir, pourtant, il montait les cent vingt marches pour allumer la grande lampe. " +
+                "Une nuit de tempête, il aperçut une petite lumière qui clignotait au loin. " +
+                "Il saisit sa lampe de poche et répondit trois fois. " +
+                "Le lendemain, un pêcheur trempé frappa à sa porte : « Sans votre lumière, je serais perdu. »" +
                 (estA4
                   ? " Le gardien sourit. Pour la première fois depuis longtemps, il ne se sentait plus seul."
                   : ""),
@@ -1793,7 +1810,10 @@ import { AtelierBanque } from "./banque.js";
               0,
               0,
               largeurPage,
-              "Madame Ortie est une vieille dame aux cheveux blancs comme la neige. Ses yeux verts pétillent derrière de petites lunettes rondes. Elle porte toujours un tablier à fleurs et des bottes en caoutchouc. Elle est un peu bougonne, mais très généreuse : elle donne des légumes de son potager à tous les voisins.",
+              "Madame Ortie est une vieille dame aux cheveux blancs comme la neige. " +
+                "Ses yeux verts pétillent derrière de petites lunettes rondes. " +
+                "Elle porte toujours un tablier à fleurs et des bottes en caoutchouc. " +
+                "Elle est un peu bougonne, mais très généreuse : elle donne des légumes de son potager à tous les voisins.",
               { taille: 13, interligne: 1.4 }
             ),
           ],
@@ -1855,9 +1875,11 @@ import { AtelierBanque } from "./banque.js";
             ]
           : []),
       ],
+      /** Le corrigé pour l'enseignant (plus complet au format A4). */
       note: ({ a4: estA4 }) =>
         estA4
-          ? "Corrigé : chaque été (temps), en Bretagne (lieu) ; sur le canapé (lieu) ; doucement (manière) ; au lever du soleil (temps) ; avec soin (manière) ; dans la cour (lieu) ; Au printemps, les hirondelles reviennent."
+          ? "Corrigé : chaque été (temps), en Bretagne (lieu) ; sur le canapé (lieu) ; doucement (manière) ; " +
+            "au lever du soleil (temps) ; avec soin (manière) ; dans la cour (lieu) ; Au printemps, les hirondelles reviennent."
           : "Corrigé : chaque été (temps), en Bretagne (lieu) ; sur le canapé (lieu) ; doucement (manière) ; dans la cour (lieu).",
     },
     {
@@ -2032,7 +2054,9 @@ import { AtelierBanque } from "./banque.js";
             ]
           : []),
       ],
-      note: "Corrigé : F, P, F, P (A4 : F, P) ; avoir la voix enrouée (A4 : renoncer à trouver la réponse) ; ex. : Elle a brillé à l'examen ; A4 : L'eau est froide. / Il est resté froid devant mes excuses.",
+      note:
+        "Corrigé : F, P, F, P (A4 : F, P) ; avoir la voix enrouée (A4 : renoncer à trouver la réponse) ; ex. " +
+        ": Elle a brillé à l'examen ; A4 : L'eau est froide. / Il est resté froid devant mes excuses.",
     },
     {
       id: "fr-cm2-comprendre",
@@ -2049,7 +2073,10 @@ import { AtelierBanque } from "./banque.js";
               0,
               0,
               largeurPage,
-              "Margot posa son cartable et regarda la pluie couler sur la vitre. Le mot de la maîtresse brûlait dans sa poche. Elle entendit la clé tourner dans la serrure. Son père entra, secoua son parapluie et sourit : « Alors, cette journée ? » Margot baissa les yeux et sortit lentement la feuille pliée en quatre." +
+              "Margot posa son cartable et regarda la pluie couler sur la vitre. " +
+                "Le mot de la maîtresse brûlait dans sa poche. Elle entendit la clé tourner dans la serrure. " +
+                "Son père entra, secoua son parapluie et sourit : " +
+                "« Alors, cette journée ? » Margot baissa les yeux et sortit lentement la feuille pliée en quatre." +
                 (estA4
                   ? " Son père la lut, s'assit à côté d'elle et dit doucement : « On va en parler, d'accord ? » Margot respira enfin."
                   : ""),
@@ -2073,7 +2100,8 @@ import { AtelierBanque } from "./banque.js";
           : []),
       ],
       note:
-        "Réponses attendues : elle est inquiète, gênée (elle regarde la pluie, baisse les yeux, sort la feuille lentement) ; un mot sur une bêtise ou un problème à l'école (elle n'ose pas le montrer)" +
+        "Réponses attendues : elle est inquiète, gênée (elle regarde la pluie, baisse les yeux, " +
+        "sort la feuille lentement) ; un mot sur une bêtise ou un problème à l'école (elle n'ose pas le montrer)" +
         " ; A4 : il est calme et bienveillant, elle est soulagée (« respira enfin ») ; elle pense sans cesse au mot, il la gêne (sens figuré).",
     },
     {
@@ -2193,7 +2221,8 @@ import { AtelierBanque } from "./banque.js";
       note: ({ a4: estA4 }) =>
         "Corrigé : masculin : le lion, un ballon, le soleil" +
         (estA4
-          ? ", un vélo, le cartable ; féminin : la chaise, une fleur, la lune, une maison, la trousse ; une amie, une chienne, une voisine, une cousine ; un arbre (l'arbre), une ou la tomate, un ou le pantalon, une ou la chaussure."
+          ? ", un vélo, le cartable ; féminin : la chaise, une fleur, la lune, une maison, la trousse ; " +
+            "une amie, une chienne, une voisine, une cousine ; un arbre (l'arbre), une ou la tomate, un ou le pantalon, une ou la chaussure."
           : " ; féminin : la chaise, une fleur, la lune ; une amie, une chienne."),
     },
     {
@@ -2480,7 +2509,8 @@ import { AtelierBanque } from "./banque.js";
           ],
           // graphèmes supposés connus, corrigé et lettres muettes sont dans la note de l'enseignant
           note:
-            "Graphèmes supposés connus : a, i, o, u, e, é, l, m, r, s, f, ch, v, n, p, t, c, d, ou, on. Corrigé (syllabe du son [on]) : mouton 2e, avion 3e, pont 1re, bonbon 1re et 2e, lion 2e, savon 2e" +
+            "Graphèmes supposés connus : a, i, o, u, e, é, l, m, r, s, f, ch, v, n, p, t, c, d, ou, on. " +
+            "Corrigé (syllabe du son [on]) : mouton 2e, avion 3e, pont 1re, bonbon 1re et 2e, lion 2e, savon 2e" +
             (estA4 ? ", cochon 2e, ballon 2e, champignon 3e, crayon 2e, lune : aucune, poisson 2e." : ".") +
             " Lettre muette : pont (t).",
         };

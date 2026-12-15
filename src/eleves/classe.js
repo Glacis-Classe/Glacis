@@ -36,32 +36,114 @@ import { Metiers } from "./metiers.js";
 import { Groupes } from "./panneau-eleves.js";
 import { Tirage } from "./tirage.js";
 
+/** Un prénom nettoyé : espaces au début et à la fin retirés, espaces multiples ramenés à un seul.
+ *  @param {*} texte @returns {string} */
+const prenomNettoye = texte =>
+  String(texte || "")
+    .trim()
+    .replace(/\s+/g, " ");
+/** Une liste où l'ancien prénom est remplacé par le nouveau (une valeur qui n'est pas une liste est rendue telle quelle).
+ *  @param {*} liste @param {string} ancien @param {string} nouveau */
+const listeRenommee = (liste, ancien, nouveau) =>
+  Array.isArray(liste) ? liste.map(valeur => (valeur === ancien ? nouveau : valeur)) : liste;
+/** Les prénoms d'un texte collé (un par ligne, séparés aussi par « ; » ou une tabulation) : nettoyés, sans doublon
+ *  (accents et majuscules ne comptent pas), les lignes vides écartées.
+ *  @param {string} texte @returns {string[]} */
+function prenomsDuTexteColle(texte) {
+  const vus = new Set();
+  return texte
+    .split(/\r?\n|;|\t/)
+    .map(prenomNettoye)
+    .filter(nom => nom && !vus.has(texteDeRecherche(nom)) && vus.add(texteDeRecherche(nom)));
+}
+/** Une date d'entrée ou de sortie écrite dans les données des élèves (modifiées en place) ; une sortie effacée retire la
+ *  date, une entrée effacée est gardée telle quelle.
+ *  @param {object} donnees les données des élèves @param {string} nom @param {"entree"|"sortie"} champ @param {string} valeur */
+function dateEcrite(donnees, nom, champ, valeur) {
+  donnees.dates ||= {};
+  donnees.dates[nom] = { ...inscription(nom), ...(donnees.dates[nom] || {}) };
+  if (valeur) donnees.dates[nom][champ] = valeur;
+  else if (champ === "sortie") delete donnees.dates[nom].sortie;
+}
+/** Un prénom changé dans les données des élèves (modifiées en place) : liste, hors tirage, anciens et dates.
+ *  @param {object} donnees @param {string} ancien @param {string} nouveau */
+function prenomChange(donnees, ancien, nouveau) {
+  donnees.liste = listeRenommee(donnees.liste, ancien, nouveau);
+  donnees.horsTirage = listeRenommee(donnees.horsTirage || [], ancien, nouveau);
+  donnees.anciens = listeRenommee(donnees.anciens || [], ancien, nouveau);
+  if (donnees.dates?.[ancien]) {
+    donnees.dates[nouveau] = donnees.dates[ancien];
+    delete donnees.dates[ancien];
+  }
+}
+/** Un élève retiré de la classe dans les données des élèves (modifiées en place) : il devient « ancien élève », avec
+ *  sa date de sortie.
+ *  @param {object} donnees @param {string} nom @param {string} sortie dernier jour dans la classe, AAAA-MM-JJ */
+function eleveRetire(donnees, nom, sortie) {
+  donnees.liste = donnees.liste.filter(eleve => eleve !== nom);
+  donnees.horsTirage = (donnees.horsTirage || []).filter(eleve => eleve !== nom);
+  donnees.anciens = [...new Set([...(donnees.anciens || []), nom])];
+  donnees.dates ||= {};
+  donnees.dates[nom] = { ...inscription(nom), ...(donnees.dates[nom] || {}), sortie };
+}
+/** Toute la liste des élèves remplacée dans les données (modifiées en place) : ceux qui manquent à la nouvelle liste
+ *  deviennent anciens élèves, sortis aujourd'hui ; les nouveaux entrent aujourd'hui (et ne sont plus anciens).
+ *  @param {object} donnees @param {string[]} nouvelleListe @param {string} aujourdhui AAAA-MM-JJ */
+function listeRemplacee(donnees, nouvelleListe, aujourdhui) {
+  const avant = donnees.liste;
+  donnees.dates ||= {};
+  for (const nom of avant.filter(eleve => !nouvelleListe.includes(eleve))) {
+    donnees.anciens = [...new Set([...(donnees.anciens || []), nom])];
+    donnees.dates[nom] = { ...inscription(nom), ...(donnees.dates[nom] || {}), sortie: aujourdhui };
+  }
+  for (const nom of nouvelleListe.filter(eleve => !avant.includes(eleve))) {
+    donnees.anciens = (donnees.anciens || []).filter(eleve => eleve !== nom);
+    donnees.dates[nom] = { entree: aujourdhui };
+  }
+  donnees.liste = nouvelleListe;
+  donnees.horsTirage = (donnees.horsTirage || []).filter(eleve => nouvelleListe.includes(eleve));
+}
+
 /* une ligne par élève : prénom, niveau (cours double), entrée, tirage, métiers, monter, descendre, retirer */
 const clLignes = (noms, elevesHorsTirage, sansMetier, niveaux, dbl) =>
   noms
-    .map(
-      (
-        eleve,
-        i
-      ) => `<tr><td class="small">${i + 1}</td><td><input type="text" data-nom="${i}" value="${esc(eleve)}" maxlength="30"></td>
-        ${dbl ? `<td><select data-niveau-eleve="${esc(eleve)}">${niveaux.map(niveau => `<option ${niveauDe(eleve) === niveau ? "selected" : ""}>${niveau}</option>`).join("")}</select></td>` : ""}
-        <td><input type="date" data-date-entree="${esc(eleve)}" value="${inscription(eleve).entree}"></td>
-        <td><label class="boutonBascule"><input type="checkbox" data-tirage-exclu="${i}" ${elevesHorsTirage.includes(eleve) ? "" : "checked"}></label></td>
-        <td><label class="boutonBascule"><input type="checkbox" data-metier-exclu="${i}" ${sansMetier.includes(eleve) ? "" : "checked"}></label></td>
-        <td class="classeActionsLigne"><button class="btn mini" data-monter-eleve="${i}" ${i ? "" : "disabled"} title="Monter">${svg("haut")}</button><button class="btn mini" data-descendre-eleve="${i}" ${i < noms.length - 1 ? "" : "disabled"} title="Descendre">${svg("bas")}</button><button class="btn mini" data-del="${i}" title="Retirer de la classe">${svg("fermer")}</button></td></tr>`
-    )
+    .map((eleve, i) => ligneEleveHtml(eleve, i, noms.length, { elevesHorsTirage, sansMetier, niveaux, dbl }))
     .join("");
+/* une ligne du tableau : numéro, prénom, niveau (cours double), entrée, tirage, métiers, boutons (monter, descendre, retirer) */
+function ligneEleveHtml(eleve, i, nombre, { elevesHorsTirage, sansMetier, niveaux, dbl }) {
+  const option = niveau => `<option ${niveauDe(eleve) === niveau ? "selected" : ""}>${niveau}</option>`;
+  const niveau = dbl
+    ? `<td><select data-niveau-eleve="${esc(eleve)}">${niveaux.map(option).join("")}</select></td>`
+    : "";
+  const bascule = (attribut, coche) =>
+    `<td><label class="boutonBascule"><input type="checkbox" ${attribut}="${i}" ${coche ? "checked" : ""}></label></td>`;
+  const monter = `<button class="btn mini" data-monter-eleve="${i}" ${i ? "" : "disabled"} title="Monter">${svg("haut")}</button>`,
+    descendre = `<button class="btn mini" data-descendre-eleve="${i}" ${i < nombre - 1 ? "" : "disabled"} title="Descendre">${svg("bas")}</button>`,
+    retirer = `<button class="btn mini" data-del="${i}" title="Retirer de la classe">${svg("fermer")}</button>`;
+  return `<tr><td class="small">${i + 1}</td><td><input type="text" data-nom="${i}" value="${esc(eleve)}" maxlength="30"></td>
+        ${niveau}
+        <td><input type="date" data-date-entree="${esc(eleve)}" value="${inscription(eleve).entree}"></td>
+        ${bascule("data-tirage-exclu", !elevesHorsTirage.includes(eleve))}
+        ${bascule("data-metier-exclu", !sansMetier.includes(eleve))}
+        <td class="classeActionsLigne">${monter}${descendre}${retirer}</td></tr>`;
+}
+/* une ligne du tableau des anciens élèves : prénom, entrée, sortie, réintégrer, oublier */
+function ligneAncienHtml(eleve) {
+  const entree = `<input type="date" data-date-entree="${esc(eleve)}" value="${inscription(eleve).entree}">`,
+    sortie = `<input type="date" data-date-sortie="${esc(eleve)}" value="${inscription(eleve).sortie || ""}">`;
+  const oublier = `<button class="btn mini" data-oub="${esc(eleve)}" title="Effacer de la liste des anciens élèves">${svg("fermer")}</button>`;
+  return `<tr><td>${esc(eleve)}</td><td>${entree}</td><td>${sortie}</td>
+          <td class="classeActionsLigne"><button class="btn mini" data-rei="${esc(eleve)}">Réintégrer</button>${oublier}</td></tr>`;
+}
+/* ce que dit la liste, sous les niveaux */
+const AIDE_DE_LA_LISTE =
+  "Dans l'ordre du cahier d'appel. Un prénom modifié est mis à jour partout. La date d'entrée sert à l'appel et aux statistiques du registre (un élève n'est compté qu'à partir de cette date).";
 /* le tableau des anciens élèves (entrée, sortie, réintégrer, oublier) ; rien s'il n'y en a pas */
 const clAnciens = anc =>
   anc.length
     ? `<h4 style="margin:1rem 0 .3rem">Anciens élèves <span class="small">(gardés pour l'historique et les statistiques)</span></h4>
         <table class="classeTableau"><thead><tr><th>Prénom</th><th>Entrée</th><th title="Dernier jour dans la classe">Sortie</th><th></th></tr></thead><tbody>
-        ${anc
-          .map(
-            eleve => `<tr><td>${esc(eleve)}</td><td><input type="date" data-date-entree="${esc(eleve)}" value="${inscription(eleve).entree}"></td><td><input type="date" data-date-sortie="${esc(eleve)}" value="${inscription(eleve).sortie || ""}"></td>
-          <td class="classeActionsLigne"><button class="btn mini" data-rei="${esc(eleve)}">Réintégrer</button><button class="btn mini" data-oub="${esc(eleve)}" title="Effacer de la liste des anciens élèves">${svg("fermer")}</button></td></tr>`
-          )
-          .join("")}</tbody></table>`
+        ${anc.map(ligneAncienHtml).join("")}</tbody></table>`
     : "";
 /** Les élèves de la classe : ajouter, renommer, ordonner, retirer, niveaux, élèves partis. `Classe.enregistrer` et `Classe.modifier` écrivent reglages/eleves.json. */
 const Classe = {
@@ -82,13 +164,26 @@ const Classe = {
       anc = anciens().filter(eleve => !noms.includes(eleve));
     const niveaux = niveauxClasse(),
       dbl = niveaux.length > 1;
+    // les morceaux de l'écran : niveaux, en-têtes du tableau, champ d'ajout
+    const boutonNiveau = niveau =>
+      `<button class="btn mini${niveaux.includes(niveau) ? " on" : ""}" data-niv="${niveau}">${niveau}</button>`;
+    const boutonsDesNiveaux = NIVEAUX.map(boutonNiveau).join(""),
+      aideNiveaux = dbl
+        ? "Cours double : chaque élève a son niveau."
+        : "Cliquez sur un second niveau pour un cours double.";
+    const enTetes =
+      `<th></th><th>Prénom</th>${dbl ? "<th>Niveau</th>" : ""}<th title="Premier jour dans la classe">Entrée</th>` +
+      `<th title="Peut être désigné par le tirage au sort">Tirage</th><th title="Reçoit un métier dans la rotation">Métiers</th><th></th>`;
+    const ajouter =
+      `<input type="text" id="clNouv" placeholder="Prénom du nouvel élève" maxlength="30">` +
+      `<label class="small">entré·e le <input type="date" id="clNouvD" value="${texteDeLaDate(maintenant())}"></label><button class="btn actionPrincipale" id="classeAjouter">Ajouter</button>`;
     conteneur.innerHTML = `<div class="classeEcran">
-      <div class="ligne clNiv"><b>Niveaux de la classe :</b>${NIVEAUX.map(niveau => `<button class="btn mini${niveaux.includes(niveau) ? " on" : ""}" data-niv="${niveau}">${niveau}</button>`).join("")}<span class="small">${dbl ? "Cours double : chaque élève a son niveau." : "Cliquez sur un second niveau pour un cours double."}</span></div>
-      <p class="small" style="margin-top:0">Dans l'ordre du cahier d'appel. Un prénom modifié est mis à jour partout. La date d'entrée sert à l'appel et aux statistiques du registre (un élève n'est compté qu'à partir de cette date).</p>
-      <table class="classeTableau"><thead><tr><th></th><th>Prénom</th>${dbl ? "<th>Niveau</th>" : ""}<th title="Premier jour dans la classe">Entrée</th><th title="Peut être désigné par le tirage au sort">Tirage</th><th title="Reçoit un métier dans la rotation">Métiers</th><th></th></tr></thead><tbody>
+      <div class="ligne clNiv"><b>Niveaux de la classe :</b>${boutonsDesNiveaux}<span class="small">${aideNiveaux}</span></div>
+      <p class="small" style="margin-top:0">${AIDE_DE_LA_LISTE}</p>
+      <table class="classeTableau"><thead><tr>${enTetes}</tr></thead><tbody>
       ${clLignes(noms, elevesHorsTirage, sansMetier, niveaux, dbl)}
       </tbody></table>
-      <div class="ligne"><input type="text" id="clNouv" placeholder="Prénom du nouvel élève" maxlength="30"><label class="small">entré·e le <input type="date" id="clNouvD" value="${texteDeLaDate(maintenant())}"></label><button class="btn actionPrincipale" id="classeAjouter">Ajouter</button>
+      <div class="ligne">${ajouter}
         <span style="flex:1"></span><span class="small">${noms.length} élève${noms.length > 1 ? "s" : ""}</span></div>
       <div class="ligne"><button class="btn" id="clAlpha">Trier par ordre alphabétique</button><button class="btn" id="clColler">Remplacer toute la liste (nouvelle année)…</button></div>
       ${clAnciens(anc)}</div>`;
@@ -98,12 +193,7 @@ const Classe = {
   },
   /* date d'entrée ou de sortie d'un élève ; une sortie effacée retire la date */
   dater(n, champ, valeur) {
-    return this.modifier(e => {
-      e.dates ||= {};
-      e.dates[n] = { ...inscription(n), ...(e.dates[n] || {}) };
-      if (valeur) e.dates[n][champ] = valeur;
-      else if (champ === "sortie") delete e.dates[n].sortie;
-    });
+    return this.modifier(e => dateEcrite(e, n, champ, valeur));
   },
   /* gestes du tableau des élèves : prénom, entrée, niveau, tirage, métiers, monter / descendre, retirer */
   brancherLignes(conteneur, noms) {
@@ -274,13 +364,7 @@ const Classe = {
     });
     if (sortieSaisie === null) return;
     const sortie = /^\d{4}-\d{2}-\d{2}$/.test(sortieSaisie.trim()) ? sortieSaisie.trim() : texteDeLaDate(maintenant());
-    this.modifier(e => {
-      e.liste = e.liste.filter(eleve => eleve !== n);
-      e.horsTirage = (e.horsTirage || []).filter(eleve => eleve !== n);
-      e.anciens = [...new Set([...(e.anciens || []), n])];
-      e.dates ||= {};
-      e.dates[n] = { ...inscription(n), ...(e.dates[n] || {}), sortie };
-    });
+    this.modifier(e => eleveRetire(e, n, sortie));
     Metiers.retirerEleve(n);
     Cantine.retirerEleve(n);
     this.apres();
@@ -288,25 +372,14 @@ const Classe = {
   },
   /** Renomme un élève partout : liste, métiers, cantine, tirage, groupes et appel. */
   renommer(ancien, nouveau) {
-    nouveau = String(nouveau || "")
-      .trim()
-      .replace(/\s+/g, " ");
+    nouveau = prenomNettoye(nouveau);
     if (!nouveau || nouveau === ancien) return this.rendre();
     if (eleves().some(eleve => eleve !== ancien && texteDeRecherche(eleve) === texteDeRecherche(nouveau))) {
       toast(`« ${esc(nouveau)} » est déjà dans la liste.`, "warn");
       return this.rendre();
     }
-    const remplacer = liste =>
-      Array.isArray(liste) ? liste.map(valeur => (valeur === ancien ? nouveau : valeur)) : liste;
-    this.modifier(e => {
-      e.liste = remplacer(e.liste);
-      e.horsTirage = remplacer(e.horsTirage || []);
-      e.anciens = remplacer(e.anciens || []);
-      if (e.dates?.[ancien]) {
-        e.dates[nouveau] = e.dates[ancien];
-        delete e.dates[ancien];
-      }
-    });
+    const remplacer = liste => listeRenommee(liste, ancien, nouveau);
+    this.modifier(e => prenomChange(e, ancien, nouveau));
     /* chaque fichier par son propriétaire (un seul module écrit chaque donnée) */
     Metiers.renommerEleve(remplacer, ancien, nouveau);
     Cantine.renommerEleve(remplacer);
@@ -327,31 +400,22 @@ const Classe = {
       aide: "Un prénom par ligne, dans l'ordre du cahier d'appel (copier-coller depuis un tableur possible). Les élèves absents de la nouvelle liste sont retirés ; leur historique est conservé.",
     });
     if (texte === null) return;
-    const vus = new Set(),
-      nouvelleListe = texte
-        .split(/\r?\n|;|\t/)
-        .map(nom => nom.trim().replace(/\s+/g, " "))
-        .filter(nom => nom && !vus.has(texteDeRecherche(nom)) && vus.add(texteDeRecherche(nom)));
+    const nouvelleListe = prenomsDuTexteColle(texte);
     if (!nouvelleListe.length) return toast("La liste est vide : rien n'a été changé.", "warn");
-    const auj = texteDeLaDate(maintenant());
-    this.modifier(e => {
-      const avant = e.liste;
-      e.dates ||= {};
-      for (const n of avant.filter(eleve => !nouvelleListe.includes(eleve))) {
-        e.anciens = [...new Set([...(e.anciens || []), n])];
-        e.dates[n] = { ...inscription(n), ...(e.dates[n] || {}), sortie: auj };
-      }
-      for (const n of nouvelleListe.filter(eleve => !avant.includes(eleve))) {
-        e.anciens = (e.anciens || []).filter(eleve => eleve !== n);
-        e.dates[n] = { entree: auj };
-      }
-      e.liste = nouvelleListe;
-      e.horsTirage = (e.horsTirage || []).filter(eleve => nouvelleListe.includes(eleve));
-    });
+    this.modifier(e => listeRemplacee(e, nouvelleListe, texteDeLaDate(maintenant())));
     toast(`Nouvelle liste : ${nouvelleListe.length} élèves. Les dates d'entrée se modifient dans le tableau.`);
   },
 };
 
 Crochets.sur("classe:ouvrir", () => Classe.ouvrir());
 
-export { Classe };
+export {
+  prenomNettoye,
+  listeRenommee,
+  prenomsDuTexteColle,
+  dateEcrite,
+  prenomChange,
+  eleveRetire,
+  listeRemplacee,
+  Classe,
+};

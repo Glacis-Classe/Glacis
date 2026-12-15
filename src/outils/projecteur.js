@@ -1,6 +1,5 @@
 /* Projecteur : un faisceau de lumière qui assombrit l'écran autour de ce qu'on veut montrer, sur n'importe quel écran
-   de Glacis (2 décembre 2026, à la manière de SpotLight
-   d'Educajou).
+   de Glacis.
    · On l'allume par l'icône de la barre de menus, par la touche P (modifiable dans Réglages › Aide et raccourcis) ou
      par la boîte à outils.
    · Le faisceau, rond ou rectangulaire, suit la souris ; un clic le fixe. Fixé, il laisse passer les clics (on manipule

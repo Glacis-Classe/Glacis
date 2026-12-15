@@ -70,6 +70,35 @@ const ThemesDossier = {
     }
     return packs;
   },
+  /* première fois : range dans le dossier les collections que le navigateur gardait (packs reçoit les nouvelles) */
+  async rangerLesAnciens(packs) {
+    const anciens = { ...(Store.get("themes").packs || {}) };
+    const texte = await Store.lire("reglages/themes.json");
+    if (texte) {
+      try {
+        for (const [id, collection] of Object.entries(JSON.parse(texte).packs || {})) anciens[id] ||= collection;
+      } catch (e) {
+        JournalErreurs.rattrapee(e, "thèmes : reglages/themes.json illisible");
+      }
+    }
+    let n = 0;
+    for (const [id, collection] of Object.entries(anciens))
+      if (!packs[id]) {
+        await this.ecrire(collection);
+        packs[id] = { ...collection, _fichier: this.nomFichier(collection) };
+        n++;
+      }
+    try {
+      await (await Store.sousDossier(["reglages"], false)).removeEntry("themes.json");
+    } catch {}
+    Prefs.ecrire({ themesDossier: true });
+    if (n)
+      toast(
+        `${n} collection${n > 1 ? "s" : ""} de thèmes rangée${n > 1 ? "s" : ""} dans le dossier « Glacis/themes ».`,
+        "",
+        7000
+      );
+  },
   /** Relit le dossier des thèmes, y range au premier passage les collections gardées par le navigateur, puis
    *  applique le thème. */
   async synchroniser() {
@@ -77,35 +106,7 @@ const ThemesDossier = {
     try {
       const packs = await this.lire(),
         preferences = Prefs.lire();
-      if (!preferences.themesDossier) {
-        // première fois : on range dans le dossier ce que le navigateur gardait
-        const anciens = { ...(Store.get("themes").packs || {}) };
-        const texte = await Store.lire("reglages/themes.json");
-        if (texte) {
-          try {
-            for (const [id, collection] of Object.entries(JSON.parse(texte).packs || {})) anciens[id] ||= collection;
-          } catch (e) {
-            JournalErreurs.rattrapee(e, "thèmes : reglages/themes.json illisible");
-          }
-        }
-        let n = 0;
-        for (const [id, collection] of Object.entries(anciens))
-          if (!packs[id]) {
-            await this.ecrire(collection);
-            packs[id] = { ...collection, _fichier: this.nomFichier(collection) };
-            n++;
-          }
-        try {
-          await (await Store.sousDossier(["reglages"], false)).removeEntry("themes.json");
-        } catch {}
-        Prefs.ecrire({ themesDossier: true });
-        if (n)
-          toast(
-            `${n} collection${n > 1 ? "s" : ""} de thèmes rangée${n > 1 ? "s" : ""} dans le dossier « Glacis/themes ».`,
-            "",
-            7000
-          );
-      }
+      if (!preferences.themesDossier) await this.rangerLesAnciens(packs);
       this.silence = true;
       Themes.enregistrer({ packs });
       this.silence = false;

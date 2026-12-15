@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-09",
+  "absents": [
+    "Hugo"
+  ],
+  "deroule": {
+    "journal": [
+      {
+        "i": 0,
+        "titre": "Accueil et rituels",
+        "statut": "fait"
+      },
+      {
+        "i": 1,
+        "titre": "Calcul mental",
+        "statut": "fait"
+      },
+      {
+        "i": 2,
+        "titre": "Lecture",
+        "statut": "fait"
+      },
+      {
+        "i": 3,
+        "titre": "Écriture",
+        "statut": "fait"
+      }
+    ],
+    "enCours": {
+      "i": 5,
+      "titre": "Maths",
+      "depuis": "2026-11-09T10:30:00.000Z",
+      "id": "cr4lp410m"
+    }
+  }
+}

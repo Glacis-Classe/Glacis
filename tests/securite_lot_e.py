@@ -1,4 +1,4 @@
-"""Audit de sécurité, lot E (2 décembre 2026, F2 et F3).
+"""Audit de sécurité, lot E (2 décembre 2026, docs/AUDIT_SECURITE.md, F2 et F3).
 
 - Code de protection : après 3 codes faux, il faut attendre 30 s avant de réessayer, puis 1 min, 2 min… (15 min au plus) ;
   pendant l'attente, aucun clavier n'est proposé ; l'attente est gardée dans le navigateur (elle tient au rechargement) ;

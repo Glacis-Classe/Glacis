@@ -1,0 +1,13 @@
+{
+  "themeAuto": false,
+  "theme": "glacis",
+  "minuteur": {
+    "couleur": "#d9601f",
+    "son": true
+  },
+  "classe": "Classe de démonstration",
+  "derniereSauvegarde": "2026-11-09T08:00:00",
+  "liens": [],
+  "liensV": 2,
+  "themesDossier": true
+}

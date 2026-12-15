@@ -16,11 +16,21 @@ raccourcis**, **Mises à jour, à propos**, **Contact**. La rubrique ouverte se 
   **Importer des thèmes…** ajoute une collection ; les collections sont rangées dans le dossier `Glacis/themes`, un
   fichier par collection, et **Relire le dossier** les recharge. Plus bas, **Affichage** propose notamment la
   **Projection contrastée**.
+- **Dossier et sauvegardes** : le dossier « Glacis » relié (**Recharger depuis le dossier** le relit), puis les
+  **sauvegardes** : une copie automatique le vendredi (et au moins une par semaine), les 8 dernières gardées,
+  **Sauvegarder maintenant** et **Restaurer une sauvegarde…**. La case **Inclure les documents** y ajoute les PDF,
+  Word, images et classeurs Excel ; décochée au départ, car les sauvegardes deviennent bien plus lourdes. Une
+  restauration prépare d'abord la copie à côté et ne remplace les données qu'une fois tout vérifié ; si l'ordinateur
+  s'éteint en route, elle se termine à la prochaine ouverture du dossier. Si Glacis est ouvert sur deux ordinateurs et
+  qu'une même donnée est changée des deux côtés, rien n'est écrasé : la version de l'autre ordinateur est reprise, la
+  vôtre est gardée à côté dans un fichier « ….conflit-… », et un message le dit.
 - **Remplaçant** : le mot de l'enseignant et la notice de la classe qu'un remplaçant retrouvera (voir plus bas).
 - **Code de protection** : le code qui protège les écrans sensibles, comme **Résultats**.
 - **Mises à jour, à propos** : la version, les mises à jour et le **journal des erreurs** de ce poste. **Copier le
   journal** le met dans le presse-papiers ; **Enregistrer en fichier…** en fait un fichier texte daté (version, navigateur,
-  une erreur par ligne), à joindre à un message. Il ne contient aucune donnée de la classe.
+  une erreur par ligne), à joindre à un message. Il ne contient aucune donnée de la classe. Chaque erreur dit où elle
+  s'est produite (les fonctions traversées) ; une erreur qui se répète n'occupe qu'une ligne, avec le nombre de fois. Les
+  erreurs des applis intégrées et celles du tout début du lancement y sont notées aussi.
 - **Contact** : l'adresse du site, **contact@glacis-classe.fr**, avec **Copier l'adresse** et, dans la page HTML,
   **Écrire un message** (ouvre la messagerie). Elle rappelle ce qu'il faut joindre pour signaler un problème.
 

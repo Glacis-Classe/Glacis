@@ -4,7 +4,7 @@
    Données : lit et écrit reglages/graphemes-etudies.json (donnée « graphemes », déclarée ici, seul point d'écriture) :
      { coches: ["a", "l", "groupes"…] }.
    Accroches : aucune ; employé par tableaux/lecture-syllabaire.js.
-   Pourquoi ainsi : une seule liste pour la classe (décision du 3 décembre 2026) : on ne coche pas deux fois la
+   Pourquoi ainsi : une seule liste pour la classe : on ne coche pas deux fois la
      même progression ; elle vit dans le dossier de la classe, comme les métiers, et suit donc la classe d'un poste à
      l'autre. */
 import { declarerDonnee, Store } from "../coeur/stockage.js";

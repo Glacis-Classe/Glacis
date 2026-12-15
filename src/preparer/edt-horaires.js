@@ -10,8 +10,7 @@
    · matière → domaine : français, maths, anglais (langues vivantes), EPS, arts et musique (enseignements artistiques),
      questionner le monde et EMC ; un rituel compte dans la matière à laquelle il est rattaché ; une matière créée dans
      l'appli, d'après son nom (« Piscine » : EPS) ;
-   · QUESTIONNER LE MONDE dans les grilles qui le partagent (cycle 2 de 2026, cycle 3 ; vérification du 20 novembre 2026,
-     signalé) : le choix fait sur l'activité (s.domaine : « sci »,
+   · QUESTIONNER LE MONDE dans les grilles qui le partagent : le choix fait sur l'activité (s.domaine : « sci »,
      « hge » ou « moitie », panneau de l'activité) prime ; sinon son titre (« sciences », « le vivant », « la matière »,
      « les objets »… : sciences ; « histoire », « géographie », « l'espace », « le temps », « EMC »… : histoire-géographie) ;
      puis le nom de sa matière ; sinon son pictogramme (loupe : sciences) ; sinon la moitié dans chacun
@@ -44,6 +43,54 @@ import { Preparer } from "./preparer.js";
 import { Annuler } from "./annuler.js";
 import { EdtSemaine } from "./edt-semaine.js";
 import { EdtChrono } from "./edt-chrono.js";
+
+/** une activité hors pause compte pour ce niveau : pas « en parallèle », de ce niveau, ou (cours double) de toute la
+   classe sans activité propre du niveau dans la même plage */
+function activiteDuNiveau(creneau, creneauxJour, niveau, double) {
+  if (creneau.parallele || (double && creneau.niveau && creneau.niveau !== niveau)) return false;
+  return !(
+    double &&
+    !creneau.niveau &&
+    creneauxJour.some(
+      autre =>
+        autre !== creneau &&
+        autre.niveau === niveau &&
+        minutesDepuisMinuit(autre.debut) < minutesDepuisMinuit(creneau.fin) &&
+        minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(autre.fin)
+    )
+  );
+}
+
+/* une matière de la bande sous la grille : pastille, nom et durée (rien si elle n'a pas de temps) */
+function matiereDeLaBandeHtml(cle, minutes) {
+  if (!minutes) return "";
+  return (
+    `<span class="edtHorairesMatiere" style="--c:${couleur(cle)}" title="${esc(cle === "rituel" ? "Rituels non rattachés" : typesActivites()[cle]?.nom || cle)}">` +
+    `${svg(typesActivites()[cle]?.icone || "etoile")}<b>${esc(cle === "rituel" ? "Rituels" : typesActivites()[cle]?.nom || cle)}</b> ` +
+    `${EdtSemaine.duree(minutes)}</span>`
+  );
+}
+
+/* les matières sans domaine officiel, avec leur durée (rien s'il n'y en a pas) */
+function horsDomainesHtml(calcul) {
+  if (!Object.keys(calcul.sans).length) return "";
+  return `<tr class="ehSans"><td>Hors domaines</td><td colspan="4" class="small">${Object.entries(calcul.sans)
+    .map(
+      ([texte, minutes]) =>
+        `${esc(texte === "rituel" ? "rituels non rattachés" : typesActivites()[texte]?.nom || texte)} ${EdtSemaine.duree(Math.round(minutes))}`
+    )
+    .join(" · ")}</td></tr>`;
+}
+
+/* « Questionner le monde » sans domaine précisé : comment il est compté (rien s'il n'y en a pas) */
+function partageDuQuestionnerHtml(calcul) {
+  if (!Object.keys(calcul.partages).length) return "";
+  return (
+    `<p class="small ehPart">« Questionner le monde » sans domaine précisé compte pour moitié en sciences et pour moitié en ` +
+    `histoire, géographie, EMC (${EdtSemaine.duree(Math.round(calcul.partages.sci || 0))} de chaque côté). Pour le ` +
+    `préciser : cliquer sur l'activité dans l'emploi du temps, puis « Compte en ».</p>`
+  );
+}
 
 /** Volume horaire et horaires officiels : grilles par niveau, bande sous la grille, fenêtre « Volume horaire ». */
 const EdtHoraires = {
@@ -169,19 +216,7 @@ const EdtHoraires = {
           if (minutes < 60 || /r[ée]cr/i.test(creneau.titre || "")) recre += minutes;
           continue;
         }
-        if (creneau.parallele || (double && creneau.niveau && creneau.niveau !== niveau)) continue;
-        if (
-          double &&
-          !creneau.niveau &&
-          creneauxJour.some(
-            autre =>
-              autre !== creneau &&
-              autre.niveau === niveau &&
-              minutesDepuisMinuit(autre.debut) < minutesDepuisMinuit(creneau.fin) &&
-              minutesDepuisMinuit(creneau.debut) < minutesDepuisMinuit(autre.fin)
-          )
-        )
-          continue;
+        if (!activiteDuNiveau(creneau, creneauxJour, niveau, double)) continue;
         /** Ajoute une quantité de temps à un domaine. */
         const ajout = (x, quantite) => {
           const matiere = EdtSemaine.matiereDe(x),
@@ -242,40 +277,51 @@ const EdtHoraires = {
           return (rangA < 0 ? 99 : rangA) - (rangB < 0 ? 99 : rangB);
         });
     /** Mesure le volume horaire d'un niveau. */
-    const vol = n =>
-      ordre
-        .map(cle =>
-          totaux[cle][n]
-            ? `<span class="edtHorairesMatiere" style="--c:${couleur(cle)}" title="${esc(cle === "rituel" ? "Rituels non rattachés" : typesActivites()[cle]?.nom || cle)}">${svg(typesActivites()[cle]?.icone || "etoile")}<b>${esc(cle === "rituel" ? "Rituels" : typesActivites()[cle]?.nom || cle)}</b> ${EdtSemaine.duree(totaux[cle][n])}</span>`
-            : ""
+    const vol = n => ordre.map(cle => matiereDeLaBandeHtml(cle, totaux[cle][n])).join("");
+    let lignes;
+    if (this.ecart())
+      lignes = this.niveaux()
+        .map(niveau => this.ligneEcart(niveau, jours))
+        .join("");
+    else
+      lignes = niveau
+        .map(
+          niveau =>
+            `<div class="edtHorairesLigneNiveau">${niveau ? `<span class="edtHorairesNiveau">${esc(niveau)}</span>` : ""}${vol(niveau)}</div>`
         )
         .join("");
-    const lignes = this.ecart()
-      ? this.niveaux()
-          .map(niveau => this.ligneEcart(niveau, jours))
-          .join("")
-      : niveau
-          .map(
-            niveau =>
-              `<div class="edtHorairesLigneNiveau">${niveau ? `<span class="edtHorairesNiveau">${esc(niveau)}</span>` : ""}${vol(niveau)}</div>`
-          )
-          .join("");
-    return `<div class="ehBande" id="ehBande"><div class="edtHorairesBoutons"><button class="btn mini${this.ecart() ? " on" : ""}" data-ecart-horaires aria-pressed="${this.ecart()}" title="${this.ecart() ? "Revenir au volume par matière" : "Comparer aux horaires officiels du niveau (récréations comprises, réparties sur les domaines)"}">${svg("horloge")} Horaires officiels</button>
-      ${EdtChrono.bouton()}<button class="btn mini" id="edtSemaineVolume" title="Volume horaire de la semaine, par matière et par niveau ; cibles">Total : <b>${EdtSemaine.total(jours)}</b></button></div><div class="edtHorairesLignes">${lignes}${EdtChrono.legende()}</div></div>`;
+    const titreEcart = this.ecart()
+      ? "Revenir au volume par matière"
+      : "Comparer aux horaires officiels du niveau (récréations comprises, réparties sur les domaines)";
+    return (
+      `<div class="ehBande" id="ehBande"><div class="edtHorairesBoutons">` +
+      `<button class="btn mini${this.ecart() ? " on" : ""}" data-ecart-horaires aria-pressed="${this.ecart()}" title="${titreEcart}">` +
+      `${svg("horloge")} Horaires officiels</button>
+      ${EdtChrono.bouton()}<button class="btn mini" id="edtSemaineVolume" title="Volume horaire de la semaine, par matière et par niveau ; cibles">Total : <b>${EdtSemaine.total(jours)}</b>` +
+      `</button></div><div class="edtHorairesLignes">${lignes}${EdtChrono.legende()}</div></div>`
+    );
   },
   /** Écrit la ligne d'écart d'un niveau avec ses cibles. */
   ligneEcart(n, jours) {
     const calcul = this.calcul(n, jours);
     if (!calcul.g)
-      return `<div class="edtHorairesLigneNiveau"><span class="edtHorairesNiveau">${esc(n)}</span><span class="small">Aucune répartition officielle par domaine pour ce niveau (24 h par semaine).</span></div>`;
+      return (
+        `<div class="edtHorairesLigneNiveau"><span class="edtHorairesNiveau">${esc(n)}</span>` +
+        `<span class="small">Aucune répartition officielle par domaine pour ce niveau (24 h par semaine).</span></div>`
+      );
     return `<div class="edtHorairesLigneNiveau" data-niv="${esc(n)}"><span class="edtHorairesNiveau" title="Grille : ${esc(this.GRILLES[calcul.g].nom)}">${esc(n)}</span>${Object.entries(
       calcul.cibles
     )
       .map(([domaine, cible]) => {
-        const valeur = calcul.imp[domaine] || 0,
-          e = valeur - cible,
-          conforme = Math.abs(e) < 10;
-        return `<span class="edtHorairesEcart${conforme ? " ok" : ""}" data-domaine-horaire="${domaine}" title="${esc(this.DOMAINES[domaine])} : ${EdtSemaine.duree(Math.round(calcul.par[domaine] || 0))} prévues${calcul.partages[domaine] ? ` (dont ${EdtSemaine.duree(Math.round(calcul.partages[domaine]))}, la moitié de « Questionner le monde » sans domaine choisi)` : ""}, ${EdtSemaine.duree(Math.round(valeur))} avec la part des récréations ; cible ${EdtSemaine.duree(cible)}"><b>${esc(this.COURT[domaine])}</b> ${EdtSemaine.duree(Math.round(valeur))} <i>${this.signe(e)}</i></span>`;
+        const { valeur, ecart, conforme } = EdtSemaine.ecartDuDomaine(calcul, domaine, cible);
+        return (
+          `<span class="edtHorairesEcart${conforme ? " ok" : ""}" data-domaine-horaire="${domaine}" title="${esc(this.DOMAINES[domaine])} ` +
+          `: ${EdtSemaine.duree(Math.round(calcul.par[domaine] || 0))} ` +
+          `prévues${calcul.partages[domaine] ? ` (dont ${EdtSemaine.duree(Math.round(calcul.partages[domaine]))}, la moitié de « Questionner le monde » sans domaine choisi)` : ""}` +
+          `, ${EdtSemaine.duree(Math.round(valeur))} ` +
+          `avec la part des récréations ; cible ${EdtSemaine.duree(cible)}">` +
+          `<b>${esc(this.COURT[domaine])}</b> ${EdtSemaine.duree(Math.round(valeur))} <i>${this.signe(ecart)}</i></span>`
+        );
       })
       .join("")}</div>`;
   },
@@ -295,9 +341,15 @@ const EdtHoraires = {
     const e = Store.get("edt"),
       jours = Preparer.joursType().map(j => e.jours?.[j] || []);
     Dialogue.ouvrir(
-      `<h3>Volume horaire de la semaine</h3><p class="small">Par matière, d'après l'emploi du temps (${Preparer.joursType().join(", ")}). Les récréations et la pause méridienne ne sont pas comptées ; une activité « en parallèle » (∥) n'est pas comptée en plus de celle de la classe.
-      Un rituel compte dans la matière à laquelle il est rattaché : cliquer sur le rituel dans l'emploi du temps, puis choisir « Rituel rattaché à ».${coursDouble() ? " En cours double, une colonne par niveau." : ""}${e.alternance?.actif ? " Semaines A et B : une activité qui change en semaine B compte pour moitié dans chacune de ses matières." : ""}</p>
-      <div class="esCols${this.ecart() ? " edtAvecComparaison" : ""}">${EdtSemaine.htmlTotaux(jours)}${this.htmlComparaison(jours)}</div><div class="boutonsDialogue"><button class="btn actionPrincipale" data-annuler>Fermer</button></div>`,
+      `<h3>Volume horaire de la semaine</h3><p class="small">Par matière, d'après l'emploi du temps ` +
+        `(${Preparer.joursType().join(", ")}). Les récréations et la pause méridienne ne sont pas comptées ; une ` +
+        `activité « en parallèle » (∥) n'est pas comptée en plus de celle de la classe.
+      Un rituel compte dans la matière à laquelle il est rattaché : cliquer sur le rituel dans l'emploi du ` +
+        `temps, puis choisir « Rituel rattaché à ` +
+        `».${coursDouble() ? " En cours double, une colonne par niveau." : ""}` +
+        `${e.alternance?.actif ? " Semaines A et B : une activité qui change en semaine B compte pour moitié dans chacune de ses matières." : ""}</p>
+      <div class="esCols${this.ecart() ? " edtAvecComparaison" : ""}">${EdtSemaine.htmlTotaux(jours)}${this.htmlComparaison(jours)}</div>` +
+        `<div class="boutonsDialogue"><button class="btn actionPrincipale" data-annuler>Fermer</button></div>`,
       (dialogue, fermer) => {
         dialogue.classList.add("esDlg");
         dialogue.classList.toggle("edtAvecComparaison", this.ecart());
@@ -319,32 +371,45 @@ const EdtHoraires = {
         const calcul = this.calcul(niveau, jours);
         if (!calcul.g)
           return `<p class="small"><b>${esc(niveau)}</b> : aucune répartition officielle par domaine (24 h par semaine).</p>`;
-        const off = this.GRILLES[calcul.g].h;
-        return `<h4 class="edtHorairesTitreNiveau">${esc(niveau)} <span class="small">· ${esc(this.GRILLES[calcul.g].nom)}</span></h4><table class="edtSemaineTableau edtHorairesTableau" data-niv="${esc(niveau)}"><thead><tr><th>Domaine</th><th>Prévu</th><th>Avec les récréations</th><th>Cible</th><th>Écart</th></tr></thead><tbody>
+        const off = this.GRILLES[calcul.g].h,
+          { totalCibles, ecartTotal, conforme } = EdtSemaine.totauxDeComparaison(calcul);
+        return (
+          `<h4 class="edtHorairesTitreNiveau">${esc(niveau)} <span class="small">· ${esc(this.GRILLES[calcul.g].nom)}</span>` +
+          `</h4><table class="edtSemaineTableau edtHorairesTableau" data-niv="${esc(niveau)}"><thead><tr><th>Domaine</th>` +
+          `<th>Prévu</th><th>Avec les récréations</th><th>Cible</th><th>Écart</th></tr></thead><tbody>
         ${Object.entries(calcul.cibles)
-          .map(([domaine, cible]) => {
-            const valeur = calcul.imp[domaine] || 0,
-              e = valeur - cible;
-            return `<tr data-domaine-horaire="${domaine}"><td>${esc(this.DOMAINES[domaine])}</td><td>${EdtSemaine.duree(Math.round(calcul.par[domaine] || 0))}</td><td><b>${EdtSemaine.duree(Math.round(valeur))}</b></td>
-            <td><input class="edtHorairesCibleSaisie" data-niveau-horaire="${esc(niveau)}" data-domaine-horaire="${domaine}" value="${EdtSemaine.duree(cible)}" aria-label="Cible ${esc(this.DOMAINES[domaine])}" title="Officiel : ${EdtSemaine.duree(off[domaine])}"></td><td class="${Math.abs(e) < 10 ? "ok" : "ecart"}">${this.signe(e)}</td></tr>`;
-          })
+          .map(([domaine, cible]) => this.ligneDeDomaineHtml(niveau, domaine, cible, calcul, off))
           .join("")}
-        ${
-          Object.keys(calcul.sans).length
-            ? `<tr class="ehSans"><td>Hors domaines</td><td colspan="4" class="small">${Object.entries(calcul.sans)
-                .map(
-                  ([texte, minutes]) =>
-                    `${esc(texte === "rituel" ? "rituels non rattachés" : typesActivites()[texte]?.nom || texte)} ${EdtSemaine.duree(Math.round(minutes))}`
-                )
-                .join(" · ")}</td></tr>`
-            : ""
-        }
-        </tbody><tfoot><tr class="ehTot"><td>Total de la semaine</td><td>${EdtSemaine.duree(Math.round(calcul.total))}</td><td><b>${EdtSemaine.duree(Math.round(calcul.total + calcul.recre))}</b></td><td>${EdtSemaine.duree(Object.values(calcul.cibles).reduce((premier, second) => premier + second, 0))}</td><td class="${Math.abs(calcul.total + calcul.recre - Object.values(calcul.cibles).reduce((premier, second) => premier + second, 0)) < 10 ? "ok" : "ecart"}">${this.signe(calcul.total + calcul.recre - Object.values(calcul.cibles).reduce((premier, second) => premier + second, 0))}</td></tr></tfoot></table>
-        ${Object.keys(calcul.partages).length ? `<p class="small ehPart">« Questionner le monde » sans domaine précisé compte pour moitié en sciences et pour moitié en histoire, géographie, EMC (${EdtSemaine.duree(Math.round(calcul.partages.sci || 0))} de chaque côté). Pour le préciser : cliquer sur l'activité dans l'emploi du temps, puis « Compte en ».</p>` : ""}`;
+        ${horsDomainesHtml(calcul)}
+        </tbody><tfoot><tr class="ehTot"><td>Total de la semaine</td>` +
+          `<td>${EdtSemaine.duree(Math.round(calcul.total))}</td><td>` +
+          `<b>${EdtSemaine.duree(Math.round(calcul.total + calcul.recre))}</b></td>` +
+          `<td>${EdtSemaine.duree(totalCibles)}</td>` +
+          `<td class="${conforme ? "ok" : "ecart"}">${this.signe(ecartTotal)}</td></tr></tfoot></table>
+        ${partageDuQuestionnerHtml(calcul)}`
+        );
       })
       .join("");
-    return `<div class="ehCmp">${blocs}<p class="small">Les récréations (${EdtSemaine.duree(this.calcul(this.niveaux()[0], jours).recre)} par semaine) sont comprises dans les 24 heures et réparties sur les domaines (arrêté du 9 novembre 2015, article 4). Une cible se modifie dans sa case.</p>
-      <p class="small"><button class="btn mini" data-ho-off>Masquer l'écart</button> <button class="btn mini" data-ho-raz title="Remettre les cibles officielles">Cibles officielles</button></p></div>`;
+    return (
+      `<div class="ehCmp">${blocs}<p class="small">Les récréations ` +
+      `(${EdtSemaine.duree(this.calcul(this.niveaux()[0], jours).recre)} par semaine) sont comprises dans les 24 ` +
+      `heures et réparties sur les domaines (arrêté du 9 novembre 2015, article ` +
+      `4). Une cible se modifie dans sa case.</p>
+      <p class="small"><button class="btn mini" data-ho-off>Masquer l'écart</button> ` +
+      `<button class="btn mini" data-ho-raz title="Remettre les cibles ` +
+      `officielles">Cibles officielles</button></p></div>`
+    );
+  },
+  /* une ligne du tableau de comparaison : domaine, prévu, avec les récréations, cible modifiable, écart */
+  ligneDeDomaineHtml(niveau, domaine, cible, calcul, off) {
+    const { valeur, ecart, conforme } = EdtSemaine.ecartDuDomaine(calcul, domaine, cible);
+    return (
+      `<tr data-domaine-horaire="${domaine}"><td>${esc(this.DOMAINES[domaine])}</td>` +
+      `<td>${EdtSemaine.duree(Math.round(calcul.par[domaine] || 0))}</td><td><b>${EdtSemaine.duree(Math.round(valeur))}</b></td>
+            <td><input class="edtHorairesCibleSaisie" data-niveau-horaire="${esc(niveau)}" data-domaine-horaire="${domaine}" ` +
+      `value="${EdtSemaine.duree(cible)}" aria-label="Cible ${esc(this.DOMAINES[domaine])}" title="Officiel : ${EdtSemaine.duree(off[domaine])}"></td>` +
+      `<td class="${conforme ? "ok" : "ecart"}">${this.signe(ecart)}</td></tr>`
+    );
   },
   /** Branche les champs du dialogue des heures visées. */
   brancherDialogue(dialogue, rouvrir) {
@@ -370,12 +435,7 @@ const EdtHoraires = {
           domaine = i.dataset.domaineHoraire,
           off = this.GRILLES[this.grille(n)].h[domaine];
         this.ecrireCibles(
-          cibles => {
-            cibles[n] = { ...(cibles[n] || {}) };
-            if (minutes === off) delete cibles[n][domaine];
-            else cibles[n][domaine] = minutes;
-            if (!Object.keys(cibles[n]).length) delete cibles[n];
-          },
+          cibles => EdtSemaine.reglerCible(cibles, n, domaine, minutes, off),
           `Cible ${this.DOMAINES[domaine]} (${n}) : ${EdtSemaine.duree(minutes)}`
         ).then(rouvrir);
       })
@@ -398,4 +458,4 @@ const EdtHoraires = {
   },
 };
 
-export { EdtHoraires };
+export { activiteDuNiveau, EdtHoraires };

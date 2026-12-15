@@ -61,6 +61,20 @@ function minLire(texte) {
     return (+correspondance[1] * 60 + +correspondance[2]) * 1000;
   return null;
 }
+/* un bouton de durée toute prête : en secondes sous la minute, sinon en minutes */
+const boutonDeDuree = ([millisecondes, libelle]) =>
+  millisecondes < 60000
+    ? `<button type="button" class="btn" data-minuteur-millisecondes="${millisecondes}">${esc(libelle)}</button>`
+    : `<button type="button" class="btn" data-m="${millisecondes / 60000}">${esc(libelle)}</button>`;
+/* l'écrou qui ouvre les réglages (la fenêtre flottante a le sien) */
+const ecrouDesReglages = () =>
+  `<button type="button" class="btnIc" id="mnPlus" title="Réglages du minuteur" aria-label="Réglages du minuteur" ` +
+  `aria-pressed="false">${svg("rouage")}</button>`;
+/* le pas des graduations du disque : toutes les minutes jusqu'à 15 min, toutes les 5 jusqu'à l'heure, sinon toutes les 10 */
+function pasDuDisque(dureeMinutes) {
+  if (dureeMinutes <= 15) return 1;
+  return dureeMinutes <= 60 ? 5 : 10;
+}
 /** Le minuteur : compte à rebours à disque, avec alerte et son. `Minuteur.ouvrir()` ouvre sa fenêtre ; `Minuteur.fin` n'est pas nul tant qu'il marche. */
 const Minuteur = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -197,14 +211,20 @@ const Minuteur = {
   construire(corps, panneau = null) {
     this.saisie = false;
     this.cleTk = "";
-    corps.innerHTML = `<div class="minuteurEnsemble">
+    corps.innerHTML =
+      `<div class="minuteurEnsemble">
       <input class="lab" id="minuteurActivite" placeholder="Activité">
       <div class="minuteurZone"><div class="minuteurDisque" id="mnDisc"><svg class="minuteurGraduations" id="minuteurCadran" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
-        <div class="minuteurDuree"><span class="minuteurDureeNombre" id="minuteurDureeZone" title="Cliquer pour taper une durée"></span><span class="dgSur" id="minuteurDepassement"></span></div></div></div>
+        <div class="minuteurDuree"><span class="minuteurDureeNombre" id="minuteurDureeZone" title="Cliquer pour taper une durée">` +
+      `</span><span class="dgSur" id="minuteurDepassement"></span></div></div></div>
       <input class="lab minuteurEnsuite" id="minuteurEnsuiteChamp" placeholder="Ensuite…">
     </div>`;
-    const commande = `<button type="button" class="btn" data-minuteur-minutes="-1" title="Retirer une minute">− 1 min</button><button type="button" class="btn actionPrincipale" id="minuteurDepart"></button><button type="button" class="btn" data-minuteur-minutes="1" title="Ajouter une minute">+ 1 min</button>
-      <span class="filet"></span><button type="button" class="btnIc" id="minuteurRecommencer" title="Recommencer" aria-label="Recommencer">${svg("annuler")}</button>${panneau ? "" : `<button type="button" class="btnIc" id="mnPlus" title="Réglages du minuteur" aria-label="Réglages du minuteur" aria-pressed="false">${svg("rouage")}</button>`}`;
+    const commande =
+      `<button type="button" class="btn" data-minuteur-minutes="-1" title="Retirer une minute">− 1 min</button>` +
+      `<button type="button" class="btn actionPrincipale" id="minuteurDepart"></button>` +
+      (`<button type="button" class="btn" data-minuteur-minutes="1" title="Ajouter une minute">+ 1 min</button>
+      <span class="filet"></span><button type="button" class="btnIc" id="minuteurRecommencer" ` +
+        `title="Recommencer" aria-label="Recommencer">${svg("annuler")}</button>${panneau ? "" : ecrouDesReglages()}`);
     const doc = corps.ownerDocument;
     let racineDoc;
     if (panneau) {
@@ -262,11 +282,32 @@ const Minuteur = {
   /* les réglages, en trois groupes nommés : durées toutes prêtes, ajustement fin, affichage et son */
   reglagesHtml() {
     const preferences = this.prefs();
-    return `<div data-tour="minuteur.durees"><div class="grpNom">Durées</div><div class="mnPre">${MIN_DUREES.map(([millisecondes, libelle]) => (millisecondes < 60000 ? `<button type="button" class="btn" data-minuteur-millisecondes="${millisecondes}">${esc(libelle)}</button>` : `<button type="button" class="btn" data-m="${millisecondes / 60000}">${esc(libelle)}</button>`)).join("")}<button type="button" class="btn" id="minuteurFinActivite" title="Le temps qui reste à l'activité en cours de l'emploi du temps">${svg("drapeau", "iconeSvg iconeDansTexte")}Fin de l'activité</button></div></div>
-      <div data-tour="minuteur.ajuster"><div class="grpNom">Ajuster</div><div class="minuteurAjuster"><button type="button" class="btn" data-minuteur-secondes="-300">− 5 min</button><button type="button" class="btn" data-minuteur-secondes="-10">− 10 s</button><button type="button" class="btn" id="mnTaper" title="Taper la durée : 7, 7:30, 90 s, 1 h 15…">${svg("crayon", "iconeSvg iconeDansTexte")}Taper</button><button type="button" class="btn" data-minuteur-secondes="10">+ 10 s</button><button type="button" class="btn" data-minuteur-secondes="300">+ 5 min</button></div></div>
-      <div data-tour="minuteur.alerte"><div class="grpNom">Affichage</div><div class="minuteurOptions"><span class="boutonsSegmentes" data-tour="minuteur.cadran"><button type="button" class="btn${preferences.cadran !== "60" ? " on" : ""}" data-cad="plein" title="Le disque entier représente la durée choisie">Disque</button><button type="button" class="btn${preferences.cadran === "60" ? " on" : ""}" data-cad="60" title="Cadran de 60 minutes : la part colorée montre les minutes qui restent ; on peut la tirer pour régler">Cadran 60 min</button></span>
-        <span class="mnCoul">${COULEURS_MIN.map(teinte => `<button type="button" class="echantillonCouleur" data-couleur-choix="${teinte}" style="background:${teinte}" title="Couleur" aria-label="Couleur"></button>`).join("")}</span>
-        <label class="caseACocher"><input type="checkbox" id="minuteurSon"${preferences.son ? " checked" : ""}> Son à la fin</label></div></div>`;
+    return (
+      `<div data-tour="minuteur.durees"><div class="grpNom">Durées</div>` +
+      `<div class="mnPre">${MIN_DUREES.map(boutonDeDuree).join("")}` +
+      `<button type="button" class="btn" id="minuteurFinActivite" ` +
+      `title="Le temps qui reste à l'activité en cours de l'emploi du temps">${svg("drapeau", "iconeSvg iconeDansTexte")}Fin de l'activité</button></div></div>
+      <div data-tour="minuteur.ajuster"><div class="grpNom">Ajuster</div><div class="minuteurAjuster">` +
+      `<button type="button" class="btn" data-minuteur-secondes="-300">− 5 min</button>` +
+      `<button type="button" class="btn" data-minuteur-secondes="-10">− 10 s</button>` +
+      `<button type="button" class="btn" id="mnTaper" title="Taper la durée : 7, 7:30, 90 s, 1 h 15…">${svg("crayon", "iconeSvg iconeDansTexte")}Taper</button>` +
+      `<button type="button" class="btn" data-minuteur-secondes="10">+ 10 s</button>` +
+      `<button type="button" class="btn" data-minuteur-secondes="300">+ 5 min</button></div></div>
+      <div data-tour="minuteur.alerte"><div class="grpNom">Affichage</div><div class="minuteurOptions">` +
+      `<span class="boutonsSegmentes" data-tour="minuteur.cadran">` +
+      `<button type="button" class="btn${preferences.cadran !== "60" ? " on" : ""}" data-cad="plein" title="Le ` +
+      `disque entier représente la durée choisie">Disque</button>` +
+      `<button type="button" class="btn${preferences.cadran === "60" ? " on" : ""}" data-cad="60" title="Cadran de ` +
+      `60 minutes : la part colorée montre les minutes qui restent ; on peut la tirer ` +
+      `pour régler">Cadran 60 min</button></span>
+        <span class="mnCoul">${COULEURS_MIN.map(
+          teinte =>
+            `<button type="button" class="echantillonCouleur" ` +
+            `data-couleur-choix="${teinte}" style="background:${teinte}" title="Couleur" ` +
+            `aria-label="Couleur"></button>`
+        ).join("")}</span>
+        <label class="caseACocher"><input type="checkbox" id="minuteurSon"${preferences.son ? " checked" : ""}> Son à la fin</label></div></div>`
+    );
   },
   /** Branche les réglages : durées toutes prêtes, ajustements, couleur, cadran, saisie, fin d'activité, son. */
   brancherReglages(zone) {
@@ -520,26 +561,20 @@ const Minuteur = {
       return out;
     }
     const dureeMinutes = total / 60000,
-      pas = dureeMinutes <= 15 ? 1 : dureeMinutes <= 60 ? 5 : 10;
+      pas = pasDuDisque(dureeMinutes);
     for (let k = 0; k * pas < dureeMinutes; k++)
       out += trait((k * pas) / dureeMinutes, 89, 97, k ? "graduationPetite" : "graduationGrande");
     return out;
   },
-  /** Redessine le disque ou le cadran, les chiffres, le bouton et les réglages d'après l'état. */
-  rendre() {
-    /* la pastille du dock (coeur/lanceur.js) n'est mise à jour qu'au changement d'état (en marche / arrêté), pas 5 fois par seconde */
-    if (this.etatDock !== !!this.fin) {
-      this.etatDock = !!this.fin;
-      Lanceur.pastille();
-    }
-    const disque = this.q("#mnDisc");
-    if (!disque) return;
-    const preferences = this.prefs(),
-      cadran = preferences.cadran === "60",
-      marche = !!this.fin;
-    const part = cadran ? Math.min(this.reste, 3600000) / 3600000 : this.total ? this.reste / this.total : 0;
+  /* la part colorée : sur le cadran, les minutes qui restent dans l'heure ; sur le disque, ce qui reste de la durée */
+  partQuiReste(cadran) {
+    if (cadran) return Math.min(this.reste, 3600000) / 3600000;
+    return this.total ? this.reste / this.total : 0;
+  },
+  /* le disque (ou le cadran), ses graduations, les chiffres et « sur … » */
+  rendreLeDisque(disque, preferences, cadran, marche) {
     disque.style.setProperty("--tcol", preferences.couleur);
-    disque.style.setProperty("--p", part.toFixed(4));
+    disque.style.setProperty("--p", this.partQuiReste(cadran).toFixed(4));
     const cle = `${cadran}|${this.total}`;
     if (cle !== this.cleTk) {
       this.cleTk = cle;
@@ -553,12 +588,31 @@ const Minuteur = {
     disque.classList.toggle("alerte", marche && this.reste <= 60000 && this.reste > 0);
     disque.classList.toggle("reglable", cadran && !marche);
     disque.classList.toggle("minuteurLong", this.saisie || this.reste >= 3600000);
-    const bouton = this.q("#minuteurDepart"),
-      etat = marche ? "Pause" : this.reste > 0 && this.reste < this.total ? "Reprendre" : "Démarrer";
+  },
+  /* le bouton principal : « Pause » en marche, « Reprendre » une durée entamée, sinon « Démarrer » */
+  rendreLeBouton(marche) {
+    const bouton = this.q("#minuteurDepart");
+    let etat = this.reste > 0 && this.reste < this.total ? "Reprendre" : "Démarrer";
+    if (marche) etat = "Pause";
     if (bouton.dataset.etat !== etat) {
       bouton.dataset.etat = etat;
       bouton.innerHTML = `${svg(marche ? "pauseMedia" : "lectureMedia")}<span>${etat}</span>`;
     }
+  },
+  /** Redessine le disque ou le cadran, les chiffres, le bouton et les réglages d'après l'état. */
+  rendre() {
+    /* la pastille du dock (coeur/lanceur.js) n'est mise à jour qu'au changement d'état (en marche / arrêté), pas 5 fois par seconde */
+    if (this.etatDock !== !!this.fin) {
+      this.etatDock = !!this.fin;
+      Lanceur.pastille();
+    }
+    const disque = this.q("#mnDisc");
+    if (!disque) return;
+    const preferences = this.prefs(),
+      cadran = preferences.cadran === "60",
+      marche = !!this.fin;
+    this.rendreLeDisque(disque, preferences, cadran, marche);
+    this.rendreLeBouton(marche);
     this.q(".minuteurEnsemble").classList.toggle("marche", marche);
     const boutonReglages = this.q("#mnPlus"); // la fenêtre flottante a son propre écrou
     if (boutonReglages) {

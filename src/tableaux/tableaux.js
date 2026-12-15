@@ -5,7 +5,8 @@
    Données : lit et écrit les réglages des tableaux (prefs.tableau, par Tableau.regler, seul point d'écriture de cette
      section), la section « numeration » (ecrireNumeration) et les tableaux masqués (section « tableauxMasques »).
    Accroches : s'inscrit auprès des documents (Docs.declarerTableaux : ouvrir un tableau enregistré) ; émet
-     « tableau:rendu » après chaque rendu ; écoute « ecriture:chargee » (la cursive arrive) ; s'inscrit comme vue « tab » ; les types déclarés ailleurs (Lecture, Opérations, Géométrie) passent par declarerType et
+     « tableau:rendu » après chaque rendu ; écoute « ecriture:chargee » (la cursive arrive) ; s'inscrit comme vue «
+     tab » ; les types déclarés ailleurs (Lecture, Opérations, Géométrie) passent par declarerType et
      declarerOnglet, les profils du cours double par declarerProfils (rituels/profils-niveaux.js ).
    Pourquoi ainsi : Tableau est écrit en plusieurs fichiers (declarerPartie) : le dock et ses actions (actions.js), les
      éléments posés, bulles et flèches du tableau blanc (blanc-*.js), le modèle des lignages (lignes-modele.js), le
@@ -45,6 +46,46 @@ const TAB_DEFAUT = {
   ops: { colonnes: 2, signe: "+", taille: 5.5, nombre: 2 },
   couleursNum: "classique",
 };
+/* les cases d'un fichier de tableau : une liste de textes ou de nombres, pas trop longue */
+const casesValides = cases =>
+  Array.isArray(cases) && cases.length <= 5000 && cases.every(valeur => ["string", "number"].includes(typeof valeur));
+/* la bande numérique d'un fichier de tableau : une liste de nombres entiers, pas trop longue */
+const bandeValide = bande => Array.isArray(bande) && bande.length <= 5000 && bande.every(i => Number.isInteger(i));
+/* un texte d'un fichier de tableau : une image doit être intégrée, un texte écrit peut tout contenir (il sera échappé),
+   un réglage ne doit rien contenir qui sorte d'un attribut ; rend la raison du refus, ou "" */
+function refusDUnTexte(valeur, cles, textesLibres, mauvais) {
+  const k = cles.at(-1);
+  if (k === "src" || k === "dessin") return valeur && !imageIntegree(valeur) ? "image non valide" : "";
+  if (cles.some(cle => textesLibres.has(cle))) return valeur.length > 200000 ? "texte trop long" : "";
+  return mauvais.test(valeur) ? `valeur non valide (${cles.slice(1).join(" › ")})` : "";
+}
+/* un nom de réglage qui toucherait aux objets du navigateur, ou qui sortirait d'un attribut */
+const nomDeReglageInterdit = (k, mauvais) =>
+  k === "__proto__" || k === "constructor" || k === "prototype" || mauvais.test(k);
+/* la couleur des colonnes de l'ancien tableau d'opérations (unités, dizaines, centaines ; gris pour les milliers) */
+const COULEURS_DES_COLONNES = new Map([
+  ["u", "var(--cu)"],
+  ["d", "var(--cd)"],
+  ["c", "var(--cc)"],
+]);
+/* les choix d'une liste déroulante simple (le choisi marqué) */
+const optionsSimples = (valeurs, choisie) =>
+  valeurs.map(valeur => `<option ${choisie === valeur ? "selected" : ""}>${valeur}</option>`).join("");
+/* avec une feuille : la page de gauche ou de droite d'un cahier ouvert (la reliure de l'autre côté) */
+function pageDuCahierHtml(reglages) {
+  if (!reglages.lignes.feuille) return "";
+  return `<span class="numerationGroupeReglage"><span class="libelleReglage">Page</span><span class="boutonsSegmentes">${[
+    ["gauche", "de gauche"],
+    ["droite", "de droite"],
+  ]
+    .map(
+      ([cle, libelle]) =>
+        `<button class="btn${(reglages.lignes.cote || "droite") === cle ? " on" : ""}" ` +
+        `data-cote="${cle}" ` +
+        `title="Page ${esc(libelle)} d'un cahier ouvert : la reliure est ${cle === "gauche" ? "à droite" : "à gauche"}">${esc(libelle)}</button>`
+    )
+    .join("")}</span></span>`;
+}
 /** Couleurs des rangs (u, d, c, m) du tableau de numération : classiques ou Montessori. */
 const COULEURS_NUM = {
   classique: { u: "#2f6fd6", d: "#d23b3b", c: "#2a8f51", m: "#7048c2", nom: "U bleu · D rouge · C vert · M violet" },
@@ -67,7 +108,8 @@ const RANGS = {
 const ORDRE_R = ["u", "d", "c", "m"];
 /** Réglages de numération par défaut : jusqu'aux dizaines (CP), chaque touche agit sur les dizaines ou les unités. */
 const NUM_DEFAUT = { rang: "d", chiffres: "d", flechesHautBas: "d", flechesGaucheDroite: "u" };
-/** Les réglages de numération (rang le plus haut, touches des chiffres, des flèches), bornés au rang choisi. @returns {{rang: string, chiffres: string, flechesHautBas: string, flechesGaucheDroite: string}} */
+/** Les réglages de numération (rang le plus haut, touches des chiffres, des flèches), bornés au rang choisi. @returns
+ *  {{rang: string, chiffres: string, flechesHautBas: string, flechesGaucheDroite: string}} */
 function reglagesNumeration() {
   const n = { ...NUM_DEFAUT, ...(Prefs.lire().numeration || {}) },
     iMax = ORDRE_R.indexOf(n.rang);
@@ -264,18 +306,8 @@ const Tableau = {
     if (!TYPES_TAB[data.type]) return "type de tableau inconnu";
     if (data.prefs != null && !objet(data.prefs)) return "réglages illisibles";
     if (data.dessin != null && !imageIntegree(data.dessin)) return "dessin non valide";
-    if (
-      data.cases != null &&
-      (!Array.isArray(data.cases) ||
-        data.cases.length > 5000 ||
-        data.cases.some(valeur => !["string", "number"].includes(typeof valeur)))
-    )
-      return "cases non valides";
-    if (
-      data.bande != null &&
-      (!Array.isArray(data.bande) || data.bande.length > 5000 || data.bande.some(i => !Number.isInteger(i)))
-    )
-      return "bande non valide";
+    if (data.cases != null && !casesValides(data.cases)) return "cases non valides";
+    if (data.bande != null && !bandeValide(data.bande)) return "bande non valide";
     const MAUVAIS = /[<>"`]|url\s*\(|image-set\s*\(|expression\s*\(|javascript\s*:/i;
     let n = 0;
     /** Vérifie une valeur du fichier : refuse les textes trop longs et les formes inattendues. */
@@ -283,16 +315,10 @@ const Tableau = {
       if (++n > 200000 || cles.length > 16) return "fichier trop gros";
       if (valeur === null || typeof valeur === "boolean") return "";
       if (typeof valeur === "number") return Number.isFinite(valeur) ? "" : "nombre non valide";
-      if (typeof valeur === "string") {
-        const k = cles.at(-1);
-        if (k === "src" || k === "dessin") return valeur && !imageIntegree(valeur) ? "image non valide" : "";
-        if (cles.some(cle => this.TEXTES_LIBRES.has(cle))) return valeur.length > 200000 ? "texte trop long" : "";
-        return MAUVAIS.test(valeur) ? `valeur non valide (${cles.slice(1).join(" › ")})` : "";
-      }
+      if (typeof valeur === "string") return refusDUnTexte(valeur, cles, this.TEXTES_LIBRES, MAUVAIS);
       if (typeof valeur !== "object") return "valeur non valide";
       for (const [k, x] of Object.entries(valeur)) {
-        if (k === "__proto__" || k === "constructor" || k === "prototype" || MAUVAIS.test(k))
-          return "nom de réglage non valide";
+        if (nomDeReglageInterdit(k, MAUVAIS)) return "nom de réglage non valide";
         const resultat = voir(x, [...cles, k]);
         if (resultat) return resultat;
       }
@@ -348,7 +374,8 @@ const Tableau = {
     const boutonVue = $("#vueDesTableaux");
     if (boutonVue.classList.contains("hidden")) return;
     const reglages = this.prefs();
-    boutonVue.innerHTML = `<div class="tbBar">
+    boutonVue.innerHTML =
+      `<div class="tbBar">
         <div class="tbTabs">${Object.entries(TYPES_TAB)
           .filter(([cle]) => cle === reglages.type || !(Prefs.lire().tableauxMasques || []).includes(cle))
           .map(
@@ -357,11 +384,13 @@ const Tableau = {
           )
           .join(
             ""
-          )}<button class="btn tbGear" id="tbGear" title="Choisir les tableaux affichés">${svg("rouage")}</button><button type="button" class="btn tbAide" id="tbAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false"></button></div>
+          )}<button class="btn tbGear" id="tbGear" title="Choisir les tableaux affichés">${svg("rouage")}</button>` +
+      `<button type="button" class="btn tbAide" id="tbAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false"></button></div>
         <div class="tbOpts" id="tbOpts"></div>
       </div>
       <div class="tbZone" id="tbZone"><div class="tbFond" id="tbFond"></div></div>
-      <div class="tbOutils tbDock" id="tbOutils" role="toolbar" aria-label="Outils du tableau"></div><button type="button" class="tbLevre" id="tbLevre" aria-controls="tbOutils" aria-expanded="false" aria-label="Afficher les outils du tableau" title="Les outils de ce tableau"></button>`;
+      <div class="tbOutils tbDock" id="tbOutils" role="toolbar" aria-label="Outils du tableau"></div>` +
+      `<button type="button" class="tbLevre" id="tbLevre" aria-controls="tbOutils" aria-expanded="false" aria-label="Afficher les outils du tableau" title="Les outils de ce tableau"></button>`;
     /* le dock et sa lèvre vivent hors de la vue (directement dans la page) : ils restent collés au bas de l'écran,
        même pendant l'animation d'apparition de la vue */
     document.querySelectorAll("body > #tbOutils, body > #tbLevre").forEach(element => element.remove());
@@ -521,12 +550,22 @@ const Tableau = {
     const k = reglages.ops.colonnes,
       colonnes = ["m", "c", "d", "u"].slice(4 - k),
       nom = { m: "m", c: "c", d: "d", u: "u" };
-    const couleurDeColonne = colonne =>
-      colonne === "u" ? "var(--cu)" : colonne === "d" ? "var(--cd)" : colonne === "c" ? "var(--cc)" : "#7a838e";
+    const couleurDeColonne = colonne => COULEURS_DES_COLONNES.get(colonne) || "#7a838e";
+    /* une rangée de l'opération : son signe, puis une case par colonne, à la couleur de la colonne */
     const ligne = (cls, signe) =>
-      `<div class="operationPoseeRangee ${cls}"><div class="operationPoseeSigne">${signe || ""}</div>${colonnes.map(colonne => `<input class="celluleNombre" maxlength="1" inputmode="numeric" style="color:${couleurDeColonne(colonne)}">`).join("")}</div>`;
+      `<div class="operationPoseeRangee ${cls}">` +
+      `<div class="operationPoseeSigne">${signe || ""}</div>${colonnes
+        .map(
+          colonne =>
+            `<input class="celluleNombre" maxlength="1" ` +
+            `inputmode="numeric" style="color:${couleurDeColonne(colonne)}">`
+        )
+        .join("")}</div>`;
     const operation = el("div", { class: "operationPoseeTableau" });
-    operation.innerHTML = `<div class="operationPoseeRangee operationPoseeRangeeEntete"><div class="operationPoseeSigne"></div>${colonnes.map(colonne => `<div style="color:${couleurDeColonne(colonne)}">${nom[colonne]}</div>`).join("")}</div>
+    operation.innerHTML =
+      `<div class="operationPoseeRangee operationPoseeRangeeEntete">` +
+      `<div class="operationPoseeSigne">` +
+      `</div>${colonnes.map(colonne => `<div style="color:${couleurDeColonne(colonne)}">${nom[colonne]}</div>`).join("")}</div>
         ${ligne("ret", "")}${ligne("", "")}${ligne("", esc(reglages.ops.signe))}<div class="opbar"></div>${ligne("res", "")}`;
     const nombre = Math.min(4, Math.max(1, reglages.ops.nombre || 2));
     for (let indice = 0; indice < nombre; indice++) fond.append(indice ? operation.cloneNode(true) : operation);
@@ -555,7 +594,18 @@ const Tableau = {
   /* tableau avec lignages : support (tableau, cahier A5, feuille A4), réglure, taille des lignes, page, marge, niveau */
   optionsLignes(conteneur, reglages) {
     // la barre : support (tableau ou feuille), réglure, taille des lignes (sans feuille), côté de la page (avec feuille), marge, niveau d'écriture
-    conteneur.innerHTML = `<span class="numerationGroupeReglage"><span class="libelleReglage">Support</span><span class="boutonsSegmentes">${[["", "Tableau"], ...Object.entries(FEUILLES).map(([cle, feuille]) => [cle, feuille.nom])].map(([cle, libelle]) => `<button class="btn${(reglages.lignes.feuille || "") === cle ? " on" : ""}" data-support-format="${cle}">${esc(libelle)}</button>`).join("")}</span></span>
+    conteneur.innerHTML =
+      `<span class="numerationGroupeReglage"><span class="libelleReglage">Support</span>` +
+      `<span class="boutonsSegmentes">${[
+        ["", "Tableau"],
+        ...Object.entries(FEUILLES).map(([cle, feuille]) => [cle, feuille.nom]),
+      ]
+        .map(
+          ([cle, libelle]) =>
+            `<button class="btn${(reglages.lignes.feuille || "") === cle ? " on" : ""}" ` +
+            `data-support-format="${cle}">${esc(libelle)}</button>`
+        )
+        .join("")}</span></span>
         <label>Réglure <select id="tableauxReglure">${Object.entries(LIGNAGES)
           .map(
             ([cle, libelle]) =>
@@ -563,19 +613,7 @@ const Tableau = {
           )
           .join("")}</select></label>
         ${reglages.lignes.feuille ? "" : `<label>Taille des lignes <input type="range" id="tableauxTailleLignes" min="2.5" max="14" step="0.25" value="${reglages.lignes.taille}"></label>`}
-        ${
-          reglages.lignes.feuille
-            ? `<span class="numerationGroupeReglage"><span class="libelleReglage">Page</span><span class="boutonsSegmentes">${[
-                ["gauche", "de gauche"],
-                ["droite", "de droite"],
-              ]
-                .map(
-                  ([cle, libelle]) =>
-                    `<button class="btn${(reglages.lignes.cote || "droite") === cle ? " on" : ""}" data-cote="${cle}" title="Page ${esc(libelle)} d'un cahier ouvert : la reliure est ${cle === "gauche" ? "à droite" : "à gauche"}">${esc(libelle)}</button>`
-                )
-                .join("")}</span></span>`
-            : ""
-        }
+        ${pageDuCahierHtml(reglages)}
         <label class="caseACocher"><input type="checkbox" id="tableauxMarge" ${reglages.lignes.marge ? "checked" : ""}> marge</label>
         <label title="Au CP, les majuscules s'écrivent en bâtons ; les majuscules cursives viennent ensuite">Niveau <select id="tableauxNiveauEcriture">${Object.entries(
           Ecriture.NIVEAUX
@@ -626,9 +664,9 @@ const Tableau = {
   },
   /** Les options des opérations posées (niveau, nombre, taille). */
   optionsOps(conteneur, reglages) {
-    conteneur.innerHTML = `<label>Opérations <select id="tableauxNiveauEcriture">${[1, 2, 3, 4].map(nombre => `<option ${(reglages.ops.nombre || 2) === nombre ? "selected" : ""}>${nombre}</option>`).join("")}</select></label>
-        <label>Colonnes <select id="tableauxColonnes">${[2, 3, 4].map(nombre => `<option ${reglages.ops.colonnes === nombre ? "selected" : ""}>${nombre}</option>`).join("")}</select></label>
-        <label>Signe <select id="tableauxSigne">${["+", "−", "×"].map(signe => `<option ${reglages.ops.signe === signe ? "selected" : ""}>${signe}</option>`).join("")}</select></label>
+    conteneur.innerHTML = `<label>Opérations <select id="tableauxNiveauEcriture">${optionsSimples([1, 2, 3, 4], reglages.ops.nombre || 2)}</select></label>
+        <label>Colonnes <select id="tableauxColonnes">${optionsSimples([2, 3, 4], reglages.ops.colonnes)}</select></label>
+        <label>Signe <select id="tableauxSigne">${optionsSimples(["+", "−", "×"], reglages.ops.signe)}</select></label>
         <label>Taille <input type="range" id="tableauxTaille" min="3.5" max="9" step="0.25" value="${reglages.ops.taille}"></label>
         <button class="btn" id="tableauxVider">Vider les cases</button>`;
     $("#tableauxColonnes", conteneur).onchange = evenement => {

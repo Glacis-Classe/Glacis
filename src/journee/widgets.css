@@ -216,7 +216,7 @@
 .wg-journee[data-taille="moyen"] .row.pause {
   min-height: 2.4rem;
 }
-/* les activités du jour : les mêmes cartes que la grille de Préparer (décision, 11 novembre 2026) — teinte et
+/* les activités du jour : les mêmes cartes que la grille de Préparer — teinte et
    liseré de la matière (--c, posé par journee/rendu.js), horaire à côté du titre, pauses en bandes rayées, activité en
    cours entourée de l'accent */
 #rows .row {
@@ -1403,7 +1403,7 @@
 }
 #vJournee.wgEdition .wgBarre {
   position: absolute;
-  z-index: 30;
+  z-index: calc(var(--rf-z-vue) + 10);
   left: 50%;
   bottom: 1.4rem;
   translate: -50% 0;
@@ -1601,7 +1601,7 @@
   }
 }
 .widgetDeGrille.wgTire {
-  z-index: 20;
+  z-index: var(--rf-z-vue);
 }
 .widgetDeGrille.wgTire .wgVoile {
   cursor: grabbing;

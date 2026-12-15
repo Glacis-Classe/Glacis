@@ -18,7 +18,9 @@ Les objets propres à un domaine (Résultats, Plan de classe…) sont décrits p
 | `minutesDepuisMinuit("08:30")` → 510 ; `heureTexte(510)` → « 8 h 30 » ; `plage(s)` → « 8 h 30 – 8 h 45 » | heures en minutes |
 | `$(sélecteur, racine?)` | `querySelector` |
 | `el(tag, attrs, html)` | crée un élément ; `class` → `className`, `onxxx` → écouteur, le reste en attributs |
-| `esc(texte)` | échappe `& < > "` : **obligatoire** pour tout texte de données dans un gabarit HTML |
+| `esc(texte)` | échappe `& < > "` : **obligatoire** pour tout texte de données dans un gabarit HTML ordinaire |
+| ``html`…` `` | gabarit qui **échappe seul** chaque valeur insérée selon l'endroit (texte, attribut, adresse : `javascript:` → `about:blank`) ; un morceau ``html`…` `` ou une liste de morceaux est posé tel quel ; rend un morceau utilisable partout où une chaîne l'est (`innerHTML`, `el()`) ; **obligatoire pour tout nouveau code** qui fabrique du HTML (`REGLES_DU_CODE.md` § 3) |
+| `html.brut(texteHtml)` | marque comme sûr un HTML **écrit dans le code** (constante, `svg(…)`, nom en `…Html`) pour le poser tel quel dans ``html`…` `` ; jamais un texte des données (`build/echappement.mjs` le compte) |
 | `imageIntegree(s)` | `s` si c'est une image intégrée en base64 (`data:image/png`, `jpeg`, `gif`, `webp`, `svg+xml`), sinon `""` : pour tout `src` lu dans un fichier qui a pu venir d'ailleurs (séance de tableau, `.tableau.json`) ; poser le `src` par le DOM, pas dans un gabarit |
 
 ## 2. Données — `coeur/stockage.js`
@@ -253,7 +255,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
   (`edt-grille-gestes.js`, `edt-grille-panneau.js`) ; une partie ajoute ses membres, elle n'en remplace pas.
   `EdtGrille.dessiner(z, quoi, cols, {detail, reserve})`, `fermer()`, `mise(plans, H)`, `places(plan, nivs, sauf)`.
 - **`ExportPdf`** (`documents/export-pdf.js`, dans preparer/ jusqu'au lot 11) : ajoute un bouton « PDF » à côté de **chaque bouton de Préparer marqué
-  `data-imprimer`** (observateur de mutations gardé) ; `ExportPdf.enregistrer(bouton)`
+  `data-imprimer`** (observateur de mutations gardé, voir dettes) ; `ExportPdf.enregistrer(bouton)`
   rend la fiche en image et écrit le PDF. `RitPdf` fait de même pour les rituels.
 - **`Docs.declarerTableaux({lecture, extLecture, restaurer})`** (lot 12, `documents/documents.js`) : Tableau › Lecture
   (`tableaux/lecture.js` : `Lecture`, `EXT_LECT`) et la reprise d'un tableau enregistré (`tableaux/tableaux.js` :
@@ -282,7 +284,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 ## Registre d'actions — `coeur/actions.js` (12 novembre 2026)
 
 Ce que l'assistant peut proposer ou faire est **déclaré par le module qui sait le faire**, en fin de fichier, comme un
-type de tableau (`Tableau.declarerType`) ; l'assistant ne connaît que le registre.
+type de tableau (`Tableau.declarerType`) ; l'assistant ne connaît que le registre. Détail : `../AUDIT_ASSISTANT.md` § 8.
 
 | Appel | Rôle |
 |---|---|
@@ -352,7 +354,7 @@ et sur « Apprendre › Cet écran » hors Journée quand l’écran a des tutor
 (`applis` quand le panneau Applis est ouvert, `appli` avec le nom de l’appli affichée) ; `AideAssistant.pourEcran()`
 donne les tutoriels de l’écran affiché (`correspond(g, c)`, même règle que le filtre « Cet écran ») ;
 `AideAssistant.lancer(id)` lance un parcours détaillé et demande le code si nécessaire.
-Lot 12 : `AideAssistant` est le moteur (`accompagnement/assistant-tutoriels.js`) ; le catalogue est dans cinq modules
+Lot 12 : `AideAssistant` est le moteur (`accompagnement/assistant-tutoriels.js`) ; le catalogue est dans six modules
 `tutoriels-*.js` qui appellent `ajouterTutoriel(id, nom, description, categorie, icone, contextes, ouvrir, lignes, protege?)`
 au chargement, dans l'ordre de la liste. L'assistant s'y inscrit (`AideAssistant.declarerAssistant(Assistant)`) ; ses
 membres `contexte`, `sonde`, `conseils` et `dessinerPoint` sont dans `accompagnement/assistant-conseils.js`

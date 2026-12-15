@@ -33,7 +33,7 @@ import { PanneauAppel } from "../eleves/panneau-eleves.js";
 import { Tirage } from "../eleves/tirage.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { Rappels } from "../entete/rappels.js";
-import { Rituels } from "../rituels/problemes.js";
+import { Rituels } from "../rituels/onglet-rituels.js";
 import { JourneeFaites } from "../journee/journee-faites.js";
 import { Preparer } from "../preparer/preparer.js";
 import { Resultats } from "../resultats/resultats.js";
@@ -276,7 +276,7 @@ function rechercheEcransReglages(ajouterEcran) {
           {
             apparence: "theme couleurs leger contraste tbi eni tactile stylet ecrire encre",
             classe: "eleves niveaux cours double",
-            dossier: "sauvegarde restaurer drive",
+            dossier: "sauvegarde restaurer nuage cle usb",
             code: "mot de passe verrou",
             systeme: "version mise a jour",
             aide: "visite tutoriel clavier",

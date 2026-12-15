@@ -38,6 +38,75 @@ import { creneaux, EdtDonnees, planComplet, planDuJour } from "./edt-modele.js";
 import { STATUTS } from "./deroule.js";
 import { CahierJournalWord } from "./cahier-journal-word.js";
 
+/* la couleur du bilan d'une activité dans le fichier Word */
+const COULEURS_DES_STATUTS = { fait: "2E9E5B", partiel: "C27712", nonfait: "C0392B", passe: "6B7480" };
+/* « s » au pluriel */
+function marqueDuPluriel(nombre) {
+  return nombre > 1 ? "s" : "";
+}
+/* la ligne sous le titre : le plan suivi, le remplaçant, le nombre d'absents */
+function planSuiviTexte(planDuJourLu, j) {
+  const source = planDuJourLu ? planDuJourLu.source : "emploi du temps type";
+  const remplacant = j.remplacant ? " · journée assurée par un·e remplaçant·e" : "";
+  const absents = j.absents?.length ? ` · ${j.absents.length} absent${marqueDuPluriel(j.absents.length)}` : "";
+  return `Plan suivi : ${source}${remplacant}${absents}`;
+}
+/* le début du tableau du bilan (Word) : bordures, largeurs des colonnes, ligne des titres répétée à chaque page */
+function debutDuTableauDuBilan(cjWord, largeurs) {
+  const bordures = ["top", "left", "bottom", "right", "insideH", "insideV"]
+    .map(cote => `<w:${cote} w:val="single" w:sz="4" w:space="0" w:color="9AA3AD"/>`)
+    .join("");
+  const marges =
+    `<w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="80" w:type="dxa"/>` +
+    `<w:bottom w:w="30" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar>`;
+  const colonnes = largeurs.map(largeur => `<w:gridCol w:w="${largeur}"/>`).join("");
+  const titres = ["Horaire", "Activité", "Bilan", "Note"]
+    .map((titre, i) =>
+      cjWord.cell(largeurs[i], cjWord.paragraphe(titre, { gras: 1, taille: 19, couleur: "FFFFFF" }), "3F6E8C")
+    )
+    .join("");
+  return (
+    `<w:tbl><w:tblPr><w:tblW w:w="${largeurs.reduce((cumul, largeur) => cumul + largeur)}" w:type="dxa"/>` +
+    `<w:tblBorders>${bordures}</w:tblBorders><w:tblLayout w:type="fixed"/>${marges}</w:tblPr>` +
+    `<w:tblGrid>${colonnes}</w:tblGrid>` +
+    `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${titres}</w:tr>`
+  );
+}
+/* la note d'une activité : celle de l'enseignant, celle du remplaçant, la suite reportée */
+function noteDuBilan(e) {
+  return [
+    e?.note,
+    e?.noteRemplacant ? "Remplaçant·e : " + e.noteRemplacant : "",
+    e?.reporte ? `Suite reportée au ${dateTexte(dateDuTexte(e.reporte.date))}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+/* une ligne du tableau du bilan (Word) : horaire, activité, bilan en couleur, note */
+function ligneDuBilanXml(cjWord, largeurs, creneau, statutLigne, note) {
+  const horaire = `${heureTexte(minutesDepuisMinuit(creneau.debut))} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}`;
+  const activite = (creneau.niveau && coursDouble() ? creneau.niveau + " · " : "") + creneau.titre;
+  const bilan = statutLigne ? `${STATUTS[statutLigne].icone} ${STATUTS[statutLigne].nom}` : "Non renseignée";
+  const couleur = statutLigne ? COULEURS_DES_STATUTS[statutLigne] : "8A929C";
+  return (
+    `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cjWord.cell(largeurs[0], cjWord.paragraphe(horaire, { taille: 18 }))}` +
+    `${cjWord.cell(largeurs[1], cjWord.paragraphe(activite, { gras: 1, taille: 19 }))}` +
+    `${cjWord.cell(largeurs[2], cjWord.paragraphe(bilan, { gras: !!statutLigne, taille: 19, couleur }))}` +
+    `${cjWord.cell(largeurs[3], cjWord.paragraphe(note, { taille: 18 }))}</w:tr>`
+  );
+}
+/* le résumé du bilan : « 5 activités faites sur 7 · 1 en partie · 1 non renseignée. » */
+function resumeDuBilan(n, total) {
+  const partiel = n.partiel ? ` · ${n.partiel} en partie` : "";
+  const nonFait = n.nonfait ? ` · ${n.nonfait} pas faite${marqueDuPluriel(n.nonfait)}` : "";
+  const finDeCreneau = n.passe > 1 ? "x" : "";
+  const passe = n.passe ? ` · ${n.passe} créneau${finDeCreneau} passé${marqueDuPluriel(n.passe)}` : "";
+  const rien = n.rien ? ` · ${n.rien} non renseignée${marqueDuPluriel(n.rien)}` : "";
+  return (
+    `${n.fait} activité${marqueDuPluriel(n.fait)} faite${marqueDuPluriel(n.fait)} sur ${total}` +
+    `${partiel}${nonFait}${passe}${rien}.`
+  );
+}
 /** Les archives du cahier journal : un fichier Word par journée de classe passée (auto : à l'ouverture du dossier ; semaine : à la demande). */
 const ArchivesCJ = {
   SEMAINES: 6,
@@ -88,37 +157,23 @@ const ArchivesCJ = {
         espaceAvant: 60,
         espaceApres: 60,
       }) +
-      cjWord.paragraphe(
-        `Plan suivi : ${planDuJourLu ? planDuJourLu.source : "emploi du temps type"}${j.remplacant ? " · journée assurée par un·e remplaçant·e" : ""}${j.absents?.length ? ` · ${j.absents.length} absent${j.absents.length > 1 ? "s" : ""}` : ""}`,
-        { taille: 17, couleur: "5A6470", espaceApres: 100 }
-      ) +
+      cjWord.paragraphe(planSuiviTexte(planDuJourLu, j), { taille: 17, couleur: "5A6470", espaceApres: 100 }) +
       cjWord.table(plan) +
       cjWord.paragraphe("", { espaceApres: 0 });
     /* bilan : une ligne par activité */
     const acts = plan.filter(creneau => creneau.type !== "pause"),
       largeurs = [1450, 3300, 2400, 8248];
-    const bord = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(cote => `<w:${cote} w:val="single" w:sz="4" w:space="0" w:color="9AA3AD"/>`).join("")}</w:tblBorders>`;
-    let tableau = `<w:tbl><w:tblPr><w:tblW w:w="${largeurs.reduce((cumul, largeur) => cumul + largeur)}" w:type="dxa"/>${bord}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${largeurs.map(largeur => `<w:gridCol w:w="${largeur}"/>`).join("")}</w:tblGrid>`;
-    tableau += `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${["Horaire", "Activité", "Bilan", "Note"].map((titre, i) => cjWord.cell(largeurs[i], cjWord.paragraphe(titre, { gras: 1, taille: 19, couleur: "FFFFFF" }), "3F6E8C")).join("")}</w:tr>`;
-    const couleursStatut = { fait: "2E9E5B", partiel: "C27712", nonfait: "C0392B", passe: "6B7480" },
-      n = { fait: 0, partiel: 0, nonfait: 0, passe: 0, rien: 0 };
+    let tableau = debutDuTableauDuBilan(cjWord, largeurs);
+    const n = { fait: 0, partiel: 0, nonfait: 0, passe: 0, rien: 0 };
     for (const creneau of acts) {
       const e = ent(creneau),
         statutLigne = e?.statut && STATUTS[e.statut] ? e.statut : null;
       n[statutLigne || "rien"]++;
-      const note = [
-        e?.note,
-        e?.noteRemplacant ? "Remplaçant·e : " + e.noteRemplacant : "",
-        e?.reporte ? `Suite reportée au ${dateTexte(dateDuTexte(e.reporte.date))}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
-      tableau +=
-        `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cjWord.cell(largeurs[0], cjWord.paragraphe(`${heureTexte(minutesDepuisMinuit(creneau.debut))} – ${heureTexte(minutesDepuisMinuit(creneau.fin))}`, { taille: 18 }))}${cjWord.cell(largeurs[1], cjWord.paragraphe((creneau.niveau && coursDouble() ? creneau.niveau + " · " : "") + creneau.titre, { gras: 1, taille: 19 }))}` +
-        `${cjWord.cell(largeurs[2], cjWord.paragraphe(statutLigne ? `${STATUTS[statutLigne].icone} ${STATUTS[statutLigne].nom}` : "Non renseignée", { gras: !!statutLigne, taille: 19, couleur: statutLigne ? couleursStatut[statutLigne] : "8A929C" }))}${cjWord.cell(largeurs[3], cjWord.paragraphe(note, { taille: 18 }))}</w:tr>`;
+      const note = noteDuBilan(e);
+      tableau += ligneDuBilanXml(cjWord, largeurs, creneau, statutLigne, note);
     }
     tableau += "</w:tbl>";
-    const resume = `${n.fait} activité${n.fait > 1 ? "s" : ""} faite${n.fait > 1 ? "s" : ""} sur ${acts.length}${n.partiel ? ` · ${n.partiel} en partie` : ""}${n.nonfait ? ` · ${n.nonfait} pas faite${n.nonfait > 1 ? "s" : ""}` : ""}${n.passe ? ` · ${n.passe} créneau${n.passe > 1 ? "x" : ""} passé${n.passe > 1 ? "s" : ""}` : ""}${n.rien ? ` · ${n.rien} non renseignée${n.rien > 1 ? "s" : ""}` : ""}.`;
+    const resume = resumeDuBilan(n, acts.length);
     corps += this.finDuDocument(resume, tableau, j.messageRemplacant);
     return cjWord.paquet(corps);
   },
@@ -172,6 +227,19 @@ const ArchivesCJ = {
     await w.close();
     return true;
   },
+  /* les jours passés d'une semaine qui n'ont pas encore leur fichier : archivés (faits et nouveaux sont complétés) */
+  async archiverLaSemaine(lundiPasse, faits, nouveaux) {
+    for (const date of this.joursPasses(lundiPasse)) {
+      if (faits[texteDeLaDate(date)]) continue;
+      try {
+        if (await this.ecrire(date, false)) nouveaux.push(date);
+        faits[texteDeLaDate(date)] = new Date().toISOString();
+      } catch (e) {
+        console.warn("archive", texteDeLaDate(date), e);
+        JournalErreurs.rattrapee(e, "cahier journal : archive Word d'une semaine");
+      }
+    }
+  },
   /* à l'ouverture du dossier : la semaine précédente et celles qui ont été oubliées */
   async auto() {
     if (typeof EDITION !== "undefined" && EDITION !== "classe") return 0;
@@ -186,16 +254,7 @@ const ArchivesCJ = {
         const lundiPasse = ajouterJours(lundi, -7 * k);
         /* les semaines plus anciennes que la première archive ne sont pas rattrapées (première utilisation) */
         if (k > 1 && !Object.keys(faits).some(cle => cle <= texteDeLaDate(lundiPasse))) continue;
-        for (const date of this.joursPasses(lundiPasse)) {
-          if (faits[texteDeLaDate(date)]) continue;
-          try {
-            if (await this.ecrire(date, false)) nouveaux.push(date);
-            faits[texteDeLaDate(date)] = new Date().toISOString();
-          } catch (e) {
-            console.warn("archive", texteDeLaDate(date), e);
-            JournalErreurs.rattrapee(e, "cahier journal : archive Word d'une semaine");
-          }
-        }
+        await this.archiverLaSemaine(lundiPasse, faits, nouveaux);
       }
       if (Object.keys(faits).length !== Object.keys(copie.archives || {}).length) {
         const copieJour = structuredClone(Store.get("cj"));
@@ -204,7 +263,9 @@ const ArchivesCJ = {
       }
       if (nouveaux.length)
         toast(
-          `Cahier journal archivé : ${nouveaux.length} fichier${nouveaux.length > 1 ? "s" : ""} Word (${nouveaux.map(date => majuscule(JOURS[date.getDay()])).join(", ")}) dans « Glacis/cahier-journal/archives/${this.anneeScolaire(nouveaux[0])} ».`,
+          `Cahier journal archivé : ${nouveaux.length} fichier${marqueDuPluriel(nouveaux.length)} Word ` +
+            `(${nouveaux.map(date => majuscule(JOURS[date.getDay()])).join(", ")}) ` +
+            `dans « Glacis/cahier-journal/archives/${this.anneeScolaire(nouveaux[0])} ».`,
           "",
           9000
         );
@@ -224,7 +285,9 @@ const ArchivesCJ = {
     if (!jours.length) return toast("Aucun jour de classe passé cette semaine-là.", "warn");
     if (
       !(await Dialogue.confirmer(
-        `Créer (ou refaire) ${jours.length} fichier${jours.length > 1 ? "s" : ""} Word, un par journée (${jours.map(date => majuscule(JOURS[date.getDay()])).join(", ")}), dans « cahier-journal/archives/${this.anneeScolaire(jours[0])} » ? Un fichier déjà archivé est remplacé.`,
+        `Créer (ou refaire) ${jours.length} fichier${marqueDuPluriel(jours.length)} Word, un par journée ` +
+          `(${jours.map(date => majuscule(JOURS[date.getDay()])).join(", ")}), ` +
+          `dans « cahier-journal/archives/${this.anneeScolaire(jours[0])} » ? Un fichier déjà archivé est remplacé.`,
         { ok: "Archiver" }
       ))
     )
@@ -243,10 +306,8 @@ const ArchivesCJ = {
       }
     }
     EdtDonnees.enregistrerCj(copie);
-    toast(
-      n ? `${n} journée${n > 1 ? "s" : ""} archivée${n > 1 ? "s" : ""} en Word.` : "Archivage impossible.",
-      n ? "" : "warn"
-    );
+    if (n) toast(`${n} journée${marqueDuPluriel(n)} archivée${marqueDuPluriel(n)} en Word.`, "");
+    else toast("Archivage impossible.", "warn");
   },
   /* Préparer › La semaine (l = son lundi) : bouton « Archiver en Word » */
   boutonSemaine(zone, lundiSemaine) {

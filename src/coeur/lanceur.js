@@ -1,6 +1,5 @@
 /* =====================================================================
-   LANCEUR — la partie du dock de navigation qui change (14 et 20 novembre 2026 : seules les applis
-   ouvertes et pas encore fermées restent au-dessous de l'icône Explorer). Après « Explorer », le dock montre :
+   LANCEUR — la partie du dock de navigation qui change. Après « Explorer », le dock montre :
    · les APPLIS OUVERTES (applis/applis.js : Applis.scenes), tant qu'elles ne sont pas quittées : on va aux Tableaux ou
      aux Rituels, un clic sur la tuile y revient, rien n'est perdu ; clic droit : « Quitter l'appli » ;
      (les outils et les fonctions ouverts n'y passent plus : avant, les deux derniers ouverts y restaient) ;
@@ -27,13 +26,25 @@ import { vue } from "./vues.js";
 import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
 import { Mouv } from "./animations.js";
 
+/* une tuile sans fonction de la barre : allumée si sa source dit l'élément affiché ; un document, jamais ; sinon, si
+   son panneau est ouvert */
+function allumeeSansFonction(source, id, action) {
+  if (source?.affiche) return !!source.affiche(id);
+  if (action.startsWith("doc:")) return false;
+  return !!document.getElementById("p-" + action);
+}
+/* le menu d'une tuile : ajouter aux marque-pages, ou les retirer */
+function marquePageDuMenuHtml(actif) {
+  const action = actif ? "Retirer des marque-pages" : "Ajouter aux marque-pages";
+  return `<button type="button" role="menuitem" data-m="marque">${svg("marquePage")}${action}</button>`;
+}
 /** Inscriptions : le dock est dans le socle ; il ne connaît aucun écran par son nom.
    · chaque fonction (Élèves, Atelier, Préparer, Résultats) s'y déclare : Lanceur.declarerFonction ;
    · chaque sorte de clé (« o: » outil, « p: » outil de l'enseignant, « a: » appli, « e: » document, « s: » site) a sa
      source, déclarée par le module qui la connaît : Lanceur.declarerSource(prefixe, {element(id, cle), …}) ;
    · le minuteur déclare sa pastille, le démarrage les touches des raccourcis. */
 const Lanceur = {
-  /** Le bouton où rendre le focus quand le petit menu se ferme. @param {HTMLElement} b */
+  /** Le bouton où rendre le focus quand le petit menu se ferme. @param {HTMLElement} bouton */
   retenirRetour(bouton) {
     this._retour = bouton;
   },
@@ -44,7 +55,7 @@ const Lanceur = {
   SOURCES: {},
   /** Une fonction de Glacis se déclare au dock.
    *  @param {{cle: string, act: string, nom: string, icone: string, desc: string, ouvrir: Function, rang: number,
-   *    vueId?: string, panneauId?: string}} f rang : sa place parmi les fonctions ; vueId : la vue qu'elle affiche (sa
+   *    vueId?: string, panneauId?: string}} fonction rang : sa place parmi les fonctions ; vueId : la vue qu'elle affiche (sa
    *    tuile est allumée sur cette vue) ; panneauId : la fenêtre qu'elle ouvre */
   declarerFonction(fonction) {
     this.FONCTIONS.push(fonction);
@@ -171,10 +182,10 @@ const Lanceur = {
       cles = this.cles(),
       sig = cles.join("|") + "#" + ouvertes.length + "#" + cles.map(cle => this.element(cle).nom).join("|");
     if (sig === this._sig) return this.etat();
-    const avant = new Set([...zone.children].map(bouton => bouton.dataset.cle)),
+    const avant = new Set([...zone.children].map((/** @type {HTMLElement} */ bouton) => bouton.dataset.cle)),
       premier = this._sig === null;
     this._sig = sig;
-    /* un filet avant les épinglés (20 novembre 2026) : Élèves, Préparer, Résultats forment un groupe,
+    /* un filet avant les épinglés : Élèves, Préparer, Résultats forment un groupe,
        comme Accueil, Rituels, Tableaux ; Explorer et les applis ouvertes restent ensemble au-dessus */
     const nombreOuvertes = cles.filter(cle => ouvertes.includes(cle)).length,
       trait = nombreOuvertes < cles.length ? el("hr", { class: "sideTrait sideTraitEp", "aria-hidden": "true" }) : null;
@@ -227,13 +238,7 @@ const Lanceur = {
         fonction = this.FONCTIONS.find(entree => entree.act === action && entree.vueId);
       /* une appli ouverte mais pas affichée garde un point (navVivante) : elle attend derrière */
       if (actionDe(bouton).startsWith("appli:")) bouton.classList.toggle("navVivante", !!source?.vivante?.(id));
-      const allume = fonction
-        ? vue === fonction.vueId
-        : source?.affiche
-          ? !!source.affiche(id)
-          : action.startsWith("doc:")
-            ? false
-            : !!document.getElementById("p-" + action);
+      const allume = fonction ? vue === fonction.vueId : allumeeSansFonction(source, id, action);
       bouton.classList.toggle("on", allume);
     });
     this.pastille();
@@ -267,9 +272,7 @@ const Lanceur = {
           (vivante
             ? `<button type="button" role="menuitem" data-m="quitter">${svg("fermer")}Quitter l'appli</button>`
             : "") +
-          (options.marquePage
-            ? `<button type="button" role="menuitem" data-m="marque">${svg("marquePage")}${options.marquePage.actif ? "Retirer des marque-pages" : "Ajouter aux marque-pages"}</button>`
-            : "") +
+          (options.marquePage ? marquePageDuMenuHtml(options.marquePage.actif) : "") +
           (options.masquer
             ? `<button type="button" role="menuitem" data-m="masquer">${svg("oeilBarre")}Masquer dans Explorer</button>`
             : "")
@@ -301,7 +304,7 @@ const Lanceur = {
       this.fermerMenu();
       options.masquer(); // Explorer masque la tuile et se redessine (applis/applis.js)
     });
-    menu.firstElementChild.focus({ preventScroll: true });
+    /** @type {HTMLElement} */ (menu.firstElementChild).focus({ preventScroll: true });
     this._retour = cible;
     if (!Mouv.reduit())
       menu.animate(
@@ -369,7 +372,6 @@ const Lanceur = {
   },
 };
 
-/* devant le titre d'une fenêtre : la même tuile illustrée que dans le dock et dans Explorer (avant : dans coeur/animations.js ; abonné ici, au chargement, pour passer avant les autres abonnés qui s'en servent) */
 /* la tuile du dock devant le titre d'une fenêtre : avant les autres abonnés (l'animation d'ouverture et le verre liquide
    la reprennent) */
 Crochets.sur(

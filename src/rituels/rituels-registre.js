@@ -2,22 +2,28 @@
    visibles, dans l'ordre de l'onglet Rituels.
    Couche : fonctions (rituels/).
    Données : rien lu ni écrit : une liste de rituels, chacun avec ses fonctions de rendu.
-   Accroches : aucune.
+   Accroches : inscrit auprès de l'onglet (Rituels.inscrire, inscrireArret, inscrireOubli) les onglets, l'organisation,
+     la progression, l'arrêt des minuteurs et l'oubli des tirages ; auprès des problèmes (Probleme.inscrire) leur
+     tirage et leur manipulation : le seul module qui les connaît tous, sans qu'aucun ne l'importe.
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js pour que le socle des rituels n'ait plus à connaître chacun d'eux :
      le registre est le seul endroit qui les nomme tous. Avant, la liste était écrite ici dans l'ordre d'origine
      (avec « Date du jour » et « Fluence calcul »), puis fleur-des-nombres.js y insérait la fleur et organisation.js retirait
      la date, la fluence et la fleur (reprises par les autres rituels) et renommait le nombre du jour, en se chargeant. Ces
      ajustements faits par d'autres modules obligeaient à charger le registre avant eux, au milieu de la boucle des rituels,
      ce qu'esbuild ne garantit pas : la liste finale est maintenant écrite ici, telle qu'ils la laissaient.
-     Boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
+     Hors de toute boucle : il importe l'onglet et les rituels, et personne parmi eux ne l'importe, sauf les séances
+     (seances.js, qui en lisent la liste). */
+import { Rituels } from "./onglet-rituels.js";
+import { RitProgression } from "./progression.js";
+import { RitCartes } from "./cartes-des-rituels.js";
 import { RitFleur } from "./fleur-des-nombres.js";
 import { RitOrganisation } from "./organisation.js";
-import { Probleme, Rituels } from "./problemes.js";
-import { RitCalcul } from "./rituel-calcul.js";
-import { RitLecture } from "./rituel-lecture.js";
 import { RitNombre } from "./rituel-nombre.js";
-import { RitCartes } from "./rituels-multi-niveaux.js";
+import { Probleme } from "./problemes.js";
+import { PbManip } from "./problemes-manipuler.js";
+import { RitProblemes } from "./progression-problemes.js";
+import { RitLecture } from "./rituel-lecture.js";
+import { RitCalcul } from "./rituel-calcul.js";
 
 /* ---------- registre, onglets, engrenage ---------- */
 /** Le registre des onglets des rituels : identifiant, nom, description, rendu et touche de chacun, dans l'ordre de l'onglet. */
@@ -67,6 +73,17 @@ const RITUELS = [
     touche: avant => (avant ? Probleme.suivant() : Probleme.precedent()),
   },
 ];
-/* (les méthodes de l'onglet Rituels sont dans rituels/problemes.js) */
+
+/* ---------- branchements : ce que l'onglet, la progression et les problèmes appellent sans l'importer ---------- */
+Rituels.inscrire("onglets", RITUELS);
+Rituels.inscrire("organisation", RitOrganisation);
+Rituels.inscrire("progression", RitProgression);
+Rituels.inscrireArret(() => clearInterval(RitCartes.minut));
+Rituels.inscrireArret(() => clearTimeout(RitLecture.minut));
+Rituels.inscrireOubli("nombre", () => RitNombre.retablir({ n: null }));
+Rituels.inscrireOubli("probleme", () => Probleme.retablir({ problemeCourant: null }));
+Rituels.inscrireOubli("phaseDuProbleme", () => Probleme.retablir({ phase: 0 }));
+Probleme.inscrire("tirage", RitProblemes);
+Probleme.inscrire("manipulation", PbManip);
 
 export { RITUELS };

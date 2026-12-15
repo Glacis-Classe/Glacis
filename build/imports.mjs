@@ -77,6 +77,20 @@ for (const m of MODULES) {
   }
   importe[m] = [...parOrigine];
 }
+/* Les tests de logique (tests/logique/*.test.js) importent les vrais modules : un nom qu'un test importe est aussi
+   offert par son module, même si aucun autre module de src/ ne l'emploie (une fonction pure vérifiée seule). */
+const DOSSIER_DES_TESTS = path.join(RACINE, "tests", "logique");
+const fichiersDeTest = fs.existsSync(DOSSIER_DES_TESTS)
+  ? fs.readdirSync(DOSSIER_DES_TESTS).filter(nom => nom.endsWith(".test.js"))
+  : [];
+for (const nom of fichiersDeTest) {
+  const texte = fs.readFileSync(path.join(DOSSIER_DES_TESTS, nom), "utf8");
+  for (const [, noms, origine] of texte.matchAll(/^import\s*\{([^}]*)\}\s*from\s*"\.\.\/\.\.\/src\/([^"]+)";/gm)) {
+    if (!exporte[origine]) continue;
+    for (const importeParLeTest of noms.split(",").map(mot => mot.trim()))
+      if (A[origine].decl.has(importeParLeTest)) exporte[origine].add(importeParLeTest);
+  }
+}
 /* Rangement des import : dans l'ordre de build/modules.txt ; les modules d'une même boucle, entre eux, par ordre
    alphabétique. Pourquoi : esbuild (lot 13) exécute les modules d'une boucle en suivant leurs import dans l'ordre où
    ils sont écrits ; si cet ordre dépendait de la liste, l'ordre d'exécution et la liste se changeraient l'un l'autre
@@ -116,11 +130,13 @@ function attendu(m) {
 if (process.argv.includes("--noms")) {
   const noms = {};
   for (const m of MODULES) for (const n of A[m].decl.keys()) noms[n] = [m, A[m].reaffectes.has(n)];
-  console.log(JSON.stringify(noms));
+  // attendre que tout soit écrit : dans un tuyau (build/vitrine.py), process.exit() couperait la sortie à 64 Ko
+  await new Promise(fini => process.stdout.write(JSON.stringify(noms) + "\n", fini));
   process.exit(0);
 }
 
-const reglages = await prettier.resolveConfig(path.join(RACINE, "src", "index.html"));
+// les réglages d'un module JavaScript (ceux de .prettierrc.json pour *.js : le HTML des gabarits html`…` reste tel quel)
+const reglages = await prettier.resolveConfig(path.join(RACINE, "src", "coeur", "page.js"));
 const ecrire = process.argv.includes("--ecrire");
 const faux = [];
 for (const m of MODULES) {

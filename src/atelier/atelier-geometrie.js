@@ -184,13 +184,17 @@ Atelier.declarerPartie({
       '<path d="M3 5h18v4.5H3z" fill="currentColor" opacity=".3" stroke="none"/><path d="M3 5h18v14H3zM3 9.5h18M3 14.2h18M9 5v14M15 5v14" stroke-width="1.1"/>',
     operation: '<path d="M4 11.5h4M6 9.5v4M10.5 6.5h8M10.5 11.5h8M4 15.5h16M10.5 19.5h8" stroke-width="1.5"/>',
     materiel:
-      '<rect x="2.5" y="4" width="10" height="10"/><path d="M2.5 7.3h10M2.5 10.6h10M5.8 4v10M9.1 4v10" stroke-width=".7"/><rect x="15" y="4" width="2.6" height="10"/><rect x="19.4" y="11.4" width="2.6" height="2.6"/>',
+      '<rect x="2.5" y="4" width="10" height="10"/>' +
+      '<path d="M2.5 7.3h10M2.5 10.6h10M5.8 4v10M9.1 4v10" stroke-width=".7"/>' +
+      '<rect x="15" y="4" width="2.6" height="10"/><rect x="19.4" y="11.4" width="2.6" height="2.6"/>',
     horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.8 2.2"/>',
     monnaie: '<circle cx="7.5" cy="14.5" r="5"/><rect x="11.5" y="5" width="10" height="7" rx="1"/>',
     dessin:
       '<path d="M12 7.5c-2-2-7.5-1.2-7.5 4 0 5 3.4 9 7.5 8.2 4.1.8 7.5-3.2 7.5-8.2 0-5.2-5.5-6-7.5-4z"/><path d="M12 7.5c0-2 1-3.3 2.4-4.3"/>',
     relier:
-      '<circle cx="5" cy="6" r="1.6" fill="currentColor"/><circle cx="19" cy="18" r="1.6" fill="currentColor"/><circle cx="5" cy="18" r="1.6" fill="currentColor"/><circle cx="19" cy="6" r="1.6" fill="currentColor"/><path d="M6.6 6.9l10.8 10.2M6.6 17.1l10.8-10.2"/>',
+      '<circle cx="5" cy="6" r="1.6" fill="currentColor"/><circle cx="19" cy="18" r="1.6" fill="currentColor"/>' +
+      '<circle cx="5" cy="18" r="1.6" fill="currentColor"/><circle cx="19" cy="6" r="1.6" fill="currentColor"/>' +
+      '<path d="M6.6 6.9l10.8 10.2M6.6 17.1l10.8-10.2"/>',
     etiquettes:
       '<rect x="2.5" y="7" width="8.5" height="10" rx="1" stroke-dasharray="1.6 1.2"/><rect x="13" y="7" width="8.5" height="10" rx="1" stroke-dasharray="1.6 1.2"/>',
     frise: '<path d="M2 8.5h16.5l3.5 3.5-3.5 3.5H2z"/><path d="M8 8.5v7M13.5 8.5v7"/>',
@@ -386,9 +390,11 @@ Atelier.declarerPartie({
     };
   },
 
-  hOp: (pose, cote) => (pose.rangeesRetenue ? cote * 0.55 : 0) + (pose.rows - pose.rangeesRetenue) * cote,
+  /* la hauteur de la bande des retenues, au-dessus des rangées (aucune sans retenue) */
+  hauteurDesRetenues: (pose, cote) => (pose.rangeesRetenue ? cote * 0.55 : 0),
+  hOp: (pose, cote) => Atelier.hauteurDesRetenues(pose, cote) + (pose.rows - pose.rangeesRetenue) * cote,
   yOp: (pose, cote, row) =>
-    row < pose.rangeesRetenue ? 0 : (pose.rangeesRetenue ? cote * 0.55 : 0) + (row - pose.rangeesRetenue) * cote,
+    row < pose.rangeesRetenue ? 0 : Atelier.hauteurDesRetenues(pose, cote) + (row - pose.rangeesRetenue) * cote,
 
   /* tableau : bords gauches des colonnes (mm), la première pouvant être plus large */
   colsTab: e => {

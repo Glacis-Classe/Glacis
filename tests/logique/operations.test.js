@@ -1,9 +1,13 @@
-// modules: coeur/edition.js coeur/page.js tableaux/operations-posees.js tableaux/operations-illustration.js
 // couvre: tableaux/operations-illustration.js tableaux/operations-posees.js
 /* Illustration des opérations (tableaux/operations-illustration.js) avec le modèle que construisent les opérations
    posées (tableaux/operations-posees.js) : cubes, barres, plaques et gros cubes qui suivent chaque étape de l'addition
    et des deux soustractions (nombres entiers jusqu'à 9 999). Le dessin se vérifie sur la valeur du modèle et en
    comptant les pièces dessinées ; son aspect reste vérifié dans le navigateur (operations_tableaux). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { Poser } from "../../src/tableaux/operations-posees.js";
+import { Illus } from "../../src/tableaux/operations-illustration.js";
+
 const valeur = (cols, f) => cols.reduce((t, c, j) => t + f(c) * 10 ** j, 0);
 /* chaque pièce dessinée est un groupe <g> ou <g opacity…> (Illus : bloc) */
 const pieces = s => (s.match(/<g[ >]/g) || []).length;

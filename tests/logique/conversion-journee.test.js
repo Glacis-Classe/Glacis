@@ -1,7 +1,12 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/messages.js coeur/noms-des-formats.js coeur/conversion-noms.js coeur/journal-erreurs.js
+// couvre: coeur/version.js coeur/page.js coeur/temps.js coeur/messages.js coeur/noms-des-formats.js coeur/empreinte.js coeur/conversion-noms.js coeur/journal-erreurs.js
 /* Conversion des noms du groupe « journée » : une donnée écrite avec les anciens noms courts est relue avec les noms
    entiers de la vraie table (journal des erreurs, widgets de l'Accueil, culture du jour, journal des actions de
    l'assistant) ; idempotente. */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { ConversionNoms } from "../../src/coeur/conversion-noms.js";
+import { JournalErreurs } from "../../src/coeur/journal-erreurs.js";
+
 // une donnée ancienne s'écrit ici comme dans son fichier, en texte JSON : ses noms courts ne sont pas ceux du code
 const ancienne = texte => JSON.parse(texte);
 

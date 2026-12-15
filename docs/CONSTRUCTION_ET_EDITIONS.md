@@ -47,7 +47,7 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
    `build/valeurs-autorisees.txt` **arrête la construction** (cliquet : ces nombres ne peuvent que diminuer ; une
    feuille nouvelle part de zéro). Les scripts JavaScript ne sont pas comptés.
    **Cliquets de propreté** (`build/cliquets.py`, lot F de l'audit, 13 novembre 2026) : même principe, dans
-   `build/cliquets-autorises.txt`, pour les `catch {}` vides de chaque module JavaScript, les `!important` et les
+   `build/cliquets-autorises.txt`, pour les `!important` et les
    `z-index` écrits en nombre à partir de 10 de chaque feuille ; un nombre ne peut que diminuer.
    **Garde-fou des repères** (`build/reperes.py`, aussi lançable seul) : chaque cible de visite ou de tutoriel
    doit être `#id`, `@nom` ou `#id [data-x="y"]`, et chaque `@nom` déclaré par une seule ligne `data-tour` de `src/`
@@ -76,7 +76,7 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `horsMetiers` | `eleves/metiers.js` | `horsMetiers` de la configuration |
 | `banqueCP` | `tableaux/banque-images.js` (`BANQUE_CP`) | illustrations de `vendor/banque-cp/`, chacune avec son image |
 | `themesIntegres`, `themesTextures` | `themes/themes-importes.js` | thèmes livrés (générateurs de `themes/` qui définissent `pack_integre` ; aucun depuis le 13 décembre 2026) et leurs images partagées, écrites une seule fois |
-| `applisIntegrees` | `applis/applis.js` | applis de `src/applis/integrees/` |
+| `applisIntegrees` | `applis/applis.js` | applis de `src/applis/integrees/` ; la page de chaque appli est rangée **en texte** (JSON où chaque `<` est écrit `\u003c`), plus en base64 : environ un tiers de moins, mêmes octets une fois la page déposée dans « Applis/<dossier> » (`tests/applis_integrees.py` compare les empreintes) |
 | `licences` | `coeur/licences.js` | textes complets des licences (`LICENSE`, `vendor/polices/LICENCE-*.txt`, `vendor/pdfjs/LICENSE`, `vendor/geo/LICENCES.txt`, `vendor/banque-cp/SOURCE.md` : liste `LICENCES` de `build/construire.py`), lus dans Réglages › À propos |
 | `modeleEdtXlsx` | `journee/edt-excel.js` | modèle Excel d'emploi du temps (`vendor/modeles/`) en base64 |
 

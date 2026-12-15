@@ -13,6 +13,185 @@ import { TexteRiche } from "./texte-riche.js";
 import { Imagier } from "./imagier.js";
 import { Atelier } from "./atelier.js";
 
+/* ---------- la taille de chaque sorte d'élément, qui découle de son contenu ---------- */
+
+/* une opération : des cases carrées ; une largeur changée à la main change la taille des cases */
+function tailleOperation(e) {
+  const pose = Atelier.poseOp(e);
+  e.tailleCase = Atelier.bornes(+e.tailleCase || 6, 4, 12);
+  if (e.colonnes && Math.abs(e.w - e.tailleCase * e.colonnes) > 0.4)
+    e.tailleCase = Atelier.bornes(Math.round((e.w / e.colonnes) * 2) / 2, 4, 12);
+  e.colonnes = pose.cols;
+  e.w = e.tailleCase * pose.cols;
+  e.h = Math.round(Atelier.hOp(pose, e.tailleCase) * 100) / 100;
+}
+
+/* une réponse : des lignes l'une sous l'autre, ou une rangée de cases après l'étiquette */
+function tailleReponse(e) {
+  e.n = Atelier.bornes(Math.round(+e.n || 1), 1, 20);
+  e.nbc = Atelier.bornes(Math.round(+e.nbc || 1), 1, 12);
+  e.esp = +e.esp || 10;
+  if (e.forme === "cases") {
+    e.h = e.esp;
+    e.w = Atelier.largeurEtiquette(e) + e.nbc * (e.esp + 2);
+  } else e.h = e.n * e.esp;
+}
+
+/* du matériel de numération : la place des plaques, barres, cubes ou jetons */
+function tailleMateriel(e) {
+  e.cote = Atelier.bornes(+e.cote || 3, 2, 12);
+  e.n = Atelier.bornes(Math.round(+e.n || 0), 0, 100);
+  e.centaines = Atelier.bornes(Math.round(+e.centaines || 0), 0, 9);
+  e.dizaines = Atelier.bornes(Math.round(+e.dizaines || 0), 0, 19);
+  e.unites = Atelier.bornes(Math.round(+e.unites || 0), 0, 19);
+  const geometrie = Atelier.geoMat(e);
+  e.w = Math.round(geometrie.w * 100) / 100;
+  e.h = Math.round(geometrie.h * 100) / 100;
+}
+
+/* une horloge : ronde, avec la place de l'heure écrite en chiffres dessous */
+function tailleHorloge(e) {
+  e.w = Atelier.bornes(e.w, 20, 120);
+  e.h = e.w + (e.numerique && e.numerique !== "aucun" ? 11 : 0);
+}
+
+/* une fraction : n parts dont k sont colorées ; le disque est carré, la droite a une hauteur fixe */
+function tailleFraction(e) {
+  e.n = Atelier.bornes(Math.round(+e.n || 1), 1, 20);
+  e.partsColoriees = Atelier.bornes(Math.round(+e.partsColoriees || 0), 0, e.n);
+  e.unites = Atelier.bornes(Math.round(+e.unites || 1), 1, 10);
+  if (e.modele === "disque") e.h = e.w;
+  else if (e.modele === "droite") e.h = 16;
+  else e.h = Math.max(5, e.h);
+}
+
+/* un dessin : la hauteur ajoute la place du mot écrit sous le dessin */
+function tailleDessin(e) {
+  e.w = Atelier.bornes(+e.w || 24, 8, 140);
+  e.taille = Atelier.bornes(+e.taille || 14, 8, 40);
+  e.h = Math.round((e.w + (e.mot ? e.taille * 0.3528 * 1.45 : 0)) * 100) / 100;
+}
+
+/* des mots à relier : un pas (e.pas mm) par mot de la colonne la plus longue */
+function tailleRelier(e) {
+  const nombreLignes = Math.max(Atelier.liste(e.gauche).length, Atelier.liste(e.droite).length, 1);
+  e.pas = Atelier.bornes(+e.pas || 14, 7, 40);
+  e.taille = Atelier.bornes(+e.taille || 15, 8, 40);
+  e.h = nombreLignes * e.pas;
+  e.w = Math.max(40, e.w);
+}
+
+/* des étiquettes : la hauteur découle de leur rangement */
+function tailleEtiquettes(e) {
+  e.taille = Atelier.bornes(+e.taille || 16, 8, 48);
+  e.w = Math.max(20, e.w);
+  e.h = Math.round(Atelier.placerEtiq(e).h * 100) / 100;
+}
+
+/* la hauteur d'une frise suit la police : en dates, l'axe puis deux rangées d'évènements (trois dès cinq) ;
+   en cases, la rangée de cases et les bornes */
+function hauteurDeFrise(e) {
+  const taillePolice = e.taille * 0.3528;
+  if (e.modele !== "dates") {
+    const bornes = Atelier.liste(e.bornes).length ? 2.6 + taillePolice * 0.85 * 1.2 : 0;
+    return 1.5 + Math.max(8, taillePolice * 2.4) + 1.5 + bornes;
+  }
+  const nombreEvenements = Atelier.evenements(e.evenements).length;
+  if (!nombreEvenements) return taillePolice * 1.4 + 6;
+  return taillePolice * 1.4 + 3 + 6 + (nombreEvenements > 4 ? 3 : 2) * (taillePolice * 1.6 + 3);
+}
+
+/* une frise : au moins 40 mm de large */
+function tailleFrise(e) {
+  e.taille = Atelier.bornes(+e.taille || 12, 8, 28);
+  e.w = Math.max(40, e.w);
+  e.h = Math.round(hauteurDeFrise(e) * 100) / 100;
+}
+
+/* un graphique garde au moins 40 mm de large et 30 mm de haut */
+function tailleGraphique(e) {
+  e.taille = Atelier.bornes(+e.taille || 11, 8, 24);
+  e.w = Math.max(40, e.w);
+  e.h = Math.max(30, e.h);
+}
+
+/* des sons : de 1 à 8 cases carrées, espacées d'un quart de case ; la largeur découle de la hauteur */
+function tailleSons(e) {
+  e.n = Atelier.bornes(Math.round(+e.n || 1), 1, 8);
+  e.caseColoriee = Atelier.bornes(Math.round(+e.caseColoriee || 0), 0, e.n);
+  e.h = Atelier.bornes(+e.h || 9, 5, 24);
+  e.w = Math.round((e.n * e.h + (e.n - 1) * e.h * 0.25) * 100) / 100;
+}
+
+/* un tableau : au moins 5 mm par ligne et 8 mm par colonne */
+function tailleTableau(e) {
+  e.lignes = Atelier.bornes(Math.round(+e.lignes || 1), 1, 20);
+  e.colonnes = Atelier.bornes(Math.round(+e.colonnes || 1), 1, 10);
+  e.taille = Atelier.bornes(+e.taille || 12, 8, 28);
+  e.h = Math.max(5 * e.lignes, e.h);
+  e.w = Math.max(8 * e.colonnes, e.w);
+}
+
+/* la taille selon la sorte d'élément (les autres gardent celle qu'on leur donne) */
+const TAILLE_SELON_LE_TYPE = new Map([
+  ["operation", tailleOperation],
+  ["reponse", tailleReponse],
+  ["barres", e => (e.h = e.modele === "comparaison" ? 24 : 17)],
+  ["materiel", tailleMateriel],
+  ["horloge", tailleHorloge],
+  [
+    "monnaie",
+    e => {
+      e.w = Math.max(30, e.w);
+      e.h = Math.round(Atelier.placerMonnaie(e).h * 100) / 100;
+    },
+  ],
+  ["fraction", tailleFraction],
+  ["dessin", tailleDessin],
+  ["relier", tailleRelier],
+  ["etiquettes", tailleEtiquettes],
+  ["frise", tailleFrise],
+  ["graphique", tailleGraphique],
+  ["sons", tailleSons],
+  ["tableau", tailleTableau],
+]);
+
+/* des lignes Seyès : des carreaux entiers (un carreau = 4 interlignes) */
+function formeSeyes(e) {
+  const marge = 4 * e.pas;
+  e.h = Math.max(marge, Math.round(e.h / marge) * marge);
+  e.w = Math.max(marge, Math.round(e.w / marge) * marge);
+}
+
+/* un tableau des nombres : des cases carrées, de 1 à 10 lignes de dix */
+function formeTableauDesNombres(e) {
+  e.lignes = Math.max(1, Math.min(10, +e.lignes || 1));
+  e.w = Math.max(40, e.w);
+  e.h = (e.w / 10) * e.lignes;
+}
+
+/* un quadrillage : des carreaux entiers */
+function formeQuadrillage(e) {
+  e.w = Math.max(e.pas, Math.round(e.w / e.pas) * e.pas);
+  e.h = Math.max(e.pas, Math.round(e.h / e.pas) * e.pas);
+}
+
+/* une image aux proportions gardées : la hauteur suit la largeur */
+function formeImage(e) {
+  if (e.prop && e.ratio) e.h = Math.max(2, Math.round((e.w / e.ratio) * 10) / 10);
+}
+
+/* la forme selon la sorte d'élément, une fois sa taille calculée : carreaux entiers, cases carrées, proportions */
+const FORME_SELON_LE_TYPE = new Map([
+  ["seyes", formeSeyes],
+  ["tabnombres", formeTableauDesNombres],
+  ["numeration", e => (e.lignes = Math.max(1, Math.min(8, +e.lignes || 1)))],
+  ["quadrillage", formeQuadrillage],
+  ["icone", e => (e.h = e.w = Math.max(4, Math.min(40, e.w)))],
+  ["droite", e => (e.h = 16)],
+  ["image", formeImage],
+]);
+
 Atelier.declarerPartie({
   grilleImg: "",
 
@@ -24,7 +203,8 @@ Atelier.declarerPartie({
           .filter(cle => Imagier.DESSINS[cle].cat === categorie)
           .map(
             cle =>
-              `<button type="button" data-img="${cle}" class="" title="${esc(Imagier.DESSINS[cle].nom)}" aria-label="${esc(Imagier.DESSINS[cle].nom)}"><svg viewBox="0 0 100 100" aria-hidden="true">${Imagier.svg(cle)}</svg></button>`
+              `<button type="button" data-img="${cle}" class="" title="${esc(Imagier.DESSINS[cle].nom)}" aria-label="${esc(Imagier.DESSINS[cle].nom)}">` +
+              `<svg viewBox="0 0 100 100" aria-hidden="true">${Imagier.svg(cle)}</svg></button>`
           )
           .join("")}`
     ).join("")}</div>`),
@@ -60,145 +240,14 @@ Atelier.declarerPartie({
   /* taille qui découle du contenu : cases d'une opération, lignes ou cases d'une réponse, hauteur d'un schéma ;
      sert aussi à la banque (composer) */
   taille(e) {
-    Atelier.tailleCalcul(e);
-    Atelier.tailleSchemas(e);
-  },
-
-  /* la taille d'une opération, d'une réponse, de barres, de matériel, d'une horloge ou d'une monnaie */
-  tailleCalcul(e) {
-    if (e.type === "operation") {
-      const pose = Atelier.poseOp(e);
-      e.tailleCase = Atelier.bornes(+e.tailleCase || 6, 4, 12);
-      if (e.colonnes && Math.abs(e.w - e.tailleCase * e.colonnes) > 0.4)
-        e.tailleCase = Atelier.bornes(Math.round((e.w / e.colonnes) * 2) / 2, 4, 12);
-      e.colonnes = pose.cols;
-      e.w = e.tailleCase * pose.cols;
-      e.h = Math.round(Atelier.hOp(pose, e.tailleCase) * 100) / 100;
-    }
-    if (e.type === "reponse") {
-      e.n = Atelier.bornes(Math.round(+e.n || 1), 1, 20);
-      e.nbc = Atelier.bornes(Math.round(+e.nbc || 1), 1, 12);
-      e.esp = +e.esp || 10;
-      if (e.forme === "cases") {
-        e.h = e.esp;
-        e.w = Atelier.largeurEtiquette(e) + e.nbc * (e.esp + 2);
-      } else e.h = e.n * e.esp;
-    }
-    if (e.type === "barres") e.h = e.modele === "comparaison" ? 24 : 17;
-    if (e.type === "materiel") {
-      e.cote = Atelier.bornes(+e.cote || 3, 2, 12);
-      e.n = Atelier.bornes(Math.round(+e.n || 0), 0, 100);
-      e.centaines = Atelier.bornes(Math.round(+e.centaines || 0), 0, 9);
-      e.dizaines = Atelier.bornes(Math.round(+e.dizaines || 0), 0, 19);
-      e.unites = Atelier.bornes(Math.round(+e.unites || 0), 0, 19);
-      const geometrie = Atelier.geoMat(e);
-      e.w = Math.round(geometrie.w * 100) / 100;
-      e.h = Math.round(geometrie.h * 100) / 100;
-    }
-    if (e.type === "horloge") {
-      e.w = Atelier.bornes(e.w, 20, 120);
-      e.h = e.w + (e.numerique && e.numerique !== "aucun" ? 11 : 0);
-    }
-    if (e.type === "monnaie") {
-      e.w = Math.max(30, e.w);
-      e.h = Math.round(Atelier.placerMonnaie(e).h * 100) / 100;
-    }
-  },
-
-  /* la taille d'une fraction, d'un dessin, de liens, d'étiquettes, d'une frise, d'un graphique, de sons ou d'un tableau */
-  tailleSchemas(e) {
-    // n parts dont k sont colorées ; le disque est carré, la droite a une hauteur fixe
-    if (e.type === "fraction") {
-      e.n = Atelier.bornes(Math.round(+e.n || 1), 1, 20);
-      e.partsColoriees = Atelier.bornes(Math.round(+e.partsColoriees || 0), 0, e.n);
-      e.unites = Atelier.bornes(Math.round(+e.unites || 1), 1, 10);
-      if (e.modele === "disque") e.h = e.w;
-      else if (e.modele === "droite") e.h = 16;
-      else e.h = Math.max(5, e.h);
-    }
-    // la hauteur ajoute la place du mot écrit sous le dessin
-    if (e.type === "dessin") {
-      e.w = Atelier.bornes(+e.w || 24, 8, 140);
-      e.taille = Atelier.bornes(+e.taille || 14, 8, 40);
-      e.h = Math.round((e.w + (e.mot ? e.taille * 0.3528 * 1.45 : 0)) * 100) / 100;
-    }
-    // la hauteur : un pas (e.pas mm) par mot de la colonne la plus longue
-    if (e.type === "relier") {
-      const nombreLignes = Math.max(Atelier.liste(e.gauche).length, Atelier.liste(e.droite).length, 1);
-      e.pas = Atelier.bornes(+e.pas || 14, 7, 40);
-      e.taille = Atelier.bornes(+e.taille || 15, 8, 40);
-      e.h = nombreLignes * e.pas;
-      e.w = Math.max(40, e.w);
-    }
-    // la hauteur découle du rangement des étiquettes
-    if (e.type === "etiquettes") {
-      e.taille = Atelier.bornes(+e.taille || 16, 8, 48);
-      e.w = Math.max(20, e.w);
-      e.h = Math.round(Atelier.placerEtiq(e).h * 100) / 100;
-    }
-    // la hauteur suit la police : en dates, l'axe puis deux rangées d'évènements (trois dès cinq) ; en cases, la rangée de cases et les bornes
-    if (e.type === "frise") {
-      e.taille = Atelier.bornes(+e.taille || 12, 8, 28);
-      e.w = Math.max(40, e.w);
-      const taillePolice = e.taille * 0.3528;
-      const nombreEvenements = Atelier.evenements(e.evenements).length;
-      e.h =
-        Math.round(
-          (e.modele === "dates"
-            ? nombreEvenements
-              ? taillePolice * 1.4 + 3 + 6 + (nombreEvenements > 4 ? 3 : 2) * (taillePolice * 1.6 + 3)
-              : taillePolice * 1.4 + 6
-            : 1.5 +
-              Math.max(8, taillePolice * 2.4) +
-              1.5 +
-              (Atelier.liste(e.bornes).length ? 2.6 + taillePolice * 0.85 * 1.2 : 0)) * 100
-        ) / 100;
-    }
-    // un graphique garde au moins 40 mm de large et 30 mm de haut
-    if (e.type === "graphique") {
-      e.taille = Atelier.bornes(+e.taille || 11, 8, 24);
-      e.w = Math.max(40, e.w);
-      e.h = Math.max(30, e.h);
-    }
-    // de 1 à 8 cases carrées, espacées d'un quart de case ; la largeur découle de la hauteur
-    if (e.type === "sons") {
-      e.n = Atelier.bornes(Math.round(+e.n || 1), 1, 8);
-      e.caseColoriee = Atelier.bornes(Math.round(+e.caseColoriee || 0), 0, e.n);
-      e.h = Atelier.bornes(+e.h || 9, 5, 24);
-      e.w = Math.round((e.n * e.h + (e.n - 1) * e.h * 0.25) * 100) / 100;
-    }
-    // au moins 5 mm par ligne et 8 mm par colonne
-    if (e.type === "tableau") {
-      e.lignes = Atelier.bornes(Math.round(+e.lignes || 1), 1, 20);
-      e.colonnes = Atelier.bornes(Math.round(+e.colonnes || 1), 1, 10);
-      e.taille = Atelier.bornes(+e.taille || 12, 8, 28);
-      e.h = Math.max(5 * e.lignes, e.h);
-      e.w = Math.max(8 * e.colonnes, e.w);
-    }
+    TAILLE_SELON_LE_TYPE.get(e.type)?.(e);
   },
 
   /* la taille suit le contenu : carreaux entiers, cases carrées, proportions d'une image */
   ajuster(e) {
     const format = Atelier.F();
     Atelier.taille(e);
-    if (e.type === "seyes") {
-      const marge = 4 * e.pas;
-      e.h = Math.max(marge, Math.round(e.h / marge) * marge);
-      e.w = Math.max(marge, Math.round(e.w / marge) * marge);
-    }
-    if (e.type === "tabnombres") {
-      e.lignes = Math.max(1, Math.min(10, +e.lignes || 1));
-      e.w = Math.max(40, e.w);
-      e.h = (e.w / 10) * e.lignes;
-    }
-    if (e.type === "numeration") e.lignes = Math.max(1, Math.min(8, +e.lignes || 1));
-    if (e.type === "quadrillage") {
-      e.w = Math.max(e.pas, Math.round(e.w / e.pas) * e.pas);
-      e.h = Math.max(e.pas, Math.round(e.h / e.pas) * e.pas);
-    }
-    if (e.type === "icone") e.h = e.w = Math.max(4, Math.min(40, e.w));
-    if (e.type === "droite") e.h = 16;
-    if (e.type === "image" && e.prop && e.ratio) e.h = Math.max(2, Math.round((e.w / e.ratio) * 10) / 10);
+    FORME_SELON_LE_TYPE.get(e.type)?.(e);
     e.w = Math.max(2, Math.min(format.w, +e.w || 2));
     e.x = Math.max(0, Math.min(format.w - 4, +e.x || 0));
     e.y = Math.max(0, Math.min(format.h - 4, +e.y || 0));
@@ -234,11 +283,9 @@ Atelier.declarerPartie({
     Atelier.ajuster(e);
     els.push(e);
     if (type === "icone") {
-      const centre = endroit
-        ? Atelier.aimant(e)
-        : cible && Atelier.estTexte(cible) && !els.some(element => element.attache === cible.id)
-          ? cible
-          : null;
+      // posée à un endroit : sur le texte le plus proche ; sinon sur le texte choisi, s'il n'a pas déjà son icône
+      const libre = cible && Atelier.estTexte(cible) && !els.some(element => element.attache === cible.id),
+        centre = endroit ? Atelier.aimant(e) : libre && cible;
       if (centre) e.attache = centre.id;
     }
     Atelier.elementChoisi = e.id;
@@ -343,35 +390,8 @@ Atelier.declarerPartie({
 
   /* au relâcher : un simple toucher sur l'élément déjà choisi l'écrit ; un glissé le remet au-dessus */
   finGeste(souris, geste) {
-    const { e, k, deja, rect: rect } = geste;
-    if (!geste.bouge && deja && Atelier.estTexte(e)) return Atelier.ecrire(e);
-    if (!geste.bouge && deja && e.type === "seyes")
-      return Atelier.ecrireLigne(e, Math.floor(((souris.clientY - rect.top) / k - e.y) / (4 * e.pas)));
-    if (!geste.bouge && deja && e.type === "operation") {
-      const pointX = (souris.clientX - rect.left) / k - e.x,
-        pointY = (souris.clientY - rect.top) / k - e.y,
-        pose = Atelier.poseOp(e),
-        decalageOp = pose.rangeesRetenue ? e.tailleCase * 0.55 : 0;
-      Atelier.caseAct = {
-        id: e.id,
-        colonne: Atelier.bornes(Math.floor(pointX / e.tailleCase), pose.de, pose.cols - 1),
-        rangee: Atelier.bornes(
-          pointY < decalageOp ? 0 : pose.rangeesRetenue + Math.floor((pointY - decalageOp) / e.tailleCase),
-          0,
-          pose.rows - 1
-        ),
-      };
-      return Atelier.dessiner();
-    }
-    if (!geste.bouge && deja && e.type === "tableau") {
-      const pointX = (souris.clientX - rect.left) / k - e.x,
-        x = Atelier.colsTab(e);
-      return Atelier.ecrireCase(
-        e,
-        Math.floor(((souris.clientY - rect.top) / k - e.y) / (e.h / e.lignes)),
-        Math.max(0, x.findIndex(valeur => valeur > pointX) - 1)
-      );
-    }
+    const { e, deja } = geste;
+    if (!geste.bouge && deja && Atelier.seRemplitAuToucher(e)) return Atelier.toucherLElementChoisi(souris, geste);
     /* le dernier déplacé passe au-dessus (une petite icône ne reste pas sous un tableau), ses icônes aimantées avec lui */
     if (geste.bouge) {
       const siens = Atelier.P().elements.filter(element => element.attache === e.id);
@@ -382,6 +402,40 @@ Atelier.declarerPartie({
       ];
     }
     Atelier.dessiner();
+  },
+
+  /* un élément qu'un toucher remplit quand il est déjà choisi : un texte, des lignes, une opération, un tableau */
+  seRemplitAuToucher: e => Atelier.estTexte(e) || ["seyes", "operation", "tableau"].includes(e.type),
+
+  /* un toucher sur l'élément déjà choisi : écrire le texte, la ligne, la case de l'opération ou du tableau touchée */
+  toucherLElementChoisi(souris, geste) {
+    const { e, k, rect } = geste,
+      pointX = (souris.clientX - rect.left) / k - e.x,
+      pointY = (souris.clientY - rect.top) / k - e.y;
+    if (Atelier.estTexte(e)) return Atelier.ecrire(e);
+    if (e.type === "seyes") return Atelier.ecrireLigne(e, Math.floor(pointY / (4 * e.pas)));
+    if (e.type === "operation") {
+      Atelier.caseAct = Atelier.caseToucheeDansLOperation(e, pointX, pointY);
+      return Atelier.dessiner();
+    }
+    const x = Atelier.colsTab(e);
+    return Atelier.ecrireCase(
+      e,
+      Math.floor(pointY / (e.h / e.lignes)),
+      Math.max(0, x.findIndex(valeur => valeur > pointX) - 1)
+    );
+  },
+
+  /* la case d'une opération sous le point touché (en mm, depuis son coin) ; les retenues sont plus basses */
+  caseToucheeDansLOperation(e, pointX, pointY) {
+    const pose = Atelier.poseOp(e),
+      decalageOp = pose.rangeesRetenue ? e.tailleCase * 0.55 : 0,
+      rangee = pointY < decalageOp ? 0 : pose.rangeesRetenue + Math.floor((pointY - decalageOp) / e.tailleCase);
+    return {
+      id: e.id,
+      colonne: Atelier.bornes(Math.floor(pointX / e.tailleCase), pose.de, pose.cols - 1),
+      rangee: Atelier.bornes(rangee, 0, pose.rows - 1),
+    };
   },
 
   /* touches : Ctrl + Z et Ctrl + Y annulent et rétablissent (atelier-historique.js), Suppr efface l'élément choisi, les
@@ -577,7 +631,9 @@ Atelier.declarerPartie({
     i.dataset.c = colonne;
     i.spellcheck = false;
     i.setAttribute("aria-label", `Case ligne ${rangee + 1}, colonne ${colonne + 1}`);
-    i.style.cssText = `left:${e.x + x[colonne]}mm;top:${e.y + rangee * hauteurLigne}mm;width:${x[colonne + 1] - x[colonne]}mm;height:${hauteurLigne}mm;font-size:${+e.taille || 12}pt;padding:0 1mm;text-align:${Atelier.alignCase(e, rangee, colonne)};background:${TexteRiche.couleur(e.fonds?.[rangee + "," + colonne]) || "white"}`;
+    i.style.cssText =
+      `left:${e.x + x[colonne]}mm;top:${e.y + rangee * hauteurLigne}mm;width:${x[colonne + 1] - x[colonne]}mm;height:${hauteurLigne}mm;font-size:${+e.taille || 12}pt;padding:0 ` +
+      `1mm;text-align:${Atelier.alignCase(e, rangee, colonne)};background:${TexteRiche.couleur(e.fonds?.[rangee + "," + colonne]) || "white"}`;
     // Entrée ou Tab passe à la case suivante (Maj : la précédente) dans l'ordre de lecture ; Échap abandonne la saisie
     i.onkeydown = evenement => {
       if (evenement.key === "Enter" || evenement.key === "Tab") {

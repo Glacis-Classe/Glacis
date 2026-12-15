@@ -238,6 +238,61 @@ const Sonnerie = {
 };
 /* l'onglet Notes (notes.js) s'inscrit au chargement : le panneau l'appelle sans avoir à le connaître */
 let ongletNotes = null;
+/* vrai quand l'enseignant tape dans un champ du panneau : la boucle de chaque minute ne redessine pas sous ses doigts */
+function enTrainDeSaisir(conteneur) {
+  const actif = document.activeElement;
+  if (!conteneur.contains(actif)) return false;
+  if (actif.tagName === "TEXTAREA" || actif.tagName === "SELECT") return true;
+  return actif.tagName === "INPUT" && !["checkbox", "radio", "button", "range"].includes(actif.type);
+}
+/* l'état d'une alarme dans la liste du jour : « C'est noté » si elle sonne, noté, reporté, ou à venir */
+function etatDeLAlarmeHtml(x, e) {
+  if (e === "sonne") return `<button class="btn actionPrincipale" data-rappel-vu="${x.id}">C'est noté</button>`;
+  if (e === "vu") return `<span class="rappelVu">${svg("coche", "iconeSvg iconeDansTexte")}noté</span>`;
+  if (e === "attente") return `<span class="small">reporté</span>`;
+  return `<span class="small">à venir</span>`;
+}
+/* formulaire : ce qui manque pour enregistrer (texte, date, jours, heure), ou rien */
+function erreurDuFormulaire(x) {
+  if (!x.texte) return "Écrivez de quoi il faut se souvenir.";
+  if (x.quand === "date" && !x.date) return "Choisissez la date.";
+  if (x.quand === "semaine" && !x.jours?.length) return "Cochez au moins un jour.";
+  if (x.type === "alarme" && !/^\d\d:\d\d$/.test(x.heure || "")) return "Choisissez l'heure.";
+  return "";
+}
+/* le rappel à ranger, construit d'après le formulaire (les champs dans l'ordre où ils sont enregistrés) */
+function rappelDuFormulaire(x) {
+  const rappel = { id: x.id || "r" + Date.now().toString(36), type: x.type, texte: x.texte, quand: x.quand };
+  // une date : celle choisie, sinon aujourd'hui pour un nouveau rappel (un rappel modifié garde la sienne, ajoutée plus loin)
+  if (x.quand === "date") rappel.date = x.date;
+  else if (!(x.date && x.id)) rappel.date = texteDeLaDate(maintenant());
+  if (x.quand === "semaine") rappel.jours = x.jours;
+  if (x.type === "alarme")
+    Object.assign(rappel, { heure: x.heure, avance: x.avance || 0, son: !!x.son, sonId: x.sonId || "carillon" });
+  if (x.type === "note" && x.quand === "date" && x.garder === false) rappel.garder = false;
+  if (x.fini) Object.assign(rappel, { fini: true, finiLe: x.finiLe });
+  if (x.fait) rappel.fait = x.fait;
+  return rappel;
+}
+/* formulaire : les deux boutons du bas */
+const ANNULER_ENREGISTRER_RAPPEL = `<button class="btn" id="boutonAnnulerRappel">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerRappel">Enregistrer</button>`;
+/* formulaire : les trois façons de revenir d'un rappel */
+const QUAND_REVIENT = [
+  ["date", "📅 Un jour précis"],
+  ["semaine", "Chaque semaine"],
+  ["classe", "Chaque jour de classe"],
+];
+/* formulaire, « Chaque semaine » : une case par jour de classe */
+function joursDeLaSemaineHtml(x) {
+  const jour = ([j, nom]) =>
+    `<label class="caseACocher"><input type="checkbox" data-jour-semaine="${j}"${(x.jours || []).includes(j) ? " checked" : ""}> ${esc(nom)}</label>`;
+  return `<div class="joursSemaineRappel">${RP_JOURS.map(jour).join("")}</div>`;
+}
+/* formulaire d'une note : jusqu'à quand elle reste en jaune */
+function noteEnJauneHtml(x) {
+  const quand = x.quand === "date" ? "ce jour-là" : "ces jours-là";
+  return `<p class="small">La note reste en jaune ${quand}, jusqu'à ce que vous la cochiez.</p>`;
+}
 /** Les rappels : alarmes et notes, le « ! » de la barre, le panneau à deux onglets (Alarmes, Notes), l'alerte qui sonne et les sons de l'alarme (Sonnerie). */
 const Rappels = {
   /** L'onglet Notes s'inscrit ici (notes.js, chargé après ce module) : le panneau lui demande ses notes, son écran et son éditeur.
@@ -319,15 +374,17 @@ const Rappels = {
     if (x.type === "note" && x.rappel === false) return null; // note sans rappel visuel (Notes)
     if (!this.concerne(x, date)) return null;
     const jourIso = texteDeLaDate(date);
-    if (x.type === "note") {
-      if (x.quand === "date" && x.fini) return (x.finiLe || jourIso) >= jourIso ? "fait" : null;
-      return x.fait?.[jourIso] ? "fait" : "actif";
-    }
+    if (x.type === "note") return this.etatDUneNote(x, jourIso);
     if (x.vu?.[jourIso]) return "vu";
     if (x.report?.[jourIso] && date.getTime() < x.report[jourIso]) return "attente";
     return date.getHours() * 60 + date.getMinutes() >= this.heureEnMinutes(x.heure) - (x.avance || 0)
       ? "sonne"
       : "avenir";
+  },
+  /* l'état d'une note ce jour-là : faite (cochée), ou active ; une note à date finie disparaît les jours suivants */
+  etatDUneNote(x, jourIso) {
+    if (x.quand === "date" && x.fini) return (x.finiLe || jourIso) >= jourIso ? "fait" : null;
+    return x.fait?.[jourIso] ? "fait" : "actif";
   },
   /** Les rappels d'aujourd'hui avec leur état, les alarmes triées par heure. */
   aujourdhui() {
@@ -355,7 +412,9 @@ const Rappels = {
       sonnent = entrees.filter(entree => entree.e === "sonne"),
       notes = entrees.filter(entree => entree.e === "actif"),
       avenir = entrees.filter(entree => entree.e === "avenir" || entree.e === "attente");
-    const classe = sonnent.length ? "sonne" : notes.length ? "note" : "";
+    let classe = "";
+    if (sonnent.length) classe = "sonne";
+    else if (notes.length) classe = "note";
     if (pastille.dataset.classePastille !== classe || force) {
       pastille.className = classe;
       pastille.dataset.classePastille = classe;
@@ -363,15 +422,16 @@ const Rappels = {
     const nombre = sonnent.length || notes.length;
     const html = `<b>!</b>${nombre > 1 ? `<i class="nb">${nombre}</i>` : ""}`;
     if (pastille.innerHTML !== html) pastille.innerHTML = html;
-    pastille.title = sonnent.length
-      ? "Rappel : " + sonnent.map(entree => entree.x.texte).join(" · ")
-      : notes.length
-        ? "À ne pas oublier : " + notes.map(entree => this.libelle(entree.x)).join(" · ")
-        : avenir.length
-          ? `Prochaine alarme : ${this.heure(avenir[0].x.heure)} · ${avenir[0].x.texte}`
-          : "Rappels : alarmes et notes à ne pas oublier";
+    pastille.title = this.titreDeLaPastille(sonnent, notes, avenir);
     this.temoin(classe, nombre, pastille.title);
     this.alerte(sonnent, force);
+  },
+  /* l'info-bulle du « ! » : les alarmes qui sonnent, sinon les notes du jour, sinon la prochaine alarme */
+  titreDeLaPastille(sonnent, notes, avenir) {
+    if (sonnent.length) return "Rappel : " + sonnent.map(entree => entree.x.texte).join(" · ");
+    if (notes.length) return "À ne pas oublier : " + notes.map(entree => this.libelle(entree.x)).join(" · ");
+    if (avenir.length) return `Prochaine alarme : ${this.heure(avenir[0].x.heure)} · ${avenir[0].x.texte}`;
+    return "Rappels : alarmes et notes à ne pas oublier";
   },
   /* le « ! » est toujours visible dans la barre de menus (l'ancien témoin des languettes rangées, #entRp, a disparu le
      11 novembre 2026) ; le corps de page garde ses classes rpNote / rpSonne (jaune : une note · rouge : une alarme) */
@@ -395,13 +455,7 @@ const Rappels = {
         }
         const instant = maintenant(),
           minutes = instant.getHours() * 60 + instant.getMinutes();
-        bandeau.innerHTML = sonnent
-          .map(({ x }) => {
-            const reste = this.heureEnMinutes(x.heure) - minutes;
-            return `<div class="bandeauAlarme"><span class="clocheAlarme">🔔</span><div class="texteAlarme"><b>${esc(x.texte)}</b><span>${this.heure(x.heure)}${reste > 0 ? ` · dans ${reste} min` : reste === 0 ? " · maintenant" : ""}</span></div>
-            ${x.son && !x.muet?.[texteDeLaDate(instant)] ? `<button class="btn" data-muet="${x.id}" title="Couper le son, l'alarme reste affichée">${svg("muet")}</button>` : ""}<button class="btn" data-rep="${x.id}" title="Me le rappeler dans 5 minutes">+ 5 min</button><button class="btn actionPrincipale" data-rappel-vu="${x.id}">C'est noté</button></div>`;
-          })
-          .join("");
+        bandeau.innerHTML = sonnent.map(({ x }) => this.alarmeDuBandeauHtml(x, instant, minutes)).join("");
         bandeau
           .querySelectorAll("[data-rappel-vu]")
           .forEach(bouton => (bouton.onclick = () => this.vu(bouton.dataset.rappelVu)));
@@ -421,6 +475,21 @@ const Rappels = {
       }
     }
     Sonnerie.maj(sonnent);
+  },
+  /* une alarme du bandeau : texte, heure (dans combien de minutes), couper le son, « + 5 min », « C'est noté » */
+  alarmeDuBandeauHtml(x, instant, minutes) {
+    const reste = this.heureEnMinutes(x.heure) - minutes;
+    let quand = "";
+    if (reste > 0) quand = ` · dans ${reste} min`;
+    else if (reste === 0) quand = " · maintenant";
+    const couper =
+      x.son && !x.muet?.[texteDeLaDate(instant)]
+        ? `<button class="btn" data-muet="${x.id}" title="Couper le son, l'alarme reste affichée">${svg("muet")}</button>`
+        : "";
+    const plusTard = `<button class="btn" data-rep="${x.id}" title="Me le rappeler dans 5 minutes">+ 5 min</button>`,
+      cestNote = `<button class="btn actionPrincipale" data-rappel-vu="${x.id}">C'est noté</button>`;
+    return `<div class="bandeauAlarme"><span class="clocheAlarme">🔔</span><div class="texteAlarme"><b>${esc(x.texte)}</b><span>${this.heure(x.heure)}${quand}</span></div>
+            ${couper}${plusTard}${cestNote}</div>`;
   },
   /** Marque une alarme comme « vue » aujourd'hui. */
   vu(id) {
@@ -477,25 +546,27 @@ const Rappels = {
   },
   /** Le texte court qui dit quand revient un rappel (« chaque lundi », « le 3 décembre »…). */
   resume(x) {
-    const quand =
-      x.quand === "semaine"
-        ? "chaque " +
-          (x.jours || [])
-            .map(j => RP_JOURS.find(repereJour => repereJour[0] === j)?.[1])
-            .filter(Boolean)
-            .join(", ")
-        : x.quand === "classe"
-          ? "chaque jour de classe"
-          : x.type === "note"
-            ? x.garder === false
-              ? "le " + dateTexte(dateDuTexte(x.date))
-              : x.date && x.date > texteDeLaDate(maintenant())
-                ? "à partir du " + dateTexte(dateDuTexte(x.date)) + ", jusqu'à ce que ce soit fait"
-                : "jusqu'à ce que ce soit fait"
-            : "le " + dateTexte(dateDuTexte(x.date));
-    return x.type === "alarme"
-      ? `${quand}, ${this.heure(x.heure)}${x.avance ? ` (${x.avance} min avant)` : ""}${x.son ? " · " + Sonnerie.nom(x.sonId || "carillon") : ""}`
-      : quand;
+    const quand = this.quandRevient(x);
+    if (x.type !== "alarme") return quand;
+    const avance = x.avance ? ` (${x.avance} min avant)` : "",
+      son = x.son ? " · " + Sonnerie.nom(x.sonId || "carillon") : "";
+    return `${quand}, ${this.heure(x.heure)}${avance}${son}`;
+  },
+  /* quand revient un rappel : chaque semaine, chaque jour de classe, une date, ou une note gardée jusqu'à ce qu'elle soit faite */
+  quandRevient(x) {
+    if (x.quand === "semaine")
+      return (
+        "chaque " +
+        (x.jours || [])
+          .map(j => RP_JOURS.find(repereJour => repereJour[0] === j)?.[1])
+          .filter(Boolean)
+          .join(", ")
+      );
+    if (x.quand === "classe") return "chaque jour de classe";
+    if (x.type !== "note" || x.garder === false) return "le " + dateTexte(dateDuTexte(x.date));
+    if (x.date && x.date > texteDeLaDate(maintenant()))
+      return "à partir du " + dateTexte(dateDuTexte(x.date)) + ", jusqu'à ce que ce soit fait";
+    return "jusqu'à ce que ce soit fait";
   },
   /* Aujourd'hui, demain, prochain jour de classe, lundi prochain */
   raccourcis() {
@@ -542,15 +613,7 @@ const Rappels = {
     const conteneur = this.corps;
     if (!conteneur?.isConnected) return;
     /* la boucle de chaque minute ne redessine pas sous les doigts */
-    const actif = document.activeElement;
-    if (
-      !force &&
-      conteneur.contains(actif) &&
-      (actif.tagName === "TEXTAREA" ||
-        actif.tagName === "SELECT" ||
-        (actif.tagName === "INPUT" && !["checkbox", "radio", "button", "range"].includes(actif.type)))
-    )
-      return;
+    if (!force && enTrainDeSaisir(conteneur)) return;
     if (this.edition?.type === "note") return ongletNotes.editeur(conteneur);
     const notesOk = this.notesPermises();
     if (!notesOk) this.onglet = "alarmes";
@@ -560,10 +623,7 @@ const Rappels = {
       ).length,
       nombreNotes = ongletNotes.notes().filter(note => !note.archive).length,
       jaune = this.aujourdhui().some(entree => entree.x.type === "note" && entree.e === "actif");
-    const onglet = notesOk
-      ? `<div class="boutonsSegmentes rpOng" role="tablist"><button class="btn${this.onglet === "alarmes" ? " on" : ""}" data-onglet-rappels="alarmes" role="tab" aria-selected="${this.onglet === "alarmes"}">${svg("cloche", "iconeSvg iconeDansTexte")}Alarmes${nombreAlarmes ? ` <i class="pastilleNombreNotes">${nombreAlarmes}</i>` : ""}</button>
-      <button class="btn${this.onglet === "notes" ? " on" : ""}" data-onglet-rappels="notes" role="tab" aria-selected="${this.onglet === "notes"}">${svg("notes", "iconeSvg iconeDansTexte")}Notes${nombreNotes ? ` <i class="pastilleNombreNotes${jaune ? " jaune" : ""}">${nombreNotes}</i>` : ""}</button></div>`
-      : "";
+    const onglet = notesOk ? this.ongletsHtml(nombreAlarmes, nombreNotes, jaune) : "";
     if (this.onglet === "notes" && notesOk) {
       conteneur.innerHTML = `<div class="panneauEnColonne panneauNotes">${onglet}${ongletNotes.html()}</div>`;
       ongletNotes.brancher(conteneur);
@@ -587,6 +647,17 @@ const Rappels = {
       .querySelectorAll("[data-onglet-rappels]")
       .forEach(element => (element.onclick = () => this.choisirOnglet(element.dataset.ongletRappels)));
   },
+  /* les deux onglets du panneau, chacun avec son nombre (la pastille des notes est jaune s'il en reste une à faire) */
+  ongletsHtml(nombreAlarmes, nombreNotes, jaune) {
+    const onglet = (cle, icone, nomOnglet, pastille) =>
+      `<button class="btn${this.onglet === cle ? " on" : ""}" data-onglet-rappels="${cle}" role="tab" aria-selected="${this.onglet === cle}">` +
+      `${svg(icone, "iconeSvg iconeDansTexte")}${nomOnglet}${pastille}</button>`;
+    const pastilleAlarmes = nombreAlarmes ? ` <i class="pastilleNombreNotes">${nombreAlarmes}</i>` : "",
+      classeNotes = jaune ? "pastilleNombreNotes jaune" : "pastilleNombreNotes",
+      pastilleNotes = nombreNotes ? ` <i class="${classeNotes}">${nombreNotes}</i>` : "";
+    return `<div class="boutonsSegmentes rpOng" role="tablist">${onglet("alarmes", "cloche", "Alarmes", pastilleAlarmes)}
+      ${onglet("notes", "notes", "Notes", pastilleNotes)}</div>`;
+  },
   /** Dessine l'onglet Alarmes dans le panneau (ou le formulaire en cours). */
   rendreAlarmes() {
     const conteneur = this.corps;
@@ -601,46 +672,68 @@ const Rappels = {
     const instant = maintenant(),
       entrees = this.aujourdhui(),
       tags = Calendrier.estEcole(instant) || Calendrier.tags(instant).length ? Calendrier.tags(instant) : [];
-    /** Une ligne de la liste du jour : une note à cocher ou une alarme avec ses boutons. */
-    const ligne = ({ x, e }) =>
-      x.type === "note"
-        ? `<label class="ligneRappel note${e === "fait" ? " fait" : ""}"><input type="checkbox" data-cocher="${x.id}"${e === "fait" ? " checked" : ""}><span class="texteRappel">${esc(x.texte)}</span><button class="btn mini" data-modifier="${x.id}" title="Modifier">${svg("crayonEdit")}</button></label>`
-        : `<div class="ligneRappel alarme ${e}"><span class="heureRappel">${this.heure(x.heure)}</span><span class="texteRappel">${esc(x.texte)}${x.avance ? ` <span class="small">(${x.avance} min avant)</span>` : ""}</span>
-          ${e === "sonne" ? `<button class="btn actionPrincipale" data-rappel-vu="${x.id}">C'est noté</button>` : e === "vu" ? `<span class="rappelVu">${svg("coche", "iconeSvg iconeDansTexte")}noté</span>` : e === "attente" ? `<span class="small">reporté</span>` : `<span class="small">à venir</span>`}<button class="btn mini" data-modifier="${x.id}" title="Modifier">${svg("crayonEdit")}</button></div>`;
     const tout = this.liste().filter(rappel => rappel.type === "alarme" || this.notesVisibles());
+    const calendrier = tags.length
+      ? `<div class="rpCal"><span class="small">Au calendrier :</span> ${tags.map(etiquette => Calendrier.tagHtml(etiquette)).join(" ")}</div>`
+      : "";
+    const nouvelleNote = this.notesVisibles()
+      ? `<button class="btn" data-nouvelle-note-ou-alarme="note">${svg("notes", "iconeSvg iconeDansTexte")}Nouvelle note</button>`
+      : "";
+    const nouvelleAlarme = `<button class="btn actionPrincipale" data-nouvelle-note-ou-alarme="alarme">${svg("cloche", "iconeSvg iconeDansTexte")}Nouvelle alarme</button>`;
+    const fleche = ouvert => svg(ouvert ? "bas" : "suivant", "iconeSvg iconeDansTexte");
     return `<div class="panneauEnColonne">
       <h4>Aujourd'hui <span class="small">${esc(dateTexte(instant))}</span></h4>
-      <div class="rpListe">${entrees.map(ligne).join("") || `<p class="small">Rien de prévu aujourd'hui.</p>`}</div>
-      ${tags.length ? `<div class="rpCal"><span class="small">Au calendrier :</span> ${tags.map(etiquette => Calendrier.tagHtml(etiquette)).join(" ")}</div>` : ""}
-      <div class="boutonsNouveauRappel"><button class="btn actionPrincipale" data-nouvelle-note-ou-alarme="alarme">${svg("cloche", "iconeSvg iconeDansTexte")}Nouvelle alarme</button>${this.notesVisibles() ? `<button class="btn" data-nouvelle-note-ou-alarme="note">${svg("notes", "iconeSvg iconeDansTexte")}Nouvelle note</button>` : ""}</div>
-      <button class="rpTous" id="rpTous">${svg(this.tous ? "bas" : "suivant", "iconeSvg iconeDansTexte")}Tous les rappels (${tout.length})</button>
-      ${
-        this.tous
-          ? `<div class="rpListe">${
-              tout
-                .map(
-                  rappel => `<div class="ligneRappel ligneTousRappels"><span>${rappel.type === "alarme" ? "🔔" : "📝"}</span><span class="texteRappel">${esc(rappel.texte)}<br><span class="small">${esc(this.resume(rappel))}</span></span>
-        <button class="btn mini" data-modifier="${rappel.id}" title="Modifier">${svg("crayonEdit")}</button><button class="btn mini" data-sup="${rappel.id}" title="Supprimer">${svg("fermer")}</button></div>`
-                )
-                .join("") || `<p class="small">Aucun rappel.</p>`
-            }</div>`
-          : ""
-      }
-      <button class="rpTous" id="rpSons">${svg(this.voirSons ? "bas" : "suivant", "iconeSvg iconeDansTexte")}Sons des alarmes</button>
-      ${
-        this.voirSons
-          ? `<div class="rpSons"><label>Volume <input type="range" id="curseurVolumeSonnerie" min="0.1" max="1" step="0.05" value="${Sonnerie.volume()}"></label>
-        <div class="rpListe">${Sonnerie.liste()
-          .map(
-            ([id, nom]) =>
-              `<div class="ligneRappel ligneTousRappels"><span class="texteRappel">${esc(nom)}</span><button class="btn mini" data-ess="${esc(id)}" title="Écouter">${svg("lectureMedia")}</button>${id.startsWith("perso:") ? `<button class="btn mini" data-retirer-son="${esc(id)}" title="Retirer ce son">${svg("fermer")}</button>` : ""}</div>`
-          )
-          .join("")}</div>
-        <button class="btn" id="rpImpS2">${svg("importer", "iconeSvg iconeDansTexte")}Ajouter mon son (mp3, wav…)</button><input type="file" id="rpImpF2" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
-        <p class="small">Le son choisi pour une alarme tourne en boucle jusqu'à « C'est noté », « + 5 min » ou 🔇.</p></div>`
-          : ""
-      }
+      <div class="rpListe">${entrees.map(entree => this.ligneDuJourHtml(entree)).join("") || `<p class="small">Rien de prévu aujourd'hui.</p>`}</div>
+      ${calendrier}
+      <div class="boutonsNouveauRappel">${nouvelleAlarme}${nouvelleNote}</div>
+      <button class="rpTous" id="rpTous">${fleche(this.tous)}Tous les rappels (${tout.length})</button>
+      ${this.tous ? this.tousLesRappelsHtml(tout) : ""}
+      <button class="rpTous" id="rpSons">${fleche(this.voirSons)}Sons des alarmes</button>
+      ${this.voirSons ? this.sonsDesAlarmesHtml() : ""}
       <p class="small">Gris : rien à signaler · jaune : une note à ne pas oublier · rouge clignotant : une alarme.</p></div>`;
+  },
+  /* une ligne de la liste du jour : une note à cocher, ou une alarme avec son état et ses boutons */
+  ligneDuJourHtml({ x, e }) {
+    const modifier = `<button class="btn mini" data-modifier="${x.id}" title="Modifier">${svg("crayonEdit")}</button>`;
+    if (x.type === "note") {
+      const faite = e === "fait";
+      const caseACocher = `<input type="checkbox" data-cocher="${x.id}"${faite ? " checked" : ""}>`;
+      return `<label class="ligneRappel note${faite ? " fait" : ""}">${caseACocher}<span class="texteRappel">${esc(x.texte)}</span>${modifier}</label>`;
+    }
+    const avance = x.avance ? ` <span class="small">(${x.avance} min avant)</span>` : "";
+    return `<div class="ligneRappel alarme ${e}"><span class="heureRappel">${this.heure(x.heure)}</span><span class="texteRappel">${esc(x.texte)}${avance}</span>
+          ${etatDeLAlarmeHtml(x, e)}${modifier}</div>`;
+  },
+  /* la liste dépliée de tous les rappels : texte, quand il revient, modifier, supprimer */
+  tousLesRappelsHtml(tout) {
+    // une ligne par rappel : son icône, son texte et quand il revient, puis modifier et supprimer
+    const ligne = rappel => {
+      const boutons =
+        `<button class="btn mini" data-modifier="${rappel.id}" title="Modifier">${svg("crayonEdit")}</button>` +
+        `<button class="btn mini" data-sup="${rappel.id}" title="Supprimer">${svg("fermer")}</button>`;
+      const texteHtml = `${esc(rappel.texte)}<br><span class="small">${esc(this.resume(rappel))}</span>`;
+      return `<div class="ligneRappel ligneTousRappels"><span>${rappel.type === "alarme" ? "🔔" : "📝"}</span><span class="texteRappel">${texteHtml}</span>
+        ${boutons}</div>`;
+    };
+    return `<div class="rpListe">${tout.map(ligne).join("") || `<p class="small">Aucun rappel.</p>`}</div>`;
+  },
+  /* la section dépliée « Sons des alarmes » : volume, un son par ligne (écouter, retirer un son importé), importer */
+  sonsDesAlarmesHtml() {
+    // une ligne par son : son nom, écouter, et retirer s'il a été importé
+    const son = ([id, nom]) => {
+      const retirer = id.startsWith("perso:")
+        ? `<button class="btn mini" data-retirer-son="${esc(id)}" title="Retirer ce son">${svg("fermer")}</button>`
+        : "";
+      const ecouter = `<button class="btn mini" data-ess="${esc(id)}" title="Écouter">${svg("lectureMedia")}</button>`;
+      return `<div class="ligneRappel ligneTousRappels"><span class="texteRappel">${esc(nom)}</span>${ecouter}${retirer}</div>`;
+    };
+    const importer =
+      `<button class="btn" id="rpImpS2">${svg("importer", "iconeSvg iconeDansTexte")}Ajouter mon son (mp3, wav…)</button>` +
+      `<input type="file" id="rpImpF2" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>`;
+    return `<div class="rpSons"><label>Volume <input type="range" id="curseurVolumeSonnerie" min="0.1" max="1" step="0.05" value="${Sonnerie.volume()}"></label>
+        <div class="rpListe">${Sonnerie.liste().map(son).join("")}</div>
+        ${importer}
+        <p class="small">Le son choisi pour une alarme tourne en boucle jusqu'à « C'est noté », « + 5 min » ou 🔇.</p></div>`;
   },
   /* la section « Sons des alarmes » : volume, écoute, ajout et retrait d'un son */
   brancherSons(conteneur) {
@@ -764,50 +857,58 @@ const Rappels = {
   },
   /* le formulaire d'une alarme (ou d'une note ancienne) : texte, quand, heure, son */
   htmlFormulaire(x, estAlarme, nouveau) {
+    let enTete = "Modifier le rappel";
+    if (nouveau) enTete = estAlarme ? "Nouvelle alarme" : "Nouvelle note";
+    const typeDeRappel =
+      `<button class="btn${estAlarme ? " on" : ""}" data-type-rappel="alarme">${svg("cloche", "iconeSvg iconeDansTexte")}Alarme</button>` +
+      `<button class="btn${estAlarme ? "" : " on"}" data-type-rappel="note">${svg("notes", "iconeSvg iconeDansTexte")}Note à ne pas oublier</button>`;
+    const exemple = estAlarme
+      ? "Ex. : départ piscine, rendez-vous avec les parents de…"
+      : "Ex. : rapporter les autorisations de sortie";
+    const champTexte = `<input type="text" id="champTexteRappel" maxlength="120" value="${esc(x.texte)}" placeholder="${exemple}">`;
+    const quand = ([cle, libelle]) =>
+      `<button class="btn${x.quand === cle ? " on" : ""}" data-quand="${cle}">${esc(libelle)}</button>`;
+    const supprimer = nouveau
+      ? ""
+      : `<button class="btn danger" id="boutonSupprimerRappel">Supprimer</button><span style="flex:1"></span>`;
     return `<div class="panneauEnColonne formulaireRappel">
-      <h4>${nouveau ? (estAlarme ? "Nouvelle alarme" : "Nouvelle note") : "Modifier le rappel"}</h4>
-      <div class="boutonsSegmentes"><button class="btn${estAlarme ? " on" : ""}" data-type-rappel="alarme">${svg("cloche", "iconeSvg iconeDansTexte")}Alarme</button><button class="btn${estAlarme ? "" : " on"}" data-type-rappel="note">${svg("notes", "iconeSvg iconeDansTexte")}Note à ne pas oublier</button></div>
-      <label>${estAlarme ? "Pour quoi ?" : "Quoi ?"}<input type="text" id="champTexteRappel" maxlength="120" value="${esc(x.texte)}" placeholder="${estAlarme ? "Ex. : départ piscine, rendez-vous avec les parents de…" : "Ex. : rapporter les autorisations de sortie"}"></label>
-      <div class="boutonsSegmentes">${[
-        ["date", "📅 Un jour précis"],
-        ["semaine", "Chaque semaine"],
-        ["classe", "Chaque jour de classe"],
-      ]
-        .map(
-          ([cle, libelle]) =>
-            `<button class="btn${x.quand === cle ? " on" : ""}" data-quand="${cle}">${esc(libelle)}</button>`
-        )
-        .join("")}</div>
-      ${
-        x.quand === "date"
-          ? `<div class="rpJour"><label>Le <input type="date" id="rpDate" value="${esc(x.date || texteDeLaDate(maintenant()))}"></label>
-        <span class="boutonsSegmentes">${this.raccourcis()
-          .map(
-            ([libelle, valeur]) =>
-              `<button class="btn mini${(x.date || texteDeLaDate(maintenant())) === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${esc(libelle)}</button>`
-          )
-          .join(
-            ""
-          )}</span><span class="small" id="rpJourT">${esc(dateTexte(dateDuTexte(x.date || texteDeLaDate(maintenant()))))}</span></div>
-        ${estAlarme ? "" : `<label class="caseACocher"><input type="checkbox" id="rpGarder"${x.garder === false ? "" : " checked"}> si elle n'est pas cochée ce jour-là, la garder en jaune les jours suivants</label>`}`
-          : ""
-      }
-      ${x.quand === "semaine" ? `<div class="joursSemaineRappel">${RP_JOURS.map(([j, nom]) => `<label class="caseACocher"><input type="checkbox" data-jour-semaine="${j}"${(x.jours || []).includes(j) ? " checked" : ""}> ${esc(nom)}</label>`).join("")}</div>` : ""}
-      ${
-        estAlarme
-          ? `<div class="rpHeure"><label>À <input type="time" id="champHeureRappel" value="${esc(x.heure)}"></label>
-        <label>Prévenir <select id="choixAvanceRappel">${RP_AVANCE.map(([valeur, libelle]) => `<option value="${valeur}"${(x.avance || 0) === valeur ? " selected" : ""}>${esc(libelle)}</option>`).join("")}</select></label>
+      <h4>${enTete}</h4>
+      <div class="boutonsSegmentes">${typeDeRappel}</div>
+      <label>${estAlarme ? "Pour quoi ?" : "Quoi ?"}${champTexte}</label>
+      <div class="boutonsSegmentes">${QUAND_REVIENT.map(quand).join("")}</div>
+      ${x.quand === "date" ? this.formulaireJourHtml(x, estAlarme) : ""}
+      ${x.quand === "semaine" ? joursDeLaSemaineHtml(x) : ""}
+      ${estAlarme ? this.formulaireHeureEtSonHtml(x) : noteEnJauneHtml(x)}
+      <div class="boutonsDialogue">${supprimer}${ANNULER_ENREGISTRER_RAPPEL}</div></div>`;
+  },
+  /* formulaire, « Un jour précis » : la date, les raccourcis (aujourd'hui, demain…), et pour une note « la garder en jaune » */
+  formulaireJourHtml(x, estAlarme) {
+    const jour = x.date || texteDeLaDate(maintenant());
+    const raccourci = ([libelle, valeur]) =>
+      `<button class="btn mini${jour === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${esc(libelle)}</button>`;
+    const coche = x.garder === false ? "" : " checked";
+    const garder = estAlarme
+      ? ""
+      : `<label class="caseACocher"><input type="checkbox" id="rpGarder"${coche}> si elle n'est pas cochée ce jour-là, la garder en jaune les jours suivants</label>`;
+    return `<div class="rpJour"><label>Le <input type="date" id="rpDate" value="${esc(jour)}"></label>
+        <span class="boutonsSegmentes">${this.raccourcis().map(raccourci).join("")}</span><span class="small" id="rpJourT">${esc(dateTexte(dateDuTexte(jour)))}</span></div>
+        ${garder}`;
+  },
+  /* formulaire d'une alarme : l'heure, l'avance, le son (choisir, écouter, importer le sien) */
+  formulaireHeureEtSonHtml(x) {
+    const avance = ([valeur, libelle]) =>
+      `<option value="${valeur}"${(x.avance || 0) === valeur ? " selected" : ""}>${esc(libelle)}</option>`;
+    const son = ([valeur, libelle]) =>
+      `<option value="${esc(valeur)}"${(x.sonId || "carillon") === valeur ? " selected" : ""}>${esc(libelle)}</option>`;
+    const boutonsDuSon =
+      `<button class="btn mini" id="rpEcoute" title="Écouter le son choisi">${svg("lectureMedia")} écouter</button>` +
+      `<button class="btn mini" id="rpImpS" title="Ajouter votre propre son (mp3, wav…)">${svg("importer", "iconeSvg iconeDansTexte")}Mon son…</button>` +
+      `<input type="file" id="rpImpF" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>`;
+    return `<div class="rpHeure"><label>À <input type="time" id="champHeureRappel" value="${esc(x.heure)}"></label>
+        <label>Prévenir <select id="choixAvanceRappel">${RP_AVANCE.map(avance).join("")}</select></label>
         <label class="caseACocher"><input type="checkbox" id="caseSonRappel"${x.son ? " checked" : ""}> avec un son, en continu jusqu'à « C'est noté »</label></div>
-        <div class="rpHeure"><label>Son <select id="rpSonId">${Sonnerie.liste()
-          .map(
-            ([valeur, libelle]) =>
-              `<option value="${esc(valeur)}"${(x.sonId || "carillon") === valeur ? " selected" : ""}>${esc(libelle)}</option>`
-          )
-          .join("")}</select></label>
-        <button class="btn mini" id="rpEcoute" title="Écouter le son choisi">${svg("lectureMedia")} écouter</button><button class="btn mini" id="rpImpS" title="Ajouter votre propre son (mp3, wav…)">${svg("importer", "iconeSvg iconeDansTexte")}Mon son…</button><input type="file" id="rpImpF" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden></div>`
-          : `<p class="small">La note reste en jaune ${x.quand === "date" ? "ce jour-là, jusqu'à ce que vous la cochiez" : "ces jours-là, jusqu'à ce que vous la cochiez"}.</p>`
-      }
-      <div class="boutonsDialogue">${nouveau ? "" : `<button class="btn danger" id="boutonSupprimerRappel">Supprimer</button><span style="flex:1"></span>`}<button class="btn" id="boutonAnnulerRappel">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerRappel">Enregistrer</button></div></div>`;
+        <div class="rpHeure"><label>Son <select id="rpSonId">${Sonnerie.liste().map(son).join("")}</select></label>
+        ${boutonsDuSon}</div>`;
   },
   /* recopie le formulaire dans le rappel en cours d'édition */
   lireFormulaire(conteneur, x) {
@@ -906,24 +1007,9 @@ const Rappels = {
     $("#boutonEnregistrerRappel", conteneur).onclick = () => {
       lire();
       x.texte = x.texte.trim();
-      if (!x.texte) return toast("Écrivez de quoi il faut se souvenir.", "warn");
-      if (x.quand === "date" && !x.date) return toast("Choisissez la date.", "warn");
-      if (x.quand === "semaine" && !x.jours?.length) return toast("Cochez au moins un jour.", "warn");
-      if (x.type === "alarme" && !/^\d\d:\d\d$/.test(x.heure || "")) return toast("Choisissez l'heure.", "warn");
-      const rappel = {
-        id: x.id || "r" + Date.now().toString(36),
-        type: x.type,
-        texte: x.texte,
-        quand: x.quand,
-        ...(x.quand === "date" ? { date: x.date } : x.date && x.id ? {} : { date: texteDeLaDate(maintenant()) }),
-        ...(x.quand === "semaine" ? { jours: x.jours } : {}),
-        ...(x.type === "alarme"
-          ? { heure: x.heure, avance: x.avance || 0, son: !!x.son, sonId: x.sonId || "carillon" }
-          : {}),
-        ...(x.type === "note" && x.quand === "date" && x.garder === false ? { garder: false } : {}),
-        ...(x.fini ? { fini: true, finiLe: x.finiLe } : {}),
-        ...(x.fait ? { fait: x.fait } : {}),
-      };
+      const erreur = erreurDuFormulaire(x);
+      if (erreur) return toast(erreur, "warn");
+      const rappel = rappelDuFormulaire(x);
       const avant = this.liste().find(rappel => rappel.id === x.id);
       if (x.type === "alarme" && avant?.vu && avant.heure === x.heure && avant.avance === x.avance)
         rappel.vu = avant.vu;
@@ -934,9 +1020,7 @@ const Rappels = {
         if (i >= 0) liste[i] = rappel;
         else liste.push(rappel);
       });
-      toast(
-        x.type === "alarme" ? `Alarme enregistrée : ${esc(rappel.texte)}.` : `Note enregistrée : ${esc(rappel.texte)}.`
-      );
+      toast(`${x.type === "alarme" ? "Alarme" : "Note"} enregistrée : ${esc(rappel.texte)}.`);
     };
   },
 };

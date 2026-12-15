@@ -36,7 +36,8 @@ const COUL_NOM = {
 };
 /** Une pastille de couleur à choisir (Compteurs, Graphisme). @param {string} c la couleur @param {boolean} choisie @returns {string} */
 const pastilleCouleur = (teinte, choisie) =>
-  `<button type="button" class="pastilleTeinte${choisie ? " on" : ""}" data-teinte="${teinte}" style="background:${teinte}" title="${COUL_NOM[teinte] || teinte}" aria-label="${COUL_NOM[teinte] || teinte}" aria-pressed="${!!choisie}"></button>`;
+  `<button type="button" class="pastilleTeinte${choisie ? " on" : ""}" data-teinte="${teinte}" style="background:${teinte}"` +
+  ` title="${COUL_NOM[teinte] || teinte}" aria-label="${COUL_NOM[teinte] || teinte}" aria-pressed="${!!choisie}"></button>`;
 /** Les réglages de départ d'un compteur. */
 const CPT_DEF = () => ({
   crans: 20,
@@ -55,6 +56,30 @@ const CPT_DEF = () => ({
     { limite: 100, couleur: "#2a8f51", nom: "" },
   ],
 });
+/* tous les combien de crans écrire un chiffre : aucun, chaque cran, ou selon la longueur
+   (chaque cran jusqu'à 20, puis tous les 5, 10 ou 25) */
+function pasDesChiffres(chiffres, n) {
+  if (chiffres === "aucun") return 0;
+  if (chiffres === "tous" || n <= 20) return 1;
+  if (n <= 50) return 5;
+  if (n <= 120) return 10;
+  return 25;
+}
+
+/* les deux légendes écrites au-dessus d'un compteur */
+function legendesHtml(modele) {
+  const premiere = modele.premiereLegende ? `<div class="cptL1">${esc(modele.premiereLegende)}</div>` : "";
+  const seconde = modele.secondeLegende ? `<div class="cptL2">${esc(modele.secondeLegende)}</div>` : "";
+  return premiere + seconde;
+}
+
+/* la valeur d'un bouton de réglage : « true » et « false » deviennent des booléens */
+function valeurDuBouton(valeur) {
+  if (valeur === "true") return true;
+  if (valeur === "false") return false;
+  return valeur;
+}
+
 /** Préparer › Compteurs de réussite : la jauge graduée à colorier et ses fiches. */
 const GenCompteurs = {
   /** Les réglages du compteur courant. */
@@ -101,11 +126,17 @@ const GenCompteurs = {
             : `<rect x="${(departX + debutPalier).toFixed(2)}" y="${departY - 2.2}" width="${(finPalier - debutPalier).toFixed(2)}" height="1.6" fill="${palier.couleur}"/>`
         );
       if (palier.nom) {
-        const taillePolice = 3.4;
+        const taillePolice = 3.4,
+          teinte = modele.couleur ? palier.couleur : "#1d2733",
+          ecartSous = pasNum ? 9.5 : 5;
         dessin.push(
           vert
-            ? `<text x="${departX - 3.5}" y="${(departY + longueur - (debutPalier + finPalier) / 2).toFixed(2)}" font-size="${taillePolice}" text-anchor="end" font-family="Glacis Lecture" font-weight="700" fill="${modele.couleur ? palier.couleur : "#1d2733"}">${esc(palier.nom)}</text>`
-            : `<text x="${(departX + (debutPalier + finPalier) / 2).toFixed(2)}" y="${(departY + epaisseur + (pasNum ? 9.5 : 5)).toFixed(2)}" font-size="${taillePolice}" text-anchor="middle" font-family="Glacis Lecture" font-weight="700" fill="${modele.couleur ? palier.couleur : "#1d2733"}">${esc(palier.nom)}</text>`
+            ? `<text x="${departX - 3.5}" y="${(departY + longueur - (debutPalier + finPalier) / 2).toFixed(2)}"` +
+                ` font-size="${taillePolice}" text-anchor="end"` +
+                ` font-family="Glacis Lecture" font-weight="700" fill="${teinte}">${esc(palier.nom)}</text>`
+            : `<text x="${(departX + (debutPalier + finPalier) / 2).toFixed(2)}" y="${(departY + epaisseur + ecartSous).toFixed(2)}"` +
+                ` font-size="${taillePolice}" text-anchor="middle"` +
+                ` font-family="Glacis Lecture" font-weight="700" fill="${teinte}">${esc(palier.nom)}</text>`
         );
       }
       deb = fin;
@@ -119,19 +150,57 @@ const GenCompteurs = {
     const largeurPointe = ecartGauche * 0.55,
       xGauche = departX - ecartGauche;
     dessin.push(
-      `<path d="M${arrondir(xGauche + largeurPointe)} ${arrondir(departY)}H${arrondir(xGauche + epaisseur * 0.35)}a${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)} 0 0 0 -${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)}V${arrondir(departY + epaisseur * 0.65)}a${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)} 0 0 0 ${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)}H${arrondir(xGauche + largeurPointe)}z" fill="${modele.couleur ? "#f4a6b7" : "#fff"}" ${trait}/>`
+      `<path d="M${arrondir(xGauche + largeurPointe)} ${arrondir(departY)}H${arrondir(xGauche + epaisseur * 0.35)}` +
+        `a${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)} 0 0 0 -${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)}` +
+        `V${arrondir(departY + epaisseur * 0.65)}a${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)} 0 0 0 ${arrondir(epaisseur * 0.35)} ${arrondir(epaisseur * 0.35)}` +
+        `H${arrondir(xGauche + largeurPointe)}z"` +
+        ` fill="${modele.couleur ? "#f4a6b7" : "#fff"}" ${trait}/>`
     );
     dessin.push(
-      `<rect x="${arrondir(xGauche + largeurPointe)}" y="${arrondir(departY - 0.4)}" width="${arrondir(ecartGauche - largeurPointe)}" height="${arrondir(epaisseur + 0.8)}" fill="${modele.couleur ? "#c9cfd6" : "#fff"}" ${trait}/><path d="M${arrondir(xGauche + largeurPointe + (ecartGauche - largeurPointe) / 3)} ${arrondir(departY - 0.4)}v${arrondir(epaisseur + 0.8)}M${arrondir(xGauche + largeurPointe + (2 * (ecartGauche - largeurPointe)) / 3)} ${arrondir(departY - 0.4)}v${arrondir(epaisseur + 0.8)}" stroke="#1d2733" stroke-width=".3"/>`
+      `<rect x="${arrondir(xGauche + largeurPointe)}" y="${arrondir(departY - 0.4)}"` +
+        ` width="${arrondir(ecartGauche - largeurPointe)}" height="${arrondir(epaisseur + 0.8)}" fill="${modele.couleur ? "#c9cfd6" : "#fff"}" ${trait}/>` +
+        `<path d="M${arrondir(xGauche + largeurPointe + (ecartGauche - largeurPointe) / 3)} ${arrondir(departY - 0.4)}v${arrondir(epaisseur + 0.8)}` +
+        `M${arrondir(xGauche + largeurPointe + (2 * (ecartGauche - largeurPointe)) / 3)} ${arrondir(departY - 0.4)}v${arrondir(epaisseur + 0.8)}"` +
+        ` stroke="#1d2733" stroke-width=".3"/>`
     );
     const xFin = departX + longueur,
       xPointe = xFin + ecartDroit;
     dessin.push(
-      `<path d="M${arrondir(xFin)} ${arrondir(departY)}L${arrondir(xPointe)} ${arrondir(departY + epaisseur / 2)}L${arrondir(xFin)} ${arrondir(departY + epaisseur)}z" fill="${modele.couleur ? "#f2d2a4" : "#fff"}" ${trait}/>`
+      `<path d="M${arrondir(xFin)} ${arrondir(departY)}L${arrondir(xPointe)} ${arrondir(departY + epaisseur / 2)}L${arrondir(xFin)} ${arrondir(departY + epaisseur)}z"` +
+        ` fill="${modele.couleur ? "#f2d2a4" : "#fff"}" ${trait}/>`
     );
     dessin.push(
-      `<path d="M${arrondir(xFin + ecartDroit * 0.64)} ${arrondir(departY + epaisseur * 0.32)}L${arrondir(xPointe)} ${arrondir(departY + epaisseur / 2)}L${arrondir(xFin + ecartDroit * 0.64)} ${arrondir(departY + epaisseur * 0.68)}z" fill="#4a5560" ${trait}/>`
+      `<path d="M${arrondir(xFin + ecartDroit * 0.64)} ${arrondir(departY + epaisseur * 0.32)}L${arrondir(xPointe)} ${arrondir(departY + epaisseur / 2)}` +
+        `L${arrondir(xFin + ecartDroit * 0.64)} ${arrondir(departY + epaisseur * 0.68)}z" fill="#4a5560" ${trait}/>`
     );
+  },
+  /* un rectangle par cran (teinté selon son palier si la couleur est choisie), avec son chiffre quand il en a un */
+  crans(dessin, modele, jauge) {
+    const { n, vert, departX, departY, longueur, largeurCase, epaisseur, pasNum } = jauge;
+    for (let k = 1; k <= n; k++) {
+      const palier = this.palier(modele, k),
+        fond = modele.couleur && modele.paliers.length ? this.pale(palier.couleur) : "#fff";
+      const [x, y, w, h] = vert
+        ? [departX, departY + longueur - k * largeurCase, epaisseur, largeurCase]
+        : [departX + (k - 1) * largeurCase, departY, largeurCase, epaisseur];
+      dessin.push(
+        `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"` +
+          ` fill="${fond}" stroke="#5a6470" stroke-width="${n > 100 ? 0.12 : 0.22}"/>`
+      );
+      if (pasNum && (k % pasNum === 0 || pasNum === 1)) {
+        const taillePolice = Math.min(4.2, Math.max(2.1, (pasNum === 1 ? largeurCase : largeurCase * pasNum) * 0.55));
+        if (vert)
+          dessin.push(
+            `<text x="${(departX + epaisseur + 1.6).toFixed(2)}" y="${(y + h / 2 + taillePolice * 0.35).toFixed(2)}"` +
+              ` font-size="${taillePolice.toFixed(2)}" font-family="Glacis Lecture" fill="#3a4552">${k}</text>`
+          );
+        else
+          dessin.push(
+            `<text x="${(x + w / 2).toFixed(2)}" y="${(departY + epaisseur + taillePolice + 0.8).toFixed(2)}"` +
+              ` font-size="${taillePolice.toFixed(2)}" text-anchor="middle" font-family="Glacis Lecture" fill="#3a4552">${k}</text>`
+          );
+      }
+    }
   },
   /* une jauge en SVG, dans une boîte W × H (mm) */
   /* les formes illustrées sont dessinées par CptF (compteurs-formes.js) */
@@ -148,8 +217,7 @@ const GenCompteurs = {
       thermo = modele.forme === "thermometre",
       dessin = [];
     // chiffres : aucun, sous chaque cran, ou selon la longueur (chaque cran jusqu'à 20, puis tous les 5, 10 ou 25)
-    const pasNum =
-      modele.chiffres === "aucun" ? 0 : modele.chiffres === "tous" ? 1 : n <= 20 ? 1 : n <= 50 ? 5 : n <= 120 ? 10 : 25;
+    const pasNum = pasDesChiffres(modele.chiffres, n);
     const crayon = modele.forme === "crayon";
     // mesures en mm : le thermomètre garde de la place pour son bulbe, le crayon pour ses deux bouts
     const epaisseur = Math.min(hauteurJauge * 0.42, 22),
@@ -176,43 +244,42 @@ const GenCompteurs = {
     dessin.push(
       `<svg viewBox="0 0 ${largeurJauge} ${hauteurJauge}" width="${largeurJauge}mm" height="${hauteurJauge}mm" class="compteurDessinSvg">`
     );
-    // un rectangle par cran (teinté selon son palier si la couleur est choisie), avec son chiffre quand il en a un
-    for (let k = 1; k <= n; k++) {
-      const palier = this.palier(modele, k),
-        fond = modele.couleur && modele.paliers.length ? this.pale(palier.couleur) : "#fff";
-      const [x, y, w, h] = vert
-        ? [departX, departY + longueur - k * largeurCase, epaisseur, largeurCase]
-        : [departX + (k - 1) * largeurCase, departY, largeurCase, epaisseur];
-      dessin.push(
-        `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${fond}" stroke="#5a6470" stroke-width="${n > 100 ? 0.12 : 0.22}"/>`
-      );
-      if (pasNum && (k % pasNum === 0 || pasNum === 1)) {
-        const taillePolice = Math.min(4.2, Math.max(2.1, (pasNum === 1 ? largeurCase : largeurCase * pasNum) * 0.55));
-        if (vert)
-          dessin.push(
-            `<text x="${(departX + epaisseur + 1.6).toFixed(2)}" y="${(y + h / 2 + taillePolice * 0.35).toFixed(2)}" font-size="${taillePolice.toFixed(2)}" font-family="Glacis Lecture" fill="#3a4552">${k}</text>`
-          );
-        else
-          dessin.push(
-            `<text x="${(x + w / 2).toFixed(2)}" y="${(departY + epaisseur + taillePolice + 0.8).toFixed(2)}" font-size="${taillePolice.toFixed(2)}" text-anchor="middle" font-family="Glacis Lecture" fill="#3a4552">${k}</text>`
-          );
-      }
-    }
+    this.crans(dessin, modele, jauge);
     // puis les limites des paliers, le contour, et les bouts du crayon ou le bulbe du thermomètre
     this.limitesPaliers(dessin, modele, jauge);
     dessin.push(
-      `<rect x="${departX}" y="${departY}" width="${vert ? epaisseur : longueur}" height="${vert ? longueur : epaisseur}" fill="none" stroke="#1d2733" stroke-width=".6" rx=".8"/>`
+      `<rect x="${departX}" y="${departY}" width="${vert ? epaisseur : longueur}" height="${vert ? longueur : epaisseur}"` +
+        ` fill="none" stroke="#1d2733" stroke-width=".6" rx=".8"/>`
     );
     if (crayon) this.boutsCrayon(dessin, modele, jauge);
     if (thermo) {
       const rayon = epaisseur * 0.78,
         centreX = departX - rayon + epaisseur * 0.25;
       dessin.push(
-        `<circle cx="${centreX.toFixed(2)}" cy="${(departY + epaisseur / 2).toFixed(2)}" r="${rayon.toFixed(2)}" fill="${modele.couleur && modele.paliers[0] ? modele.paliers[0].couleur : "#fff"}" stroke="#1d2733" stroke-width=".6"/>`
+        `<circle cx="${centreX.toFixed(2)}" cy="${(departY + epaisseur / 2).toFixed(2)}" r="${rayon.toFixed(2)}"` +
+          ` fill="${modele.couleur && modele.paliers[0] ? modele.paliers[0].couleur : "#fff"}" stroke="#1d2733" stroke-width=".6"/>`
       );
     }
     dessin.push(`</svg>`);
     return dessin.join("");
+  },
+  /* un compteur de la page : ses légendes, sa jauge, la légende d'une forme illustrée et la ligne du prénom */
+  compteurHtml(modele, format, largeurZone, hauteurZone) {
+    const hauteurPremiere = format.rangees > 6 ? 5 : 7;
+    const hTexte =
+      (modele.premiereLegende ? hauteurPremiere : 0) + (modele.secondeLegende ? 5 : 0) + (modele.prenom ? 7 : 0) + 4;
+    const mat = CPT_FORMES[modele.forme]?.mat,
+      legendeTexte = mat
+        ? FormesDesCompteurs.legende(modele, Math.min(modele.crans, CPT_FORMES[modele.forme].max))
+        : "",
+      largeurJauge = largeurZone - 6,
+      hauteurJauge = Math.max(12, hauteurZone - hTexte - 4 - (legendeTexte ? 6 : 0));
+    const plafond = modele.format === "affiche" ? 60 : 30;
+    const jauge = this.jauge(modele, largeurJauge, mat ? hauteurJauge : Math.min(hauteurJauge, plafond));
+    return (
+      `<div class="cptC${modele.format === "affiche" ? " aff" : ""}">${legendesHtml(modele)}${jauge}${legendeTexte}` +
+      `${modele.prenom ? `<div class="compteurPrenomLigne">Prénom : <span></span></div>` : ""}</div>`
+    );
   },
   /** Construit les pages de compteurs. */
   pages(modele) {
@@ -228,42 +295,36 @@ const GenCompteurs = {
     for (let numeroPage = 0; numeroPage * par < nombre; numeroPage++) {
       const cel = [];
       for (let k = numeroPage * par; k < Math.min(nombre, (numeroPage + 1) * par); k++) {
-        const legendeHtml = `${modele.premiereLegende ? `<div class="cptL1">${esc(modele.premiereLegende)}</div>` : ""}${modele.secondeLegende ? `<div class="cptL2">${esc(modele.secondeLegende)}</div>` : ""}`;
-        const hTexte =
-          (modele.premiereLegende ? (format.rangees > 6 ? 5 : 7) : 0) +
-          (modele.secondeLegende ? 5 : 0) +
-          (modele.prenom ? 7 : 0) +
-          4;
-        const mat = CPT_FORMES[modele.forme]?.mat,
-          legendeTexte = mat
-            ? FormesDesCompteurs.legende(modele, Math.min(modele.crans, CPT_FORMES[modele.forme].max))
-            : "",
-          largeurJauge = largeurZone - 6,
-          hauteurJauge = Math.max(12, hauteurZone - hTexte - 4 - (legendeTexte ? 6 : 0));
-        cel.push(
-          `<div class="cptC${modele.format === "affiche" ? " aff" : ""}">${legendeHtml}${this.jauge(modele, largeurJauge, mat ? hauteurJauge : Math.min(hauteurJauge, modele.format === "affiche" ? 60 : 30))}${legendeTexte}${modele.prenom ? `<div class="compteurPrenomLigne">Prénom : <span></span></div>` : ""}</div>`
-        );
+        cel.push(this.compteurHtml(modele, format, largeurZone, hauteurZone));
       }
       pages.push(
         A4.page(
-          `<div class="compteurGrille f-${modele.format}" style="grid-template-columns:repeat(${format.colonnes},1fr);grid-template-rows:repeat(${format.rangees},1fr)">${cel.join("")}</div>`
+          `<div class="compteurGrille f-${modele.format}" style="grid-template-columns:repeat(${format.colonnes},1fr);` +
+            `grid-template-rows:repeat(${format.rangees},1fr)">${cel.join("")}</div>`
         )
       );
     }
     return pages;
   },
-  CSS: `.compteurGrille{flex:1;display:grid;gap:4mm;min-height:0}.pageA4:has(.compteurGrille){padding:11mm 12mm}
+  CSS:
+    `.compteurGrille{flex:1;display:grid;gap:4mm;min-height:0}.pageA4:has(.compteurGrille){padding:11mm 12mm}
 .cptC{border:.3mm dashed #9aa3ad;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2mm 3mm;min-height:0;overflow:hidden}
 .cptC.aff{border:0}.compteurDessinSvg{display:block;max-width:100%;max-height:100%}
 .cptL1{font-weight:700;font-size:13pt;text-align:center}.cptL2{font-size:10.5pt;color:#5a6470;text-align:center}
 .f-affiche .cptL1{font-size:26pt}.f-affiche .cptL2{font-size:15pt}.f-v20 .cptL1{font-size:10.5pt}.f-v20 .cptL2{font-size:8.5pt}
 .compteurPrenomLigne{align-self:stretch;font-size:10.5pt;margin-top:1.5mm;display:flex;gap:2mm}.compteurPrenomLigne span{flex:1;border-bottom:1.2px solid #1d2733}
 .f-affiche .compteurPrenomLigne{font-size:16pt}
-.cptLg{display:flex;flex-wrap:wrap;justify-content:center;gap:1mm 4mm;font-size:9.5pt;margin-top:1mm}.cptLg span{display:flex;align-items:center;gap:1.2mm}.cptLg i{width:3.2mm;height:3.2mm;border:.25mm solid #1d2733;border-radius:.6mm}.f-affiche .cptLg{font-size:14pt}`,
+.cptLg{display:flex;flex-wrap:wrap;justify-content:center;gap:1mm 4mm;font-size:9.5pt;margin-top:1mm}.cptLg ` +
+    `span{display:flex;align-items:center;gap:1.2mm}.cptLg i{width:3.2mm;height:3.2mm;border:.25mm solid ` +
+    `#1d2733;border-radius:.6mm}.f-affiche .cptLg{font-size:14pt}`,
   /** Dessine l'écran dans la zone donnée. */
   rendre(zone) {
     this.zone = zone;
-    zone.innerHTML = `<div class="editeurDisposition"><div class="card editeurFormulaire" id="cptForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cptInfo"></b><span style="flex:1"></span>${BarreSortie.imprimer("cptImp", "Imprimer", "Compteurs")}</div><div class="meZone a4Zone" id="cptZone"></div></div></div>`;
+    zone.innerHTML =
+      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="cptForm"></div>` +
+      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cptInfo"></b><span style="flex:1">` +
+      `</span>${BarreSortie.imprimer("cptImp", "Imprimer", "Compteurs")}</div>` +
+      `<div class="meZone a4Zone" id="cptZone"></div></div></div>`;
     $("#cptImp", zone).onclick = () =>
       A4.imprimer("Compteurs de réussite", this.pages(this.modele()), { css: this.CSS });
     this.formulaire();
@@ -281,7 +342,8 @@ const GenCompteurs = {
   },
   /* le formulaire : la jauge, les paliers, la page */
   htmlFormulaire(modele) {
-    return `<h3>1. La jauge</h3>
+    return (
+      `<h3>1. La jauge</h3>
       <div class="editeurLigne"><span>Jauge</span>${A4.seg(
         "forme",
         modele.forme,
@@ -296,14 +358,19 @@ const GenCompteurs = {
           .filter(([, x]) => x.mat)
           .map(([cle, x]) => [cle, x.nom])
       )}</div>
-      <div class="editeurLigne"><span>Crans</span><input aria-label="Crans" type="number" min="1" max="${CPT_FORMES[modele.forme]?.max || 250}" id="compteurCrans" value="${modele.crans}" style="width:5rem"> <span class="small">un cran = une réussite (1 à ${CPT_FORMES[modele.forme]?.max || 250})</span></div>
-      <div class="editeurLigne"><span>Maternelle</span><button class="btn mini" id="cptMat">Chemin de 10 à colorier, 2 par page</button><button class="btn mini" id="cptMat2">Gommettes : 12 cases, 4 par page</button></div>
+      <div class="editeurLigne"><span>Crans</span>` +
+      `<input aria-label="Crans" type="number" min="1" max="${CPT_FORMES[modele.forme]?.max || 250}" id="compteurCrans" value="${modele.crans}" style="width:5rem"> ` +
+      `<span class="small">un cran = une réussite (1 à ${CPT_FORMES[modele.forme]?.max || 250})</span></div>
+      <div class="editeurLigne"><span>Maternelle</span>` +
+      `<button class="btn mini" id="cptMat">Chemin de 10 à colorier, 2 par page</button>` +
+      `<button class="btn mini" id="cptMat2">Gommettes : 12 cases, 4 par page</button></div>
       <div class="editeurLigne"><span>Nombres</span>${A4.seg("chiffres", modele.chiffres, [
         ["auto", "Automatique"],
         ["tous", "Tous"],
         ["aucun", "Aucun"],
       ])}</div>
-      <div class="editeurLigne"><span>Légende</span><input aria-label="Légende" id="compteurPremiereLegende" value="${esc(modele.premiereLegende)}" placeholder="Ligne 1 : l'exercice, la compétence…" style="flex:1"></div>
+      <div class="editeurLigne"><span>Légende</span>` +
+      `<input aria-label="Légende" id="compteurPremiereLegende" value="${esc(modele.premiereLegende)}" placeholder="Ligne 1 : l'exercice, la compétence…" style="flex:1"></div>
       <div class="editeurLigne"><span></span><input id="compteurSecondeLegende" value="${esc(modele.secondeLegende)}" placeholder="Ligne 2 (facultatif) : la date, la période…" style="flex:1"></div>
       <h3>2. Les paliers de réussite</h3>
       <div class="editeurLigne"><span>Couleur</span>${A4.seg("couleur", modele.couleur, [
@@ -323,15 +390,20 @@ const GenCompteurs = {
           )
           .join("") || `<p class="small">Aucun palier : la jauge est d'une seule couleur.</p>`
       }</div>
-      <div class="editeurLigne"><button class="btn mini" id="cptAdd"${modele.paliers.length >= 6 ? " disabled" : ""}>+ Palier</button><button class="btn mini" id="compteurPaliersQuarts">4 quarts</button><button class="btn mini" id="compteurPaliersMetaux">Bronze · Argent · Or</button></div>
+      <div class="editeurLigne"><button class="btn mini" id="cptAdd"${modele.paliers.length >= 6 ? " disabled" : ""}>+ Palier</button>` +
+      `<button class="btn mini" id="compteurPaliersQuarts">4 quarts</button>` +
+      `<button class="btn mini" id="compteurPaliersMetaux">Bronze · Argent · Or</button></div>
       <h3>3. La page</h3>
       <div class="editeurLigne"><span>Format</span>${A4.seg(
         "format",
         modele.format,
         Object.entries(CPT_FORMATS).map(([cle, x]) => [cle, x.nom])
       )}</div>
-      <div class="editeurLigne"><span>Nombre</span><input aria-label="Nombre" type="number" min="1" max="60" id="compteurNombre" value="${modele.nombreCompteurs}" style="width:5rem"> <span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
-      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="compteurAvecPrenom"${modele.prenom ? " checked" : ""}> Ligne « Prénom »</label></div>`;
+      <div class="editeurLigne"><span>Nombre</span>` +
+      `<input aria-label="Nombre" type="number" min="1" max="60" id="compteurNombre" value="${modele.nombreCompteurs}" style="width:5rem"> ` +
+      `<span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
+      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="compteurAvecPrenom"${modele.prenom ? " checked" : ""}> Ligne « Prénom »</label></div>`
+    );
   },
   /* les réglages de la jauge (forme, crans, matériel, nombre) */
   brancherJauge(formulaire) {
@@ -342,7 +414,7 @@ const GenCompteurs = {
         (second.onclick = () =>
           this.regler(x => {
             const valeur = second.dataset.v;
-            x[second.dataset.k] = valeur === "true" ? true : valeur === "false" ? false : valeur;
+            x[second.dataset.k] = valeurDuBouton(valeur);
           }))
     );
     // nombre de crans, entre 1 et 250

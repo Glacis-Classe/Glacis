@@ -389,7 +389,7 @@
 }
 .cgFant {
   position: fixed;
-  z-index: 10000;
+  z-index: var(--rf-z-dialogue);
   pointer-events: none;
   opacity: 0.92;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
@@ -518,7 +518,7 @@ body.cgGlisse * {
   background: #fff;
 }
 /* pages centrées par leurs marges (et non par align-items:center) : un document zoomé plus large que la fenêtre se parcourt
-   alors jusqu'à son bord gauche (signalé le 12 novembre 2026 : documents en paysage) */
+   alors jusqu'à son bord gauche */
 .vzPdf {
   position: absolute;
   inset: 0;
@@ -824,7 +824,7 @@ body.cgGlisse * {
 }
 .edPop {
   position: fixed;
-  z-index: 10001;
+  z-index: calc(var(--rf-z-dialogue) + 1);
   background: var(--paper, #fff);
   border: 1px solid var(--line);
   border-radius: 0.9rem;
@@ -912,8 +912,7 @@ body.cgGlisse #toasts * {
   grid-template-columns: 3.4rem 2.3rem minmax(0, 1fr);
   gap: 0.4rem;
 }
-/* ---------- « Le jour » (Préparer, et l'Accueil après la classe) : les mêmes cartes que la grille (décision,
-   11 novembre 2026) : teinte et liseré de la matière (--c), horaire à côté du titre, description de l'emploi du temps,
+/* ---------- « Le jour » (Préparer, et l'Accueil après la classe) : les mêmes cartes que la grille : teinte et liseré de la matière (--c), horaire à côté du titre, description de l'emploi du temps,
    « Séance du jour » et « Matériel » à écrire, pauses en bandes rayées ; un clic ouvre le panneau commun ---------- */
 .journeeListe .ligneJour.jxPrep {
   background: color-mix(in srgb, var(--c) 11%, var(--paper));

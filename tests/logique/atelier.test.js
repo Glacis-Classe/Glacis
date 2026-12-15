@@ -1,9 +1,17 @@
-// modules: coeur/edition.js coeur/page.js coeur/temps.js coeur/messages.js coeur/journal-erreurs.js coeur/stockage.js coeur/vues.js coeur/lanceur.js coeur/monnaie-images.js atelier/texte-riche.js atelier/imagier-donnees.js atelier/imagier.js atelier/banque.js atelier/atelier.js atelier/atelier-geometrie.js atelier/atelier-gestes.js
 // couvre: atelier/texte-riche.js atelier/imagier.js atelier/banque.js atelier/atelier-geometrie.js
 /* Atelier (lot 6) : la logique sans écran. Résultats figés le 25 novembre 2026, au lot 6 de la restructuration : l'Atelier
    passe d'un fichier de 3 872 lignes fermé dans une fonction à sept fichiers qui complètent un même objet, sans rien changer
    (opération posée : 17 328 comparaisons ancien / nouveau, 0 écart ; texte mis en forme, imagier et outils de la banque :
    36 569 comparaisons, 0 écart ; les gabarits HTML des sept fichiers sont identiques, au caractère près, à ceux de l'original). */
+import "./page-vide.mjs";
+import { bloc, egal, vrai } from "./verifications.mjs";
+import { TexteRiche } from "../../src/atelier/texte-riche.js";
+import { Imagier } from "../../src/atelier/imagier.js";
+import { AtelierBanque } from "../../src/atelier/banque.js";
+import { Atelier } from "../../src/atelier/atelier.js";
+import "../../src/atelier/atelier-geometrie.js";
+import "../../src/atelier/atelier-gestes.js";
+
 bloc("texte mis en forme : seules les formes admises passent", () => {
   egal(
     TexteRiche.forme({

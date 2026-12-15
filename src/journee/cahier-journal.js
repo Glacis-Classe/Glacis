@@ -50,7 +50,58 @@ import {
 import { Deroule, EcranJournee, etatJournee } from "./deroule.js";
 import { lireCahierJournal } from "./cahier-journal-word.js";
 
-/** Le cahier journal : lire les fichiers Word du dossier (scanner, importerFichier), enregistrer des jours préparés (enregistrerJours, enregistrerPlan), effacer un jour, recaler son bilan quand son plan change. */
+/* la source d'un jour préparé dans Glacis : « Préparé dans Glacis », ou celle d'avant marquée « modifié » */
+function sourcePrepareeDansGlacis(src) {
+  if (!src) return "Préparé dans Glacis";
+  return src.includes("modifié") || src.startsWith("Préparé") ? src : src + " (modifié dans Glacis)";
+}
+/* la source d'une journée modifiée dans la fenêtre « Modifier la journée » */
+function sourceModifieeDansGlacis(src) {
+  if (!src) return "Emploi du temps type modifié dans Glacis";
+  return src.includes("modifié") ? src : src + " (modifié dans Glacis)";
+}
+/* une entrée du bilan après un changement du plan : la même si rien ne bouge, sinon une copie avec le rang et le titre
+   de son activité ; pris reçoit les rangs d'après déjà attribués */
+function entreeRecalee(entree, avant, apres, chercher, pris) {
+  if (entree.id) {
+    const i = apres.findIndex(creneau => creneau.id === entree.id);
+    if (i >= 0)
+      return i === entree.i && apres[i].titre === entree.titre ? entree : { ...entree, i, titre: apres[i].titre };
+    // le plan d'après n'a pas cet identifiant (activité retirée, ou plan sans identifiants)
+    return entreeRetrouvee(
+      entree,
+      avant.find(creneau => creneau.id === entree.id),
+      avant,
+      chercher,
+      pris
+    );
+  }
+  const ancien = avant[entree.i];
+  if (!ancien || ancien.titre !== entree.titre) return entree;
+  return entreeRetrouvee(entree, ancien, avant, chercher, pris);
+}
+/* l'entrée d'une activité d'avant (ancien), cherchée dans le plan d'après ; introuvable : hors du plan (rang -1) */
+function entreeRetrouvee(entree, ancien, avant, chercher, pris) {
+  const trouve = ancien && chercher(ancien, entree.i);
+  if (!trouve || autreActiviteDAvant(entree, trouve, avant)) return entree.i === -1 ? entree : { ...entree, i: -1 };
+  pris.add(trouve.i);
+  if (memeActivite(entree, trouve)) return entree;
+  return { ...entree, i: trouve.i, titre: trouve.s.titre, ...(trouve.s.id ? { id: trouve.s.id } : {}) };
+}
+/* l'activité trouvée porte l'identifiant d'une autre activité d'avant : ce n'est pas celle de l'entrée */
+function autreActiviteDAvant(entree, trouve, avant) {
+  return entree.id && trouve.s.id && trouve.s.id !== entree.id && avant.some(creneau => creneau.id === trouve.s.id);
+}
+/* l'activité trouvée a déjà le rang, le titre et l'identifiant de l'entrée */
+function memeActivite(entree, trouve) {
+  return trouve.i === entree.i && trouve.s.titre === entree.titre && (trouve.s.id || null) === (entree.id || null);
+}
+/* un cahier journal à lire dans le dossier : un .docx, ni fichier temporaire de Word (« ~$ ») ni fichier caché */
+function estUnCahierJournal(nom, h) {
+  return h.kind === "file" && /\.docx$/i.test(nom) && !nom.startsWith("~$") && !nom.startsWith(".");
+}
+/** Le cahier journal : lire les fichiers Word du dossier (scanner, importerFichier), enregistrer des jours préparés
+ *  (enregistrerJours, enregistrerPlan), effacer un jour, recaler son bilan quand son plan change. */
 const CahierJournal = {
   /** Relit les cahiers journaux dans un instant (retour sur la page : un fichier a pu changer). */
   scannerBientot() {
@@ -64,11 +115,7 @@ const CahierJournal = {
     const src = planDuJour(date)?.source;
     this.enregistrerJours(
       { [texteDeLaDate(date)]: complet ? { plan, complet: true } : plan },
-      src
-        ? src.includes("modifié") || src.startsWith("Préparé")
-          ? src
-          : src + " (modifié dans Glacis)"
-        : "Préparé dans Glacis"
+      sourcePrepareeDansGlacis(src)
     );
   },
   /** Enregistre le plan de plusieurs jours dans le cahier journal. */
@@ -153,7 +200,6 @@ const CahierJournal = {
         .map(entree => apres.findIndex(creneau => creneau.id === entree.id))
         .filter(i => i >= 0)
     );
-    let change = false;
     /* l'activité d'après qui correspond à l'activité a d'avant (rang i) : même titre et même début, même titre au plus près, même horaire et même matière */
     const chercher = (activite, indexDepart) => {
       const candidats = apres.map((creneau, i) => ({ s: creneau, i })).filter(candidat => !pris.has(candidat.i)),
@@ -171,38 +217,9 @@ const CahierJournal = {
         )
       );
     };
-    const nouveauJournal = journal.map(entree => {
-      let ancien;
-      if (entree.id) {
-        const i = apres.findIndex(creneau => creneau.id === entree.id);
-        if (i >= 0) {
-          if (i === entree.i && apres[i].titre === entree.titre) return entree;
-          change = true;
-          return { ...entree, i, titre: apres[i].titre };
-        }
-        ancien = avant.find(creneau => creneau.id === entree.id); // le plan d'après n'a pas cet identifiant (activité retirée, ou plan sans identifiants)
-      } else {
-        ancien = avant[entree.i];
-        if (!ancien || ancien.titre !== entree.titre) return entree;
-      }
-      const trouve = ancien && chercher(ancien, entree.i);
-      if (!trouve) {
-        if (entree.i === -1) return entree;
-        change = true;
-        return { ...entree, i: -1 };
-      }
-      if (entree.id && trouve.s.id && trouve.s.id !== entree.id && avant.some(creneau => creneau.id === trouve.s.id)) {
-        if (entree.i === -1) return entree;
-        change = true;
-        return { ...entree, i: -1 };
-      } // c'est une autre activité d'avant
-      pris.add(trouve.i);
-      if (trouve.i === entree.i && trouve.s.titre === entree.titre && (trouve.s.id || null) === (entree.id || null))
-        return entree;
-      change = true;
-      return { ...entree, i: trouve.i, titre: trouve.s.titre, ...(trouve.s.id ? { id: trouve.s.id } : {}) };
-    });
-    if (!change) return;
+    const nouveauJournal = journal.map(entree => entreeRecalee(entree, avant, apres, chercher, pris));
+    /* une entrée qui ne bouge pas reste le même objet : rien à écrire si toutes sont restées */
+    if (nouveauJournal.every((entree, i) => entree === journal[i])) return;
     const jourRelu = auj ? jour() : (await Store.lireCle(k)) || j;
     Deroule.enregistrer({ ...structuredClone(jourRelu.deroule || {}), journal: nouveauJournal }, date);
     EcranJournee.oublierBilan();
@@ -240,7 +257,8 @@ const CahierJournal = {
       const cles = Object.keys(jours).sort();
       if (!cles.length) {
         toast(
-          `« ${esc(nomSource)} » : aucune journée reconnue. Chaque jour doit commencer par son titre (ex. « Lundi 2 novembre ») suivi de son tableau.`,
+          `« ${esc(nomSource)} » : aucune journée reconnue. ` +
+            `Chaque jour doit commencer par son titre (ex. « Lundi 2 novembre ») suivi de son tableau.`,
           "warn",
           10000
         );
@@ -251,7 +269,8 @@ const CahierJournal = {
       this.enregistrerJours(jours, "Cahier journal : " + nomSource);
       EdtDonnees.historique.oublier({ jours: cles }); // ces jours viennent du fichier Word : les changements d'avant ne s'annulent plus
       toast(
-        `Cahier journal lu : ${cles.length} journée${cles.length > 1 ? "s" : ""} (${cles.map(cle => dateTexte(dateDuTexte(cle)).split(" ").slice(0, 2).join(" ")).join(", ")}).`,
+        `Cahier journal lu : ${cles.length} journée${cles.length > 1 ? "s" : ""} ` +
+          `(${cles.map(cle => dateTexte(dateDuTexte(cle)).split(" ").slice(0, 2).join(" ")).join(", ")}).`,
         "",
         7000
       );
@@ -270,7 +289,7 @@ const CahierJournal = {
       const vus = { ...(copie.imports || {}) };
       let n = 0;
       for await (const [nom, h] of dossier.entries()) {
-        if (h.kind !== "file" || !/\.docx$/i.test(nom) || nom.startsWith("~$") || nom.startsWith(".")) continue;
+        if (!estUnCahierJournal(nom, h)) continue;
         const fichier = await h.getFile();
         if (vus[nom] && vus[nom] >= fichier.lastModified) continue;
         if (await this.importerFichier(fichier, nom)) n++;
@@ -315,6 +334,16 @@ function memoriserActivite() {
     creneau = e.type === "cours" && !e.apercu && e.pointeur ? e.sl[e.i] : null;
   _actAvant = creneau ? { id: creneau.id, titre: creneau.titre, debut: e.debut } : null;
 }
+/* le rang de l'activité retenue dans le plan : par son identifiant, à défaut par son titre (-1 : disparue) */
+function rangDeLActivite(plan, avant) {
+  let i = avant.id ? plan.findIndex(creneau => creneau.id === avant.id) : -1;
+  if (i < 0) i = plan.findIndex(creneau => creneau.titre === avant.titre);
+  return i;
+}
+/* le pointeur de la journée est déjà en face de l'activité (même rang, même titre, même identifiant) */
+function dejaEnFace(courant, creneau, i) {
+  return courant.i === i && courant.titre === creneau.titre && (courant.id || null) === (creneau.id || null);
+}
 /** Remet le déroulé en face des activités après un changement de plan. */
 function realignerDeroule() {
   const avant = _actAvant;
@@ -322,12 +351,11 @@ function realignerDeroule() {
   if (!avant) return;
   const plan = creneaux(maintenant());
   if (!plan) return;
-  let i = avant.id ? plan.findIndex(creneau => creneau.id === avant.id) : -1;
-  if (i < 0) i = plan.findIndex(creneau => creneau.titre === avant.titre);
+  const i = rangDeLActivite(plan, avant);
   const etatDeroule = structuredClone(jour().deroule),
     courant = etatDeroule?.enCours;
   if (i < 0 || !courant || courant.fin) return;
-  if (courant.i === i && courant.titre === plan[i].titre && (courant.id || null) === (plan[i].id || null)) return;
+  if (dejaEnFace(courant, plan[i], i)) return;
   etatDeroule.enCours = {
     ...courant,
     i,
@@ -385,20 +413,23 @@ const EditeurPlan = {
     this.brancherLignes(corps);
     this.brancherBoutons(corps);
   },
-  /* la journée : jour précédent et suivant, une ligne par activité (horaires, niveau, matière, titre, séance, matériel),
-     les boutons du bas ; p : la journée préparée de ce jour (ou rien : l'emploi du temps type) */
-  html(plan) {
-    return `<div class="ep">
-      <div class="enTeteNavigation"><button class="btn" data-decalage-jour="-1">‹</button><b>${majuscule(dateTexte(this.date))}</b><button class="btn" data-decalage-jour="1">›</button>
-        <span class="small">${plan ? esc(plan.source || "Journée modifiée") : "Emploi du temps type"}</span></div>
-      <div class="listeCreneauxEditeur">${Creneaux.html(
-        this.lignes,
-        (
-          i,
-          creneau
-        ) => `<div class="ligneCreneauEditeur${creneau.type === "pause" ? " pz" : ""}${creneau.parallele ? " pll" : ""}" data-indice="${i}" data-ci="${i}">
-          ${creneau.type === "pause" ? "<span></span>" : Creneaux.poignee}<input type="time" value="${creneau.debut}" data-champ="debut"><input type="time" value="${creneau.fin}" data-champ="fin">
-          ${coursDouble() || creneau.niveau ? `<select data-champ="niveau" class="epNiv" title="Pour quel niveau ? (toute la classe, ou un seul niveau : plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">Tous</option>${[...new Set([...niveauxClasse(), ...(creneau.niveau ? [creneau.niveau] : [])])].map(valeur => `<option${creneau.niveau === valeur ? " selected" : ""}>${valeur}</option>`).join("")}</select>` : ""}
+  /* le choix du niveau d'une activité (cours double, ou activité qui a déjà un niveau) */
+  niveauDeLaLigneHtml(creneau) {
+    if (!(coursDouble() || creneau.niveau)) return "";
+    const niveaux = [...new Set([...niveauxClasse(), ...(creneau.niveau ? [creneau.niveau] : [])])];
+    return (
+      `<select data-champ="niveau" class="epNiv" title="Pour quel niveau ? (toute la classe, ou un seul niveau : ` +
+      `plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">Tous</option>` +
+      `${niveaux.map(valeur => `<option${creneau.niveau === valeur ? " selected" : ""}>${valeur}</option>`).join("")}</select>`
+    );
+  },
+  /* une ligne de la fenêtre : horaires, niveau, matière, activité, séance, matériel, puis monter, descendre, retirer */
+  ligneHtml(i, creneau) {
+    return (
+      `<div class="ligneCreneauEditeur${creneau.type === "pause" ? " pz" : ""}${creneau.parallele ? " pll" : ""}" data-indice="${i}" data-ci="${i}">
+          ${creneau.type === "pause" ? "<span></span>" : Creneaux.poignee}<input type="time" value="${creneau.debut}" data-champ="debut">` +
+      `<input type="time" value="${creneau.fin}" data-champ="fin">
+          ${this.niveauDeLaLigneHtml(creneau)}
           <select data-champ="type">${Object.entries(typesActivites())
             .map(
               ([cle, type]) =>
@@ -408,14 +439,31 @@ const EditeurPlan = {
           <input type="text" value="${esc(creneau.titre)}" data-champ="titre" placeholder="Activité">
           <input type="text" value="${esc(creneau.contenu || "")}" data-champ="contenu" placeholder="Séance du jour (facultatif)">
           <input type="text" value="${esc(creneau.materiel || "")}" data-champ="materiel" placeholder="Matériel">
-          <button class="btn" data-deplacement="-1" title="Un créneau plus tôt">${svg("haut")}</button><button class="btn" data-deplacement="1" title="Un créneau plus tard">${svg("bas")}</button><button class="btn" data-x title="Supprimer">${svg("fermer")}</button></div>`
-      )}</div>
+          <button class="btn" data-deplacement="-1" title="Un créneau plus tôt">${svg("haut")}</button>` +
+      `<button class="btn" data-deplacement="1" title="Un créneau plus tard">${svg("bas")}</button>` +
+      `<button class="btn" data-x title="Supprimer">${svg("fermer")}</button></div>`
+    );
+  },
+  /* la journée : jour précédent et suivant, une ligne par activité (horaires, niveau, matière, titre, séance, matériel),
+     les boutons du bas ; p : la journée préparée de ce jour (ou rien : l'emploi du temps type) */
+  html(plan) {
+    const aideDuCoursDoubleHtml = coursDouble()
+      ? `<span class="small">Une activité pour un seul niveau peut avoir lieu en même temps qu'une autre, ` +
+        `avec ses propres horaires.</span>`
+      : "";
+    return (
+      `<div class="ep">
+      <div class="enTeteNavigation"><button class="btn" data-decalage-jour="-1">‹</button><b>${majuscule(dateTexte(this.date))}</b><button class="btn" data-decalage-jour="1">›</button>
+        <span class="small">${plan ? esc(plan.source || "Journée modifiée") : "Emploi du temps type"}</span></div>
+      <div class="listeCreneauxEditeur">${Creneaux.html(this.lignes, (i, creneau) => this.ligneHtml(i, creneau))}</div>
       <div class="rangeeBoutonsBas">
-        <button class="btn" id="boutonAjouterActivite">+ Ajouter une activité</button>${coursDouble() ? `<span class="small">Une activité pour un seul niveau peut avoir lieu en même temps qu'une autre, avec ses propres horaires.</span>` : ""}
-        <button class="btn" id="boutonImporterCahierJournal">${svg("fichier")} Importer un cahier journal (.docx)…</button><input type="file" id="champFichierCahierJournal" accept=".docx" class="hidden">
+        <button class="btn" id="boutonAjouterActivite">+ Ajouter une activité</button>${aideDuCoursDoubleHtml}
+        <button class="btn" id="boutonImporterCahierJournal">${svg("fichier")} Importer un cahier journal (.docx)…</button>` +
+      `<input type="file" id="champFichierCahierJournal" accept=".docx" class="hidden">
         ${plan ? `<button class="btn" id="epType">Revenir à l'emploi du temps type</button>` : ""}
         <span style="flex:1"></span>
-        <button class="btn" id="boutonAnnulerJournee">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerJournee">Enregistrer</button></div></div>`;
+        <button class="btn" id="boutonAnnulerJournee">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerJournee">Enregistrer</button></div></div>`
+    );
   },
   /* chaque ligne : ses champs, retirer, monter ou descendre d'un créneau ; glisser une ligne */
   brancherLignes(zone) {
@@ -541,20 +589,18 @@ const EditeurPlan = {
     memoriserActivite();
     CahierJournal.enregistrerJours(
       { [texteDeLaDate(this.date)]: { plan: liste, complet: true } },
-      src
-        ? src.includes("modifié")
-          ? src
-          : src + " (modifié dans Glacis)"
-        : "Emploi du temps type modifié dans Glacis"
+      sourceModifieeDansGlacis(src)
     );
     realignerDeroule();
     Panneaux.fermer("plan");
-    toast(
-      chev
-        ? `Journée enregistrée. Attention : « ${esc(chev.titre)} » commence avant la fin d'une autre activité${chev.niveau ? " du " + chev.niveau : ""} (pour deux activités en même temps, glissez l'une sur le bord droit de l'autre).`
-        : "Journée enregistrée.",
-      chev ? "warn" : ""
-    );
+    if (chev)
+      toast(
+        `Journée enregistrée. Attention : « ${esc(chev.titre)} » commence avant la fin d'une autre activité` +
+          `${chev.niveau ? " du " + chev.niveau : ""} (pour deux activités en même temps, ` +
+          `glissez l'une sur le bord droit de l'autre).`,
+        "warn"
+      );
+    else toast("Journée enregistrée.", "");
   },
 };
 

@@ -1,4 +1,4 @@
-/* Tableaux, annuler, rétablir, tout supprimer (10 novembre 2026) : sur chaque tableau, en haut à
+/* Tableaux, annuler, rétablir, tout supprimer : sur chaque tableau, en haut à
    droite, ↶ (annuler), ↷ (rétablir) et la corbeille rouge qui supprime tout, sans confirmation (↶ remet tout).
    Ces trois boutons remplacent les « Tout effacer », « Tout retirer », « Vider », « ↺ 0 », « ↺ Effacer », « ✕ Flèches »,
    les ↶ et corbeille du dock des Lignages et ceux de la palette de dessin.
@@ -351,7 +351,12 @@ const HistoTab = {
   html() {
     const boutonHisto = (id, icone, titre, cls = "") =>
       `<button class="btn tbHistoB${cls}" id="${id}" type="button" title="${esc(titre)}" aria-label="${esc(titre)}">${svg(icone)}</button>`;
-    return `<span class="tbHisto" role="group" aria-label="Annuler, rétablir, tout supprimer">${boutonHisto("tbAnnuler", "annuler", "Annuler (Ctrl+Z)")}${boutonHisto("tbRetablir", "retablir", "Rétablir (Ctrl+Y)")}${boutonHisto("tbVider", "corbeille", "Tout supprimer sur ce tableau (↶ remet tout)", " tbVider")}</span>`;
+    return (
+      `<span class="tbHisto" role="group" aria-label="Annuler, rétablir, tout ` +
+      `supprimer">${boutonHisto("tbAnnuler", "annuler", "Annuler (Ctrl+Z)")}` +
+      `${boutonHisto("tbRetablir", "retablir", "Rétablir (Ctrl+Y)")}` +
+      `${boutonHisto("tbVider", "corbeille", "Tout supprimer sur ce tableau (↶ remet tout)", " tbVider")}</span>`
+    );
   },
   /** Branche les boutons annuler, rétablir et tout supprimer. */
   brancher(conteneur) {
@@ -404,11 +409,17 @@ document.addEventListener(
   },
   true
 );
+/* Ctrl+Z : −1 (annuler) ; Ctrl+Maj+Z ou Ctrl+Y : +1 (rétablir) ; une autre touche : 0 */
+function sensDuRaccourci(evenement) {
+  const k = evenement.key?.toLowerCase();
+  if (k === "z") return evenement.shiftKey ? 1 : -1;
+  if (k === "y") return 1;
+  return 0;
+}
 /* Ctrl+Z annule, Ctrl+Y ou Ctrl+Maj+Z rétablit (hors d'une zone de saisie et d'une fenêtre) */
 document.addEventListener("keydown", evenement => {
   if (vue !== "tab" || !(evenement.ctrlKey || evenement.metaKey) || evenement.altKey) return;
-  const k = evenement.key?.toLowerCase(),
-    sens = k === "z" ? (evenement.shiftKey ? 1 : -1) : k === "y" ? 1 : 0;
+  const sens = sensDuRaccourci(evenement);
   if (!sens) return;
   if (
     evenement.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])") ||
