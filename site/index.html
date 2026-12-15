@@ -32,10 +32,6 @@
 <header class="barreSite">
   <nav aria-label="Le site">
     <a class="ici" href="#haut" aria-current="page"><img src="icone.svg" alt="" width="22" height="22">Glacis – Ma classe</a>
-    <!-- sections à venir : montrées grisées, sans lien, jusqu'à leur ouverture -->
-    <span class="aVenir" aria-disabled="true" title="Bientôt">Ressources</span>
-    <span class="aVenir" aria-disabled="true" title="Bientôt">Dans les coulisses</span>
-    <span class="aVenir" aria-disabled="true" title="Bientôt">À propos de l'auteur</span>
   </nav>
 </header>
 <header class="barre">
@@ -79,7 +75,7 @@
     <div class="ouvTexte">
       <div>
         <p class="ouvSlogan">Tout ce qu’il faut au&nbsp;tableau, <em>en un&nbsp;Glacis.</em></p>
-        <p class="ouvNouveau">Nouvelle version 6.0</p>
+        <p class="ouvNouveau">Nouvelle version <!--C:version-->6.0.1<!--/C--></p>
       </div>
       <div class="ouvAction">
         <button class="ouvRejouer" id="ouvRejouer" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8"/></svg>Revoir</button>
@@ -474,9 +470,9 @@
   <section id="essayer">
     <div class="contenu centre">
       <p class="ecrit" data-r>essayer</p>
-      <h2 data-r>Essayer Glacis en ligne.</h2>
+      <h2 data-r>Essayer sans installer.</h2>
       <p class="chapo" data-r>La version en ligne s'ouvre dans le navigateur, sans rien installer, avec une classe fictive. Rien n'est enregistré.</p>
-      <p data-r><a class="bouton" href="essayer/">Ouvrir Glacis en ligne</a></p>
+      <p data-r><a class="bouton" href="essayer/">Essayer sans installer</a></p>
     </div>
   </section>
 
@@ -527,7 +523,7 @@
         <h2>Installer Glacis</h2>
         <p class="cursive">sur Windows</p>
         <p id="appliLien"><!--TELECHARGER--><span class="pastille">Bientôt disponible</span><!--/TELECHARGER--></p>
-        <p class="config">Windows&nbsp;10 ou&nbsp;11 (64&nbsp;bits)<i>·</i>sans droits d'administrateur<br>écran ou vidéoprojecteur de 1366&nbsp;×&nbsp;768 au&nbsp;moins<i>·</i>macOS et Linux&nbsp;: à&nbsp;l'étude</p>
+        <p class="config">Windows&nbsp;10 ou&nbsp;11 (64&nbsp;bits)<i>·</i>sans droits d'administrateur<br>écran ou vidéoprojecteur de 1366&nbsp;×&nbsp;768 au&nbsp;moins<i>·</i>sur Mac et Linux&nbsp;: <a href="stable/Glacis.html" download>Utiliser sur Mac ou Linux</a> (page Glacis.html, avec Chrome ou Edge)</p>
         <p class="note">Windows peut afficher «&nbsp;Windows a protégé votre ordinateur&nbsp;»&nbsp;: c'est l'avertissement habituel pour un logiciel qui n'a pas de certificat payant de Microsoft. Choisissez «&nbsp;Informations complémentaires&nbsp;» puis «&nbsp;Exécuter quand même&nbsp;». Ensuite, Glacis se met à jour de lui-même (Réglages › Mises à jour), et chaque mise à jour est signée&nbsp;: Glacis refuse un fichier dont la signature ne correspond pas.</p>
         <p class="empreinte"><!--EMPREINTE--><!--/EMPREINTE--></p>
       </div>
@@ -576,7 +572,8 @@
         </details>
         <details data-r>
           <summary>Et sur Mac, Linux ou iPad&nbsp;?</summary>
-          <p>Pour l'instant, Glacis s'installe sur Windows 10 ou 11. Des versions pour macOS et Linux sont à l'étude.</p>
+          <p>Glacis s'installe sur Windows 10 ou 11. Sur Mac et Linux, téléchargez la page <a href="stable/Glacis.html" download>Glacis.html</a> (dernière version stable) et ouvrez-la avec Chrome ou Edge (ou Brave, en activant «&nbsp;File System Access API&nbsp;» dans brave://flags). Firefox et Safari ne permettent pas à Glacis d'enregistrer votre classe dans un dossier de votre ordinateur. À chaque ouverture, le navigateur vous demandera d'autoriser l'accès à ce dossier&nbsp;: un clic suffit.</p>
+          <p>Cette page ne se met pas à jour toute seule&nbsp;: revenez ici pour obtenir la dernière version. Glacis.html fonctionne aussi sous Windows, mais l'application à installer reste recommandée&nbsp;: elle ne dépend d'aucun navigateur, se met à jour toute seule et enregistre votre classe sans demander d'autorisation à chaque ouverture.</p>
         </details>
         <details data-r>
           <summary>Glacis est-il gratuit&nbsp;?</summary>
