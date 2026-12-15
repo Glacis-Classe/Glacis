@@ -892,6 +892,7 @@ ECRAN_ELEVES = {
 }
 GROUPES = {"clic": '[data-e="groupes"]', "prep": True}
 FAIRE = {"clic": "#groupesLancer", "prep": True}
+RESEMER = {"js": "window.__resemer?.(20261105)", "prep": True}  # le tirage ne dépend ni de la charge ni du moteur
 F_ELEVES = [
     ("tirer", "Tirer un élève au sort", [{"clic": "#btnTirer", "attendre": 2600}], ["#btnTirer"]),
     ("combien", "Combien d'élèves tirer (1 à 4)", [{"clic": '[data-n="3"]'}], ["[data-n]"]),
@@ -927,17 +928,18 @@ F_ELEVES = [
     ("onglet-groupes", "Passer aux groupes", [{"clic": '[data-e="groupes"]'}], ["[data-e]"]),
     ("onglet-metiers", "Passer aux métiers", [{"clic": '[data-e="metiers"]'}]),
     ("groupes-taille", "Taille des groupes (2 à 6)", [GROUPES, {"clic": '[data-t="4"]'}], ["[data-t]"]),
-    ("groupes-faire", "Faire les groupes", [GROUPES, {"clic": "#groupesLancer"}], ["#groupesLancer"]),
+    ("groupes-faire", "Faire les groupes", [GROUPES, RESEMER, {"clic": "#groupesLancer"}], ["#groupesLancer"]),
     (
         "groupes-refaire",
         "Refaire les groupes",
-        [GROUPES, FAIRE, {"clic": "#groupesLancer"}],
+        [GROUPES, RESEMER, FAIRE, {"clic": "#groupesLancer"}],
     ),
     (
         "groupes-echanger",
         "Échanger deux élèves de groupe (deux clics sur des prénoms)",
         [
             GROUPES,
+            RESEMER,
             FAIRE,
             {"clic": ".groupeCadre .groupeEleves .tag >> nth=0"},
             {"clic": ".groupeCadre .groupeEleves .tag >> nth=5"},
@@ -949,7 +951,7 @@ F_ELEVES = [
         "Déplacer un élève dans un autre groupe (prénom puis titre du groupe)",
         [
             GROUPES,
-            {"js": "window.__resemer?.(20261214)"},
+            RESEMER,
             FAIRE,
             {"clic": ".groupeCadre .groupeEleves .tag >> nth=0"},
             {"clic": '[data-groupe-tirage="2"]'},

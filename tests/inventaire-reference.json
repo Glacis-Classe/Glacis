@@ -7429,7 +7429,7 @@
   "dialogues": [],
   "ecran": {
    "exclus": "",
-   "groupes": "[[[\"Bruno\",\"Emma\"],[\"David\",\"Farid\",\"Alice\"],[\"Gaby\",\"Jules\",\"Kim\",\"Lou\"],[\"Hugo\",\"Inès\",\"Chloé\"]],[]]",
+   "groupes": "[[[\"Kim\",\"David\"],[\"Farid\",\"Lou\",\"Chloé\"],[\"Inès\",\"Emma\",\"Gaby\",\"Hugo\"],[\"Alice\",\"Jules\",\"Bruno\"]],[]]",
    "jamais": "[]",
    "metiers": "null|Distributeurs,Ramasseurs,Chefs de rang,Effaceur du tableau,Facteurs,Date",
    "nombre": 1,
@@ -7451,7 +7451,7 @@
   "dialogues": [],
   "ecran": {
    "exclus": "",
-   "groupes": "[[[\"Alice\",\"Bruno\",\"Emma\"],[\"David\",\"Farid\",\"Lou\"],[\"Gaby\",\"Jules\",\"Kim\"],[\"Hugo\",\"Inès\",\"Chloé\"]],[]]",
+   "groupes": "[[[\"Chloé\",\"Kim\",\"David\"],[\"Farid\",\"Lou\",\"Hugo\"],[\"Inès\",\"Emma\",\"Gaby\"],[\"Alice\",\"Jules\",\"Bruno\"]],[]]",
    "jamais": "[]",
    "metiers": "null|Distributeurs,Ramasseurs,Chefs de rang,Effaceur du tableau,Facteurs,Date",
    "nombre": 1,
@@ -7473,7 +7473,7 @@
   "dialogues": [],
   "ecran": {
    "exclus": "",
-   "groupes": "[[[\"Bruno\",\"Chloé\",\"Jules\"],[\"Alice\",\"Kim\",\"Gaby\"],[\"Inès\",\"David\",\"Farid\"],[\"Hugo\",\"Lou\",\"Emma\"]],[]]",
+   "groupes": "[[[\"Lou\",\"Alice\",\"Kim\"],[\"Jules\",\"David\",\"Gaby\"],[\"Bruno\",\"Inès\",\"Hugo\"],[\"Chloé\",\"Emma\",\"Farid\"]],[]]",
    "jamais": "[]",
    "metiers": "null|Distributeurs,Ramasseurs,Chefs de rang,Effaceur du tableau,Facteurs,Date",
    "nombre": 1,
@@ -7495,7 +7495,7 @@
   "dialogues": [],
   "ecran": {
    "exclus": "",
-   "groupes": "[[[\"Bruno\",\"Chloé\",\"Jules\"],[\"Alice\",\"Kim\",\"Gaby\"],[\"Inès\",\"David\",\"Farid\"],[\"Hugo\",\"Lou\",\"Emma\"]],[]]",
+   "groupes": "[[[\"Lou\",\"Alice\",\"Kim\"],[\"Jules\",\"David\",\"Gaby\"],[\"Bruno\",\"Inès\",\"Hugo\"],[\"Chloé\",\"Emma\",\"Farid\"]],[]]",
    "jamais": "[]",
    "metiers": "null|Distributeurs,Ramasseurs,Chefs de rang,Effaceur du tableau,Facteurs,Date",
    "nombre": 1,

@@ -23,6 +23,7 @@ import {
   niveauDe,
   niveauxClasse,
 } from "./eleves-et-appel.js";
+import { repartirAuHasard } from "./melange.js";
 import { Appel } from "./appel.js";
 import { Metiers } from "./metiers.js";
 import { Tirage } from "./tirage.js";
@@ -179,13 +180,6 @@ function melangesOuParNiveauHtml(parNiveau) {
 /** Le nombre de groupes pour un effectif : l'effectif divisé par la taille voulue, arrondi, un groupe au moins.
  *  @param {number} effectif @param {number} taille @returns {number} */
 const nombreDeGroupes = (effectif, taille) => Math.max(1, Math.round(effectif / taille));
-/** Répartit des élèves au hasard en groupes de même taille (à un élève près).
- *  @param {string[]} liste @param {number} nombre le nombre de groupes @returns {string[][]} */
-function repartirAuHasard(liste, nombre) {
-  const groupes = Array.from({ length: nombre }, () => []);
-  [...liste].sort(() => Math.random() - 0.5).forEach((eleve, rang) => groupes[rang % nombre].push(eleve));
-  return groupes;
-}
 /** Le nombre de couples « à ne jamais mettre ensemble » qui se retrouvent dans un même groupe.
  *  @param {string[][]} groupes @param {Array<[string, string]>} jamais @returns {number} */
 function conflitsDesGroupes(groupes, jamais) {
@@ -469,7 +463,6 @@ export {
   monterEnTeteEleves,
   afficherOngletEleves,
   nombreDeGroupes,
-  repartirAuHasard,
   conflitsDesGroupes,
   groupesSansConflit,
   groupesParNiveau,

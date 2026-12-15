@@ -17,8 +17,8 @@ import {
   nombreDeGroupes,
   prenomDeplace,
   prenomsEchanges,
-  repartirAuHasard,
 } from "../../src/eleves/panneau-eleves.js";
+import { repartirAuHasard } from "../../src/eleves/melange.js";
 import { Metiers } from "../../src/eleves/metiers.js";
 import { listeRenommee } from "../../src/eleves/classe.js";
 import { metiersParEleve, semainesJusquaCourante } from "../../src/eleves/metiers-historique.js";

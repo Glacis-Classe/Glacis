@@ -214,6 +214,7 @@ journee/edt-excel.js
 journee/edt-excel-grille.js
 journee/rapport.js
 eleves/metiers-images.js
+eleves/melange.js
 eleves/appel.js
 eleves/panneau-eleves.js
 eleves/tirage.js
