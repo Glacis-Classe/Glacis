@@ -1,11 +1,9 @@
 """Cliquets de propreté (audit de sécurité et de propreté du 13 novembre 2026).
 
-Comme build/valeurs.py pour les couleurs et les rayons, on compte dans chaque module de src/ :
+On compte dans chaque module de src/ (les couleurs et rayons en dur, les « !important » et les z-index en nombre des
+feuilles sont comptés à part, par Stylelint : build/plafonds-css.mjs) :
   (Les « catch {} » vides ne sont plus comptés ici : la règle ESLint « no-empty » les couvre, avec un plafond par fichier
   dans build/plafonds.json ; voir build/plafonds.mjs.)
-  - important (feuilles .css) : les déclarations « !important » ;
-  - plan (feuilles .css) : les z-index écrits en nombre à partir de 10 (les six plans communs sont des variables
-    --rf-z-* de src/styles/charte.css ; un petit z-index local, de 0 à 9, reste libre) ;
   - observateur (modules .js, depuis la restructuration) : les « new MutationObserver ». Un module réagit
     à une accroche plutôt que de redessiner après coup ; un observateur gardé est justifié dans l'en-tête du module ;
   - emoji (modules .js, harmonisation ; charte § 14, article 2) : les émojis et symboles typographiques (flèches,
@@ -26,7 +24,7 @@ Comme build/valeurs.py pour les couleurs et les rayons, on compte dans chaque mo
 Les nombres permis sont dans build/cliquets-autorises.txt (« module mesure nombre »). Ils ne peuvent que DIMINUER ; un
 module absent de la liste n'a droit à rien. La construction échoue au-delà.
 
-    python build/construire.py --abaisser-valeurs   -> réécrit aussi cette liste avec les nombres d'aujourd'hui
+    python build/construire.py --abaisser-valeurs   -> réécrit cette liste avec les nombres d'aujourd'hui, jamais plus hauts
 
 N'augmenter un nombre à la main qu'exceptionnellement, en expliquant pourquoi dans le message du commit.
 """
@@ -54,8 +52,6 @@ REGLE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 FORME = re.compile(r"(?:^|;)\s*(?:min-)?(?:height|padding(?:-[a-z]+)?|border-radius|background(?:-color)?)\s*:")
 
 OBSERVATEUR = re.compile(r"\bnew\s+MutationObserver\b")
-IMPORTANT = re.compile(r"!\s*important\b")
-PLAN = re.compile(r"z-index\s*:\s*(-?\d+)")
 
 
 def sans_commentaires_css(css):
@@ -107,8 +103,6 @@ def compter(module, texte):
         }
     css_nu = sans_commentaires_css(texte)
     return {
-        "important": len(IMPORTANT.findall(css_nu)),
-        "plan": sum(1 for plan in PLAN.findall(css_nu) if int(plan) >= 10),
         "bouton": 0 if module in BOUTONS_PERMIS else boutons_css(css_nu),
     }
 
@@ -138,7 +132,7 @@ def verifier(textes, chemin):
 
 
 ENTETE = """# Cliquets de propreté (voir build/cliquets.py) : « module mesure nombre ». Ces nombres ne peuvent que DIMINUER.
-# observateur : « new MutationObserver » (lot 4) ; important : « !important » des feuilles ; plan : z-index en nombre >= 10.
+# observateur : « new MutationObserver » ;
 # emoji : symboles dans les commandes (.js) ; pictogramme : dessin d'icône hors de coeur/icones.js (.js) ; bouton : forme de bouton hors de styles/composants.css (.css) (lot H0).
 # console-sans-journal : « console.warn » sans JournalErreurs.rattrapee dans les trois lignes qui suivent (.js).
 # Après un nettoyage : « python build/construire.py --abaisser-valeurs ». Un module absent n'a droit à rien.

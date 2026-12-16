@@ -270,9 +270,9 @@ async def main():
             )
             await page.add_init_script("sessionStorage.setItem('mcrAccueil','1')")
             await verifier_les_actions_de_fin_de_periode(page)
-            conseils_affiches = await verifier_rien_d_inutile(page)
-            conseils_affiches, rapport = await verifier_les_erreurs_notees(page)
-            conseils_affiches = await verifier_le_cahier_journal_word(page)
+            await verifier_rien_d_inutile(page)
+            await verifier_les_erreurs_notees(page)
+            await verifier_le_cahier_journal_word(page)
             await verifier_la_fin_de_periode(page, largeur, erreurs, ctx)
 
         # édition Remplaçant hors 6.0 (décision du 22 novembre 2026) : partie retirée, code gardé dans l'historique Git

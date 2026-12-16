@@ -47,7 +47,7 @@ async def controler_figure_de_geometrie(dossier, largeur, page):
     await page.locator('.geoPalette [data-taille="10"]').click()
     assert await page.evaluate("Geometrie.outil==='selection' && Geometrie.p().figures.at(-1).longueur===500")
     assert await page.evaluate("Geometrie.p().figures.length") == 2
-    await page.screenshot(path=str(SORTIES / f'geometrie-{largeur}-{dossier or "classe"}.png'))
+    await page.screenshot(path=str(SORTIES / f"geometrie-{largeur}-{dossier or 'classe'}.png"))
     await page.locator("[data-tt=blanc]").click()
     assert await page.locator("#acCur").count() == 0
 
@@ -83,7 +83,7 @@ async def controler_banque_de_dessins(dossier, largeur, page):
     await page.mouse.move(boite["x"] + boite["width"] / 2 + 220, boite["y"] + 60, steps=5)
     await page.mouse.up()
     assert await page.evaluate("Tableau.prefs().blanc.elements.find(e=>e.kind==='bulle').x") > 0.12
-    await page.screenshot(path=str(SORTIES / f'blanc-{largeur}-{dossier or "classe"}.png'))
+    await page.screenshot(path=str(SORTIES / f"blanc-{largeur}-{dossier or 'classe'}.png"))
 
 
 async def controler_bulle_apres_rechargement(contexte, page, erreurs):

@@ -157,7 +157,7 @@ async def verifier_retirer_au_clavier(dossier, largeur, page, pos, tracer, p, re
     )
     await tracer([(300, 100), (350, 420)])
     assert await page.evaluate("Geometrie.p().figures.at(-1).points.at(-1)[1]<247")
-    await page.screenshot(path=str(SORTIES / f'instruments-contact-{largeur}-{dossier or "classe"}.png'))
+    await page.screenshot(path=str(SORTIES / f"instruments-contact-{largeur}-{dossier or 'classe'}.png"))
     # Rayon réel de la gomme : 14 unités SVG ; le halo suit la souris et ne bloque aucun événement.
     await page.locator("#geoGomme").click()
     a = await pos(700, 100)
@@ -317,7 +317,7 @@ async def verifier_inegalite_triangulaire(dossier, largeur, page, valeur, cas, i
     await page.locator("#geoFigure").click()
     await page.locator("#geoFigureType").select_option("rectangle")
     assert await page.locator(".geoFigureApercu [data-retirer]").count() == 0
-    await page.screenshot(path=str(SORTIES / f'figures-mesures-{largeur}-{dossier or "classe"}.png'))
+    await page.screenshot(path=str(SORTIES / f"figures-mesures-{largeur}-{dossier or 'classe'}.png"))
     await page.keyboard.press("Escape")
 
 
@@ -345,7 +345,7 @@ async def verifier_anciennes_figures(page, tourner_figure, retirer_figure, large
         await tourner_figure(figure)
         await retirer_figure(figure, clavier=True)
     await page.evaluate('Geometrie.selection="ancien";Geometrie.dessiner()')
-    await page.screenshot(path=str(SORTIES / f'figure-rotation-{largeur}-{dossier or "classe"}.png'))
+    await page.screenshot(path=str(SORTIES / f"figure-rotation-{largeur}-{dossier or 'classe'}.png"))
 
 
 async def verifier_halo_de_la_gomme(page, contexte, erreurs):

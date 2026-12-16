@@ -1,6 +1,6 @@
 /* Assistant sans IA : règles explicites, aucune écriture du plan ni du bilan.
    Ressources vérifiées à l'ouverture / Actualiser. Panneau fermé : les conseils sont recalculés chaque minute pour la
-   pastille de l’ampoule, avec le cache des pièces jointes.
+   pastille de l’ampoule (sans son ni ouverture automatique, accord du 12 novembre 2026), avec le cache des pièces jointes.
    Aucune note, aucun prénom ni résultat individuel dans les conseils, la pastille ou le point du jour.
    Les modules déclarent leurs actions dans le registre (coeur/actions.js) : l'assistant
    les montre en cartes (bouton qui fait, gestes qui ouvrent), en gestes sous le point du jour, et tient le journal

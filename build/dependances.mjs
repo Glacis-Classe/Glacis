@@ -283,7 +283,7 @@ const R = {
       esbuild exécute toujours un module après ceux qu'il importe, sauf dans une boucle, où ce contrôle reste le seul
       garde-fou. C'est aussi la règle des inscriptions : le registre (vues, dock, visites…) est placé avant les modules qui
       s'y inscrivent.
-   2. La plus grande boucle ne grandit pas : PLAFOND_BOUCLE ne fait que DESCENDRE (78 au lot 3, 72 au lot 5, 71 au lot 6, 69 au lot 7, 56 au lot 8, 46 au lot 9, 37 au lot 10, 15 ensuite (la boucle des rituels), 4 en décembre 2026 : l'onglet des rituels n'importe plus les rituels ; docs/AUDIT_LISIBILITE.md).
+   2. La plus grande boucle ne grandit pas : PLAFOND_BOUCLE ne fait que DESCENDRE (4 : l'onglet des rituels n'importe plus les rituels).
    3. Aucune écriture dans un nom ou dans l'objet d'un autre module (lot 4), sauf les parties de l'Atelier : cet objet, écrit
       en plusieurs fichiers par Atelier.declarerPartie({…}) (lot 6), reste un seul objet, que ses parties écrivent
       (OBJETS_A_ETAT_PARTAGE ; les autres objets en parties n'écrivent aucun membre à la main).

@@ -108,9 +108,9 @@ async def verifier_ecran_date_heure(nom, largeur, page, evaluer, resultat):
     assert await evaluer("document.activeElement.id") == "chipRappel", f"{nom} {largeur} : focus dans la barre"
     await page.click("#chipDocs")
     await page.wait_for_timeout(400)
-    assert (
-        await evaluer("!!document.querySelector('#p-documents')") is True
-    ), f"{nom} {largeur} : le dossier de la barre ouvre les documents"
+    assert await evaluer("!!document.querySelector('#p-documents')") is True, (
+        f"{nom} {largeur} : le dossier de la barre ouvre les documents"
+    )
     await evaluer("Panneaux.fermer('documents'); document.activeElement?.blur()")
     await page.wait_for_timeout(200)
     return resultat
@@ -137,9 +137,9 @@ async def verifier_onglets_des_tableaux(nom, largeur, page, evaluer, resultat):
         True,
         True,
     ], f"{nom} {largeur} onglets des tableaux dans la barre : {resultat}"
-    assert (
-        resultat[6] == ["tbAnnuler", "tbRetablir", "tbVider"] and resultat[7] and resultat[8]
-    ), f"{nom} {largeur} seuls ↶ ↷ et la corbeille en haut à droite du tableau : {resultat}"
+    assert resultat[6] == ["tbAnnuler", "tbRetablir", "tbVider"] and resultat[7] and resultat[8], (
+        f"{nom} {largeur} seuls ↶ ↷ et la corbeille en haut à droite du tableau : {resultat}"
+    )
     assert resultat[9][:2] == ["tbPgMenu", "tbPgActions"] and resultat[10] == [
         "tbPgSauver",
         "tbImprimer",
@@ -182,9 +182,9 @@ async def verifier_place_qui_manque(nom, largeur, page, evaluer, resultat):
     assert resultat == [True, 1, True, True, True], f"{nom} {largeur} barre resserrée : {resultat}"
     await evaluer("bmGauche.style.maxWidth = ''; AccesRapides.ajuster()")
     await page.wait_for_timeout(200)
-    assert (
-        await evaluer("document.querySelector('#top').classList.contains('barreTresResserree')") is False
-    ), f"{nom} {largeur} : la barre reprend ses noms"
+    assert await evaluer("document.querySelector('#top').classList.contains('barreTresResserree')") is False, (
+        f"{nom} {largeur} : la barre reprend ses noms"
+    )
     # retour à l'Accueil : le nom de l'écran revient, les onglets s'en vont
     await evaluer("afficherVue('journee')")
     await page.wait_for_timeout(400)
@@ -223,9 +223,9 @@ async def verifier_place_qui_manque(nom, largeur, page, evaluer, resultat):
         """(() => { const e = document.querySelector('.boutonLateral[data-act=eleves]'); return !e || !e.classList.contains('on') ? 'absent' :
       [getComputedStyle(e).backgroundColor, getComputedStyle(e, '::after').content]; })()"""
     )
-    assert resultat == "absent" or (
-        resultat[0] == "rgba(0, 0, 0, 0)" and resultat[1] == '""'
-    ), f"{nom} {largeur} repère de fenêtre : {resultat}"
+    assert resultat == "absent" or (resultat[0] == "rgba(0, 0, 0, 0)" and resultat[1] == '""'), (
+        f"{nom} {largeur} repère de fenêtre : {resultat}"
+    )
     await evaluer("Panneaux.fermer('eleves')")
     return resultat
 
@@ -285,9 +285,9 @@ async def verifier_epingle(nom, largeur, page, evaluer, resultat):
     assert resultat == ["1", "true", False, False, True], f"{nom} {largeur} épingle : {resultat}"
     await evaluer("afficherVue('tab'); Tableau.rendre()")
     await page.wait_for_timeout(300)
-    assert (
-        await evaluer("document.body.classList.contains('navRepliee')") is False
-    ), f"{nom} {largeur} : épinglée sur les tableaux"
+    assert await evaluer("document.body.classList.contains('navRepliee')") is False, (
+        f"{nom} {largeur} : épinglée sur les tableaux"
+    )
     await evaluer("navEpingle.click()")
     await page.wait_for_timeout(300)
     assert await evaluer(
@@ -336,24 +336,24 @@ async def verifier_reglages_en_rubriques(nom, largeur, page, evaluer, resultat):
         resultat = await evaluer(
             "[...document.querySelectorAll('#p-reglages .rgCorps > section:not([hidden]) h3')].map(h => h.textContent)"
         )
-        assert (
-            resultat[0] == "Configuration de la classe" and "Élèves de la classe" in resultat
-        ), f"{nom} {largeur} rubrique La classe : {resultat}"
+        assert resultat[0] == "Configuration de la classe" and "Élèves de la classe" in resultat, (
+            f"{nom} {largeur} rubrique La classe : {resultat}"
+        )
         await page.keyboard.press("ArrowDown")
         await page.wait_for_timeout(150)
         resultat = await evaluer(
             "[document.activeElement.id, document.querySelector('#rgRub-dossier').getAttribute('aria-selected'), [...document.querySelectorAll('#p-reglages .rgCorps > section:not([hidden]) h3')].map(h => h.textContent)]"
         )
-        assert (
-            resultat[0] == "rgRub-dossier" and resultat[1] == "true" and "Ce poste" in resultat[2]
-        ), f"{nom} {largeur} clavier : {resultat}"
+        assert resultat[0] == "rgRub-dossier" and resultat[1] == "true" and "Ce poste" in resultat[2], (
+            f"{nom} {largeur} clavier : {resultat}"
+        )
         await evaluer("Panneaux.fermer('reglages')")
         await page.wait_for_timeout(300)
         await evaluer("ouvrirReglages()")
         await page.wait_for_timeout(500)
-        assert (
-            await evaluer("document.querySelector('#p-reglages .rgRub.on')?.dataset.rub") == "dossier"
-        ), f"{nom} {largeur} : rubrique gardée"
+        assert await evaluer("document.querySelector('#p-reglages .rgRub.on')?.dataset.rub") == "dossier", (
+            f"{nom} {largeur} : rubrique gardée"
+        )
         await evaluer("RubriquesReglages.montrer(null, 'apparence'); Panneaux.fermer('reglages')")
         # projection contrastée + mode léger : fenêtres opaques
         await evaluer(
@@ -361,9 +361,9 @@ async def verifier_reglages_en_rubriques(nom, largeur, page, evaluer, resultat):
         )
         await page.wait_for_timeout(400)
         resultat = await evaluer("getComputedStyle(document.querySelector('#p-outils')).backgroundColor")
-        assert not resultat.startswith("rgba") or resultat.endswith(
-            ", 1)"
-        ), f"{nom} {largeur} fenêtre transparente en mode léger : {resultat}"
+        assert not resultat.startswith("rgba") or resultat.endswith(", 1)"), (
+            f"{nom} {largeur} fenêtre transparente en mode léger : {resultat}"
+        )
         await evaluer(
             "const p = Store.get('prefs'); p.projectionContrastee = false; Store.set('prefs', p); appliquerTheme(); ModeLeger.regler(false); Panneaux.fermer('outils')"
         )
@@ -376,9 +376,9 @@ async def verifier_reglages_en_rubriques(nom, largeur, page, evaluer, resultat):
 async def verifier_aucun_debordement(nom, hauteur, largeur, contexte, avert, erreurs, evaluer):
     """Vérifie que rien ne déborde et qu'aucune icône n'est inconnue."""
     # ----- rien ne déborde, aucune icône inconnue
-    assert (
-        await evaluer("document.documentElement.scrollWidth <= innerWidth") is True
-    ), f"{nom} {largeur} : débordement horizontal"
+    assert await evaluer("document.documentElement.scrollWidth <= innerWidth") is True, (
+        f"{nom} {largeur} : débordement horizontal"
+    )
     assert not avert, avert
     assert not erreurs, erreurs
     print(f"{nom} {largeur}×{hauteur} : barre de menus, navigation, épingle et dock vérifiés", flush=True)

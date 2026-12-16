@@ -1,7 +1,7 @@
 # Guide de survie
 
 **C'est la seule porte d'entrée pour qui débute** : lisez ce guide en premier, il renvoie ensuite à tout le reste
-(`README.md`, `AGENTS.md`, `LISEZ-MOI.md` et le guide de reprise s'adressent à d'autres lecteurs).
+(`README.md`, `LISEZ-MOI.md` et le guide de reprise s'adressent à d'autres lecteurs).
 
 **En bref.** Ce qu'il faut savoir faire seul, sans aide : installer les outils, fabriquer la page, vérifier que tout va
 bien, voir ce qui a changé, annuler, et que faire quand quelque chose casse. Une page, en français simple ; les mots
@@ -27,7 +27,7 @@ Puis, une fois, dans le dossier du dépôt :
 
 ```
 npm ci                                                  # les outils de contrôle (dossier node_modules/, ignoré par Git)
-python3 -m pip install -r tests/requirements.txt       # Playwright, black, cryptography
+python3 -m pip install -r tests/requirements.txt       # Playwright, ruff, cryptography
 python3 -m playwright install chromium                 # le navigateur des scénarios de test
 git config user.name "Franck VARAULT"                  # votre nom dans chaque commit ↗
 git config user.email "ADRESSE"                       # voir ci-dessous

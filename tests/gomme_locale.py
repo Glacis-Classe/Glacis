@@ -29,7 +29,7 @@ async def verifier_le_crayon_de_couleur(onglet, glisser, geo, largeur, dossier):
     rouges = await pixels(onglet, ".geoSurface", [[300, y], [400, y], [500, y]])
     assert all(pixel[0] > 150 and pixel[1] < 100 and pixel[3] > 150 for pixel in rouges), rouges
     instrument = await pixels(onglet, ".geoSurface", [[400, 270]])
-    await onglet.screenshot(path=str(SORTIES / f'gomme-regle-visible-{largeur}-{dossier or "classe"}.png'))
+    await onglet.screenshot(path=str(SORTIES / f"gomme-regle-visible-{largeur}-{dossier or 'classe'}.png"))
     await onglet.locator("#geoGomme").click()
     await glisser([(400, y - 15), (400, y + 15)], geo)
     echantillon = await pixels(onglet, ".geoSurface", [[300, y], [400, y], [500, y]])
@@ -102,7 +102,7 @@ async def verifier_le_geste_interrompu(onglet, geo, glisser, largeur, dossier):
     )
     assert echantillon[0][3] > 50 and echantillon[1][3] == 0 and echantillon[2][3] > 50, echantillon
     assert await onglet.evaluate("Tableau.prefs().lignes.modele.lignes[0]") == "le chat"
-    await onglet.screenshot(path=str(SORTIES / f'gomme-lignages-{largeur}-{dossier or "classe"}.png'))
+    await onglet.screenshot(path=str(SORTIES / f"gomme-lignages-{largeur}-{dossier or 'classe'}.png"))
     return mesures, page, x, y1
 
 

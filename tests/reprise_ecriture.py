@@ -153,9 +153,9 @@ async def verifier_reprises(navigateur):
       const ok = await Store.vider();
       return {ok, essais:window._n, disque:JSON.parse(await Store.lire(Store.chemin('prefs'))).essaiReprise, aReprendre:[...Store.aReprendre]};
     }""")
-    assert (
-        resultat == {"ok": True, "essais": 3, "disque": 1, "aReprendre": []} and await page.evaluate(alertes) == 0
-    ), resultat
+    assert resultat == {"ok": True, "essais": 3, "disque": 1, "aReprendre": []} and await page.evaluate(alertes) == 0, (
+        resultat
+    )
     print("occupé un instant : troisième essai réussi, aucun message", flush=True)
     # 2. panne durable : un seul message pour deux enregistrements, la cause est au journal
     resultat = await page.evaluate("""async () => {

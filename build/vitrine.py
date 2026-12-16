@@ -23,7 +23,7 @@ une partie de son interface, décrite comme les autres (JSDoc). Un nom réaffect
 Un scénario ne peut pas remplacer une fonction de Glacis (« toast = … ») : il observe ce qu'elle fait (une accroche, un
 élément de la page) ; voir docs/TESTS.md."""
 
-import ast, json, re, subprocess, sys
+import json, re, subprocess, sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent

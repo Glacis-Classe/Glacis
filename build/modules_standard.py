@@ -6,7 +6,7 @@ Les éditeurs, ESLint et tout développeur lisent ainsi les dépendances.
 
 Depuis le 26 novembre 2026, c'est esbuild qui fabrique le programme de la page en suivant ces import
 (build/fabriquer.mjs) : chaque module y garde sa portée. Le texte sans import / export ne sert plus à assembler la page ;
-il sert aux contrôles qui lisent le code de chaque module (build/couches.py, build/cliquets.py, build/reperes.py, appelés
+il sert aux contrôles qui lisent le code de chaque module (build/cliquets.py, build/reperes.py, appelés
 par build/construire.py) et à l'analyse des dépendances (build/dependances.mjs, build/imports.mjs, build/donnees.mjs).
 Les tests de logique importent les vrais modules, avec leurs import / export (tests/logique/). Avant esbuild, la construction mettait ces textes bout à bout dans l'ordre de
 build/modules.txt.
@@ -33,7 +33,7 @@ def sans_import_export(texte, nom="module"):
     if intrus:
         ligne = texte_nu.count("\n", 0, intrus.start()) + 1
         raise ValueError(
-            f"{nom} : « {texte_nu[intrus.start():intrus.start() + 40].splitlines()[0]} » (vers la ligne {ligne} du texte sans import) : "
+            f"{nom} : « {texte_nu[intrus.start() : intrus.start() + 40].splitlines()[0]} » (vers la ligne {ligne} du texte sans import) : "
             "les import vont en un seul bloc suivi d'une ligne vide, l'export en un seul « export { … }; » à la fin "
             "(voir build/modules_standard.py)"
         )

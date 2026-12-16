@@ -13,7 +13,7 @@ secrets GitHub. Le PC de classe est en libre accès : Réglages et Résultats so
 | Règle | Comment elle est tenue |
 |---|---|
 | Aucune donnée de classe dans le dépôt | prénoms seulement dans `config/classe.local.json` (ignoré par Git) ou dans le dossier ; tests avec des prénoms fictifs ; `.gitignore` : `config/classe.local.json`, `Glacis/`, `donnees/`, `*.local.*` ; contrôle : `python3 build/verifier-prenoms.py` compare le dépôt, tout son historique et les messages de commits aux prénoms de `config/classe.local.json`, et n'affiche que des nombres (jamais un prénom ; `--chemins` pour les fichiers du dossier concernés) |
-| Aucune donnée de classe dans un fichier diffusé | éditions publiées construites avec `config/classe.exemple.json` (vide) ; `build/publier-version.py` refuse si un fichier de prénoms existe ou si une page contient des listes d'élèves non vides ; édition Remplaçant toujours vide ; installateur Windows construit en CI sans configuration |
+| Aucune donnée de classe dans un fichier diffusé | éditions publiées construites avec `config/classe.exemple.json` (vide) ; l'export vers le dépôt public refuse tout fichier de prénoms, et l'action « Publier » construit sans configuration de classe ; édition Remplaçant toujours vide ; installateur Windows construit en CI sans configuration |
 | Aucune donnée dans le navigateur quand le dossier est relié | copies `glacis:<clé>` effacées après écriture ; seules restent les préférences d'appareil (test `donnees_dossier`) |
 | Aucune donnée dans les messages ni dans le journal | règle du dépôt ; remplacer un prénom par « un élève » |
 | Un élève à ne pas désigner au hasard | réglage de données (`horsTirage`, `metiers.exclus`), jamais un prénom dans le code |
@@ -31,7 +31,8 @@ protection des données** si la diffusion aux collègues ou une version en ligne
 - Protège **Réglages**, **Résultats**, les notes, les rapports et la modification du calendrier (`Code.exiger`).
 - Code à **4 chiffres** (pavé numérique, trois essais, puis **attente croissante** : 30 s, 1 min, 2 min… jusqu'à 15 min,
   gardée dans le navigateur, clé `glacis-code-attente` ; audit de sécurité, lot E) ; seule une **empreinte SHA-256** (de `"glacis:" + code`) est
-  stockée (`prefs.codeHash`) ; code oublié : retirer la ligne `codeHash` de `reglages/preferences.json` (écrit dans Réglages › Code de
+  stockée (`prefs.codeHash`) ; un code enregistré autrefois par une page sans SHA-256 (empreinte courte « f… ») se vérifie
+  toujours (`Code.codeJuste`), mais aucune nouvelle empreinte ne prend cette forme ; code oublié : retirer la ligne `codeHash` de `reglages/preferences.json` (écrit dans Réglages › Code de
   protection, plus dans le message d'échec) ; reverrouillage après **30 minutes** d'inactivité ;
   verrouillage manuel (accès rapides de la barre de menus) ; Résultats masqués immédiatement au verrouillage (test `verrouillage_resultats`).
 - Ce n'est **pas un chiffrement** : les fichiers JSON du dossier restent lisibles par qui a accès au dossier, et 4 chiffres
@@ -78,7 +79,12 @@ Règle pour tout nouveau format de fichier : **valider à l'entrée** (types, li
 ## 4. Mises à jour et intégrité
 
 - Pages : fiche `versions.json` **signée Ed25519** (clé publique dans `MiseAJour.CLES`), fichier vérifié par **taille et
-  SHA-256** avant installation, rien sans un clic, ancienne version conservée.
+  SHA-256** avant installation, rien sans un clic, ancienne version conservée. `MiseAJour.CLES` ne contient plus que la
+  clé `XlDouw…` : l'ancienne clé `uFv5…` est retirée le 14 décembre 2026 (le site signe `versions.json` et `applis.json`
+  avec la nouvelle depuis la 6.0.0, d'après les journaux de publication des versions 6.0.0 et 6.0.1).
+- Empreintes SHA-256 (fichiers des mises à jour, sauvegardes, copies avant conversion, code de protection) : un seul
+  calcul, `coeur/empreinte.js`, par le navigateur ou, dans une page qui n'est pas « sûre », par un calcul de secours en
+  JavaScript qui donne la même empreinte (aucune empreinte enregistrée ne change).
 - Application : installateur **signé Minisign**, vérifié par Rust (`CLE_MAJ`) avant d'être lancé ; un installateur
   **plus ancien** que l'application est refusé (version lue dans le commentaire signé, lot B du 13 novembre 2026).
 - « Importer une mise à jour… » depuis un fichier non vérifiable : avertissement explicite.

@@ -29,7 +29,7 @@ fabrication est dans [`../tauri/LISEZ-MOI.md`](../tauri/LISEZ-MOI.md) ; ce docum
 | `tests/appli_bureau.py` | simulation sans Windows (faux `window.__TAURI__`) |
 | `tests/applis.py` | panneau Applis et pont des applis, simulés sans Windows |
 | `.github/workflows/application-windows.yml` | fabrication d'essai sur `windows-latest`, **à la demande** seulement |
-| `build/publier-appli.py` | dépose la coquille (`tauri/package.json`, `tauri/src-tauri/` sans `target/`, et les fichiers de la page que le code Rust intègre par `include_str!`, comme `src/applis/pont-applis.js`) et `latest.json` dans le dépôt public, qui fabrique l'installateur publié |
+| `.github/workflows/publier.yml` | action « Publier » du dépôt public : fabrique, signe et publie les installateurs (`docs/PUBLICATION.md`) |
 
 Les numéros de `tauri.conf.json` et `Cargo.toml` du dépôt (5.0.0) ne font pas foi : `construire-appli.py` y écrit la
 version de `src/coeur/version.js` au moment de construire.
@@ -154,7 +154,7 @@ installation (« Informations complémentaires » → « Exécuter quand même �
   se met à jour sans mot de passe). Fabriqués par le dépôt public sur **Ubuntu 22.04** : utilisables sur Ubuntu 22.04
   et suivants (Zorin OS 17 et 18, Mint 21 et 22, Debian 12…).
 - **Fiche `latest.json`** : une plateforme par paquet, `windows-x86_64`, `linux-x86_64-deb`, `linux-x86_64-appimage`
-  (`build/publier-appli.py` n'annonce les paquets Linux que si le dépôt public sait les fabriquer) ; noms
+  (`site/outils/paquet.py` n'annonce les paquets Linux que s'ils ont été fabriqués) ; noms
   `Glacis_<v>_amd64.deb` et `Glacis_<v>_amd64.AppImage` (`-essai` avant l'extension pour le canal d'essai). Une
   application Linux qui ne trouve pas son paquet dans la fiche n'a rien à installer (« à jour »).
 - **Code** : aucune autre différence dans `lib.rs` (`app_config_dir` donne `~/.config/fr.glacis-classe.glacis/`) ;
@@ -168,7 +168,6 @@ installation (« Informations complémentaires » → « Exécuter quand même �
   pilote NVIDIA, Glacis affiché une fois le pilote réparé.
 - **Reste à vérifier sur un vrai poste** (Zorin OS 18, version candidate) : impression, export PDF, Word,
   fluidité, polices, glisser-déposer, plein écran, mise à jour réelle des deux formats, choix du dossier (fenêtre GTK).
-  Liste dans `FEUILLE_DE_ROUTE_6.0.md` (étape 8).
 
 **macOS** : page HTML seulement pour la 6.0 (décision du 22 novembre 2026). Il faudrait WKWebView, une fiche
 `darwin-aarch64`, la signature et la notarisation d'Apple (compte développeur payant).

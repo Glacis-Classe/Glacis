@@ -140,12 +140,19 @@ PAPIER, ENCRE, BLANC = "#fffdf8", "#1d2733", "#ffffff"
 
 MOTS_IA = [
     "intelligence artificielle",
+    "magnific",
+    "chat" + "gpt",  # écrit en morceaux : garde de build/exporter-public.py
+    "midjourney",
+    "dall-e",
+    "dall·e",
+    "stable diffusion",
+    "firefly",
     "genere par",
     "generee par",
     "image generee",
     "ia generative",
 ]
-MOTS_IA_SEULS = ["ia", "ai"]
+MOTS_IA_SEULS = ["ia", "ai", "gpt"]
 # Le nom de la fête « Saint-Nicolas » est accepté (fête du calendrier lorrain, demandée le 20 novembre 2026) ;
 # ses attributs religieux (évêque, mitre, crosse) restent refusés.
 MOTS_RELIGIEUX = [

@@ -63,9 +63,9 @@ async def verifier_regle_et_crayon(page, tracer):
     )
     await tracer([(350, 282.5), (400, 307.5)])
     figure = await page.evaluate("Geometrie.p().figures[0]")
-    assert abs(figure["x"] - 250) < 2 and await page.evaluate(
-        "!Geometrie.p().figures.some(f=>f.type==='trace')"
-    ), figure
+    assert abs(figure["x"] - 250) < 2 and await page.evaluate("!Geometrie.p().figures.some(f=>f.type==='trace')"), (
+        figure
+    )
     await tracer([(562, 307.5), (400, 469.5)])
     figure = await page.evaluate("Geometrie.p().figures[0]")
     assert abs(figure["angle"] - 90) < 2, figure
@@ -145,7 +145,7 @@ async def verifier_gomme_dans_la_regle(largeur, dossier, page, tracer):
     assert await page.evaluate("JSON.stringify(Geometrie.p().figures)") == figures
     await page.locator("#geoZv").click()
     assert await page.evaluate("Geometrie.svg.getAttribute('viewBox')") == "0 0 1000 600"
-    await page.screenshot(path=str(SORTIES / f'traces-geometrie-{largeur}-{dossier or "classe"}.png'))
+    await page.screenshot(path=str(SORTIES / f"traces-geometrie-{largeur}-{dossier or 'classe'}.png"))
 
 
 async def verifier_tableau_blanc_et_bulles(page):
@@ -289,7 +289,7 @@ async def verifier_extremite_de_la_fleche(dossier, largeur, contexte, page, erre
         and await page.locator(".tableauBlancElement.fleche").count() == 4
     )
     await page.evaluate("document.body.classList.add('projectionContrastee');document.body.classList.add('leger')")
-    await page.screenshot(path=str(SORTIES / f'traces-blanc-{largeur}-{dossier or "classe"}.png'))
+    await page.screenshot(path=str(SORTIES / f"traces-blanc-{largeur}-{dossier or 'classe'}.png"))
     await page.reload()
     await page.wait_for_function("document.querySelector('#btnStart').onclick !== null")
     await page.evaluate("document.querySelector('#start').classList.add('hidden');afficherVue('tab')")

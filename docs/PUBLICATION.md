@@ -3,7 +3,7 @@
 Ce dépôt publie lui-même Glacis : la page, l'installateur Windows et les paquets Linux (`.deb`, AppImage) signés, les
 fiches de mise à jour et le site
 [`glacis-classe.fr`](https://glacis-classe.fr/). Tout passe par l'action **« Publier »**
-([`.github/workflows/publier.yml`](../.github/workflows/publier.yml)) ; rien ne part sans une validation dans
+(`.github/workflows/publier.yml`) ; rien ne part sans une validation dans
 l'environnement protégé `publication`.
 
 ## 1. Publier une version
@@ -38,7 +38,7 @@ joue donc aussi le jeu de 29 scénarios de `JEU_WEBKIT` (`tests/cibles.py`) dans
 test le plus proche : `python tests/cibles.py --moteur webkit` (détail : `docs/TESTS.md`, « Scénarios sous WebKit »). Deux
 scénarios à la fois. Un échec arrête aussi la publication ; le bilan est dans l'artefact « tests-webkit ».
 
-**À chaque envoi sur `essai` ou `main`**, l'action légère [`verifier.yml`](../.github/workflows/verifier.yml) lance
+**À chaque envoi sur `essai` ou `main`**, l'action légère `verifier.yml` lance
 les étapes de `python build/verifier.py` (page construite, tests rapides et contrôles du code, types, documentation,
 mode d'emploi ; une par une, car ce dépôt n'a pas `build/verifier-documentation.py`) et
 `cargo audit` sur `tauri/src-tauri/Cargo.lock` (base RustSec : une dépendance Rust à faille connue la met en rouge).

@@ -71,8 +71,8 @@ def outils_manquants():
         manque.append(
             "Les outils de contrôle ne sont pas installés : lancer « npm ci » une fois, à la racine du dépôt."
         )
-    if not shutil.which("black"):
-        manque.append("black (mise en forme du Python) manque : « python3 -m pip install -r tests/requirements.txt ».")
+    if not shutil.which("ruff"):
+        manque.append("ruff (mise en forme du Python) manque : « python3 -m pip install -r tests/requirements.txt ».")
     return manque
 
 

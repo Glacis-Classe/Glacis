@@ -22,6 +22,20 @@ jour.
 Vous pouvez néanmoins **copier le dépôt et le modifier pour vous**, dans le cadre de la licence (fichier
 [`LICENSE`](LICENSE)). Le nom « Glacis » et son usage sont encadrés par [`MARQUE.md`](MARQUE.md).
 
+## Noyau garanti et écrans évolutifs
+
+Glacis distingue ce qui doit rester stable de ce qui peut évoluer. Les chemins sont ceux de `src/` ; le détail est dans
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+| Partie | Dossiers de `src/` | Engagement |
+|---|---|---|
+| **Noyau garanti** : Accueil, Tableaux, Rituels, Outils, Élèves, Calendrier, Documents, Préparer, Remplaçant, Lecture | `journee/` (la journée et l'Accueil), `tableaux/`, `rituels/`, `outils/`, `eleves/`, `calendrier/`, `documents/`, `preparer/`, `remplacant/`, `lecture/` | La **stabilité passe d'abord** : on y corrige sans changer ce que l'enseignant a appris, un fichier enregistré avec une version se relit avec la suivante, un changement de gestes ou de format s'annonce dans les notes de version et se prouve par les scénarios avant d'être publié. |
+| **Écrans évolutifs** : Atelier, Résultats, Applis, Thèmes, Accompagnement | `atelier/`, `resultats/`, `applis/` (et les applis intégrées), `themes/`, `accompagnement/` (assistant, tutoriels, Réglages) | Ils **évoluent plus vite** : fonctions, présentations et contenus peuvent changer d'une version à l'autre, y compris leur disposition, tant que les données déjà enregistrées restent lisibles. |
+
+Le socle (`coeur/`, `demarrage/`) porte les deux parties.
+
+Un signalement sur le noyau garanti est traité en premier ; une idée pour un écran évolutif a plus de chances d'être retenue.
+
 ## Bien signaler un problème
 
 Un signalement utile permet de retrouver le problème sans vous poser de questions. Indiquez :

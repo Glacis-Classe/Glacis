@@ -106,9 +106,9 @@ async def controler_liste_a_cocher(page):
         "rappel visuel : « ! » jaune avec le titre",
     )
     # cocher un élément depuis la carte
-    await page.locator("#p-rappels .carteNote").filter(has_text="Matériel arts").locator(".ntItems input").nth(
-        1
-    ).check()
+    await (
+        page.locator("#p-rappels .carteNote").filter(has_text="Matériel arts").locator(".ntItems input").nth(1).check()
+    )
     await page.wait_for_timeout(200)
     verifier(
         await page.evaluate("Rappels.liste().find(x => x.titre === 'Matériel arts').items[1].ok"),

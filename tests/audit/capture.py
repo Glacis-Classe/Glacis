@@ -6,7 +6,6 @@ Usage : CHROME=… python3 tests/audit/capture.py PAGE_ABSOLUE DOSSIER_SORTIE LA
 
 import asyncio, sys, json, os
 from playwright.async_api import async_playwright
-import os
 
 CHEMIN_CHROMIUM = os.environ.get("CHROME")  # chemin de Chromium, comme pour les tests (tests/LISEZ-MOI.md)
 html, out, LARGEUR, HAUTEUR = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
@@ -51,8 +50,9 @@ async def main():
         page.on("pageerror", lambda e: errs.append(str(e)[:200]))
         page.on(
             "console",
-            lambda message: message.type in ("error", "warning")
-            and errs.append(message.type + ": " + message.text[:200]),
+            lambda message: (
+                message.type in ("error", "warning") and errs.append(message.type + ": " + message.text[:200])
+            ),
         )
         await page.goto("file://" + html + "?demo&t=2026-11-05T09:20")
         await page.evaluate("sessionStorage.setItem('mcrAccueil','1')")
@@ -168,7 +168,7 @@ async def main():
         )
         await etat("98-contraste-tab", "afficherVue('tab'); Tableau.regler(x => x.type = 'lignes'); Tableau.rendre()")
         res["_erreurs"] = errs
-        json.dump(res, open(f"{out}/metrics{"-"+SEUL[0] if SEUL else ""}.json", "w"), ensure_ascii=False, indent=1)
+        json.dump(res, open(f"{out}/metrics{'-' + SEUL[0] if SEUL else ''}.json", "w"), ensure_ascii=False, indent=1)
         print(
             len(res),
             "états ;",

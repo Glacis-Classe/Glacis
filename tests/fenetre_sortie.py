@@ -1,4 +1,4 @@
-"""Copie de sortie d'une fenêtre fermée (feuille de route 6.0, étape 1, 17 novembre 2026).
+"""Copie de sortie d'une fenêtre fermée.
 Animé (sans « mouvements réduits ») : une fenêtre fermée laisse une copie inerte qui joue sa sortie (coeur/animations.js) ;
 rouverte aussitôt, la copie s'efface avant la construction : aucun identifiant en double dans la page, chaque élément
 intérieur trouvé par getElementById est dans la fenêtre vivante. Fermée sans réouverture, la copie disparaît d'elle-même.

@@ -13,7 +13,7 @@ window.__TAURI__ de appli_bureau, auquel s'ajoute la commande « systeme » (nom
 import asyncio
 import json
 from playwright.async_api import async_playwright
-from commun import url, lancer
+from commun import lancer
 from appli_bureau import FAUX_TAURI, demarrer
 from licences import APROPOS
 

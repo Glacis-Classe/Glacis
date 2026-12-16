@@ -4,7 +4,6 @@ Chaque commande de la barre, un geste d'utilisateur ; l'état se lit dans le mod
 opérations, nombre d'éléments posés), jamais dans la forme d'une commande : une icône peut remplacer un mot sans changer
 la valeur attendue. Relevé sur l'application NON modifiée."""
 
-import json
 import subprocess
 from pathlib import Path
 
@@ -33,7 +32,10 @@ def _formes_du_tableau():
 
 # Le lecteur relit les préférences sous leurs ANCIENS noms (programme du 4 décembre 2026 : propriétés renommées, la
 # conversion des noms relit les anciens fichiers) : on change la façon de lire l'état, jamais la valeur attendue.
-ANCIENS_NOMS = "const anciensNoms = t => { const copie = structuredClone(t), formes = " + _formes_du_tableau() + """;
+ANCIENS_NOMS = (
+    "const anciensNoms = t => { const copie = structuredClone(t), formes = "
+    + _formes_du_tableau()
+    + """;
  const suivre = (valeurs, morceau) => { const liste = morceau.endsWith('[]'), nom = liste ? morceau.slice(0, -2) : morceau;
   const vus = valeurs.flatMap(v => v && typeof v === 'object' ? (nom === '*' ? Object.values(v) : nom in v ? [v[nom]] : []) : []);
   return liste ? vus.flatMap(v => (Array.isArray(v) ? v : [])) : vus; };
@@ -43,6 +45,7 @@ ANCIENS_NOMS = "const anciensNoms = t => { const copie = structuredClone(t), for
     const avant = Object.entries(objet); for (const k of Object.keys(objet)) delete objet[k];
     for (const [k, v] of avant) objet[k in autrefois ? autrefois[k] : k] = v; }
  return copie; };"""
+)
 
 # lecteur commun : le type affiché, ses préférences, ce qui est posé sur la feuille, l'historique (annuler / rétablir)
 ETAT_TAB = (

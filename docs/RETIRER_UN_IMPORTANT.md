@@ -45,5 +45,5 @@ le `!important` en le notant.
 
 ## 4. Envoi
 
-Un envoi par feuille ou par petit groupe : la correction, `python3 build/construire.py --abaisser-valeurs` (le plafond
-`important` baisse), `python3 build/verifier.py`, et le nombre avant / après dans le message.
+Un envoi par feuille ou par petit groupe : la correction, `npm run plafonds` (le plafond
+`important` de la feuille baisse dans `build/plafonds.json`), `python3 build/verifier.py`, et le nombre avant / après dans le message.

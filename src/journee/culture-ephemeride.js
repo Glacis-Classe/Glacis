@@ -3,7 +3,7 @@
    Le texte suit « Le 4 janvier 1809, » : il se lit à voix haute, sans jargon.
    Domaines : s sciences, i inventions, e espace, x explorations et records, a arts, m musique, l livres,
    p sport, n nature, h histoire de tous (institutions, droits).
-   Règles de choix (13 novembre 2026) : seulement des faits sûrs (date et année), vérifiés sur un
+   Règles de choix (13 novembre 2026) : seulement des faits sûrs (date et année), vérifiés pour un
    échantillon ; aucun contenu religieux, aucune guerre, violence ni catastrophe,
    aucun responsable politique vivant.
    CULTURE_JOURNEES : journées internationales officielles (ONU, UNESCO), sans année.

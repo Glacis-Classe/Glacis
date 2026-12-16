@@ -10,13 +10,16 @@ from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 
 ELEVES = ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaby", "Hugo", "Inès", "Jules"]
-PREPARER = """(() => { Store.set('eleves', {liste:%s, horsTirage:[], niveaux:['CP']});
+PREPARER = (
+    """(() => { Store.set('eleves', {liste:%s, horsTirage:[], niveaux:['CP']});
   const m = structuredClone(Metiers.data());
   m.postes = [{id:'distrib', nom:'Distributeurs', nombre:2, icone:'distrib'}, {id:'effaceur', nom:'Effaceur du tableau', nombre:1, icone:'gomme'},
     {id:'meteo', nom:'Météo', nombre:1, icone:'metier-meteo'}, {id:'etoile', nom:'Étoile du jour', nombre:1, icone:'etoile'}];
   m.exclus = []; m.semaines = {}; Store.set('metiers', m); Metiers.attribuer();
   const p = Store.get('prefs'); p.accueil = {version:1, widgets:[{type:'metiers',x:1,y:1,taille:'moyen'}]}; Store.set('prefs', p);
-  Widgets.dessiner(); })(), 0""" % ELEVES
+  Widgets.dessiner(); })(), 0"""
+    % ELEVES
+)
 CONTRASTES = """(() => { const lum = c => { const v = [1,3,5].map(i => parseInt(c.slice(i, i+2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126*v[0] + .7152*v[1] + .0722*v[2]; };
   const rapport = (a, b) => { const l = [lum(a), lum(b)]; return (Math.max(...l) + .05) / (Math.min(...l) + .05); };
   return Object.entries(METIERS_ILLUSTRES).map(([id, m]) => [id, Math.min(rapport(m.objet, m.fond[0]), rapport(m.objet, m.fond[1]))]); })()"""

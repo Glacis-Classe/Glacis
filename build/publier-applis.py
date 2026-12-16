@@ -13,8 +13,8 @@ L'appli est un dossier avec une page HTML et un « appli.json » qui donne au mo
 <dépôt>/applis/entrees/<id>.json (version, date, notes, empreinte SHA-256, taille ; icône intégrée, 64 Ko au plus).
 Les anciens paquets de l'appli que plus aucun canal n'annonce sont retirés.
 La signature n'est PAS faite ici : le dépôt public signe le catalogue (applis.json) avec la clé des mises à jour,
-puis le publie. Le paquet est public : n'y mettre que du contenu dont on possède les droits, sans donnée d'élève.
-Canal « stable » : seulement sur décision du mainteneur ; « essai » : règle permanente des essais.
+puis le publie. Le paquet est public : n'y mettre que du contenu dont l'auteur possède les droits, sans donnée d'élève.
+Canal « stable » : seulement sur une phrase explicite du responsable du projet ; « essai » : règle permanente des essais.
 """
 
 import base64, hashlib, io, json, re, sys, unicodedata, zipfile

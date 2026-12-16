@@ -435,7 +435,7 @@ async def verifier_table_sans_flash(page, requete, espace, raz, etat):
     await requete("TableMult.flash(), 0")
     await requete("Minuteur.ouvrir(), 0")
     await page.wait_for_timeout(400)
-    avant = await requete("Minuteur.marche ?? Minuteur.fin ?? null")
+    await requete("Minuteur.marche ?? Minuteur.fin ?? null")
     await espace()
     etat = await requete("({chrono:Chrono.marche, reponse:TableMult.montre})")
     verifier(

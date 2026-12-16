@@ -14,8 +14,9 @@ async def poser(page, depart, vers, cote=False):
     """grille : attraper une activité par le haut et la lâcher sur une autre (à gauche : échanger ; tiers droit : en même temps)"""
     boite_depart = await page.locator(depart).first.bounding_box()
     boite_arrivee = await page.locator(vers).first.bounding_box()
-    depart_x, depart_y = boite_depart["x"] + boite_depart["width"] * 0.4, boite_depart["y"] + min(
-        8, boite_depart["height"] * 0.3
+    depart_x, depart_y = (
+        boite_depart["x"] + boite_depart["width"] * 0.4,
+        boite_depart["y"] + min(8, boite_depart["height"] * 0.3),
     )
     x1, y1 = (
         boite_arrivee["x"] + boite_arrivee["width"] * (0.88 if cote else 0.3),
@@ -88,8 +89,8 @@ async def verifier_le_rituel_rattache_a_une_matiere(page, lire_totaux):
     carte_vendredi = lambda titre: CARTE("#egType", 'data-j="vendredi"', titre)
     carte_jeudi = lambda titre: CARTE("#egType", 'data-j="jeudi"', titre)
     verifier(
-        await page.locator(f'{carte_vendredi("Calcul mental")} .esCpt').count() == 1
-        and await page.locator(f'{carte_vendredi("Écriture")} .esCpt').count() == 0,
+        await page.locator(f"{carte_vendredi('Calcul mental')} .esCpt").count() == 1
+        and await page.locator(f"{carte_vendredi('Écriture')} .esCpt").count() == 0,
         "puce « → matière ? » seulement sur un rituel",
     )
     await page.click(carte_vendredi("Calcul mental"))
@@ -102,7 +103,7 @@ async def verifier_le_rituel_rattache_a_une_matiere(page, lire_totaux):
         "rituel rattaché aux maths (enregistré)",
     )
     verifier(
-        "Maths" in await page.locator(f'{carte_vendredi("Calcul mental")} .esCpt').text_content(),
+        "Maths" in await page.locator(f"{carte_vendredi('Calcul mental')} .esCpt").text_content(),
         "la puce montre la matière",
     )
     await page.click("#edtSemaineVolume")

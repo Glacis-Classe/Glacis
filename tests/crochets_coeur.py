@@ -33,9 +33,9 @@ async def verifier(navigateur, nom, dossier):
     resultat = await page.evaluate("""() => { JournalErreurs.vider(); const vu = [];
       Crochets.sur('essai', () => vu.push(1)); Crochets.sur('essai', () => { throw new Error('abonné en panne'); }); Crochets.sur('essai', () => vu.push(3));
       Crochets.annoncer('essai'); return [vu, JournalErreurs.liste().map(e => e.message)]; }""")
-    assert resultat[0] == [1, 3] and any(
-        "abonné en panne" in message for message in resultat[1]
-    ), f"accroches : {resultat}"
+    assert resultat[0] == [1, 3] and any("abonné en panne" in message for message in resultat[1]), (
+        f"accroches : {resultat}"
+    )
     erreurs.clear()
 
     # 3. Vue retenue par un abonné, puis forcée ; animation et dock passent par vue:affichee

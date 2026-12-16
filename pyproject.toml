@@ -1,8 +1,14 @@
-# Mise en forme automatique du Python (tests/, build/, themes/) : black, largeur 120 comme Prettier
-# (docs/REGLES_DU_CODE.md § 3, depuis le lot 14). La version est fixée dans tests/requirements.txt.
-[tool.black]
+# Mise en forme automatique du Python (tests/, build/, themes/) : « ruff format », largeur 120 comme Prettier
+# (docs/REGLES_DU_CODE.md § 3). Depuis le 16 décembre 2026 elle remplace black ; la version est fixée dans
+# tests/requirements.txt. Les dossiers à mettre en forme sont donnés aux commandes (package.json), pas ici.
+[tool.ruff]
 line-length = 120
-target-version = ["py312"]
-include = '^/(tests|build|themes)/.*\.py$'
-# black exclut « build » par défaut : on le remet dans son périmètre (build/ contient des scripts Python de Glacis).
-exclude = '/(\.git|node_modules|__pycache__)/'
+target-version = "py312"
+
+[tool.ruff.format]
+quote-style = "double"
+
+# Contrôle des vraies erreurs de Python (famille F) : import jamais utilisé, variable jamais lue, nom redéfini.
+# Les remarques de style (E, W, D, etc.) ne sont volontairement pas activées (décision, 16 décembre 2026).
+[tool.ruff.lint]
+select = ["F"]

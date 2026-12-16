@@ -2,5 +2,5 @@
 playwright==1.60.0
 # Signature des fiches de versions simulées (tests/mises_a_jour.py) ; même version que pour la validation locale.
 cryptography==50.0.1
-# Mise en forme du Python (tests/logique.py la vérifie ; npm run forme:python l'applique), lot 14.
-black==26.5.1
+# Mise en forme du Python et contrôle des erreurs F (tests/logique.py les vérifie ; npm run forme:python applique la forme).
+ruff==0.16.9

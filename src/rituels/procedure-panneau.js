@@ -8,7 +8,7 @@
    Accroches : aucune.
    Pourquoi ainsi : suit l'enseignement explicite vu en formation (novembre 2026) : en « Apprendre », le panneau s'ouvre
      seul et l'enseignant déroule les étapes (je fais) ; en « S'entraîner », il reste derrière le bouton (nous faisons) ;
-     en « Réviser », la classe choisit dans le répertoire. Décision de Franck du 14 décembre 2026 (maquette V2). */
+     en « Réviser », la classe choisit dans le répertoire. Décision du 14 décembre 2026 (maquette V2). */
 
 import { $, html } from "../coeur/page.js";
 import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";

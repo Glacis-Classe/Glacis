@@ -62,7 +62,7 @@ def piece(valeur):
         dessin += f'<circle cx="{centre}" cy="{centre}" r="66" fill="none" stroke="{filet}" stroke-width="4"/>'
     else:
         dessin += f'<circle cx="{centre}" cy="{centre}" r="60" fill="{coeur}" stroke="{TRAIT}" stroke-width="5"/>'
-    dessin += f'<path d="M48 52a58 58 0 0 1 30-22" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>'
+    dessin += '<path d="M48 52a58 58 0 0 1 30-22" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>'
     if valeur >= 100:
         dessin += texte(f"{valeur // 100}€", centre, 114, 56, encre)
     else:
@@ -89,49 +89,51 @@ def monument(sorte, x, y, w, h, teinte):
     abscisse = lambda part: x + part * w
     ordonnee = lambda part: y + part * h
     if sorte == "temple":
-        dessin = f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(.32)}L{abscisse(.5)} {ordonnee(0)}L{abscisse(1)} {ordonnee(.32)}Z"/>'
-        dessin += f'<rect fill="{teinte}" x="{abscisse(0)}" y="{ordonnee(.86)}" width="{w}" height="{h * .14}"/>'
+        dessin = f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(0.32)}L{abscisse(0.5)} {ordonnee(0)}L{abscisse(1)} {ordonnee(0.32)}Z"/>'
+        dessin += f'<rect fill="{teinte}" x="{abscisse(0)}" y="{ordonnee(0.86)}" width="{w}" height="{h * 0.14}"/>'
         for i in range(4):
-            dessin += f'<rect fill="{teinte}" x="{abscisse(.06 + i * .25)}" y="{ordonnee(.38)}" width="{w * .14}" height="{h * .46}"/>'
+            dessin += f'<rect fill="{teinte}" x="{abscisse(0.06 + i * 0.25)}" y="{ordonnee(0.38)}" width="{w * 0.14}" height="{h * 0.46}"/>'
         return dessin
     if sorte == "arche":
         return (
-            f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(1)}V{ordonnee(.42)}A{w / 2} {h * .42} 0 0 1 {abscisse(1)} {ordonnee(.42)}V{ordonnee(1)}'
-            f'H{abscisse(.68)}V{ordonnee(.5)}A{w * .18} {h * .2} 0 0 0 {abscisse(.32)} {ordonnee(.5)}V{ordonnee(1)}Z"/>'
+            f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(1)}V{ordonnee(0.42)}A{w / 2} {h * 0.42} 0 0 1 {abscisse(1)} {ordonnee(0.42)}V{ordonnee(1)}'
+            f'H{abscisse(0.68)}V{ordonnee(0.5)}A{w * 0.18} {h * 0.2} 0 0 0 {abscisse(0.32)} {ordonnee(0.5)}V{ordonnee(1)}Z"/>'
         )
     if sorte == "ogive":
         return (
-            f'<path fill="{teinte}" d="M{abscisse(.1)} {ordonnee(1)}V{ordonnee(.45)}Q{abscisse(.1)} {ordonnee(.1)} {abscisse(.5)} {ordonnee(0)}Q{abscisse(.9)} {ordonnee(.1)} {abscisse(.9)} {ordonnee(.45)}V{ordonnee(1)}Z"/>'
-            f'<path fill="#fff" fill-opacity=".45" d="M{abscisse(.3)} {ordonnee(.95)}V{ordonnee(.5)}Q{abscisse(.3)} {ordonnee(.28)} {abscisse(.5)} {ordonnee(.2)}Q{abscisse(.7)} {ordonnee(.28)} {abscisse(.7)} {ordonnee(.5)}V{ordonnee(.95)}Z"/>'
-            f'<rect fill="{teinte}" x="{abscisse(.47)}" y="{ordonnee(.22)}" width="{w * .06}" height="{h * .73}"/>'
+            f'<path fill="{teinte}" d="M{abscisse(0.1)} {ordonnee(1)}V{ordonnee(0.45)}Q{abscisse(0.1)} {ordonnee(0.1)} {abscisse(0.5)} {ordonnee(0)}Q{abscisse(0.9)} {ordonnee(0.1)} {abscisse(0.9)} {ordonnee(0.45)}V{ordonnee(1)}Z"/>'
+            f'<path fill="#fff" fill-opacity=".45" d="M{abscisse(0.3)} {ordonnee(0.95)}V{ordonnee(0.5)}Q{abscisse(0.3)} {ordonnee(0.28)} {abscisse(0.5)} {ordonnee(0.2)}Q{abscisse(0.7)} {ordonnee(0.28)} {abscisse(0.7)} {ordonnee(0.5)}V{ordonnee(0.95)}Z"/>'
+            f'<rect fill="{teinte}" x="{abscisse(0.47)}" y="{ordonnee(0.22)}" width="{w * 0.06}" height="{h * 0.73}"/>'
         )
     if sorte == "arcades":
-        dessin = f'<rect fill="{teinte}" x="{abscisse(0)}" y="{ordonnee(.18)}" width="{w}" height="{h * .82}"/>'
-        dessin += f'<rect fill="{teinte}" x="{abscisse(.08)}" y="{ordonnee(0)}" width="{w * .84}" height="{h * .2}"/>'
+        dessin = f'<rect fill="{teinte}" x="{abscisse(0)}" y="{ordonnee(0.18)}" width="{w}" height="{h * 0.82}"/>'
+        dessin += (
+            f'<rect fill="{teinte}" x="{abscisse(0.08)}" y="{ordonnee(0)}" width="{w * 0.84}" height="{h * 0.2}"/>'
+        )
         for i in range(3):
             centreArcade = abscisse(0.18 + i * 0.32)
             rayonArcade = w * 0.1
-            dessin += f'<path fill="#fff" fill-opacity=".45" d="M{centreArcade - rayonArcade} {ordonnee(1)}V{ordonnee(.62)}A{rayonArcade} {rayonArcade} 0 0 1 {centreArcade + rayonArcade} {ordonnee(.62)}V{ordonnee(1)}Z"/>'
-            dessin += f'<rect fill="#fff" fill-opacity=".45" x="{centreArcade - rayonArcade * .7}" y="{ordonnee(.28)}" width="{rayonArcade * 1.4}" height="{h * .14}" rx="2"/>'
+            dessin += f'<path fill="#fff" fill-opacity=".45" d="M{centreArcade - rayonArcade} {ordonnee(1)}V{ordonnee(0.62)}A{rayonArcade} {rayonArcade} 0 0 1 {centreArcade + rayonArcade} {ordonnee(0.62)}V{ordonnee(1)}Z"/>'
+            dessin += f'<rect fill="#fff" fill-opacity=".45" x="{centreArcade - rayonArcade * 0.7}" y="{ordonnee(0.28)}" width="{rayonArcade * 1.4}" height="{h * 0.14}" rx="2"/>'
         return dessin
     if sorte == "dome":
         return (
-            f'<path fill="{teinte}" d="M{abscisse(.2)} {ordonnee(.42)}A{w * .3} {h * .3} 0 0 1 {abscisse(.8)} {ordonnee(.42)}Z"/>'
-            f'<rect fill="{teinte}" x="{abscisse(.46)}" y="{ordonnee(0)}" width="{w * .08}" height="{h * .14}"/>'
-            f'<rect fill="{teinte}" x="{abscisse(0)}" y="{ordonnee(.44)}" width="{w}" height="{h * .56}"/>'
-            f'<path fill="#fff" fill-opacity=".45" d="M{abscisse(.38)} {ordonnee(1)}V{ordonnee(.72)}A{w * .12} {w * .12} 0 0 1 {abscisse(.62)} {ordonnee(.72)}V{ordonnee(1)}Z"/>'
+            f'<path fill="{teinte}" d="M{abscisse(0.2)} {ordonnee(0.42)}A{w * 0.3} {h * 0.3} 0 0 1 {abscisse(0.8)} {ordonnee(0.42)}Z"/>'
+            f'<rect fill="{teinte}" x="{abscisse(0.46)}" y="{ordonnee(0)}" width="{w * 0.08}" height="{h * 0.14}"/>'
+            f'<rect fill="{teinte}" x="{abscisse(0)}" y="{ordonnee(0.44)}" width="{w}" height="{h * 0.56}"/>'
+            f'<path fill="#fff" fill-opacity=".45" d="M{abscisse(0.38)} {ordonnee(1)}V{ordonnee(0.72)}A{w * 0.12} {w * 0.12} 0 0 1 {abscisse(0.62)} {ordonnee(0.72)}V{ordonnee(1)}Z"/>'
         )
     if sorte == "verriere":
-        dessin = f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(1)}V{ordonnee(.3)}Q{abscisse(.5)} {ordonnee(-.05)} {abscisse(1)} {ordonnee(.3)}V{ordonnee(1)}Z"/>'
+        dessin = f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(1)}V{ordonnee(0.3)}Q{abscisse(0.5)} {ordonnee(-0.05)} {abscisse(1)} {ordonnee(0.3)}V{ordonnee(1)}Z"/>'
         for i in range(1, 4):
-            dessin += f'<path stroke="#fff" stroke-opacity=".5" stroke-width="3" d="M{abscisse(i / 4)} {ordonnee(1)}V{ordonnee(.2 if i == 2 else .26)}"/>'
-        dessin += f'<path stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" d="M{abscisse(0)} {ordonnee(.62)}H{abscisse(1)}"/>'
+            dessin += f'<path stroke="#fff" stroke-opacity=".5" stroke-width="3" d="M{abscisse(i / 4)} {ordonnee(1)}V{ordonnee(0.2 if i == 2 else 0.26)}"/>'
+        dessin += f'<path stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" d="M{abscisse(0)} {ordonnee(0.62)}H{abscisse(1)}"/>'
         return dessin
     # tour : immeuble moderne en gradins
     return (
-        f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(1)}V{ordonnee(.5)}H{abscisse(.3)}V{ordonnee(.15)}H{abscisse(.62)}V{ordonnee(0)}H{abscisse(.78)}V{ordonnee(.35)}H{abscisse(1)}V{ordonnee(1)}Z"/>'
+        f'<path fill="{teinte}" d="M{abscisse(0)} {ordonnee(1)}V{ordonnee(0.5)}H{abscisse(0.3)}V{ordonnee(0.15)}H{abscisse(0.62)}V{ordonnee(0)}H{abscisse(0.78)}V{ordonnee(0.35)}H{abscisse(1)}V{ordonnee(1)}Z"/>'
         + "".join(
-            f'<rect fill="#fff" fill-opacity=".45" x="{abscisse(.38 + (i % 2) * .14)}" y="{ordonnee(.25 + (i // 2) * .2)}" width="{w * .08}" height="{h * .1}"/>'
+            f'<rect fill="#fff" fill-opacity=".45" x="{abscisse(0.38 + (i % 2) * 0.14)}" y="{ordonnee(0.25 + (i // 2) * 0.2)}" width="{w * 0.08}" height="{h * 0.1}"/>'
             for i in range(6)
         )
     )
@@ -148,13 +150,13 @@ def billet(valeur):
     # panneau de couleur à bord ondulé
     dessin += (
         f'<path fill="{clair}" d="M{vague} {marge + 2.5}H{largeur - marge - 2.5}V{hauteur - marge - 2.5}H{vague}'
-        f'C{vague - hauteur * .12} {hauteur * .72} {vague - hauteur * .12} {hauteur * .28} {vague} {marge + 2.5}Z"/>'
+        f'C{vague - hauteur * 0.12} {hauteur * 0.72} {vague - hauteur * 0.12} {hauteur * 0.28} {vague} {marge + 2.5}Z"/>'
     )
     # bandes grises des bords
-    dessin += f'<rect x="{largeur * .05}" y="{marge + 2.5}" width="{largeur * .035}" height="{hauteur - 2 * marge - 5}" fill="#9a9a96"/>'
-    dessin += f'<rect x="{largeur * .86}" y="{marge + 2.5}" width="{largeur * .045}" height="{hauteur - 2 * marge - 5}" fill="#9a9a96"/>'
+    dessin += f'<rect x="{largeur * 0.05}" y="{marge + 2.5}" width="{largeur * 0.035}" height="{hauteur - 2 * marge - 5}" fill="#9a9a96"/>'
+    dessin += f'<rect x="{largeur * 0.86}" y="{marge + 2.5}" width="{largeur * 0.045}" height="{hauteur - 2 * marge - 5}" fill="#9a9a96"/>'
     # petit rectangle bleu
-    dessin += f'<rect x="{largeur * .14}" y="{hauteur * .13}" width="{largeur * .1}" height="{hauteur * .11}" fill="#2f4fa3"/>'
+    dessin += f'<rect x="{largeur * 0.14}" y="{hauteur * 0.13}" width="{largeur * 0.1}" height="{hauteur * 0.11}" fill="#2f4fa3"/>'
     # monument
     dessin += monument(sorte, largeur * 0.6, hauteur * 0.44, largeur * 0.22, hauteur * 0.46, sombre)
     # grande valeur dans le panneau, petite valeur en bas à gauche

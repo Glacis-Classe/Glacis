@@ -95,9 +95,9 @@ async def preparer_le_faux_site(etat, contexte, page, nom, dossier, remp):
     resultat = await page.evaluate(
         "[VERSION_APPLI, document.querySelector('meta[name=\"glacis-version\"]').content === VERSION_APPLI, MiseAJour.edition(), MiseAJour.comparer('4.10', '4.9'), MiseAJour.comparer('4.16', '4.16.0')]"
     )
-    assert (
-        resultat[1] is True and resultat[2] == ("remplacant" if remp else "classe") and resultat[3:] == [1, 0]
-    ), f"version et édition : {resultat}"
+    assert resultat[1] is True and resultat[2] == ("remplacant" if remp else "classe") and resultat[3:] == [1, 0], (
+        f"version et édition : {resultat}"
+    )
 
 
 async def verifier_les_numeros_de_pre_version(page, remp, etat):
@@ -191,9 +191,9 @@ async def verifier_la_fiche_refusee(resultat, page, etat, remp, edition):
         resultat = await page.evaluate(
             "(async () => [await MiseAJour.verifier({silencieux:true}), MiseAJour.info, MiseAJour.etat])()"
         )
-        assert (
-            resultat[0] is False and resultat[1] is None and "signature invalide" in resultat[2]
-        ), f"fiche {cas} : {resultat}"
+        assert resultat[0] is False and resultat[1] is None and "signature invalide" in resultat[2], (
+            f"fiche {cas} : {resultat}"
+        )
 
     # ----- installation dans le dossier relié : ancienne version gardée
     await page.evaluate("async () => { const d = await navigator.storage.getDirectory(); await Dossier.brancher(d); }")
@@ -212,9 +212,9 @@ async def verifier_la_fiche_refusee(resultat, page, etat, remp, edition):
     resultat = await page.evaluate(
         "async n => [await (await (await Store.dir.getFileHandle(n)).getFile()).text(), MiseAJour.etat]", nomf
     )
-    assert (
-        resultat[0] == "ancienne page" and "empreinte différente" in resultat[1]
-    ), f"empreinte différente refusée : {resultat}"
+    assert resultat[0] == "ancienne page" and "empreinte différente" in resultat[1], (
+        f"empreinte différente refusée : {resultat}"
+    )
     etat["fiche"] = fiche()
     await page.evaluate("MiseAJour.verifier({silencieux:true})")
     await page.wait_for_timeout(300)
@@ -313,9 +313,9 @@ async def verifier_l_accueil_branche_avant_la_preparation(page, nomf, edition):
       return [await (await (await d.getFileHandle(n)).getFile()).text(), l, $('.dlgFond') === null]; }""",
         nomf,
     )
-    assert (
-        resultat[0] == PAGE[edition].decode() and resultat[1] == ["page avant"] and resultat[2]
-    ), f"installation depuis l'écran d'accueil : {resultat}"
+    assert resultat[0] == PAGE[edition].decode() and resultat[1] == ["page avant"] and resultat[2], (
+        f"installation depuis l'écran d'accueil : {resultat}"
+    )
 
 
 async def verifier_l_essai_sans_case_cochee(etat, page, erreurs, nom, contexte):
@@ -326,9 +326,9 @@ async def verifier_l_essai_sans_case_cochee(etat, page, erreurs, nom, contexte):
     await page.evaluate(
         "async () => { await Dossier.brancher(await navigator.storage.getDirectory()); await MiseAJour.ouverture(); }"
     )
-    assert await page.evaluate(
-        "$('#startMaj').classList.contains('hidden')"
-    ), "essai proposé à l'ouverture sans la case"
+    assert await page.evaluate("$('#startMaj').classList.contains('hidden')"), (
+        "essai proposé à l'ouverture sans la case"
+    )
     assert not erreurs, erreurs
     print(f"{nom} : mises à jour vérifiées", flush=True)
     await contexte.close()

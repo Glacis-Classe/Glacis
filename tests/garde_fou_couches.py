@@ -1,98 +1,139 @@
-"""Garde-fou de la construction : une nouvelle couche (fonction d'un module redéfinie par un autre) est refusée ;
-la liste des couches autorisées ne peut que diminuer. Test sans navigateur."""
+"""Garde-fou des « couches » : un module qui redéfinit ou complète ce qu'un AUTRE module a écrit est refusé. Test sans
+navigateur, en deux parties :
+- build/dependances.mjs (« chacun chez soi ») refuse qu'un module écrive dans un nom, un membre ou un objet d'un autre
+  module de Glacis (« Outil.f = function… », « Object.assign(Outil, {…}) », « rendre = … ») ;
+- eslint.config.js refuse qu'un module complète le prototype d'un objet qui n'est pas de Glacis (« Element.prototype.x = … »,
+  « Array.prototype.x = … »), sauf coeur/mode-leger.js, seule exemption voulue."""
 
-import pathlib, subprocess, sys, tempfile
-from collections import OrderedDict
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(RACINE / "build"))
-import couches
 
 erreurs = []
 
 
-def verifier(cond, msg):
-    if not cond:
-        erreurs.append(msg)
-        print("ERR", msg)
+def verifier(condition, message):
+    """Note l'erreur et l'affiche quand la condition est fausse."""
+    if not condition:
+        erreurs.append(message)
+        print("ERR", message)
 
 
-# 1. Le code actuel passe : aucune couche hors de la liste
-mods = [
-    ligne.strip()
-    for ligne in (RACINE / "build/modules.txt").read_text(encoding="utf-8").splitlines()
-    if ligne.strip() and not ligne.startswith("#") and ligne.strip().endswith(".js")
-]
-textes = OrderedDict((nom, (RACINE / "src" / nom).read_text(encoding="utf-8")) for nom in mods)
-nouvelles, disparues = couches.verifier(textes, RACINE / "build/couches-autorisees.txt")
-verifier(not nouvelles, f"couches non autorisées dans le code actuel : {nouvelles[:5]}")
-verifier(not disparues, f"liste à mettre à jour (--retirer-couches-disparues) : {disparues[:5]}")
+def dependances(racine):
+    """Lance build/dependances.mjs --verifier sur un dépôt (le vrai ou un dépôt minuscule) : (code, sortie)."""
+    execution = subprocess.run(
+        ["node", "build/dependances.mjs", "--verifier", "--racine", str(racine)],
+        cwd=RACINE,
+        capture_output=True,
+        text=True,
+    )
+    return execution.returncode, execution.stdout + execution.stderr
 
-# 2. Détection sur des modules d'exemple
-exemples = OrderedDict(
-    [
-        (
-            "a.js",
-            "const Outil = {\n  f(){ return 1; },\n};\nfunction rendre(){ return 0; }\nlet etat = null;\nconst ICONES = {};\nOutil.g = function(){};\n",
-        ),
-        (
-            "b.js",
-            "const ancien = Outil.f;\nOutil.f = function(){ return ancien.call(this) + 1; };\n"
-            "/* Outil.h = function(){} : dans un commentaire */\n// Outil.k = () => 0;\n"
-            "Object.assign(Outil, {m(){}});\nObject.assign(ICONES, {x:'<path/>'});\n"
-            "rendre = function(){ return 2; };\netat = 3;\nOutil.n = x => x;\nOutil.valeur = 4;\n",
-        ),
-    ]
+
+def depot_minuscule(suite):
+    """Un dépôt de deux modules : base.js (Outil, rendre, ICONES, etat) et suite.js (le texte reçu, après ses import)."""
+    depot = pathlib.Path(tempfile.mkdtemp())
+    (depot / "build").mkdir()
+    (depot / "src" / "z").mkdir(parents=True)
+    (depot / "build" / "modules.txt").write_text("z/base.js\nz/suite.js\n", encoding="utf-8")
+    (depot / "src" / "z" / "base.js").write_text(
+        "const Outil = { f() { return 1; } };\nfunction rendre() { return 0; }\nlet etat = null;\nconst ICONES = {};\n\n"
+        "export { Outil, rendre, etat, ICONES };\n",
+        encoding="utf-8",
+    )
+    (depot / "src" / "z" / "suite.js").write_text(
+        'import { Outil, rendre, etat, ICONES } from "./base.js";\n\n' + suite, encoding="utf-8"
+    )
+    return depot
+
+
+# 1. Le code actuel passe les deux contrôles
+code, sortie = dependances(RACINE)
+verifier(code == 0, f"dépendances du code actuel refusées : {sortie.strip()[:300]}")
+
+SCRIPT_ESLINT = """import { ESLint } from "eslint";
+const eslint = new ESLint({ cwd: process.cwd() });
+const cas = JSON.parse(process.argv[1]);
+const rendu = [];
+for (const [fichier, code] of cas) {
+  const [resultat] = await eslint.lintText(code, { filePath: fichier });
+  rendu.push(resultat.messages.filter(m => m.ruleId === "no-restricted-syntax" || m.ruleId === "no-extend-native").map(m => m.ruleId));
+}
+console.log(JSON.stringify(rendu));
+"""
+
+
+def regles_prototype(cas):
+    """Pour chaque (fichier, code) : les règles de prototype que l'ESLint du dépôt applique, liste par cas."""
+    execution = subprocess.run(
+        ["node", "--input-type=module", "-e", SCRIPT_ESLINT, json.dumps(cas)],
+        cwd=RACINE,
+        capture_output=True,
+        text=True,
+    )
+    verifier(execution.returncode == 0, f"ESLint n'a pas répondu : {execution.stderr.strip()[:300]}")
+    return json.loads(execution.stdout) if execution.returncode == 0 else [[] for _ in cas]
+
+
+# 2. Les redéfinitions d'un autre module de Glacis sont refusées, un simple appel passe
+fautes_de_module = {
+    "Outil.f = function": "Outil.f = function () { return 2; };\n",
+    "Outil.f = flèche": "Outil.f = () => 2;\n",
+    "Object.assign(Outil, …)": "Object.assign(Outil, { m() { return 3; } });\n",
+    "Object.assign(ICONES, …) : même une constante en capitales": "Object.assign(ICONES, { x: 1 });\n",
+    "rendre = function": "rendre = function () { return 2; };\n",
+    "etat = valeur": "etat = 3;\n",
+}
+for nom, suite in fautes_de_module.items():
+    depot = depot_minuscule(suite)
+    code, sortie = dependances(depot)
+    shutil.rmtree(depot, ignore_errors=True)
+    verifier(code == 1 and "z/suite.js" in sortie, f"« {nom} » non refusé (code {code}) : {sortie.strip()[:200]}")
+depot = depot_minuscule(
+    "// Outil.h = function () {} : un commentaire n'écrit rien\nconst valeur = Outil.f() + rendre();\n\nexport { valeur };\n"
 )
-couches_vues = couches.couches(exemples)
-attendu = {"Outil.f <- b.js", "Object.assign(Outil) <- b.js", "rendre <- b.js", "Outil.n <- b.js"}
-verifier(couches_vues == attendu, f"détection : {sorted(couches_vues)} au lieu de {sorted(attendu)}")
+code, sortie = dependances(depot)
+shutil.rmtree(depot, ignore_errors=True)
+verifier(code == 0, f"un appel et un commentaire sont refusés (code {code}) : {sortie.strip()[:200]}")
 
-# 3. Une couche nouvelle est refusée ; la mise à jour ne fait que retirer
-with tempfile.TemporaryDirectory() as dossier:
-    liste = pathlib.Path(dossier) / "autorisees.txt"
-    liste.write_text(
-        "Outil.f <- b.js\nrendre <- b.js\nObject.assign(Outil) <- b.js\nAncien.x <- c.js\n", encoding="utf-8"
-    )
-    n, dis = couches.verifier(exemples, liste)
-    verifier(n == ["Outil.n <- b.js"] and dis == ["Ancien.x <- c.js"], f"vérification : {n} / {dis}")
-    retirees = couches.retirer_disparues(exemples, liste)
-    reste = couches.lire_autorisees(liste)
-    verifier(
-        retirees == ["Ancien.x <- c.js"] and "Outil.n <- b.js" not in reste and "Outil.f <- b.js" in reste,
-        f"retrait : {retirees} / {sorted(reste)}",
-    )
+# 3. Compléter le prototype d'un objet du navigateur est refusé, sauf dans coeur/mode-leger.js
+cas = [
+    ("src/z/a.js", "Element.prototype.neuf = function () { return 1; };\n"),
+    ("src/z/a.js", "Array.prototype.neuf = function () { return 1; };\n"),
+    ("src/z/a.js", "const ancien = Element.prototype.animate;\n// Element.prototype.x = 1 : un commentaire\n"),
+    ("src/coeur/mode-leger.js", "Element.prototype.neuf = function () { return 1; };\n"),
+]
+refus_element, refus_tableau, lecture_seule, exemption = regles_prototype(cas)
+verifier("no-restricted-syntax" in refus_element, f"Element.prototype.x = … non refusé : {refus_element}")
+verifier(
+    "no-restricted-syntax" in refus_tableau and "no-extend-native" in refus_tableau,
+    f"Array.prototype.x = … non refusé : {refus_tableau}",
+)
+verifier(not lecture_seule, f"une lecture du prototype et un commentaire sont refusés : {lecture_seule}")
+verifier(not exemption, f"coeur/mode-leger.js n'est plus exempté : {exemption}")
 
-# 4. La vraie construction échoue sur une couche ajoutée (copie temporaire du dépôt)
+# 4. Dans le vrai dépôt, une redéfinition ajoutée à un module est refusée (copie temporaire de build/ et de src/)
 with tempfile.TemporaryDirectory() as dossier:
     copie = pathlib.Path(dossier) / "depot"
-    subprocess.run(
-        [
-            "cp",
-            "-r",
-            str(RACINE / "build"),
-            str(RACINE / "src"),
-            str(RACINE / "config"),
-            str(RACINE / "vendor"),
-            str(dossier),
-        ],
-        check=True,
-    )
     copie.mkdir()
-    for x in ["build", "src", "config", "vendor"]:
-        (pathlib.Path(dossier) / x).rename(copie / x)
+    for nom in ("build", "src"):
+        shutil.copytree(RACINE / nom, copie / nom, ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
     vues = copie / "src/coeur/vues.js"
-    # la couche s'ajoute avant l'« export { … }; » final, qui doit rester la dernière ligne du module
+    # la redéfinition s'ajoute avant l'« export { … }; » final, qui doit rester la dernière ligne du module
     texte = vues.read_text(encoding="utf-8")
     assert texte.count("\n\nexport {") == 1, "vues.js : export final introuvable"
     vues.write_text(
         texte.replace("\n\nexport {", "\nStore.vider = async function(){ return true; };\n\nexport {"), encoding="utf-8"
     )
-    construction = subprocess.run([sys.executable, str(copie / "build/construire.py")], capture_output=True, text=True)
+    code, sortie = dependances(copie)
     verifier(
-        construction.returncode != 0 and "Store.vider <- coeur/vues.js" in (construction.stdout + construction.stderr),
-        f"construction non refusée : {construction.returncode} {(construction.stdout + construction.stderr)[-300:]}",
+        code == 1 and "Store.vider" in sortie, f"redéfinition de Store non refusée (code {code}) : {sortie[-300:]}"
     )
-    verifier(not (copie / "dist/Glacis.html").exists(), "un fichier a été produit malgré le refus")
 
 print("erreurs:", erreurs or "aucune")
+sys.exit(1 if erreurs else 0)

@@ -8,6 +8,10 @@
    - no-unused-vars : une variable déclarée mais jamais lue. En AVERTISSEMENT, avec un plafond : les 24 d'aujourd'hui
      (du code mort ancien) seront retirées dossier par dossier aux lots 5 à 12 ; « --max-warnings » dans package.json
      refuse qu'il y en ait une de plus. Ce plafond ne fait que DESCENDRE.
+   - no-extend-native et un sélecteur sur « X.prototype.m = … » : un module ne complète pas le prototype d'un objet qu'il
+     n'a pas écrit (Array, Element, HTMLElement…). Le seul cas permis (coeur/mode-leger.js, Element.prototype.animate)
+     a son bloc d'exemption plus bas. Redéfinir une fonction ou un objet d'un autre module de Glacis (les « couches »)
+     est refusé par build/dependances.mjs (« chacun chez soi »).
    Taille et ramification (max-lines, complexity, max-depth, no-nested-ternary, no-empty) : règles standard en erreur,
      fichiers anciens gelés à leur valeur dans build/plafonds.json (build/plafonds-regles.mjs, npm run plafonds).
    Que chaque import soit exact (ni oublié, ni en trop, ni pris au mauvais module) est vérifié par build/imports.mjs. */
@@ -31,8 +35,20 @@ export default [
       "no-redeclare": "error",
       "no-dupe-keys": "error",
       "no-import-assign": "error",
+      "no-extend-native": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.object.type='MemberExpression'][left.object.property.name='prototype']",
+          message:
+            "Un module ne complète pas le prototype d'un objet qu'il n'a pas écrit : appeler une fonction du module propriétaire (docs/ARCHITECTURE.md, « couches »).",
+        },
+      ],
       ...reglesStrictes,
     },
   },
+  // la seule extension de prototype voulue : Element.prototype.animate, qui rend le mode léger sans mouvement
+  { files: ["src/coeur/mode-leger.js"], rules: { "no-restricted-syntax": "off" } },
   ...blocsDesFichiersAnciens(plafonds),
 ];

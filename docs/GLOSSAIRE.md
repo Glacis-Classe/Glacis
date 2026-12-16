@@ -26,7 +26,7 @@
 | **Classe (édition)** | `dist/Glacis.html`, l'édition de l'enseignant titulaire (`EDITION = "classe"`) |
 | **Version en ligne** | la page d'essai à ouvrir sur le site (`python3 build/construire.py --en-ligne`, `dist/en-ligne/`) : la classe de démonstration seule, sans fichier ni prénom de la classe ; les fonctions de la version installée y sont grisées et montrent un **aperçu** de captures (`coeur/en-ligne.js`, `EN_LIGNE`) |
 | **Code de protection** | code qui protège Réglages et Résultats (`Code`) ; seule son empreinte est gardée |
-| **Couche** | redéfinition ou complément d'une fonction d'un module par un **autre** module ; interdite (garde-fou `build/couches.py`) ; il en reste une, listée dans `build/couches-autorisees.txt` (le mode léger, qui ralentit les animations du navigateur) |
+| **Couche** | redéfinition ou complément d'une fonction d'un module par un **autre** module ; interdite (`build/dependances.mjs` pour un autre module, `eslint.config.js` pour un prototype du navigateur) ; il reste une exemption, `coeur/mode-leger.js` (le mode léger, qui ralentit les animations du navigateur) |
 | **Couloir** | colonne d'un niveau dans la Journée en cours double |
 | **Cours double / triple** | classe à deux ou trois niveaux (ex. CP-CE1) ; `eleves.niveaux` |
 | **Cursive CP** | minuscules en Marelle et majuscules en bâtons (`Ecriture`) |
@@ -121,17 +121,18 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **Abréviation** | un mot raccourci (`txt`, `nb`, `btn`) : refusée au début d'un nom nouveau, la liste et le mot entier à écrire sont dans `build/abreviations.txt` ; seule exception, la classe CSS `btn` (« bouton »), admise dans le HTML et les styles parce que tout le web l'emploie (décision du 4 décembre 2026) |
 | **Condition en une ligne** (`? :`) | `a ? b : c` se lit « si a, alors b, sinon c ». Deux de ces conditions l'une dans l'autre se lisent mal : le cliquet `condition-imbriquee` les compte ; on écrit plutôt un `if` ou une petite fonction nommée |
 | **Embranchement** | un endroit où le code peut prendre deux chemins : un `if`, un `? :`, une boucle, un `catch`, un `case`, un `&&` ou un `||`. Une fonction de 15 embranchements ou plus demande trop de chemins à suivre de tête (cliquet `fonction-ramifiee`) |
-| **Échapper** un texte | le rendre sans danger avant de le poser dans du HTML : `esc("<b>")` donne `&lt;b&gt;`, qui s'affiche tel quel au lieu de devenir du gras. Un titre, un prénom ou une note tapés par l'enseignant passent toujours par `esc()` (cliquet `texte-non-echappe`) |
+| **Échapper** un texte | le rendre sans danger avant de le poser dans du HTML : `esc("<b>")` donne `&lt;b&gt;`, qui s'affiche tel quel au lieu de devenir du gras. Un titre, un prénom ou une note tapés par l'enseignant passent toujours par `esc()` (cliquet `texte-non-echappe`), ou sont posés dans un gabarit ``html`…` `` qui les échappe seul |
 | **`grep`** | chercher un texte dans des fichiers : `grep -rn "Chrono.ouvrir" src` (`-r` dans tout le dossier, `-n` avec les numéros de ligne) |
 | **pip**, **LTS** | le gestionnaire d'outils de Python (`python3 -m pip install …`) ; « Long Term Support », la version de Node.js suivie longtemps, celle à installer |
 | **Indentation** | les espaces en début de ligne, qui montrent ce qui est à l'intérieur de quoi ; Prettier les règle (deux espaces par niveau) |
 | **Node.js**, **npm** | le moteur qui fait tourner les outils écrits en JavaScript hors du navigateur (`node fichier.mjs` ; `.mjs` est un fichier JavaScript en modules) ; son gestionnaire d'outils (`npm ci` les installe) |
 | **esbuild** | l'outil qui assemble les modules en une seule page |
-| **Prettier**, **black** | les outils qui mettent en forme le code (JavaScript et CSS ; Python) toujours de la même façon |
+| **Prettier**, **ruff format** | les outils qui mettent en forme le code (JavaScript et CSS ; Python) toujours de la même façon |
 | **ESLint** | l'outil qui relit le JavaScript et signale un nom inconnu, une variable jamais lue… |
 | **Playwright**, **Chromium** | l'outil qui pilote un navigateur pour les scénarios ; le navigateur libre sur lequel Chrome et Edge sont bâtis |
 | **Console** | la fenêtre des développeurs du navigateur (touche F12, ou ⌥ ⌘ I sur Mac) : messages et erreurs de la page |
 | **Pile d'appels** (*stack*) | la liste des fonctions en cours au moment d'une erreur, la plus récente d'abord ; elle donne la ligne en cause (`build/trouver-module.py`) |
+| **Types du cœur** | la vérification par TypeScript du JavaScript de `src/coeur/` : chaque fonction dit en commentaire (**JSDoc** : `@param {string} nom`, `@returns {number}`) ce qu'elle reçoit et rend, et TypeScript vérifie que le code le respecte, sans rien fabriquer ; **mode strict** : la même vérification, plus exigeante (une valeur peut-elle être `null` ? chaque paramètre a-t-il un type ?), module par module (`build/typage-strict.txt`) |
 
 ### Le web et l'application
 
@@ -143,6 +144,8 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **File System Access** | ce qui permet à Chrome et Edge de lire et d'écrire dans un dossier choisi ; Safari et Firefox ne l'ont pas |
 | **IndexedDB**, **stockage du navigateur** | de petits rangements propres à chaque navigateur et à chaque poste ; Glacis y garde le dossier retenu et une copie de secours |
 | **Tauri**, **Rust**, **WebView2** | la coquille de l'application Windows ; le langage de cette coquille ; le moteur de Windows qui y affiche la page |
+| **Empreinte** (SHA-256) | un résumé de 64 chiffres hexadécimaux calculé à partir d'un contenu : le moindre changement donne une autre empreinte ; sert à vérifier un fichier téléchargé ou une sauvegarde, et à garder le code de protection sans le garder en clair (`coeur/empreinte.js`) |
+| **Numéro de format** / **migration** | le numéro écrit dans `reglages/format.json` dit sous quelle forme sont rangées les données du dossier ; une migration fait passer un dossier d'un numéro au suivant, après une copie restaurable ; une version de Glacis qui trouve un numéro plus grand que le sien ouvre le dossier en **lecture seule** (`coeur/format-dossier.js`) |
 | **Signature** (Ed25519, Minisign) | une marque calculée avec une clé secrète, que tout le monde peut vérifier : elle prouve qu'une mise à jour vient bien de l'auteur |
 | **Clé secrète** / **secret** | ce qui sert à signer ; elle ne vit que dans les réglages secrets de GitHub, jamais dans un dépôt |
 | **Cloudflare Pages** | le service qui sert le site `glacis-classe.fr` |
@@ -169,6 +172,7 @@ déclaration, dans le module indiqué.
 |---|---|---|
 | `$` | `coeur/page.js` | le premier élément de la page qui répond à un sélecteur CSS (`$("#vueDesTableaux")`) |
 | `esc` | `coeur/page.js` | un texte rendu sans danger pour du HTML (`&`, `<`, `>`, `"` échappés) |
+| `html` | `coeur/page.js` | un gabarit qui échappe seul chaque valeur insérée (``html`<b>${titre}</b>` ``) ; `html.brut(…)` pose tel quel un HTML écrit dans le code |
 | `el` | `coeur/page.js` | crée un élément de la page (`el("div", {class: "carte"}, "texte")`) |
 | `svg` | `coeur/icones.js` | le dessin d'un pictogramme, par son nom (`svg("eleves")`) |
 | `toast` | `coeur/messages.js` | un message bref en bas de l'écran |

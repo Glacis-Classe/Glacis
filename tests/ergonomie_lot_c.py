@@ -3,16 +3,15 @@
 pastille pour les cases à cocher (bandeaux, fenêtres, Préparer) ; un seul sélecteur segmenté ; onglets de Préparer et de
 Résultats dans la barre de menus (noms courts si la place manque, rien ne déborde, la barre est rendue en quittant l'écran) ;
 aucun texte d'interface sous 13 px ; pictogrammes dessinés à la place des émojis dans les commandes ; bandeau des Opérations
-sur deux lignes ; pastilles de couleur nommées ; garde de construction des valeurs en dur (build/valeurs.py).
+sur deux lignes ; pastilles de couleur nommées ; garde des valeurs en dur (Stylelint, build/plafonds-css.mjs).
 Deux tailles et édition remplaçant."""
 
-import asyncio, sys
+import asyncio, json, shutil, subprocess, tempfile
 from pathlib import Path
 from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "build"))
-import valeurs
+RACINE = Path(__file__).resolve().parent.parent
 
 
 async def page(navigateur, largeur, hauteur, remp=False):
@@ -236,9 +235,18 @@ async def verifier_fenetres(onglet, evaluer, nom, taille_grande, taille_moyenne,
 
 async def classe(navigateur, largeur, hauteur):
     """Vérifie, à une taille d'écran donnée, la taille des boutons, champs, pastilles, sélecteurs et bandeaux."""
-    onglet, errs, evaluer, grand_ecran, nom, taille_grande, taille_moyenne, taille_petite, pres, resultat = (
-        await verifier_outils_de_preparer(largeur, navigateur, hauteur)
-    )
+    (
+        onglet,
+        errs,
+        evaluer,
+        grand_ecran,
+        nom,
+        taille_grande,
+        taille_moyenne,
+        taille_petite,
+        pres,
+        resultat,
+    ) = await verifier_outils_de_preparer(largeur, navigateur, hauteur)
     resultat = await verifier_tailles_des_boutons_et_champs(
         onglet, evaluer, nom, taille_moyenne, taille_petite, pres, resultat
     )
@@ -251,30 +259,44 @@ async def classe(navigateur, largeur, hauteur):
 # édition Remplaçant hors 6.0 (décision du 22 novembre 2026) : bloc retiré, code gardé dans l'historique Git
 
 
-def garde():
-    """Le garde des valeurs en dur compte juste et refuse une hausse."""
-    verifier(
-        valeurs.compter(
-            ".a{color:#fff;background:rgba(0,0,0,.2) url(x#abc);border-radius:3px} .b{border-radius:var(--rf-r-m)} .c{border-radius:50%} /* #123456 */"
-        )
-        == (2, 1),
-        "garde : comptage des couleurs et des rayons",
+def mesures_des_feuilles(feuilles, plafonds):
+    """Lance la garde des feuilles de style (build/plafonds.mjs) sur un dépôt minuscule : (code de sortie, sortie).
+    feuilles : {nom de feuille: texte} ; plafonds : {nom de feuille: {mesure: nombre}} (ceux de build/plafonds.json)."""
+    dossier = Path(tempfile.mkdtemp())
+    (dossier / "build").mkdir()
+    (dossier / "src").mkdir()
+    (dossier / "build" / "plafonds.json").write_text(
+        json.dumps({"plafonds": {f"src/{nom}": mesures for nom, mesures in plafonds.items()}}), encoding="utf-8"
     )
-    import tempfile
+    for nom, texte in feuilles.items():
+        (dossier / "src" / nom).write_text(texte, encoding="utf-8")
+    execution = subprocess.run(
+        ["node", "build/plafonds.mjs", "--verifier", "--racine", str(dossier)],
+        cwd=RACINE,
+        capture_output=True,
+        text=True,
+    )
+    shutil.rmtree(dossier, ignore_errors=True)
+    return execution.returncode, execution.stdout + execution.stderr
 
-    with tempfile.TemporaryDirectory() as dossier_temporaire:
-        fichier_valeurs = Path(dossier_temporaire) / "v.txt"
-        fichier_valeurs.write_text("a.css 1 0\n", encoding="utf-8")
-        trop, moins = valeurs.verifier(
-            {"a.css": ".x{color:#000;border-radius:2px}", "b.css": ".y{color:red}"}, fichier_valeurs
-        )
-        verifier(len(trop) == 1 and "rayons" in trop[0] and moins == 0, f"garde : hausse non refusée ({trop})")
-        trop, moins = valeurs.verifier({"a.css": ".x{color:var(--rf-texte)}"}, fichier_valeurs)
-        verifier(not trop and moins == 1, "garde : baisse non signalée")
-        verifier(
-            valeurs.verifier({"n.css": ".x{color:#000}"}, fichier_valeurs)[0] != [],
-            "garde : une feuille nouvelle devrait partir de zéro",
-        )
+
+def garde():
+    """La garde des valeurs en dur (Stylelint) compte juste, refuse une hausse et part de zéro pour une feuille neuve."""
+    comptes = {
+        "a.css": ".a{color:#fff;background:rgba(0,0,0,.2) url(x#abc);border-radius:3px} .b{border-radius:var(--rf-r-m)} .c{border-radius:50%} /* #123456 */"
+    }
+    code, sortie = mesures_des_feuilles(comptes, {"a.css": {"couleur-en-dur": 2, "rayon-en-dur": 1}})
+    verifier(code == 0, f"garde : comptage des couleurs et des rayons ({sortie.strip()[:200]})")
+    code, sortie = mesures_des_feuilles(comptes, {"a.css": {"couleur-en-dur": 1, "rayon-en-dur": 1}})
+    verifier(code == 1 and "couleur-en-dur" in sortie, f"garde : hausse non refusée ({sortie.strip()[:200]})")
+    code, sortie = mesures_des_feuilles(
+        {"a.css": ".x{color:#000;border-radius:2px}", "b.css": ".y{color:red}"}, {"a.css": {"couleur-en-dur": 1}}
+    )
+    verifier(code == 1 and "rayon-en-dur" in sortie, f"garde : hausse de rayon non refusée ({sortie.strip()[:200]})")
+    code, sortie = mesures_des_feuilles({"a.css": ".x{color:var(--rf-texte)}"}, {"a.css": {"couleur-en-dur": 1}})
+    verifier(code == 0 and "plus hauts que le code" in sortie, f"garde : baisse non signalée ({sortie.strip()[:200]})")
+    code, sortie = mesures_des_feuilles({"n.css": ".x{color:#000}"}, {})
+    verifier(code == 1, "garde : une feuille nouvelle devrait partir de zéro")
 
 
 async def main():

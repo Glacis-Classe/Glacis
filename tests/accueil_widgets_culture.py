@@ -106,7 +106,7 @@ async def ouvrir_et_verifier_ce_jour(navigateur):
 async def verifier_stable_au_rechargement(onglet, texte_du_fait):
     """Vérifie que le fait et l'œuvre restent les mêmes après rechargement, puis que « Autre » change le fait."""
     # stable au rechargement
-    carte0, oeuvre0 = (
+    _, oeuvre0 = (
         await onglet.locator(".wg-carte .wgCaQ").inner_text(),
         await onglet.locator(".wg-oeuvre .wgOeTitre").inner_text(),
     )

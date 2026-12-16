@@ -143,12 +143,12 @@ async def controler_word_sans_injection(nom, page):
         DOCX_PIEGE,
     )
     assert resultat["img"] == 0 and resultat["attrs"] == 0 and await piege(page) == 0, f"{nom} Word piégé : {resultat}"
-    assert (
-        "couleur" in resultat["texte"] and "surlignage" in resultat["texte"] and "case" in resultat["texte"]
-    ), f"{nom} Word piégé, texte perdu : {resultat}"
-    assert resultat["style"] == [] and resultat["td"] == [
-        "2"
-    ], f"{nom} Word piégé, valeurs ignorées ou réduites à un nombre : {resultat}"
+    assert "couleur" in resultat["texte"] and "surlignage" in resultat["texte"] and "case" in resultat["texte"], (
+        f"{nom} Word piégé, texte perdu : {resultat}"
+    )
+    assert resultat["style"] == [] and resultat["td"] == ["2"], (
+        f"{nom} Word piégé, valeurs ignorées ou réduites à un nombre : {resultat}"
+    )
     resultat = await page.evaluate(
         """async b64 => { const h = await docxHtml(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer);
       const d = document.createElement('div'); d.innerHTML = h; const s = [...d.querySelectorAll('span')].map(x => x.getAttribute('style')), td = d.querySelector('td').getAttribute('colspan');
@@ -169,18 +169,18 @@ async def controler_word_sans_injection(nom, page):
         DOCX_ENTITES,
     )
     assert resultat["img"] == 0 and await piege(page) == 0, f"{nom} Word aux entités piégé : {resultat}"
-    assert (
-        "avant" in resultat["texte"] and resultat["longueur"] < 10000 and resultat["duree"] < 5000
-    ), f"{nom} Word aux entités : {resultat}"
+    assert "avant" in resultat["texte"] and resultat["longueur"] < 10000 and resultat["duree"] < 5000, (
+        f"{nom} Word aux entités : {resultat}"
+    )
     await page.evaluate(
         """async b64 => { await FenDoc.ouvrir({type:'doc', nom:'piege.docx', fichier:new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])}); }""",
         DOCX_PIEGE,
     )
     await page.wait_for_timeout(900)
     assert await piege(page) == 0, f"{nom} Word piégé dans la fenêtre des documents"
-    assert await page.evaluate(
-        "Object.values(FenDoc.fenetres).some(f => /surlignage/.test(f.p.textContent))"
-    ), f"{nom} Word piégé : fenêtre vide"
+    assert await page.evaluate("Object.values(FenDoc.fenetres).some(f => /surlignage/.test(f.p.textContent))"), (
+        f"{nom} Word piégé : fenêtre vide"
+    )
 
     # ----- tableaux piégés : refusés, réglages inchangés
     avant = await page.evaluate("JSON.stringify(Store.get('prefs').tableau || null)")
@@ -191,12 +191,12 @@ async def controler_word_sans_injection(nom, page):
             json.dumps(seance_piegee),
         )  # comme un vrai fichier : JSON.parse dans la page
         await page.wait_for_timeout(150)
-        assert (
-            resultat["r"] is False and "n'a pas été ouvert" in resultat["toast"] and resultat["pollue"] is None
-        ), f"{nom} tableau piégé « {cle} » : {resultat}"
-        assert (
-            await page.evaluate("JSON.stringify(Store.get('prefs').tableau || null)") == avant
-        ), f"{nom} tableau piégé « {cle} » : réglages changés"
+        assert resultat["r"] is False and "n'a pas été ouvert" in resultat["toast"] and resultat["pollue"] is None, (
+            f"{nom} tableau piégé « {cle} » : {resultat}"
+        )
+        assert await page.evaluate("JSON.stringify(Store.get('prefs').tableau || null)") == avant, (
+            f"{nom} tableau piégé « {cle} » : réglages changés"
+        )
         assert await piege(page) == 0, f"{nom} tableau piégé « {cle} » : code exécuté"
 
 
@@ -221,12 +221,12 @@ async def controler_seance_riche_acceptee(nom, page):
     )
     await page.wait_for_timeout(400)
     donnees = await page.evaluate("JSON.parse(JSON.stringify(PagesTab.donnees()))")
-    assert donnees["dessin"] and donnees["dessin"].startswith(
-        "data:image/png;base64,"
-    ), f"{nom} séance riche : dessin {str(donnees['dessin'])[:40]}"
-    assert (
-        await page.evaluate("d => Tableau.refusFichier(d)", donnees) == ""
-    ), f"{nom} séance riche refusée : {await page.evaluate('d => Tableau.refusFichier(d)', donnees)}"
+    assert donnees["dessin"] and donnees["dessin"].startswith("data:image/png;base64,"), (
+        f"{nom} séance riche : dessin {str(donnees['dessin'])[:40]}"
+    )
+    assert await page.evaluate("d => Tableau.refusFichier(d)", donnees) == "", (
+        f"{nom} séance riche refusée : {await page.evaluate('d => Tableau.refusFichier(d)', donnees)}"
+    )
     await page.evaluate("Tableau.regBlanc(l => l.splice(0)); 0")
     await page.wait_for_timeout(200)
     assert await page.evaluate("d => Tableau.restaurer(d)", donnees) is not False, f"{nom} séance riche non rouverte"
@@ -238,9 +238,9 @@ async def controler_seance_riche_acceptee(nom, page):
       els:(Store.get('prefs').tableau.blanc?.elements || []).length})""",
         TEXTE,
     )
-    assert (
-        resultat["els"] == 6 and TEXTE in resultat["texte"] and resultat["b"] == 0
-    ), f"{nom} séance riche rouverte : {resultat}"
+    assert resultat["els"] == 6 and TEXTE in resultat["texte"] and resultat["b"] == 0, (
+        f"{nom} séance riche rouverte : {resultat}"
+    )
     assert sorted(resultat["imgs"]) == ["data:image/jpeg;base64", "data:image/svg+xml;bas"] or sorted(
         resultat["imgs"]
     ) == [
@@ -313,9 +313,9 @@ async def controler_images_et_vignettes_piegees(nom, page):
         and resultat["police"] == "script"
         and resultat["salle"] == {"largeur": 900, "profondeur": 700}
     ), f"{nom} plan importé (règles) : {resultat}"
-    assert (
-        resultat["on"] == 0 and resultat["html"] == 0 and await piege(page) == 0
-    ), f"{nom} plan importé (dessin) : {resultat}"
+    assert resultat["on"] == 0 and resultat["html"] == 0 and await piege(page) == 0, (
+        f"{nom} plan importé (dessin) : {resultat}"
+    )
 
 
 async def controler_ancien_plan_exporte(nom, contexte, page, erreurs):

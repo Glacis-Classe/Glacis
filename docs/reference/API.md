@@ -284,7 +284,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
 ## Registre d'actions — `coeur/actions.js` (12 novembre 2026)
 
 Ce que l'assistant peut proposer ou faire est **déclaré par le module qui sait le faire**, en fin de fichier, comme un
-type de tableau (`Tableau.declarerType`) ; l'assistant ne connaît que le registre. Détail : `../AUDIT_ASSISTANT.md` § 8.
+type de tableau (`Tableau.declarerType`) ; l'assistant ne connaît que le registre.
 
 | Appel | Rôle |
 |---|---|

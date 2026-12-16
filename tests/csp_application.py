@@ -157,9 +157,9 @@ async def verifier_l_accueil_et_les_cartes(page):
             except Exception:
                 pass
         await page.wait_for_timeout(250)
-    assert cadre and await cadre.evaluate(
-        "typeof demarre !== 'undefined' && demarre"
-    ), "classe de démonstration démarrée sous la politique"
+    assert cadre and await cadre.evaluate("typeof demarre !== 'undefined' && demarre"), (
+        "classe de démonstration démarrée sous la politique"
+    )
     dans_cadre = await cadre.evaluate("window.__csp || []")
     await page.evaluate("Demonstration.fermer(); 0")
     await page.wait_for_timeout(400)

@@ -145,8 +145,8 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
   un fichier non mis en forme fait échouer la suite (« lancer `npm run forme`, seul, dans son propre envoi »). Sans
   `npm install`, la vérification est sautée avec un message ; la validation GitHub (`main`) installe toujours les outils.
 - **Hors de la page** (lot 14, 26 novembre 2026) : `tests/logique.py` vérifie aussi la mise en forme des scripts JavaScript de `tests/` et
-  de `build/` et des pages des applis intégrées (Prettier), celle du Python de `tests/`, `build/` et `themes/` (`black --check`,
-  version fixée dans `tests/requirements.txt` ; sautée avec un message si black manque), celle du Rust de l'application
+  de `build/` et des pages des applis intégrées (Prettier), celle du Python de `tests/`, `build/` et `themes/` (`ruff format --check`,
+  version fixée dans `tests/requirements.txt` ; sautée avec un message si ruff manque), puis `ruff check` (famille `F` seule : import ou variable jamais utilisé), celle du Rust de l'application
   (`rustfmt --check` sur tous les `.rs`), les tests Rust de `chemins.rs`, `appli.rs`, `ecriture.rs` et `rendu_linux.rs` (compilés avec `rustc --test` dans un dossier temporaire) et
   l'en-tête de chaque script (ce qu'il fait ou vérifie). `lib.rs` et `installation.rs` ne sont compilés que par la validation GitHub de l'application.
 - **Modules standard** (depuis le lot 2) : le retrait des `import` / `export` donne le même texte en Python
@@ -228,7 +228,7 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
     pour cela sont dans `eleves/eleves-et-appel.js`, `eleves/classe.js`, `eleves/panneau-eleves.js`, `eleves/metiers-historique.js`,
     `resultats/appreciations.js`, `resultats/reglages-resultats.js`, `preparer/edt-semaine.js` ; le code qui s'affiche
     n'a pas changé (17 scénarios ciblés verts).
-- **Ligne `// couvre:`** : les modules que le test vérifie vraiment, (seule la première ligne
+- **Ligne `// couvre:`** : les modules que le test vérifie vraiment, pour `docs/COUVERTURE.md` (seule la première ligne
   est lue par `tests/couverture.py`). Un scénario peut déclarer de même `# couvre: …` (voir `tests/atelier.py`).
   À étendre au fil de la restructuration : un module de calcul restructuré reçoit d'abord son fichier de test.
 
@@ -257,7 +257,7 @@ main sans refaire le reste). Les **anciens formats** ont leurs propres témoins,
 
 ## 1 sexies. Mesure de performance (`tests/performance.py`)
 
-24 novembre 2026. Méthode de `AUDIT_OPTIMISATION.md` : Chromium sans interface,
+24 novembre 2026. Méthode : Chromium sans interface,
 1920 × 1080, classe de démonstration, processeur normal puis ralenti × 4, médiane de 5 prises. Mesures : page prête,
 Accueil affiché, tas JavaScript, travail au repos sur 10 s, ouverture d'un tableau, poids de la page.
 `--reference` note le résultat dans `tests/performance-reference.json` ; `--comparer` échoue si une mesure dépasse la
@@ -423,7 +423,7 @@ sur 4 processeurs, `balance_minuteur_problemes`, `mode_leger` et `rituels_organi
 |---|---|
 | Premier lancement | `chargement`, `lot2a_chargement` |
 | Accueil et journée | `accueil_widgets`, `journee` |
-| Fenêtres et menus (`z-index`) | `fenetres`, `refonte_navigation`, `onglets`, `dock_lanceur` |
+| Fenêtres et menus (`z-index`, vague 2) | `fenetres`, `refonte_navigation`, `onglets`, `dock_lanceur` |
 | `backdrop-filter` et `color-mix` | `ergonomie_lot_b` (verre), `mode_leger` (sans flou), `themes_moteur` (thèmes) |
 | Tableaux | `numeration`, `tableaux_traces`, `geometrie_instruments`, `tableau_nombres`, `reglettes` |
 | Rituels | `rituels_progression`, `rituels_commandes`, `rituels_organisation` |
@@ -508,8 +508,7 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 
 | Script | Rôle |
 |---|---|
-| `tests/garde_fou_couches.py` | aucune couche hors de la liste autorisée ; détection correcte (méthodes, `Object.assign`, fonctions globales ; pas dans les commentaires) ; la mise à jour ne fait que retirer ; la vraie construction échoue sur une couche ajoutée |
-| `build/verifier-documentation.py` | cohérence documentation ↔ code (modules, accroches, données, scénarios, liens) |
+| `tests/garde_fou_couches.py` | redéfinitions entre modules refusées par `build/dependances.mjs` (méthode, `Object.assign` même sur une constante en capitales, fonction ou variable d'un autre module ; rien pour un appel ou un commentaire) et prototypes du navigateur refusés par ESLint (sauf `coeur/mode-leger.js`) ; une redéfinition ajoutée au vrai code est refusée |
 
 ## 5. Tests sur GitHub
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""D'une ligne de la page fabriquée au module qui l'a écrite (docs/LISIBILITE_DEBUTANT.md, 29 novembre 2026).
+"""D'une ligne de la page fabriquée au module qui l'a écrite.
 
 Une erreur de Glacis (console du navigateur, Réglages › Journal des erreurs) désigne un endroit de la page fabriquée,
 par exemple « at construire (file:///…/Glacis.html:64840:22) ». Cette ligne n'existe que dans dist/Glacis.html ; ce

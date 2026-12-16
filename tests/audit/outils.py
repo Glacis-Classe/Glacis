@@ -125,7 +125,7 @@ async def main():
             )
             await page.wait_for_timeout(700)
             pid = await page_evaluer(
-                f"""(() => {{ const l = [...document.querySelectorAll('.panel[id^="p-"]')]; return (l.at(-1)?.id || '').slice(2); }})()"""
+                """(() => { const l = [...document.querySelectorAll('.panel[id^="p-"]')]; return (l.at(-1)?.id || '').slice(2); })()"""
             )
             mes = await page_evaluer(MESURES, pid) if pid else {"absent": True}
             await page.screenshot(path=f"{out}/{genre}-{i}.png")

@@ -6,7 +6,7 @@
    Accroches : aucune.
    Pourquoi ainsi : traces intermédiaires du B.O. du 31 octobre 2024 (47 + 8, 76 − 30, 50 − 6, 47 + 28) dites comme
      celles de procedures-calcul.js (mots entre astérisques mis en valeur) ; sortis de ce fichier, déjà au plafond de
-     taille. Textes validés par Franck le 15 décembre 2026. */
+     taille. Textes validés le 15 décembre 2026. */
 
 /** Les procédures de ces objectifs, par objectif du rituel (mêmes clés que RIT_CALCULS). */
 const PROCEDURES_BO = {

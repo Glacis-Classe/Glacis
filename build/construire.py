@@ -9,28 +9,24 @@ en suivant les import (build/fabriquer.mjs) : il faut Node et « npm ci » une f
                                                données de classe ; ce nom la fait démarrer en édition remplaçant)
     python build/construire.py --en-ligne   -> dist/en-ligne/index.html et ses aperçus (version en ligne de démonstration,
                                                construite sans données de classe ; voir docs/CONSTRUCTION_ET_EDITIONS.md)
-    python build/construire.py --retirer-couches-disparues -> met à jour build/couches-autorisees.txt
-    python build/construire.py --abaisser-valeurs          -> met à jour build/valeurs-autorisees.txt et
-                                                              build/cliquets-autorises.txt (cliquets)
+    python build/construire.py --abaisser-valeurs          -> met à jour build/cliquets-autorises.txt (cliquets)
 
-Garde-fou : la construction échoue si un module redéfinit ou complète une fonction d'un autre module
-sans figurer dans build/couches-autorisees.txt (liste qui ne doit que diminuer ; voir build/couches.py), ou si une
-feuille de style contient plus de couleurs ou de rayons écrits en dur que build/valeurs-autorisees.txt ne l'autorise
-(voir build/valeurs.py), ou si un module a plus de « !important » ou de z-index en nombre que
-build/cliquets-autorises.txt ne le permet (voir build/cliquets.py).
+Garde-fou : la construction échoue si un module a plus d'observateurs, d'émojis dans une commande, de pictogrammes
+dessinés à part, d'avertissements sans journal ou de boutons refaits que build/cliquets-autorises.txt ne le permet
+(voir build/cliquets.py). Les couleurs et les rayons en dur, les « !important » et les z-index en nombre des feuilles
+sont comptés par Stylelint (npm run verifier:code, build/plafonds-css.mjs) ; un module qui redéfinit une fonction d'un
+autre est refusé par build/dependances.mjs et par eslint.config.js.
 
 Les prénoms des élèves ne sont jamais dans le dépôt : ils viennent de config/classe.local.json
 (fichier ignoré par Git). Sans ce fichier, config/classe.exemple.json (vide) est utilisé.
 """
 
-import base64, gzip, json, os, re, sys
+import base64, gzip, json, re, sys
 from collections import OrderedDict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import couches
 import reperes
-import valeurs
 import cliquets
 import contrat_applis
 from modules_standard import sans_import_export
@@ -55,15 +51,13 @@ def config(remplacant):
     return json.loads(lire(fichier))
 
 
-AUTORISEES = RACINE / "build" / "couches-autorisees.txt"
-VALEURS = RACINE / "build" / "valeurs-autorisees.txt"
 CLIQUETS = RACINE / "build" / "cliquets-autorises.txt"
 CONTRAT_EXCEPTIONS = RACINE / "build" / "contrat-applis-exceptions.txt"
 
 
 def textes_js():
     """Les modules JavaScript sans leurs import / export (build/modules_standard.py) : le texte que lisent les gardes
-    (couches, cliquets, repères). Le programme de la page, lui, est fabriqué par esbuild (fabriquer_programme)."""
+    (cliquets, repères). Le programme de la page, lui, est fabriqué par esbuild (fabriquer_programme)."""
     try:
         return OrderedDict(
             (module, sans_import_export(lire(SRC / module), f"src/{module}"))
@@ -76,21 +70,6 @@ def textes_js():
 
 def textes_css():
     return OrderedDict((module, lire(SRC / module)) for module in modules() if module.endswith(".css"))
-
-
-def garde_valeurs():
-    """Refuse toute nouvelle couleur ou tout nouveau rayon écrit en dur dans une feuille de style : voir build/valeurs.py."""
-    trop, moins = valeurs.verifier(textes_css(), VALEURS)
-    if trop:
-        sys.exit(
-            "Construction refusée : valeur(s) en dur ajoutée(s) dans une feuille de style :\n  "
-            + "\n  ".join(trop)
-            + "\nUtiliser les variables de src/styles/charte.css (--rf-*) ou de src/styles/verre.css (--vr-*) ; voir build/valeurs.py."
-        )
-    if moins:
-        print(
-            f"{moins} feuille(s) allégée(s) en valeurs en dur : lancez « python build/construire.py --abaisser-valeurs »"
-        )
 
 
 def worker_pdf():
@@ -106,13 +85,13 @@ def worker_pdf():
 
 
 def garde_cliquets():
-    """Refuse un « !important » ou un z-index en nombre de plus : voir build/cliquets.py."""
+    """Refuse un observateur, un émoji de commande, un pictogramme, un avertissement sans journal ou un bouton refait de plus : voir build/cliquets.py."""
     trop, moins = cliquets.verifier({**textes_js(), **textes_css()}, CLIQUETS)
     if trop:
         sys.exit(
             "Construction refusée : propreté en recul :\n  "
             + "\n  ".join(trop)
-            + "\nÉviter !important, utiliser les plans --rf-z-* ; voir build/cliquets.py."
+            + "\nVoir build/cliquets.py pour ce que chaque mesure demande à la place."
         )
     if moins:
         print(f"{moins} module(s) plus propre(s) : lancez « python build/construire.py --abaisser-valeurs »")
@@ -131,18 +110,7 @@ def garde_contrat():
 
 
 def garde_fou():
-    """Refuse toute nouvelle couche (fonction d'un module redéfinie ou complétée par un autre) : voir build/couches.py."""
-    nouvelles, disparues = couches.verifier(textes_js(), AUTORISEES)
-    if nouvelles:
-        sys.exit(
-            "Construction refusée : nouvelle(s) couche(s) sur une fonction d'un autre module :\n  "
-            + "\n  ".join(nouvelles)
-            + "\nÉcrire ce comportement dans le module d'origine (voir build/couches.py et docs/ARCHITECTURE.md)."
-        )
-    if disparues:
-        print(
-            f"{len(disparues)} couche(s) fondue(s) dans leur module : lancez « python build/construire.py --retirer-couches-disparues »"
-        )
+    """Refuse un repère de visite ou de tutoriel invalide : voir build/reperes.py."""
     erreurs, _ = reperes.verifier(textes_js())
     if erreurs:
         sys.exit(
@@ -453,7 +421,6 @@ def assembler(remplacant=False, en_ligne=False):
         if not (SRC / nom_module).exists():
             sys.exit(f"Module introuvable : src/{nom_module}")
     garde_fou()
-    garde_valeurs()
     garde_cliquets()
     garde_contrat()
     css = "".join(lire(SRC / nom_module) for nom_module in noms_des_modules if nom_module.endswith(".css"))
@@ -537,19 +504,10 @@ def reduire_capture(source, cible):
 
 
 def main():
-    """Lit les options de la ligne de commande : abaisser les plafonds, retirer des couches, ou construire la page."""
+    """Lit les options de la ligne de commande : abaisser les plafonds des cliquets, ou construire la page."""
     if "--abaisser-valeurs" in sys.argv:
-        n = valeurs.abaisser(textes_css(), VALEURS, creer="--creer" in sys.argv)
-        print(f"build/valeurs-autorisees.txt : {n} feuille(s) abaissée(s)")
         n = cliquets.abaisser({**textes_js(), **textes_css()}, CLIQUETS, creer=not CLIQUETS.exists())
         print(f"build/cliquets-autorises.txt : {n} nombre(s) abaissé(s)")
-        return
-    if "--retirer-couches-disparues" in sys.argv:
-        couches_retirees = couches.retirer_disparues(textes_js(), AUTORISEES)
-        print(
-            f"{len(couches_retirees)} couche(s) retirée(s) de build/couches-autorisees.txt"
-            + ("".join("\n  " + x for x in couches_retirees))
-        )
         return
     DIST.mkdir(exist_ok=True)
     pour_remplacant = "--remplacant" in sys.argv

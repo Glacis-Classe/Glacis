@@ -454,7 +454,7 @@ async def verifier_module_physique(reduit, contexte, page, resultat):
         verifier(
             await page.evaluate("[__a.o.x, __a.o.v, __b.o.x, Physique.anime(__c), Physique.anime(__m), Physique._raf]")
             == [0, 0, 0, False, False, 0],
-            f"ressorts posés sur leur cible, simulation en erreur et fenêtre fermée retirées, boucle arrêtée {await page.evaluate('[__a.o.x, __a.o.v, __b.o.x, Physique.anime(__c), Physique.anime(__m), Physique._raf, [...Physique._sims].map(s => s === BalanceNb ? \'balance\' : Object.keys(s).join())]')}",
+            f"ressorts posés sur leur cible, simulation en erreur et fenêtre fermée retirées, boucle arrêtée {await page.evaluate("[__a.o.x, __a.o.v, __b.o.x, Physique.anime(__c), Physique.anime(__m), Physique._raf, [...Physique._sims].map(s => s === BalanceNb ? 'balance' : Object.keys(s).join())]")}",
         )
     print(f"parcours {'mouvements réduits' if reduit else 'animé'} : fait")
     await contexte.close()

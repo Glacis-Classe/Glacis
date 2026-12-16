@@ -218,8 +218,9 @@ async def controler_echange_par_glisser_deposer(onglet, selecteur_jour, k):
     # glisser « Calcul mental » (8 h 45) sur l'atelier en parallèle : ils échangent leur place
     i_cm = await onglet.evaluate("planComplet(new Date(2026,10,13)).findIndex(s => s.titre === 'Calcul mental')")
     boite_activite = await onglet.locator(f'{selecteur_jour} .grilleCarte[data-carte-rang="{i_cm}"]').bounding_box()
-    x_depart, y_depart = boite_activite["x"] + boite_activite["width"] * 0.4, boite_activite["y"] + min(
-        8, boite_activite["height"] * 0.3
+    x_depart, y_depart = (
+        boite_activite["x"] + boite_activite["width"] * 0.4,
+        boite_activite["y"] + min(8, boite_activite["height"] * 0.3),
     )
     boite_cible = await onglet.locator(f'{selecteur_jour} .grilleCarte[data-carte-rang="{k}"]').bounding_box()
     x1, y1 = boite_cible["x"] + boite_cible["width"] * 0.3, boite_cible["y"] + boite_cible["height"] / 2

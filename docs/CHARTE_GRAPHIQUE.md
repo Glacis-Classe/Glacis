@@ -55,7 +55,7 @@ et **aucune fonction perdue** en harmonisant.
 |---|---|---|
 | `--rf-texte` / `--rf-texte2` | `#202b37` / `#596575` | texte principal / secondaire des surfaces de la charte |
 | `--rf-papier` | `#fffdf8` | cartes de travail, **opaques** |
-| `--rf-blanc` | `#fff` | blanc pur : texte sur une couleur pleine, carte claire, reflet du verre (remplace les `#fff` écrits en dur, même valeur) |
+| `--rf-blanc` | `#fff` | blanc pur : texte sur une couleur pleine, carte claire, reflet du verre (16 décembre 2026 : remplace les `#fff` écrits en dur, même valeur) |
 | `--rf-verre`, `--rf-verre-fort` | ivoire `#fffaf1` à 84 % / 94 % | heure du plein écran de travail, lecteur audio ; les barres et docks utilisent `--vr-*` (§ 1.5) |
 | `--rf-sel`, `--rf-sel-doux` | `#2f6fd6`, bleu à 12 % | **la seule couleur de sélection** : écran affiché, bouton enfoncé, focus |
 | `--rf-trait` | `rgba(32,43,55,.08)` | filets |
@@ -509,10 +509,10 @@ numérotée (compter, `--accent`) ou soulignement épais teinté avec le nom éc
 complément : teintes dérivées de l'accent par `oklch(from var(--accent) … h + 130 / + 250)`), légende courte en puces ; le mot du jour en cursive
 Marelle sur Seyès (grande taille). Feuille `journee/widgets-francais.css` : aucune couleur ni rayon en dur.
 
-**Garde de construction.** `build/valeurs.py` compte, dans chaque feuille, les couleurs et les rayons écrits « en
-dur » ; `build/valeurs-autorisees.txt` garde ces nombres, qui ne peuvent que **diminuer** (cliquet). La construction
-refuse une feuille qui en contient davantage ; une feuille nouvelle part de zéro. Après un nettoyage :
-`python build/construire.py --abaisser-valeurs`. État au 12 novembre 2026 : 1 680 couleurs et 440 rayons en dur dans
+**Garde de contrôle.** Stylelint (`build/plafonds-css.mjs`) compte, dans chaque feuille, les couleurs et les rayons
+écrits « en dur » ; `build/plafonds.json` garde ces nombres, qui ne peuvent que **diminuer** (cliquet). `npm run
+verifier:code` refuse une feuille qui en contient davantage ; une feuille nouvelle part de zéro. Après un nettoyage :
+`npm run plafonds`. État au 12 novembre 2026 : 1 680 couleurs et 440 rayons en dur dans
 51 feuilles.
 
 ## 14. Ergonomie commune : un canevas, des icônes qui parlent (harmonisation, 27 novembre 2026)
@@ -794,7 +794,7 @@ identique au pixel près. Le reste est à faire.
 
 **Mise en œuvre achevée** : les lots H0 à H8 sont réunis dans `essai` (27 au 29 novembre 2026) ; le lot H9 reporte les
 décisions dans la charte. Rien n'est publié : la
-publication attend une décision explicite du responsable du projet.
+publication attend une phrase explicite du responsable du projet.
 
 | Lot | Ce qu'il a rangé |
 |---|---|
@@ -830,8 +830,6 @@ vidéoprojecteur, les écrans sans inventaire.
 
 
 ### 14.15 Lot 1 de l'audit d'interface (30 novembre 2026) : tailles et cibles
-
-Audit détaillé : `AUDIT_INTERFACE.md`.
 
 - **Taille de base** (`styles/base.css`) : `min(max(1366px / 96, 100vw / 96), 100vh / 54)`. Sur un écran moins large que
   1366 px, l'interface ne rétrécit plus (textes de moins de 13 px : environ 1 000 → 18 sur iPad en paysage, comme à 1366) ;

@@ -51,7 +51,6 @@ async def ouvrir_le_poste_sans_verrou(playwright):
     verifier(
         (await page.evaluate("Dossier.autrePoste()") or {}).get("poste") == "PC de la maison", "autre poste non vu"
     )
-    sem = await page.evaluate("Metiers.semaine()")
     auto = await page.evaluate("""async () => {
           const a = Actions.trouver('metiers'), o = {definition: a, id:'metiers', mode:'auto', cle:'metiers:' + Metiers.semaine()};
           const r = await Assistant.automatismes({dossier:true, actions:[o]});

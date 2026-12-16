@@ -465,7 +465,7 @@ async def verifier_la_selection_sans_outil(page):
     await page.wait_for_timeout(300)
     verifier(
         await page.evaluate("document.querySelectorAll('#tbFond .pieceManipulable.elementChoisi').length") == 3,
-        f"sélection de zone : {await page.evaluate('document.querySelectorAll(\'#tbFond .pieceManipulable.elementChoisi\').length')}",
+        f"sélection de zone : {await page.evaluate("document.querySelectorAll('#tbFond .pieceManipulable.elementChoisi').length")}",
     )
     positions_selection = (
         "Manip.etat().items.filter(i => Manip.choisis.has(i.id)).map(i => [+i.x.toFixed(3), +i.y.toFixed(3)])"
@@ -963,9 +963,15 @@ async def main():
         await verifier_une_seule_couleur(page, avant, compter_pieces)
         boite_tapis = await verifier_la_selection_sans_outil(page)
         await verifier_le_clic_sur_la_selection(page, boite_tapis)
-        forme, boite_a, boite_k, centre_a_x, centre_a_y, centre_b_x, centre_b_y = (
-            await verifier_les_formes_de_selection(page)
-        )
+        (
+            forme,
+            boite_a,
+            boite_k,
+            centre_a_x,
+            centre_a_y,
+            centre_b_x,
+            centre_b_y,
+        ) = await verifier_les_formes_de_selection(page)
         tracer = await verifier_le_cadre_partant_de_k(boite_k, centre_b_x, centre_b_y, page, forme)
         await verifier_la_forme_libre(page, forme, boite_a, tracer, (centre_a_x, centre_a_y), (centre_b_x, centre_b_y))
         await verifier_le_zoom(page)

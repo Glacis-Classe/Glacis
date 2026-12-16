@@ -43,8 +43,8 @@ def png(w, h, rvb):
     """une petite image PNG unie, fabriquée ici"""
     ligne = b"\x00" + bytes(rvb) * w
     brut = zlib.compress(ligne * h)
-    bloc = (
-        lambda type_bloc, donnees: struct.pack(">I", len(donnees))
+    bloc = lambda type_bloc, donnees: (
+        struct.pack(">I", len(donnees))
         + type_bloc
         + donnees
         + struct.pack(">I", zlib.crc32(type_bloc + donnees) & 0xFFFFFFFF)

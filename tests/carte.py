@@ -136,8 +136,9 @@ def noter(resultat):
             plage = fonction["ranges"][0]
             if plage["count"] <= 0:
                 continue
-            debut, fin = _origine(carte_des_sources, plage["startOffset"]), _origine(
-                carte_des_sources, max(plage["startOffset"], plage["endOffset"] - 1)
+            debut, fin = (
+                _origine(carte_des_sources, plage["startOffset"]),
+                _origine(carte_des_sources, max(plage["startOffset"], plage["endOffset"] - 1)),
             )
             if debut and fin and debut[0] == fin[0] and fin[1] >= debut[1]:
                 _releve.setdefault(debut[0], set()).add((debut[1], fin[1] + 1))

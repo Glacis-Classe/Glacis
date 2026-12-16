@@ -31,7 +31,7 @@ change avec prudence :
 
 | Partie | Dossiers de `src/` | Engagement |
 |---|---|---|
-| **Noyau garanti** : Accueil, Tableaux, Rituels, Outils, Élèves, Calendrier, Documents, Préparer, Remplaçant, Lecture | `journee/` (la journée et l'Accueil), `tableaux/`, `rituels/`, `outils/`, `eleves/`, `calendrier/`, `documents/`, `preparer/`, `remplacant/`, `lecture/` | La **stabilité passe d'abord** : on y corrige sans changer ce que l'enseignant a appris, un fichier enregistré avec une version se relit avec la suivante, un changement de gestes ou de format s'annonce dans le `CHANGELOG.md` et se prouve par les scénarios avant d'être publié. |
+| **Noyau garanti** : Accueil, Tableaux, Rituels, Outils, Élèves, Calendrier, Documents, Préparer, Remplaçant, Lecture | `journee/` (la journée et l'Accueil), `tableaux/`, `rituels/`, `outils/`, `eleves/`, `calendrier/`, `documents/`, `preparer/`, `remplacant/`, `lecture/` | La **stabilité passe d'abord** : on y corrige sans changer ce que l'enseignant a appris, un fichier enregistré avec une version se relit avec la suivante, un changement de gestes ou de format s'annonce dans les notes de version et se prouve par les scénarios avant d'être publié. |
 | **Écrans évolutifs** : Atelier, Résultats, Applis, Thèmes, Accompagnement | `atelier/`, `resultats/`, `applis/` (et les applis intégrées), `themes/`, `accompagnement/` (assistant, tutoriels, Réglages) | Ils **évoluent plus vite** : fonctions, présentations et contenus peuvent changer d'une version à l'autre, y compris leur disposition, tant que les données déjà enregistrées restent lisibles. |
 
 Le socle (`coeur/`, `demarrage/`) porte les deux parties.
@@ -87,11 +87,11 @@ chaque partie.
 
 **Aucune redéfinition entre modules.** On appelait « couche » un module qui remplaçait ou enveloppait la fonction
 d'un autre (`Objet.f = function…`, `Object.assign(Objet, {…})`, fonction globale redéfinie). Il y en avait 172 au
-départ ; elles ont toutes été fondues dans leur module d'origine. `build/construire.py` refuse toute couche nouvelle
-(détection : `build/couches.py` ; test : `tests/garde_fou_couches.py`) et `build/couches-autorisees.txt` n'en garde
-qu'**une**, volontaire : `coeur/mode-leger.js` complète `Element.prototype.animate`, une fonction du **navigateur**
-et non d'un module, pour que le mode léger coupe d'un coup toutes les animations de la page. Ajouter une ligne à
-cette liste demande l'accord du responsable du projet.
+départ ; elles ont toutes été fondues dans leur module d'origine. `build/dependances.mjs` refuse toute
+redéfinition d'un autre module (« chacun chez soi » ; test : `tests/garde_fou_couches.py`) et `eslint.config.js` refuse
+qu'un module complète un prototype du navigateur, sauf **une** exception, volontaire : `coeur/mode-leger.js` complète
+`Element.prototype.animate`, une fonction du **navigateur** et non d'un module, pour que le mode léger coupe d'un coup
+toutes les animations de la page. Ajouter une exemption demande l'accord du responsable du projet.
 
 | Module | Partie, registre ou accroche |
 |---|---|
@@ -226,7 +226,7 @@ section partagée entre écrans passe par une fonction de son module : `ritRegle
 `retenirTheme`… Un élève renommé ou retiré : chaque propriétaire met ses propres fichiers à jour (`renommerEleve`,
 `retirerEleve` de `Metiers`, `Cantine`, `Tirage`, `Groupes`, `Appel`). Contrôle : `build/donnees.mjs --verifier`.
 
-**Actions de l'assistant :** `Actions.declarer({id, nom, quand, faire, annuler…})` (`coeur/actions.js`, 12 novembre 2026) : le module qui sait faire une tâche la déclare en fin de fichier ; l'assistant lit le registre (cartes, gestes, journal, modes) sans connaître les modules. Voir [`reference/API.md`](reference/API.md) et `AUDIT_ASSISTANT.md` § 8.
+**Actions de l'assistant :** `Actions.declarer({id, nom, quand, faire, annuler…})` (`coeur/actions.js`, 12 novembre 2026) : le module qui sait faire une tâche la déclare en fin de fichier ; l'assistant lit le registre (cartes, gestes, journal, modes) sans connaître les modules. Voir [`reference/API.md`](reference/API.md).
 
 **Classe de démonstration :** `Demonstration` (`accompagnement/demonstration.js`, 12 novembre 2026) n'échange pas les données de la page : elle ouvre une **seconde copie de la page** dans un cadre (`?classe-demo` → `DEMO`, préfixe `gldemo`, dossier en mémoire). Un module qui lit ou écrit hors de `Store` et de `MC + "…"` (clé du navigateur sans préfixe, réseau, application Windows) doit tenir compte de `DEMO`.
 
@@ -236,7 +236,7 @@ section partagée entre écrans passe par une fonction de son module : `ritRegle
 
 **Mode présentation des PDF** (`documents/presentation.js`, `Presentation`) : ouvert par le bouton « Présenter » d'une fenêtre PDF (`FenDoc`) ou F5 quand elle est devant ; calque plein écran `#prsMode` qui reçoit lui-même ses touches (la télécommande s'efface tant que `Presentation.actif`) ; page suivante préparée à l'avance, trois pages gardées au plus.
 
-**Mises à jour** (`coeur/mises-a-jour.js`, Réglages › Mises à jour) : la fiche `versions.json` du site public `https://glacis-classe.fr/` (publié par l'action « Publier » de ce dépôt, `docs/PUBLICATION.md`) est un texte JSON (`contenu`) signé en Ed25519 (`signature`) ; `MiseAJour.CLES` contient la clé publique, la clé privée n'est que dans le secret `MAJ_CLE_PRIVEE` de l'environnement `publication`. Le fichier téléchargé doit avoir l'empreinte SHA-256 annoncée. Il remplace « Glacis.html » du dossier relié (ancien gardé dans `versions/`) ou s'enregistre ailleurs ; rien sans un clic. Versions stables seulement, sauf case « Proposer aussi les versions d'essai » cochée (`prefs.maj.essais`) ; la version stable plus récente passe toujours en premier ; proposition d'un clic sur l'écran d'accueil (`MiseAJour.ouverture`). Numéro de version : `src/coeur/version.js` seulement (`VERSION_APPLI`, aussi écrit dans `<meta name="glacis-version">`). Publication : construire les deux éditions sans `config/classe.local.json` (`publier-version.py` refuse sinon, et refuse une page aux listes d'élèves non vides), `python build/publier-version.py <clone de ma-classe-versions> --canal stable|essai`, puis pousser ce dépôt : il vérifie, signe et publie (GitHub Actions).
+**Mises à jour** (`coeur/mises-a-jour.js`, Réglages › Mises à jour) : la fiche `versions.json` du site public `https://glacis-classe.fr/` (publié par l'action « Publier » de ce dépôt, `docs/PUBLICATION.md`) est un texte JSON (`contenu`) signé en Ed25519 (`signature`) ; `MiseAJour.CLES` contient la clé publique, la clé privée n'est que dans le secret `MAJ_CLE_PRIVEE` de l'environnement `publication`. Le fichier téléchargé doit avoir l'empreinte SHA-256 annoncée. Il remplace « Glacis.html » du dossier relié (ancien gardé dans `versions/`) ou s'enregistre ailleurs ; rien sans un clic. Versions stables seulement, sauf case « Proposer aussi les versions d'essai » cochée (`prefs.maj.essais`) ; la version stable plus récente passe toujours en premier ; proposition d'un clic sur l'écran d'accueil (`MiseAJour.ouverture`). Numéro de version : `src/coeur/version.js` seulement (`VERSION_APPLI`, aussi écrit dans `<meta name="glacis-version">`). Publication : l'action « Publier » du dépôt public construit les deux éditions sans configuration de classe, vérifie, signe et publie (`docs/PUBLICATION.md`).
 
 **Horloge unique** (`Cadence`, `coeur/cadence.js` ; à ne pas confondre avec l’outil `Horloge`) : `Cadence.chaque(s, f, {visible})` remplace les minuteries de fond de chaque module ; une seule minuterie, lancée au démarrage ; `{visible:true}` attend que la page soit affichée. La boucle de la journée ne redessine pas une page cachée (alarmes et minuteur continuent). Les minuteries d'un outil ouvert (minuteur, horloge qui avance, sonnerie) restent les siennes.
 
@@ -251,7 +251,7 @@ python build/construire.py && python tests/tout.py   # édition Remplaçant hors
 
 ## Essai 5.0.3
 
-Géométrie (`tableaux/geometrie.js`) passe par `Tableau.declarerType` ; ses figures sont dans les préférences du type et dans les séances existantes. La banque hors ligne (`tableaux/banque-images.js`, `vendor/banque-cp/`) est intégrée par `construire.py`. Les bulles et étiquettes restent dans `tableaux/actions.js`. Voir `ESSAI_GEOMETRIE_AUDIO.md`.
+Géométrie (`tableaux/geometrie.js`) passe par `Tableau.declarerType` ; ses figures sont dans les préférences du type et dans les séances existantes. La banque hors ligne (`tableaux/banque-images.js`, `vendor/banque-cp/`) est intégrée par `construire.py`. Les bulles et étiquettes restent dans `tableaux/actions.js`.
 Les outils à manipuler (`outils/manipuler.js`, 17 novembre 2026 ; un essai les avait d'abord réunis en tableau) sont quatre entrées du menu Outils, chacune dans sa fenêtre (`Panneaux`) : `Boites10` (même module), `BalanceNb` (`outils/balance-nombres.js`), `TriangleOps` (`outils/triangle-operations.js`) et `Reglettes` (`outils/reglettes.js`, ses propres objets en vol, simulations de `Physique.animer`, plutôt que `Manipuler.glisser`) partagent la fenêtre commune `Manipuler.ouvrir` (réglages, actions, ↶ et « Tout enlever »), le glisser-déposer `Manipuler.glisser` et l'état `prefs.manipuler`. Leurs mouvements physiques viennent d'un module commun, `coeur/physique.js` (`Physique`, lot 0 des outils « vivants », 17 novembre 2026) : ressorts amortis menés par **une seule boucle d'images** pour toutes les fenêtres ouvertes (une simulation est un objet `{avant, pas, dessiner, repos, figer, vivant}` ; `BalanceNb` en est une), et gestes tout faits (`tomber`, `accueillir`, `secouer`, `aimanter`). `Balance` (`outils/balance.js`) est lui aussi une simulation de `Physique.animer` (balance à plateaux : fléau, plateaux pendules, chute des objets), et `Monnaie` (`outils/monnaie.js`) s'en sert pour la chute des pièces (`Physique.tomber`) et les refus (`Physique.secouer`) ; ces deux outils ont leur propre fenêtre `Panneaux` et gardent leur état en mémoire (`prefs.balance`, `prefs.monnaie` pour les réglages). Tout nouvel outil à glisser-déposer (Cuisenaire, Monnaie, Balance à plateaux…) s'en sert plutôt que d'écrire sa propre boucle ou ses propres images. Le mode Matériel du Tableau de numération (`outils/numeration.js`, lot 2, 17 novembre 2026) emprunte le même glisser (`Manipuler.glisser`) depuis une réserve de blocs sans être une fenêtre de `Manipuler` : ses blocs sont des dessins SVG, joués par des copies fixes (`.nmChute`, `.nmVol`) qui reçoivent `Physique.tomber` ou `Physique.aimanter` ; il n'a pas de boucle d'images.
 
 ## Tutoriels ciblés de l’assistant

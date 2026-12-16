@@ -38,11 +38,14 @@ async def controler_dessin_de_la_balance(page, reduit):
     await page.wait_for_timeout(600)
     boite_scene = await page.locator("#p-balance .balScene").bounding_box()
     plateau_gauche, plateau_droit = (
-        boite_scene["x"] + boite_scene["width"] * 0.25,
-        boite_scene["y"] + boite_scene["height"] * 0.5,
-    ), (
-        boite_scene["x"] + boite_scene["width"] * 0.75,
-        boite_scene["y"] + boite_scene["height"] * 0.5,
+        (
+            boite_scene["x"] + boite_scene["width"] * 0.25,
+            boite_scene["y"] + boite_scene["height"] * 0.5,
+        ),
+        (
+            boite_scene["x"] + boite_scene["width"] * 0.75,
+            boite_scene["y"] + boite_scene["height"] * 0.5,
+        ),
     )
     # le dessin est construit une fois : ces éléments restent les mêmes jusqu'à la fin
     await page.evaluate(

@@ -130,5 +130,5 @@ L'application contient Tauri et quelque 230 bibliothèques Rust (et le chargeur 
   composants) et **installé** avec elle (`bundle.resources` de `tauri.conf.json` : `licences/licences-rust.txt` dans le
   dossier d'installation).
 - Son en-tête porte l'empreinte de `Cargo.lock` (numéro de version de Glacis mis à part) : `build/construire-appli.py`
-  et `build/publier-appli.py` refusent un fichier qui ne correspond plus. **Après toute mise à jour de Tauri ou d'une
+  refuse un fichier qui ne correspond plus. **Après toute mise à jour de Tauri ou d'une
   bibliothèque** (`Cargo.lock` changé) : relancer `python build/licences-rust.py` et committer le fichier.

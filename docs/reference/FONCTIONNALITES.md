@@ -1,7 +1,7 @@
 # Fonctionnalités par écran
 
 **En bref.** Ce que l'enseignant voit et fait dans chaque écran de « Glacis » (version **5.0.2**), et où se trouve le
-code correspondant. Pour l'historique des ajouts : [`../../CHANGELOG.md`](../../CHANGELOG.md). Pour le détail d'un module :
+code correspondant. Pour le détail d'un module :
 [`MODULES.md`](MODULES.md).
 
 ---
@@ -268,8 +268,8 @@ rappels ; en remplacement, sans appel ni cantine. Puis les conseils : trois affi
 priorité, « Voir les autres » montre le reste ; chacun se masque. Une **pastille** sur le robot (même nombre sur l’onglet
 « Conseils ») compte les conseils importants (dossier, appel, rappels, documents, reprises, bilan, nouvelle version),
 recalculés chaque minute même assistant fermé ; ni son ni ouverture automatique. L’assistant reconnaît aussi un site
-intégré, l’écran d’autonomie et chaque outil de Préparer (« Pas encore de tutoriel pour cet écran »). Voir
-`../AUDIT_ASSISTANT.md`. Chaque carte explique « Pourquoi ce conseil ? » et ouvre l’outil existant : appel de la
+intégré, l’écran d’autonomie et chaque outil de Préparer (« Pas encore de tutoriel pour cet écran »).
+Chaque carte explique « Pourquoi ce conseil ? » et ouvre l’outil existant : appel de la
 demi-journée, rappels, préparation du prochain jour de classe, documents joints
 introuvables ou inaccessibles.
 **Recherche commune et tutoriels (lots 3 et 4, 12 novembre 2026)** : le champ de l’onglet Apprendre cherche aussi les

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Vérifie que la documentation reste vraie et qu'on s'y retrouve (2 décembre 2026).
+"""Vérifie que la documentation reste vraie et qu'on s'y retrouve (décision du 2 décembre 2026).
 
     python3 build/documentation-lisible.py              bilan : chemins cités qui n'existent pas, dossiers sans fiche
     python3 build/documentation-lisible.py --abaisser   retire de la liste des écarts admis ceux qui sont corrigés
 
 Trois contrôles :
 - chemins cités : un fichier ou un dossier cité entre accents graves dans un document de référence (`src/…`,
-  `build/…`, `tests/…`, `coeur/…`…) existe encore. Les archives gardent le droit de citer ce qui a disparu ;
+  `build/…`, `tests/…`, `coeur/…`…) existe encore. Les documents d'histoire (journal, décisions, audits, chantiers,
+  dettes, feuille de route, changelog, archives) gardent le droit de citer ce qui a disparu ;
 - fiche de dossier : chaque dossier de src/ a son LISEZ-MOI.md (ce qu'il contient, par où commencer la lecture) ;
 - nombres de la porte d'entrée : les modules JavaScript, les feuilles de style et les scénarios comptés dans README.md
   et docs/GUIDE_DE_SURVIE.md sont justes. « environ 270 modules JavaScript » peut s'écarter de 10 % du vrai nombre ;
   « 143 scénarios », sans « environ », est exact.
 
-Les écarts d'aujourd'hui sont dans build/documentation-autorisee.txt : cette liste ne fait que raccourcir (y ajouter une
-ligne reste exceptionnel). Code de sortie 0 si tout va bien, 1 sinon. Bibliothèque standard seulement.
+Les écarts d'aujourd'hui sont dans build/documentation-autorisee.txt : cette liste ne fait que raccourcir (accord pour y ajouter une ligne). Code de sortie 0 si tout va bien, 1 sinon. Bibliothèque standard seulement.
 """
 
 import re, sys
@@ -25,8 +25,21 @@ ENTETE = (
     "# Écarts admis de la documentation (build/documentation-lisible.py) : « chemin DOCUMENT CITÉ » ou « fiche DOSSIER ».\n"
     "# Cette liste ne fait que raccourcir : python3 build/documentation-lisible.py --abaisser.\n"
 )
-# Archives : elles peuvent citer un fichier retiré depuis.
-HISTOIRE = ("ARCHIVE_",)
+# Documents qui racontent l'histoire : ils peuvent citer un fichier retiré depuis.
+HISTOIRE = (
+    "JOURNAL",
+    "DECISIONS",
+    "CHANGELOG",
+    "DETTES",
+    "AUDIT_",
+    "BILAN_",
+    "CHANTIERS",
+    "FEUILLE_DE_ROUTE",
+    "ESSAI_",
+    "ETAT_DEPOTS",
+    "REFONTE",
+    "LISIBILITE_MESURES",
+)
 # Les documents qu'un débutant lit d'abord : leurs nombres doivent être justes.
 PORTE_D_ENTREE = ("README.md", "docs/GUIDE_DE_SURVIE.md")
 # Ce que ces documents comptent : la chose comptée telle qu'elle s'écrit après le nombre.
@@ -37,19 +50,25 @@ MOTIF_CHEMIN = re.compile(rf"`((?:{DEBUTS})/[\w./-]+?)`")
 
 
 def documents_de_reference():
-    """Les documents qui décrivent l'état d'aujourd'hui : docs/ (hors histoire et archives), README.md."""
-    documents = [RACINE / "README.md"]
+    """Les documents qui décrivent l'état d'aujourd'hui : docs/ (hors histoire et archives), AGENTS.md, README.md."""
+    documents = [RACINE / "AGENTS.md", RACINE / "README.md"]
     for document in sorted((RACINE / "docs").rglob("*.md")):
         if "historique" not in document.parts and not document.name.startswith(HISTOIRE):
             documents.append(document)
     return [document for document in documents if document.exists()]
 
 
-# fichiers du dépôt de publication, absents de celui-ci : leur mention n'est pas un écart
+# fichiers de l'atelier, absents du dépôt public (retirés à l'export) : là-bas, leur mention n'est pas un écart
 INTERNES = {
+    "build/exporter-public.py",
     "build/publier-appli.py",
     "build/publier-version.py",
+    "build/ranger-journal.py",
     "build/verifier-documentation.py",
+    "docs/DECISIONS.md",
+    "docs/JOURNAL_INTERVENTIONS.md",
+    "docs/historique/",
+    "tests/garde_export.py",
 }
 
 

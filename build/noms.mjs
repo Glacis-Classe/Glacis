@@ -28,7 +28,8 @@
      Une fonction si longue se coupe d'abord en fonctions nommées ; sinon, on écrit ses étapes.
    - commentaire-date : un commentaire qui raconte l'histoire (le numéro d'un lot ou d'un essai) au lieu de dire ce qui
      est vrai aujourd'hui. Une date reste permise : elle peut citer une source (un arrêté), donner un exemple ou dater
-     une décision. L'histoire va dans le message du commit. Mesurée aussi dans les feuilles de style de src/.
+     une décision. L'histoire va dans les messages de commit, pas dans le code.
+     Mesurée aussi dans les feuilles de style de src/.
 
    - nom-html-court : une classe CSS de 4 caractères ou moins, un identifiant de 5 ou moins, un attribut « data- » dont le
      nom a 2 caractères ou moins, posé dans le HTML des gabarits, les styles (.css) ou le JavaScript de src/ et des applis

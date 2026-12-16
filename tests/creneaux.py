@@ -35,8 +35,9 @@ async def glisser(page, depart, vers, dx=0):
 async def poser(page, depart, vers=None, cote=False, dy=0):
     """grille : attraper une activité par le haut ; la lâcher sur une autre (à gauche : échanger ; tiers droit : en même temps), ou dy pixels plus bas"""
     boite_depart = await page.locator(depart).first.bounding_box()
-    depart_x, depart_y = boite_depart["x"] + boite_depart["width"] * 0.4, boite_depart["y"] + min(
-        8, boite_depart["height"] * 0.3
+    depart_x, depart_y = (
+        boite_depart["x"] + boite_depart["width"] * 0.4,
+        boite_depart["y"] + min(8, boite_depart["height"] * 0.3),
     )
     if vers:
         boite_arrivee = await page.locator(vers).first.bounding_box()

@@ -72,9 +72,9 @@ async def controler_pastilles_sur_commencer(onglet):
     await onglet.mouse.move(300, 8)
     await onglet.mouse.down()
     await onglet.mouse.up()
-    assert await onglet.evaluate("__fen") == [
-        "deplacer"
-    ], f"bande du haut avant Commencer : {await onglet.evaluate('__fen')}"
+    assert await onglet.evaluate("__fen") == ["deplacer"], (
+        f"bande du haut avant Commencer : {await onglet.evaluate('__fen')}"
+    )
     await onglet.mouse.move(683, 384)
     await onglet.mouse.down()
     await onglet.mouse.up()
@@ -133,9 +133,9 @@ async def controler_poignee_de_la_barre(onglet):
         await onglet.keyboard.press("Escape")
         await onglet.wait_for_timeout(150)
     await onglet.evaluate("document.querySelectorAll('.dlgFond').forEach(d => d.remove())")
-    assert (
-        await onglet.evaluate("__fen") == []
-    ), f"un bouton de la barre a déplacé la fenêtre : {await onglet.evaluate('__fen')}"
+    assert await onglet.evaluate("__fen") == [], (
+        f"un bouton de la barre a déplacé la fenêtre : {await onglet.evaluate('__fen')}"
+    )
     await onglet.evaluate("vue !== 'tab' && document.querySelector('[data-v=tab], [data-vue=tab]')?.click()")
     await onglet.evaluate("typeof montrerVue === 'function' && montrerVue('tab')")
     await onglet.wait_for_timeout(500)
@@ -164,9 +164,9 @@ async def controler_plein_ecran(navigateur, erreurs, contexte, onglet):
     assert resultat == [True, "none"], f"plein écran : {resultat}"
     await onglet.evaluate("AppliBureau.pleinEcran(false)")
     await onglet.wait_for_timeout(200)
-    assert (
-        await onglet.evaluate("getComputedStyle(document.querySelector('#cfBoutons')).display") == "flex"
-    ), "pastilles revenues après le plein écran"
+    assert await onglet.evaluate("getComputedStyle(document.querySelector('#cfBoutons')).display") == "flex", (
+        "pastilles revenues après le plein écran"
+    )
     # signes au survol
     await onglet.hover("#cfBoutons [data-action-cadre=reduire]")
     await onglet.wait_for_timeout(50)

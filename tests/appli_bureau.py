@@ -87,9 +87,9 @@ async def verifier_le_choix_du_dossier(contexte):
         """(() => { const f = JSON.parse(window.name).fs; return [Dossier.nom, Object.keys(f).some(k => /reglages\\/preferences\\.json$/.test(k)),
               JSON.parse(window.name).retenu, Object.keys(f).some(k => k.endsWith('/sauvegardes'))]; })()"""
     )
-    assert (
-        resultat[0] == "Glacis" and resultat[1] and resultat[2] == "C:/Drive/Glacis" and resultat[3]
-    ), f"dossier branché : {resultat}"
+    assert resultat[0] == "Glacis" and resultat[1] and resultat[2] == "C:/Drive/Glacis" and resultat[3], (
+        f"dossier branché : {resultat}"
+    )
     # une donnée modifiée arrive dans le fichier
     await page.evaluate("const p = Store.get('prefs'); p.nomClasse = 'CP bureau'; Store.set('prefs', p)")
     await page.wait_for_timeout(1500)
@@ -235,9 +235,9 @@ async def verifier_le_site_injoignable(contexte, page, erreurs, navigateur):
     # site injoignable : message clair, pas de recherche sans fin
     await contexte.route("**/appli/latest.json", lambda route: route.abort())
     resultat = await page.evaluate("MiseAJour.verifier().then(n => [n, MiseAJour.etat, MiseAJour._enCours])")
-    assert (
-        resultat[0] is False and "injoignable" in resultat[1] and resultat[2] is False
-    ), f"site injoignable : {resultat}"
+    assert resultat[0] is False and "injoignable" in resultat[1] and resultat[2] is False, (
+        f"site injoignable : {resultat}"
+    )
     # ----- jamais hors du dossier pendant toute la séance ; une demande hors du dossier est refusée
     assert await page.evaluate("__hors") == [], f"la page est sortie du dossier : {await page.evaluate('__hors')}"
     resultat = await page.evaluate("""async () => { const out = [];
@@ -276,12 +276,12 @@ async def verifier_le_site_injoignable(contexte, page, erreurs, navigateur):
             "[!!Store.dir, JSON.parse(window.name).retenu || null, !document.querySelector('#btnStartDossier').classList.contains('hidden')]"
         )
         attendu = [True, "C:/Drive/Ancien", False] if ressemble else [False, None, True]
-        assert (
-            resultat == attendu
-        ), f"ancien poste ({'dossier « Glacis »' if ressemble else 'dossier quelconque'}) : {resultat}"
-        assert (
-            await page.evaluate("__hors") == [] and not erreurs
-        ), f"ancien poste : {await page.evaluate('__hors')} {erreurs}"
+        assert resultat == attendu, (
+            f"ancien poste ({'dossier « Glacis »' if ressemble else 'dossier quelconque'}) : {resultat}"
+        )
+        assert await page.evaluate("__hors") == [] and not erreurs, (
+            f"ancien poste : {await page.evaluate('__hors')} {erreurs}"
+        )
         await contexte.close()
     print("application de bureau : ancien poste adopté seulement pour un dossier « Glacis »", flush=True)
 

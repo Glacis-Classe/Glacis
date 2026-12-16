@@ -9,3 +9,6 @@ f2735aae44d4e3e8dfe8b49ed7360231d40cf5f8
 d2b2cb5574a99bb4339d34ab595bad0a84ecf349
 # Lot 14 (suite) : le Python de build/, que black excluait par défaut. Aucun autre changement.
 45794095ddeb56c403777af6d7ae160df962357d
+
+# 16 décembre 2026 : ruff format remplace black sur le Python de tests/, build/ et themes/ (40 fichiers reformatés, arbres de syntaxe identiques ; la configuration de l outil est dans le même envoi).
+4149ae833dfbc206aa6bee3c2eaab9d94156d47c

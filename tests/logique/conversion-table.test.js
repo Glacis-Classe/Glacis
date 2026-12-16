@@ -718,7 +718,7 @@ const STRUCTURE = String.raw`{
                 "seuil": 26,
                 "niveaux": [{"n": "CP", "eff": 23}, {"n": "CE1", "eff": 25}],
                 "classes": [
-                            {"id": "k1", "nom": "CP A", "ens": "Franck", "rep": {"CP": 23}},
+                            {"id": "k1", "nom": "CP A", "ens": "Camille", "rep": {"CP": 23}},
                             {"id": "k2", "nom": "CE1", "ens": "", "rep": {"CE1": 25}}
                            ],
                 "maj": "2026-11-05T09:00:00.000Z"
@@ -969,7 +969,7 @@ bloc("emploi du temps et journées préparées : semaine B, alertes de l'import"
 bloc("structure de l'école et notes en liste", () => {
   const structure = controler("dossier:structure", STRUCTURE, ["niveauStructure", "classeStructure"]);
   egal(structure.scenarios[0].niveaux[0], { n: "CP", effectif: 23 });
-  egal;
+  egal(structure.scenarios[0].classes[0], { id: "k1", nom: "CP A", enseignant: "Camille", repartition: { CP: 23 } });
   const rappels = controler("dossier:rappels", RAPPELS, ["elementListeNote"]);
   egal(rappels.liste[0].items[1], { texte: "Feutres", ok: true });
 });

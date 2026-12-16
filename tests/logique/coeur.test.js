@@ -1,5 +1,5 @@
 // couvre: coeur/cadence.js coeur/icones.js coeur/donnees-par-defaut.js
-/* Petits modules du cœur, appelés au démarrage de chaque scénario mais jamais vérifiés :
+/* Petits modules du cœur, appelés au démarrage de chaque scénario mais jamais vérifiés (docs/COUVERTURE.md § 2) :
    horloge unique (coeur/cadence.js), pictogrammes (coeur/icones.js), journée type par défaut (coeur/donnees-par-defaut.js). */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";

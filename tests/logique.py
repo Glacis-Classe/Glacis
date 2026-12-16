@@ -37,11 +37,11 @@ with tempfile.TemporaryDirectory() as dossier_temp:
 
 erreurs = [] if lancement.returncode == 0 else ["tests de logique en échec"]
 
-# Mise en forme (docs/REGLES_DU_CODE.md § 3) : Prettier ne doit rien avoir
-# à changer dans src/, dans les applis intégrées, ni dans les scripts JavaScript de tests/ et de build/ ; black ne doit
-# rien avoir à changer dans le Python de tests/, build/ et themes/ (même liste que « npm run verifier:forme »).
-# Sans les outils (npm install, pip install -r tests/requirements.txt), la vérification est sautée ici ; la validation
-# GitHub (main) les installe toujours.
+# Mise en forme (docs/REGLES_DU_CODE.md § 3) : Prettier ne doit rien avoir à changer dans src/, dans les applis
+# intégrées, ni dans les scripts JavaScript de tests/ et de build/ ; ruff format ne doit rien avoir à changer dans le
+# Python de tests/, build/ et themes/ (même liste que « npm run verifier:forme »). Sans les outils (npm install,
+# pip install -r tests/requirements.txt), la vérification est sautée ici ; la validation GitHub (main) les installe
+# toujours.
 PRETTIER = ICI.parent / "node_modules" / "prettier" / "bin" / "prettier.cjs"
 GLOBS_PRETTIER = [
     "src/**/*.{js,css}",
@@ -70,27 +70,44 @@ if PRETTIER.exists():
 else:
     print("– mise en forme non vérifiée : « npm install » une fois pour installer Prettier")
 
-if shutil.which("black"):
+if shutil.which("ruff"):
     controle_forme = subprocess.run(
-        ["black", "--check", "--quiet", "tests", "build", "themes"], cwd=ICI.parent, capture_output=True, text=True
+        ["ruff", "format", "--check", "--output-format", "concise", "tests", "build", "themes"],
+        cwd=ICI.parent,
+        capture_output=True,
+        text=True,
     )
-    a_refaire = [
-        ligne.split(" ")[2] for ligne in controle_forme.stderr.splitlines() if ligne.startswith("would reformat ")
-    ]
+    sortie_forme = controle_forme.stdout + controle_forme.stderr
+    a_refaire = [ligne.split(":")[0] for ligne in sortie_forme.splitlines() if ": unformatted:" in ligne]
     if controle_forme.returncode != 0:
         erreurs.append(
             "mise en forme Python : "
-            + (", ".join(a_refaire[:5]) or controle_forme.stderr.strip()[:200])
+            + (", ".join(a_refaire[:5]) or sortie_forme.strip()[:200])
             + (" …" if len(a_refaire) > 5 else "")
             + " : lancer « npm run forme:python » (seul, dans son propre envoi)"
         )
     print(
         ("✓ " if controle_forme.returncode == 0 else "✗ ")
-        + "mise en forme › Python de tests/, build/ et themes/ identique à ce que black écrirait"
+        + "mise en forme › Python de tests/, build/ et themes/ identique à ce que ruff format écrirait"
     )
 else:
     print(
-        "– mise en forme Python non vérifiée : « pip install -r tests/requirements.txt » une fois pour installer black"
+        "– mise en forme Python non vérifiée : « pip install -r tests/requirements.txt » une fois pour installer ruff"
+    )
+
+# Erreurs de Python (famille F de ruff, pyproject.toml) : import jamais utilisé, variable jamais lue, nom redéfini.
+if shutil.which("ruff"):
+    controle_erreurs = subprocess.run(
+        ["ruff", "check", "--output-format", "concise", "tests", "build", "themes"],
+        cwd=ICI.parent,
+        capture_output=True,
+        text=True,
+    )
+    if controle_erreurs.returncode != 0:
+        erreurs.append("erreur de Python (ruff check) : " + " | ".join(controle_erreurs.stdout.splitlines()[:3]))
+    print(
+        ("✓ " if controle_erreurs.returncode == 0 else "✗ ")
+        + "Python › aucun import ni variable inutilisé (ruff check)"
     )
 
 # Application (Tauri) : mise en forme de cargo fmt (rustfmt.toml : largeur 120) sur tous les fichiers .rs, et tests Rust
@@ -408,6 +425,46 @@ if (ICI.parent / "node_modules" / "eslint").exists():
     print(
         ("✓ " if reussi else "✗ ")
         + "code › en Python aussi, un nom d'une lettre ou une fonction sans docstring est refusé"
+    )
+
+    # Propreté des feuilles de style (Stylelint, build/plafonds-css.mjs) : dans un dépôt minuscule sans aucun plafond, une
+    # couleur en dur, un rayon en dur, un « !important » et un z-index en nombre sont refusés ; les mêmes écrits avec une
+    # variable, 0, 50 % ou un petit z-index passent, comme un commentaire ou une image qui contiennent le même texte.
+    def depot_feuille(css):
+        dossier = pathlib.Path(tempfile.mkdtemp())
+        (dossier / "build").mkdir()
+        (dossier / "src" / "z").mkdir(parents=True)
+        (dossier / "build" / "plafonds.json").write_text('{"plafonds": {}}\n', encoding="utf-8")
+        (dossier / "src" / "z" / "a.css").write_text(css, encoding="utf-8")
+        sortie = subprocess.run(
+            ["node", "build/plafonds.mjs", "--verifier", "--racine", str(dossier)],
+            cwd=ICI.parent,
+            capture_output=True,
+            text=True,
+        )
+        shutil.rmtree(dossier, ignore_errors=True)
+        return sortie.returncode, sortie.stdout + sortie.stderr
+
+    refus = {
+        "couleur-en-dur": depot_feuille("a { color: #fff; }\nb { background: rgba(0, 0, 0, 0.2); }\n"),
+        "rayon-en-dur": depot_feuille("a { border-radius: 8px; }\nb { border-top-left-radius: 4px; }\n"),
+        "important": depot_feuille("a { color: var(--rf-texte) !important; }\n"),
+        "plan-en-nombre": depot_feuille("a { z-index: 20; }\n"),
+    }
+    sain = depot_feuille(
+        "/* #fff !important z-index: 99 */\na { color: var(--rf-texte); border-radius: var(--rf-r-m); border-radius: 0;\n"
+        "  border-radius: 50%; z-index: 5; background: url(\"data:image/svg+xml;utf8,<svg fill='%23fff'/>\"); }\n"
+    )
+    reussi = all(code == 1 and mesure in sortie for mesure, (code, sortie) in refus.items()) and sain[0] == 0
+    if not reussi:
+        erreurs.append(
+            "feuilles de style : "
+            + ", ".join(f"{mesure} {code}" for mesure, (code, _) in refus.items())
+            + f", sain {sain[0]} : {(sain[1] + ''.join(sortie for _, sortie in refus.values())).strip()[:300]}"
+        )
+    print(
+        ("✓ " if reussi else "✗ ")
+        + "code › en CSS, une couleur ou un rayon en dur, un !important ou un z-index en nombre au-delà du plafond sont refusés"
     )
 
     ordre_refuse, ordre_accepte, ordre_boucle = (

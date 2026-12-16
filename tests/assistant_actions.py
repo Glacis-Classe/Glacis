@@ -93,7 +93,9 @@ async def verifier_le_registre_des_actions(page):
         "cahier-journal",
         "fin-periode",
         "valider",
-    }, ids  # les actions d'entretien sont vérifiées dans tests/assistant_entretien.py, « valider » dans tests/journee_validation.py
+    }, (
+        ids
+    )  # les actions d'entretien sont vérifiées dans tests/assistant_entretien.py, « valider » dans tests/journee_validation.py
     assert await page.evaluate(
         "(() => { try { Actions.declarer({id:'bilan', nom:'x', quand(){}}); return false; } catch { return true; } })()"
     )
@@ -323,7 +325,7 @@ async def main():
             page.on("pageerror", lambda e: erreurs.append(str(e)))
             await verifier_le_reseau_injoignable(page, erreurs)
             await verifier_le_registre_des_actions(page)
-            journal = await verifier_les_metiers(page, largeur)
+            await verifier_les_metiers(page, largeur)
             await verifier_l_attribution_annulee(page)
             await verifier_le_bilan_en_un_geste(page, largeur)
             await verifier_l_annulation_du_bilan(page, largeur)

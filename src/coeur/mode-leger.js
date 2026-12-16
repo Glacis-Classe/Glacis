@@ -57,9 +57,9 @@ const ModeLeger = {
 /* Animations lancées par le code (fenêtres, onglets, accueil…) : en mode léger, elles vont directement à leur
    état final. La durée nulle déclenche quand même leur fin (onfinish), dont dépendent certains affichages. */
 {
-  /* Seule « couche » gardée : elle complète une fonction du NAVIGATEUR, pas d'un module.
+  /* Seule extension de prototype gardée : elle complète une fonction du NAVIGATEUR, pas d'un module.
      En mode léger, toutes les animations de la page (des dizaines de modules) s'arrêtent d'un coup ; sans elle, chaque
-     appel à animate devrait demander le mode léger. build/couches-autorisees.txt la garde, et elle seule. */
+     appel à animate devrait demander le mode léger. eslint.config.js l'exempte, et elle seule. */
   const animer = Element.prototype.animate;
   /** Remplace les animations par un changement immédiat en mode léger. */
   Element.prototype.animate = function (

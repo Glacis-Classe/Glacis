@@ -145,7 +145,7 @@ async def verifier():
                 min(len(contenu_apres), len(contenu_temoin)),
             )
             ecarts.append(
-                f"réécrit différemment : {chemin} (dès le caractère {i} : {contenu_temoin[max(0, i - 30):i + 30]!r} → {contenu_apres[max(0, i - 30):i + 30]!r})"
+                f"réécrit différemment : {chemin} (dès le caractère {i} : {contenu_temoin[max(0, i - 30) : i + 30]!r} → {contenu_apres[max(0, i - 30) : i + 30]!r})"
             )
     for e in ecarts:
         print("ERR", e)

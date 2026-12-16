@@ -125,12 +125,12 @@ async def verifier_vocabulaire_commun(largeur, remp, contexte, page, erreurs):
     await page.wait_for_function("Rituels.flash.phase==='cache' && $('#flRep').getAttribute('aria-pressed')==='false'")
     await page.click('[data-o="pb"]')
     assert await page.locator("#pbSuiv").get_attribute("aria-label") == "Nouveau problème"
-    assert (
-        await page.locator("#pbLire").count() == 0
-    ), "plus de lecture à voix haute par la voix de l'ordinateur (décision du 20 novembre 2026)"
-    assert await page.evaluate(
-        "!document.documentElement.outerHTML.includes('speech'+'Synthesis')"
-    ), "aucune voix de synthèse dans toute la page, applis intégrées comprises (décision du 20 novembre 2026)"
+    assert await page.locator("#pbLire").count() == 0, (
+        "plus de lecture à voix haute par la voix de l'ordinateur (décision du 20 novembre 2026)"
+    )
+    assert await page.evaluate("!document.documentElement.outerHTML.includes('speech'+'Synthesis')"), (
+        "aucune voix de synthèse dans toute la page, applis intégrées comprises (décision du 20 novembre 2026)"
+    )
     # Les séances sont regroupées dans le menu, sans étirer la barre.
     await page.evaluate(
         "()=>{RitSeances.ecrireListe(Array.from({length:9},(_,i)=>({id:'s'+i,nom:'Préparation longue de la semaine '+i,couleur:PAGES_COUL[i%8],niveau:'CP',periode:1})));RitSeances.rendre();}"

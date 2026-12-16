@@ -18,13 +18,11 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `python build/construire.py` | `dist/Glacis.html` (≈ 4,3 Mo, 170 modules) |
 | `python build/construire.py --remplacant` | **refusé depuis le 22 novembre 2026 (édition Remplaçant hors 6.0)** ; avant : `dist/remplacant/Glacis - Remplaçant.html` : la même page, sans données de classe, sous l'ancien nom (plus de zip depuis le 12 novembre 2026 ; pour les tests et la publication) |
 | `python build/construire.py --en-ligne` | `dist/en-ligne/index.html` et `dist/en-ligne/apercus/` : la **version en ligne** (§ 3 ter), construite sans `config/classe.local.json` ; les aperçus sont les captures du mode d'emploi (`dist/manuel/images/`, prises par `python3 build/manuel.py`) citées dans `src/coeur/en-ligne.js`, réduites en JPEG ; une capture absente est signalée, la page se construit quand même |
-| `python build/construire.py --retirer-couches-disparues` | retire de `build/couches-autorisees.txt` les couches qui n'existent plus (n'en ajoute jamais) |
-| `python build/construire.py --abaisser-valeurs` | abaisse dans `build/valeurs-autorisees.txt` le nombre de couleurs et de rayons en dur de chaque feuille, et dans `build/cliquets-autorises.txt` les `catch {}` vides, `!important` et `z-index` en nombre (ne les augmente jamais) |
+| `python build/construire.py --abaisser-valeurs` | abaisse dans `build/cliquets-autorises.txt` les comptes de chaque module (observateurs, émojis de commande, pictogrammes à part, avertissements sans journal, boutons refaits ; ne les augmente jamais). Les couleurs, rayons, `!important` et `z-index` en nombre des feuilles s'abaissent par `npm run plafonds` |
 | `python build/construire-appli.py` | vérifie les notices des licences Rust (`licences-rust.py --verifier`), construit l'édition Classe, la copie en `index.html` dans le dossier `www` de `tauri/` (ignoré), reporte la version dans `tauri.conf.json` et `Cargo.toml` (4.18 → 4.18.0) |
 | `python build/dessiner-monnaie.py` | dessine les quinze pièces et billets de `MONNAIE_IMG` (`coeur/monnaie-images.js`) en SVG : aplats, contour sombre, monuments inventés, chiffres tracés de Glacis Lecture, c'est-à-dire d'Andika (aucune police nécessaire) ; dessins propres au projet, pas des reproductions des pièces et billets officiels (remplacent le 17 novembre 2026 les images d'avant et le script des billets « specimen », retiré) ; fonttools et brotli (outil ponctuel, hors construction) |
 | `python build/police-lecture.py <Andika-6.101.zip>` | refait `vendor/polices/glacis-lecture-400.woff2` et `-700.woff2` à partir de l'archive officielle d'Andika (SIL) : sous-ensemble latin, nouveau nom « Glacis Lecture » (licence : noms réservés « Andika » et « SIL »), mêmes octets à chaque lancement |
 | `python build/licences-rust.py [--verifier]` | écrit `tauri/src-tauri/licences/licences-rust.txt` (licences de Tauri et des bibliothèques Rust de l'application Windows, par **cargo-about**, réglé par `tauri/src-tauri/about.toml`) ; `--verifier` dit seulement s'il correspond encore à `Cargo.lock` (refus de `construire-appli.py` sinon) |
-| `python build/verifier-documentation.py` | contrôle de cohérence de la documentation (voir `LISEZ-MOI.md`) |
 | `python build/publier-en-ligne.py` | construit la version en ligne et la contrôle avant publication (aperçus complets, balise `en-ligne`) |
 | `python build/publier-applis.py <dossier d'appli> site [--canal stable\|essai]` | paquet et entrée d'une appli pour le Store (catalogue signé par le dépôt public ; voir [`APPLIS.md`](APPLIS.md) § 5) |
 
@@ -37,18 +35,18 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
    d'`import` suivi d'une ligne vide, un seul `export { … };` à la fin ; toute autre ligne qui commence par `import` ou
    `export` **arrête la construction**. Les gardes ci-dessous lisent ce même texte ; le programme de la page, lui, est
    fabriqué par esbuild (point 3 bis).
-2. **Garde-fou des couches** (`build/couches.py`) : détecte, hors du module qui définit l'objet ou la fonction,
-   `Objet.methode = function|=>`, `Object.assign(Objet, {…})` (objets dont le nom n'est pas en capitales),
-   `fonctionGlobale = function|=>` et `X.prototype.m = …` ; toute couche absente de `build/couches-autorisees.txt`
-   **arrête la construction**. Les commentaires sont ignorés (sans toucher aux chaînes, gabarits et expressions
-   régulières : un `image/*` dans un gabarit n'ouvre plus un faux commentaire, correction du 13 novembre 2026).
-   **Garde-fou des valeurs en dur** (`build/valeurs.py`, 12 novembre 2026) : compte dans chaque feuille de style les
-   couleurs (`#…`, `rgb()`, `hsl()`) et les rayons sans variable ; une feuille qui en contient plus que dans
-   `build/valeurs-autorisees.txt` **arrête la construction** (cliquet : ces nombres ne peuvent que diminuer ; une
-   feuille nouvelle part de zéro). Les scripts JavaScript ne sont pas comptés.
-   **Cliquets de propreté** (`build/cliquets.py`, lot F de l'audit, 13 novembre 2026) : même principe, dans
-   `build/cliquets-autorises.txt`, pour les `!important` et les
-   `z-index` écrits en nombre à partir de 10 de chaque feuille ; un nombre ne peut que diminuer.
+2. **Redéfinitions entre modules** (les « couches ») : plus de garde dans la construction. `build/dependances.mjs` refuse
+   qu'un module écrive dans un nom, un membre ou un objet d'un autre module (`Objet.methode = function|=>`,
+   `Object.assign(Objet, {…})`, `fonctionGlobale = …`), et `eslint.config.js` refuse `X.prototype.m = …` (npm run
+   verifier:code, avec `tests/garde_fou_couches.py`).
+   **Valeurs en dur dans les feuilles de style** : comptées par Stylelint (`build/plafonds-css.mjs`, mesurées par
+   `build/plafonds.mjs`) : couleurs (`#…`, `rgb()`, `hsl()`), rayons sans variable, `!important` et `z-index` en nombre à
+   partir de 10 ; le plafond de chaque feuille est dans `build/plafonds.json` (un nombre ne peut que diminuer ; une
+   feuille nouvelle part de zéro). Les scripts JavaScript ne sont pas comptés. Ce contrôle fait partie de
+   `npm run verifier:code` (donc de `build/verifier.py` et de la garde avant chaque commit), plus de la construction.
+   **Cliquets de propreté** (`build/cliquets.py`) : même principe, dans `build/cliquets-autorises.txt`, pour les observateurs,
+   émojis de commande, pictogrammes dessinés à part, avertissements sans journal et boutons refaits ; un nombre ne peut que
+   diminuer et la construction **s'arrête** au-delà.
    **Garde-fou des repères** (`build/reperes.py`, aussi lançable seul) : chaque cible de visite ou de tutoriel
    doit être `#id`, `@nom` ou `#id [data-x="y"]`, et chaque `@nom` déclaré par une seule ligne `data-tour` de `src/`
    (`@corps.<panneau>` : posé par `Panneaux`) ; sinon la construction **s'arrête**.
@@ -177,7 +175,7 @@ et [`../tauri/LISEZ-MOI.md`](../tauri/LISEZ-MOI.md).
    qui se voit (outils, sous-onglets, actions), il y donne son **rang** : sa place ne dépend pas de l'ordre de chargement.
 3. Ne rien redéfinir d'un autre module (garde-fou) ; s'abonner aux accroches. Écrire ses `import` / `export` :
    `npm run imports` les écrit d'après l'emploi réel des noms (et met à jour les modules qui emploient les siens).
-4. Le décrire dans [`reference/MODULES.md`](reference/MODULES.md) ; `python build/verifier-documentation.py`.
+4. Le décrire dans [`reference/MODULES.md`](reference/MODULES.md) ; `python3 build/verifier.py`.
 5. Construire les deux éditions, lancer la suite.
 
 ## 6. Ressources de `vendor/` et données générées

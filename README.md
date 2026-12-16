@@ -43,7 +43,7 @@ réelles d'élèves dans un ticket.**
 
 Le **code source** et les **tickets** sont sur la [Forge des communs numériques éducatifs](https://forge.apps.education.fr/franckvarault/glacis).
 La **fabrication des versions** (page, installateur Windows signé, mise en ligne du site) et les tests qui la précèdent
-tournent sur GitHub Actions ([`.github/workflows/publier.yml`](.github/workflows/publier.yml)), parce qu'il faut un
+tournent sur GitHub Actions (`.github/workflows/publier.yml`), parce qu'il faut un
 poste Windows et un coffre à clés de signature isolé. Cette fabrication est entièrement décrite dans ce dépôt et
 reproductible à partir de lui ([`docs/PUBLICATION.md`](docs/PUBLICATION.md)) : rien n'y dépend d'un code caché.
 
@@ -98,6 +98,8 @@ mise à jour automatique signée (une marque qui prouve qu'elle vient bien de l'
 
 Les applis intégrées (Échecs, Labo des signes, La dizaine cachée, Les sons) sont fournies **déjà construites**, dans
 `src/applis/integrees/` (un dossier par appli) : la construction de Glacis les range telles quelles dans sa page.
+Leurs sources, leurs tests et leur outil de construction sont dans [`atelier-applis/`](atelier-applis/LISEZ-MOI.md), sous la
+même licence GPL-3.0-or-later.
 
 ## Organisation du dépôt
 
@@ -163,8 +165,8 @@ présentation : [franckvarault.forge.apps.education.fr/glacis](https://franckvar
   est permis et ce qui demande un accord : [`MARQUE.md`](MARQUE.md).
 - **Documentation, tutoriels et contenus pédagogiques** (`docs/`, textes des rituels et des tutoriels) : licence
   **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/deed.fr).
-- **Dessins propres au projet** (icône de Glacis, pictogrammes, tuiles des outils, pièces et billets) : © Franck
-  VARAULT, sous la licence du code. L'icône de Glacis est dessinée en SVG (`tauri/icone.svg`) ; employée comme signe
+- **Dessins propres au projet** (icône de Glacis, pictogrammes, tuiles des outils, pièces et billets) :
+  © Franck VARAULT, sous la licence du code. L'icône de Glacis est dessinée en SVG (`tauri/icone.svg`) ; employée comme signe
   distinctif, elle suit aussi `MARQUE.md`.
 - **Composants tiers** (pdf.js, police Glacis Lecture dérivée d'Andika, police Marelle, OpenMoji, données des cartes
   dont une table sous ODbL 1.0, Tauri et les bibliothèques Rust de l'application de bureau) : chacun sous sa propre

@@ -14,8 +14,8 @@ from commun import url, lancer, FICHIERS, jusqua, verifier
 GRILLE = base64.b64encode(open(FICHIERS / "emploi-du-temps-grille.xlsx", "rb").read()).decode()
 
 
-CARTE = (
-    lambda jour, titre: f'#egType .grilleJour[data-j="{jour}"] .grilleCarte:has(.grilleCarteTitre:text-is("{titre}"))'
+CARTE = lambda jour, titre: (
+    f'#egType .grilleJour[data-j="{jour}"] .grilleCarte:has(.grilleCarteTitre:text-is("{titre}"))'
 )
 TROUVER_CARTE = "((j, t) => [...document.querySelectorAll(`#egType .grilleJour[data-j=\"${j}\"] .grilleCarte`)].find(c => c.querySelector('.grilleCarteTitre')?.textContent === t))"
 LUNDI = "j => Store.get('edt').jours[j].map(s => s.titre + ' ' + s.debut + '-' + s.fin)"
@@ -25,8 +25,9 @@ async def glisser(page, sel, dy, dx=0, poignee=False):
     """Glisse une activité (ou sa poignée du bas) de la valeur voulue, souris appuyée, et rend la zone mesurée."""
     element = page.locator(sel + (" .egPoi" if poignee else "")).first
     boite = await element.bounding_box()
-    x, y = boite["x"] + boite["width"] / 2, boite["y"] + (
-        boite["height"] / 2 if poignee else min(10, boite["height"] * 0.35)
+    x, y = (
+        boite["x"] + boite["width"] / 2,
+        boite["y"] + (boite["height"] / 2 if poignee else min(10, boite["height"] * 0.35)),
     )
     await page.mouse.move(x, y)
     await page.mouse.down()
@@ -211,8 +212,9 @@ async def verifier_le_lacher_sur_une_activite(page):
     async def poser(depart, vers, cote=False):
         boite_depart = await page.locator(depart).first.bounding_box()
         boite_arrivee = await page.locator(vers).first.bounding_box()
-        depart_x, depart_y = boite_depart["x"] + boite_depart["width"] * 0.4, boite_depart["y"] + min(
-            8, boite_depart["height"] * 0.3
+        depart_x, depart_y = (
+            boite_depart["x"] + boite_depart["width"] * 0.4,
+            boite_depart["y"] + min(8, boite_depart["height"] * 0.3),
         )
         x1, y1 = (
             boite_arrivee["x"] + boite_arrivee["width"] * (0.88 if cote else 0.3),

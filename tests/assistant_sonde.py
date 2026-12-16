@@ -25,7 +25,7 @@ async def heure(page, annee, mois, j, h, minute):
         f"Date.now() + (new Date({annee},{mois},{j},{h},{minute}).getTime() - maintenant().getTime())"
     )
     await page.clock.set_fixed_time(millisecondes / 1000)
-    assert await page.evaluate("texteDeLaDate(maintenant())") == f"{annee}-{mois+1:02d}-{j:02d}"
+    assert await page.evaluate("texteDeLaDate(maintenant())") == f"{annee}-{mois + 1:02d}-{j:02d}"
 
 
 async def conseils(page):

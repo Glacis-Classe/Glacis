@@ -1,5 +1,5 @@
 """Deux fenêtres de Glacis ouvertes sur le même dossier, chacune avec sa propre mémoire, qui modifient la même donnée
-(13 décembre 2026, suite d'une relecture extérieure : deux_postes.py ne vérifie que le fichier témoin des postes).
+(deux_postes.py ne vérifie que le fichier témoin des postes).
 Avant d'écrire, Glacis relit le fichier : s'il a changé depuis sa dernière lecture, il n'écrase pas, reprend la
 version de l'autre fenêtre, garde la sienne à côté (« ….conflit-… ») et prévient. Un poste qui voit l'autre ouvert
 relit aussi ce que l'autre a enregistré. Les deux fenêtres partagent le même dossier (celui du navigateur, OPFS) :

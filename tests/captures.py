@@ -187,7 +187,7 @@ async def capturer(rapide):
         )
         await contexte.close()
         themes = ["origine"] + ([] if rapide else integres)
-        for largeur, hauteur in (TAILLES[:1] if rapide else TAILLES):
+        for largeur, hauteur in TAILLES[:1] if rapide else TAILLES:
             for theme in themes:
                 dossier = base / f"{largeur}x{hauteur}" / theme
                 pris, echecs = await serie(navigateur, largeur, hauteur, theme, dossier, rapide)
@@ -245,8 +245,9 @@ def comparer_styles(serie_avant, serie_apres):
         releve_b = serie_apres / releve_a.relative_to(serie_avant)
         if not releve_b.exists():
             continue
-        avant, apres = json.loads(releve_a.read_text(encoding="utf-8")), json.loads(
-            releve_b.read_text(encoding="utf-8")
+        avant, apres = (
+            json.loads(releve_a.read_text(encoding="utf-8")),
+            json.loads(releve_b.read_text(encoding="utf-8")),
         )
         differents = [cle for cle in avant.keys() | apres.keys() if avant.get(cle) != apres.get(cle)]
         if not differents:

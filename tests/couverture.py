@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Couverture des modules par les scénarios (feuille de route 6.0, étape 2 : « un module est couvert par au moins un
-scénario avant sa restructuration »). Lit tests/carte-scenarios.json (refaite par « tests/cibles.py --tous --carte ») et
+"""Couverture des modules par les scénarios (règle : « un module est couvert par au moins un scénario avant sa
+restructuration »). Lit tests/carte-scenarios.json (refaite par « tests/cibles.py --tous --carte ») et
 écrit docs/COUVERTURE.md ; aucun navigateur n'est lancé.
 
     python3 tests/couverture.py            écrit docs/COUVERTURE.md
@@ -48,7 +48,7 @@ def rapport():
     for fichier in sorted((RACINE / "tests" / "logique").glob("*.test.js")):
         txt = fichier.read_text(encoding="utf-8")
         declaration = re.search(r"^// couvre:(.*)$", txt, re.M) or re.search(r"^// modules:(.*)$", txt, re.M)
-        for module in (declaration.group(1).split() if declaration else []):
+        for module in declaration.group(1).split() if declaration else []:
             if module != "coeur/edition.js" or declaration.re.pattern.startswith("^// couvre"):
                 declares.setdefault(module, []).append("logique/" + fichier.name[:-8])
     for fichier in sorted((RACINE / "tests").glob("*.py")):
@@ -85,7 +85,7 @@ def rapport():
         f"`{carte.get('commit', '?')}`) : ne pas modifier à la main. Refaire la carte (`tests/cibles.py --tous --carte`) "
         "puis ce fichier après une suite complète.",
         "",
-        "Règle (feuille de route 6.0, étape 2) : un module est couvert par au moins un scénario **avant** sa "
+        "Règle : un module est couvert par au moins un scénario **avant** sa "
         "restructuration. Les modules « données seules » n'ont rien à parcourir. Les tests rapides de la logique "
         "(`tests/logique/`) et les lignes « couvre: » des scénarios comptent aussi (voir l'en-tête de `tests/couverture.py`).",
         "",

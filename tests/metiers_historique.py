@@ -11,11 +11,14 @@ from playwright.async_api import async_playwright
 from commun import url, lancer, verifier
 
 ELEVES = ["Alice", "Bruno", "Chloé", "David", "Emma", "Farid", "Gaby", "Hugo", "Inès", "Jules", "Kim", "Lou"]
-PREP = """(() => { Store.set('eleves', {liste:%s, horsTirage:[], niveaux:['CP']});
+PREP = (
+    """(() => { Store.set('eleves', {liste:%s, horsTirage:[], niveaux:['CP']});
   const m = structuredClone(Metiers.data()); m.exclus = ['Lou'];
   m.semaines = {'2026-10-12':{distrib:['Alice','Bruno'], ramass:['Chloé','David'], rang:['Emma','Farid'], effaceur:['Gaby'], facteur:['Hugo','Inès'], date:['Zoé']},
                 '2026-10-19':{distrib:['Alice','Jules'], ramass:['Kim','Bruno'], rang:[], effaceur:['Chloé'], facteur:[], date:['David']}};
-  Store.set('metiers', m); })(), 0""" % ELEVES
+  Store.set('metiers', m); })(), 0"""
+    % ELEVES
+)
 SEM = "(w => Metiers.data().semaines[w])"
 # hasard rejouable (mulberry32, graine fixe, comme tests/captures.py)
 HASARD_FIXE = """(() => { let g = 20261105; Math.random = () => { g |= 0; g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g);
@@ -158,7 +161,7 @@ async def verifier_retirer_une_semaine(page, evaluer):
 
     # ---------- les corrections comptent pour l'équité du tirage suivant ----------
     # la semaine passée, corrigée dans l'historique : tous distributeurs sauf Kim (et Lou, sans métier) → Kim est tiré
-    resultat = await evaluer(
+    await evaluer(
         """(() => { const m = structuredClone(Metiers.data()); delete m.semaines[Metiers.semaine()]; m.semaines = {};
           m.postes = [{id:'distrib', nom:'Distributeurs', nombre:20, icone:'distrib'}]; m.semaines['2026-10-26'] = {distrib:[]}; Store.set('metiers', m);
           Metiers.hOnglet = 'semaine'; Metiers.majVues(); return 0; })()"""

@@ -6,7 +6,7 @@
    Accroches : aucune.
    Pourquoi ainsi : textes relus d'après le programme du B.O. du 31 octobre 2024 (exemples 17 − 2, 37 − 10, 37 + 9 repris
      tels quels) et la formation de mathématiques de novembre 2026 (presque-doubles, boîtes de 10, erreur fréquente),
-     validés par Franck le 14 décembre 2026. Dans « dire », les mots entre astérisques sont mis en valeur. Un exemple est
+     validés le 14 décembre 2026. Dans « dire », les mots entre astérisques sont mis en valeur. Un exemple est
      fixe (et non tiré au hasard) pour que l'enseignant le prépare et que la trace soit la même d'une séance à l'autre. */
 
 import { PROCEDURES_BO } from "./procedures-calcul-bo.js";

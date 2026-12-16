@@ -1,7 +1,7 @@
 /* =====================================================================
    POINTS D'ACCROCHE
    Un module annonce ce qui vient de se passer (« dossier branché », « vue affichée »…) et les autres
-   modules s'y abonnent, au lieu de redéfinir ses fonctions (les « couches », voir build/couches.py).
+   modules s'y abonnent, au lieu de redéfinir ses fonctions (les « couches » : build/dependances.mjs les refuse).
    Les abonnés sont appelés dans l'ordre des modules (build/modules.txt, l'ordre où esbuild les exécute), sauf
    ceux qui demandent un ordre (Crochets.sur(nom, f, {ordre})) : un abonné qui dépend d'un autre le dit, il ne
    compte pas sur l'ordre de chargement. Une erreur chez un abonné est notée dans le journal des erreurs sans

@@ -190,14 +190,14 @@ async def verifier_autres_onglets(onglet, attente):
     for recherche in ["jeu sons", "sons jeu", "JEU   des", "jéu son"]:
         await onglet.fill("#appliRecherche", recherche)
         await onglet.wait_for_timeout(attente)
-        assert await onglet.evaluate(trouves) == [
-            "Jeu des sons / Applis"
-        ], f"recherche « {recherche} » : {await onglet.evaluate(trouves)}"
+        assert await onglet.evaluate(trouves) == ["Jeu des sons / Applis"], (
+            f"recherche « {recherche} » : {await onglet.evaluate(trouves)}"
+        )
     await onglet.fill("#appliRecherche", "son fiche")
     await onglet.wait_for_timeout(attente)
-    assert await onglet.evaluate(trouves) == [
-        "fiche du son ou / Documents"
-    ], "deux mots trouvés dans le nom d'un document"
+    assert await onglet.evaluate(trouves) == ["fiche du son ou / Documents"], (
+        "deux mots trouvés dans le nom d'un document"
+    )
     await onglet.fill("#appliRecherche", "jeu fiche")
     await onglet.wait_for_timeout(attente)
     assert await onglet.evaluate(trouves) == [], "chaque mot doit être trouvé"
@@ -286,9 +286,9 @@ async def verifier_dernier_onglet_retenu(onglet, attente, btn):
         )
     except Exception:
         pass
-    assert await onglet.evaluate(
-        "document.querySelector('#applis').classList.contains('hidden') && !Applis.ouvert"
-    ), "fermé"
+    assert await onglet.evaluate("document.querySelector('#applis').classList.contains('hidden') && !Applis.ouvert"), (
+        "fermé"
+    )
     await btn.click()
     await onglet.wait_for_timeout(attente)
     assert await onglet.evaluate("[Applis.onglet, localStorage.getItem('glacis-applis-onglet')]") == [

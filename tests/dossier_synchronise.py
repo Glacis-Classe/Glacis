@@ -70,9 +70,9 @@ async def main():
           return [copies, {toasts}.filter(t => /Fichier illisible : reglages\\/eleves\\.json\\. Une copie a été gardée/.test(t)).length,
                   JournalErreurs.liste().some(e => /reglages\\/eleves\\.json illisible \\(copie/.test(e.endroit || ''))]; }}"""
         )
-        assert (
-            resultat[0] == ['{"liste": ["Alice", "Bru'] and resultat[1] == 1 and resultat[2]
-        ), f"illisible durablement : {resultat}"
+        assert resultat[0] == ['{"liste": ["Alice", "Bru'] and resultat[1] == 1 and resultat[2], (
+            f"illisible durablement : {resultat}"
+        )
         print("fichier qui reste illisible : copie gardée à côté, une alerte, noté au journal des erreurs")
 
         # 4. dossier neuf (fichiers jamais vus par ce poste) : création immédiate, sans attente

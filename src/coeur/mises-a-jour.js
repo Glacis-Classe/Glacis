@@ -42,7 +42,7 @@ const MiseAJour = {
   ADRESSE: "https://glacis-classe.fr/versions.json",
   /* Clés publiques Ed25519 de l'auteur (les clés privées ne sont pas dans le dépôt). Une liste : pour changer de clé en
      douceur, la nouvelle s'ajoute à côté de l'ancienne, puis l'ancienne se retire quand le site ne signe plus qu'avec la
-     nouvelle (docs/AUDIT_SECURITE.md). */
+     nouvelle. */
   CLES: ["XlDouwDV9MN5e07NFJk6bSYv+P39r7i1LSvKpYvKgN4="],
   info: null,
   etat: "",
