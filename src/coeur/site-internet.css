@@ -4,7 +4,7 @@
 #vueSite {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--rf-blanc);
 }
 .siteBar {
   display: flex;
@@ -40,5 +40,5 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--rf-blanc);
 }

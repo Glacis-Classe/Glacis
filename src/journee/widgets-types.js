@@ -11,7 +11,7 @@
    Données : aucune qui lui soit propre (les réglages des widgets : section « accueil », par Widgets).
    Accroches : se déclare auprès du moteur (Widgets.declarer) ; écoute « journee:rendu ». */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { Widgets } from "./widgets.js";
@@ -72,7 +72,7 @@ const WidgetHorloge = {
   /** Crée le widget de l'horloge. */
   creer() {
     const carte = el("div", { class: "card wgCarte wgHorloge", role: "img" });
-    carte.innerHTML = `<svg viewBox="-112 -112 224 224" aria-hidden="true"></svg>`;
+    carte.innerHTML = html`<svg viewBox="-112 -112 224 224" aria-hidden="true"></svg>`;
     this.cadran(carte);
     return carte;
   },
@@ -83,19 +83,21 @@ const WidgetHorloge = {
         [Math.sin((angle * Math.PI) / 180) * distance, -Math.cos((angle * Math.PI) / 180) * distance].map(valeur =>
           valeur.toFixed(2)
         );
-    let dessin = `<circle r="${rayon + 6}" class="hzBord"/><circle r="${rayon}" class="hzFace"/>`;
+    const dessin = [html`<circle r="${rayon + 6}" class="hzBord"/><circle r="${rayon}" class="hzFace"/>`];
     for (let k = 0; k < 60; k++) {
       const h = k % 5 === 0,
         [departX, departY] = point(k * 6, rayon - (h ? 9 : 5)),
         [x1, y1] = point(k * 6, rayon - 1);
-      dessin += `<line x1="${departX}" y1="${departY}" x2="${x1}" y2="${y1}" class="${h ? "graduationCinqMinutes" : "graduationMinute"}"/>`;
+      dessin.push(
+        html`<line x1="${departX}" y1="${departY}" x2="${x1}" y2="${y1}" class="${h ? "graduationCinqMinutes" : "graduationMinute"}"/>`
+      );
     }
     for (let k = 1; k <= 12; k++) {
       const [x, y] = point(k * 30, rayon - 24);
-      dessin += `<text x="${x}" y="${y}" class="chiffreHorloge gros">${k}</text>`;
+      dessin.push(html`<text x="${x}" y="${y}" class="chiffreHorloge gros">${k}</text>`);
     }
-    dessin += `<g class="wgAig"></g><circle r="5.5" class="hzCtr"/>`;
-    $("svg", carte).innerHTML = dessin;
+    dessin.push(html`<g class="wgAig"></g><circle r="5.5" class="hzCtr"/>`);
+    $("svg", carte).innerHTML = html`${dessin}`;
   },
   /** Met à jour l'horloge. */
   maj(force) {
@@ -114,7 +116,7 @@ const WidgetHorloge = {
     const [heureX, heureY] = point((h % 12) * 30 + minutes * 0.5, rayon * 0.52),
       [minuteX, minuteY] = point(minutes * 6, rayon * 0.82);
     $(".wgAig", carte).innerHTML =
-      `<line x1="0" y1="0" x2="${heureX}" y2="${heureY}" class="aiguilleHeures"/><line x1="0" y1="0" x2="${minuteX}" y2="${minuteY}" class="aiguilleMinutes"/>`;
+      html`<line x1="0" y1="0" x2="${heureX}" y2="${heureY}" class="aiguilleHeures"/><line x1="0" y1="0" x2="${minuteX}" y2="${minuteY}" class="aiguilleMinutes"/>`;
     carte.setAttribute("aria-label", `Horloge : ${h} h ${String(minutes).padStart(2, "0")}`);
   },
 };
@@ -145,10 +147,11 @@ const WidgetDate = {
     const hier = ajouterJours(date, -1),
       demain = ajouterJours(date, 1),
       tags = Calendrier.tags(date);
-    carte.innerHTML = `<div class="wgDNum">${date.getDate() === 1 ? "1<sup>er</sup>" : date.getDate()}</div>
+    const etiquettes = tags.map(tag => Calendrier.tagHtml(tag));
+    carte.innerHTML = html`<div class="wgDNum">${date.getDate() === 1 ? html`1<sup>er</sup>` : date.getDate()}</div>
       <div class="wgDTx"><div class="wgDJour">${majuscule(JOURS[date.getDay()])}</div><div class="wgDMois">${MOIS[date.getMonth()]} ${date.getFullYear()}</div>
         <div class="wgDAutour">Hier : ${JOURS[hier.getDay()]} · Demain : ${JOURS[demain.getDay()]}</div>
-        ${tags.length ? `<div class="wgDTags">${tags.map(tag => Calendrier.tagHtml(tag)).join("")}</div>` : ""}</div>`;
+        ${tags.length ? html`<div class="wgDTags">${etiquettes}</div>` : ""}</div>`;
   },
 };
 Widgets.declarer("date", {

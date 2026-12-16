@@ -3,7 +3,7 @@
    Données : lit et écrit la section « fractions » des préférences.
    Accroches : s'inscrit dans OUTILS (id « fractions ») ; nombres en lettres par coeur/nombres-en-lettres.js ; nbFr vient
      de droite-graduee.js. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { enLettres, nombreEnLettres } from "../coeur/nombres-en-lettres.js";
@@ -45,10 +45,7 @@ function fractionLettres(n, denominateur) {
 function grosPasHtml(champ, denominateur, valeur, sens) {
   if (!(denominateur >= 100 && valeur < denominateur)) return "";
   const signe = sens < 0 ? "−" : "+";
-  return (
-    `<button type="button" class="btn mini" data-fraction-champ="${champ}" data-fraction-pas="${sens * valeur}" ` +
-    `title="${signe} ${valeur}">${signe}${valeur}</button>`
-  );
+  return html`<button type="button" class="btn mini" data-fraction-champ="${champ}" data-fraction-pas="${sens * valeur}" title="${signe} ${valeur}">${signe}${valeur}</button>`;
 }
 /* le signe qui compare deux produits en croix */
 function signeEntre(gauche, droite) {
@@ -164,7 +161,7 @@ const Fractions = {
     ) {
       $("#frZone", corps)?.insertAdjacentHTML(
         "afterbegin",
-        `<p class="small">La grille sert aux fractions décimales : choisissez 10, 100 ou 1 000 parts.</p>`
+        html`<p class="small">La grille sert aux fractions décimales : choisissez 10, 100 ou 1 000 parts.</p>`
       );
     }
   },
@@ -175,37 +172,29 @@ const Fractions = {
       qui = k ? "2ᵉ" : "1ʳᵉ",
       denominateur = preferences[champDenominateur],
       pas = (nom, delta, icone) =>
-        `<button type="button" class="btnIc" data-fraction-champ="${n}" data-s="${delta}" title="${esc(nom)}" ` +
-        `aria-label="${esc(nom)}">${svg(icone)}</button>`,
+        html`<button type="button" class="btnIc" data-fraction-champ="${n}" data-s="${delta}" title="${nom}" aria-label="${nom}">${html.brut(svg(icone))}</button>`,
       gros = denominateur === 1000 ? [100, 10] : [10],
       mini = (valeur, sens) => grosPasHtml(n, denominateur, valeur, sens),
-      option = partsChoisies => `<option${partsChoisies === denominateur ? " selected" : ""}>${partsChoisies}</option>`,
-      moins = denominateur >= 100 ? gros.map(valeur => mini(valeur, -1)).join("") : "",
-      plus =
-        denominateur >= 100
-          ? [...gros]
-              .reverse()
-              .map(valeur => mini(valeur, 1))
-              .join("")
-          : "";
-    return (
-      `<span class="frCtl c${k}"><b>${qui}</b> <select data-fraction-denominateur="${champDenominateur}" ` +
-      `aria-label="Nombre de parts, ${qui} fraction">${[2, 3, 4, 5, 6, 8, 10, 12, 100, 1000].map(option).join("")}</select> parts
-      <span class="pasApas">${moins}${pas("Une part coloriée de moins", -1, "moins")}` +
-      `<b class="fractionNombreChoisi">${preferences[n]}</b>${pas("Une part coloriée de plus", 1, "ajouter")}${plus}</span></span>`
-    );
+      option = partsChoisies =>
+        html`<option${partsChoisies === denominateur ? html` selected` : ""}>${partsChoisies}</option>`,
+      moins = denominateur >= 100 ? gros.map(valeur => mini(valeur, -1)) : "",
+      plus = denominateur >= 100 ? [...gros].reverse().map(valeur => mini(valeur, 1)) : "";
+    return html`<span class="frCtl c${k}"><b>${qui}</b> <select data-fraction-denominateur="${champDenominateur}" aria-label="Nombre de parts, ${qui} \
+fraction">${[2, 3, 4, 5, 6, 8, 10, 12, 100, 1000].map(option)}</select> parts
+      <span class="pasApas">${moins}${pas("Une part coloriée de moins", -1, "moins")}<b
+        class="fractionNombreChoisi">${preferences[n]}</b>${pas("Une part coloriée de plus", 1, "ajouter")}${plus}</span></span>`;
   },
   /** Dessine la capsule du bas (Comparer et réglage de chaque fraction) puis les parts. */
   construireParts() {
     const corps = this.corps;
     if (!corps?.isConnected) return;
     const preferences = this.prefs();
-    corps.innerHTML = `<div class="fractionEnsemble"><div class="frZone" id="frZone"></div></div>`;
+    corps.innerHTML = html`<div class="fractionEnsemble"><div class="frZone" id="frZone"></div></div>`;
     // la capsule du bas : le bouton « Comparer », puis le réglage de la fraction (et de la seconde, si on compare)
     Panneaux.capsule(
       this.fenetre,
-      `<button type="button" class="btn${preferences.comparer ? " on" : ""}" id="fractionComparer" aria-pressed="${preferences.comparer}" title="Afficher ` +
-        `une seconde fraction pour les comparer">${svg("comparer", "iconeSvg iconeDansTexte")}Comparer</button>
+      html`<button type="button" class="btn${preferences.comparer ? " on" : ""}" id="fractionComparer" aria-pressed="${String(preferences.comparer)}" title="Afficher une seconde fraction pour les \
+comparer">${html.brut(svg("comparer", "iconeSvg iconeDansTexte"))}Comparer</button>
       <span class="filet"></span>${this.commandeFraction(preferences, 0)}${preferences.comparer ? this.commandeFraction(preferences, 1) : ""}`
     );
     this.modes?.choisir(preferences.forme);
@@ -343,22 +332,22 @@ const Fractions = {
     const nombreUnites = this.unites(),
       cote = 300,
       ecartUnites = 26; // une unité est un carré de 300, séparé de la suivante par 26
-    let html = "";
+    let contenuHtml = "";
     for (const [n, denominateur, k, cls] of lignes) {
       if (!FR_DEC.includes(denominateur)) {
-        html += `<div class="frLigne"><p class="small" style="flex:1">${denominateur} parts : pas de grille (choisissez 10, 100 ou 1 000).</p>${this.ecrit(n, denominateur, cls)}</div>`;
+        contenuHtml += `<div class="frLigne"><p class="small" style="flex:1">${denominateur} parts : pas de grille (choisissez 10, 100 ou 1 000).</p>${this.ecrit(n, denominateur, cls)}</div>`;
         continue;
       }
       let svg = "";
       for (let unite = 0; unite < nombreUnites; unite++)
         svg += this.grilleDUneUnite(unite, n, denominateur, k, cls, 10 + unite * (cote + ecartUnites));
-      html += `<div class="frLigne"><svg class="frSvg frGrille" viewBox="0 0 ${nombreUnites * (cote + ecartUnites) + 4} ${cote + 20}">${svg}</svg>${this.ecrit(n, denominateur, cls)}</div>`;
+      contenuHtml += `<div class="frLigne"><svg class="frSvg frGrille" viewBox="0 0 ${nombreUnites * (cote + ecartUnites) + 4} ${cote + 20}">${svg}</svg>${this.ecrit(n, denominateur, cls)}</div>`;
     }
     if (preferences.comparer && FR_DEC.includes(preferences.den) && FR_DEC.includes(preferences.den2)) {
       const produitGauche = preferences.num * preferences.den2,
         produitDroit = preferences.num2 * preferences.den,
         signe = signeEntre(produitGauche, produitDroit);
-      html += `<div class="frCmpR">${
+      contenuHtml += `<div class="frCmpR">${
         preferences.signe
           ? `<b class="frDecN fractionPremiere">${nombreEcritEnFrancais(preferences.num / preferences.den)}</b>` +
             `<span class="fractionSigne">${signe}</span>` +
@@ -366,7 +355,7 @@ const Fractions = {
           : `<button class="btn actionPrincipale" id="frVoir">Comparer : &lt;, &gt; ou = ?</button>`
       }</div>`;
     }
-    zone.innerHTML = html;
+    zone.innerHTML = html.brut(contenuHtml);
     zone.classList.toggle("fractionComparaison", !!preferences.comparer);
     zone.querySelectorAll("[data-fraction-part-numero]").forEach(
       element =>
@@ -392,11 +381,11 @@ const Fractions = {
     const lignes = [[preferences.num, preferences.den, "num", "fractionPremiere"]];
     if (preferences.comparer) lignes.push([preferences.num2, preferences.den2, "num2", "fractionSeconde"]);
     const dessiner = { bande: this.svgBande, disque: this.svgDisque }[preferences.forme] || this.svgDroite;
-    let html = "";
+    let contenuHtml = "";
     for (const [n, denominateur, k, cls] of lignes)
-      html += `<div class="frLigne">${dessiner.call(this, nombreUnites, n, denominateur, k, cls)}${this.ecrit(n, denominateur, cls)}</div>`;
-    if (preferences.comparer) html += this.comparaisonHtml(preferences);
-    zone.innerHTML = html;
+      contenuHtml += `<div class="frLigne">${dessiner.call(this, nombreUnites, n, denominateur, k, cls)}${this.ecrit(n, denominateur, cls)}</div>`;
+    if (preferences.comparer) contenuHtml += this.comparaisonHtml(preferences);
+    zone.innerHTML = html.brut(contenuHtml);
     zone.querySelectorAll("[data-fraction-part-numero]").forEach(
       element =>
         (element.onclick = () => {

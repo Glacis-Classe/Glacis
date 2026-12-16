@@ -19,7 +19,7 @@
    Accroches : aucune.
    Pourquoi ainsi : enMemeTemps (le plan d'un jour) est dans edt-modele.js ; ce module ne connaît pas
      le plan d'un jour, que le modèle construit avec lui. */
-import { esc } from "../coeur/page.js";
+import { esc, html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit, plage, texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
@@ -324,29 +324,29 @@ const Creneaux = {
       }
     return null;
   },
-  poignee:
-    `<span class="cgPoi" data-poi title="Clic maintenu pour déplacer : sur une autre activité ` +
-    `(échange), entre deux lignes, sur un créneau libre, ou sur le bord ` +
-    `droit d'une ligne (en même temps)">⠿</span>`,
-  /* le HTML des rangées ; carte(i, s) rend une activité et porte data-ci="i" */
+  poignee: html`<span class="cgPoi" data-poi title="Clic maintenu pour déplacer : sur une autre activité (échange), \
+entre deux lignes, sur un créneau libre, ou sur le bord droit d'une ligne (en même temps)">⠿</span>`,
+  /* le HTML des rangées ; carte(i, s) rend une activité (un morceau html) et porte data-ci="i" */
   html(liste, carte, { libres = true } = {}) {
     const rangees = this.rangees(liste);
-    let h = "";
-    rangees.forEach((rangee, numeroRangee) => {
-      h += `<div class="cgIns" data-ins="${numeroRangee}"></div>`;
-      if (rangee.libre) {
-        if (libres)
-          h += `<div class="cgLib" data-lib="${numeroRangee}"><span>${heureTexte(rangee.d)}</span> Créneau libre jusqu'à ${heureTexte(rangee.f)}</div>`;
-        return;
-      }
+    const morceaux = rangees.map((rangee, numeroRangee) => {
+      const avant = html`<div class="cgIns" data-ins="${numeroRangee}"></div>`;
+      if (rangee.libre)
+        return libres
+          ? html`${avant}<div class="cgLib" data-lib="${numeroRangee}"><span>${heureTexte(rangee.d)}</span> Créneau libre jusqu'à ${heureTexte(rangee.f)}</div>`
+          : avant;
       const cartes = rangee.k.map(i => carte(i, liste[i])).filter(Boolean);
-      if (!cartes.length) return;
-      h +=
-        `<div class="rangeeCartesCreneaux${cartes.length > 1 ? " multi" : ""}${rangee.pause ? " pz" : ""}" ` +
-        `data-numero-rangee-creneaux="${numeroRangee}" ` +
-        `style="--n:${cartes.length}">${cartes.join("")}${rangee.pause ? "" : `<div class="cgCote" data-cote="${numeroRangee}" title="Lâcher ici : en même temps">∥</div>`}</div>`;
+      if (!cartes.length) return avant;
+      const cote =
+        !rangee.pause &&
+        html`<div class="cgCote" data-cote="${numeroRangee}" title="Lâcher ici : en même temps">∥</div>`;
+      return [
+        avant,
+        html`<div class="rangeeCartesCreneaux${cartes.length > 1 ? " multi" : ""}${rangee.pause ? " pz" : ""}" \
+data-numero-rangee-creneaux="${numeroRangee}" style="--n:${cartes.length}">${cartes}${cote}</div>`,
+      ];
     });
-    return h + `<div class="cgIns" data-ins="${rangees.length}"></div>`;
+    return html`${morceaux}<div class="cgIns" data-ins="${rangees.length}"></div>`;
   },
 };
 

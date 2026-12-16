@@ -32,11 +32,14 @@ const Verre = {
   est() {
     return true;
   }, // toutes les fenêtres volantes (la liste « ids » reste le cœur historique : Outils et ses outils)
+  /** Pose le verre sur une fenêtre volante et fait suivre son reflet au pointeur. @param {?HTMLElement} panneau
+   *  @param {string} [id] */
   preparer(panneau, id) {
     if (!panneau || !this.est(id) || panneau.classList.contains("verre")) return;
     panneau.classList.add("verre");
     /* le reflet n'existe que s'il est visible : ni en mode léger, ni avec « animations réduites » (aucun travail alors) ;
        au plus une mise à jour par image ; les variables ne descendent pas dans la fenêtre (@property, verre-liquide.css) */
+    /** @type {?{x: number, y: number}} */
     let attente = null,
       rafId = 0;
     /** Note la place du panneau à l'écran. */
@@ -48,7 +51,7 @@ const Verre = {
       panneau.style.setProperty("--my", attente.y - rect.top + "px");
       attente = null;
     };
-    panneau.addEventListener("pointermove", evenement => {
+    panneau.addEventListener("pointermove", (/** @type {PointerEvent} */ evenement) => {
       if (ModeLeger.actif() || this.reduit.matches) return;
       attente = { x: evenement.clientX, y: evenement.clientY };
       if (!rafId) rafId = requestAnimationFrame(pose);

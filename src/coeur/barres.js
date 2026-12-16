@@ -18,7 +18,7 @@ import { ApresGeste } from "./apres-geste.js";
 
 const Barres = {
   NIV: /^(TPS|PS|MS|GS|CP|CE1|CE2|CM1|CM2)\b/,
-  /** Harmonise l'apparence d'une barre d'outils. */
+  /** Harmonise l'apparence d'une barre d'outils. @param {Element | null} bar */
   harmoniser(bar) {
     if (!bar) return;
     /* « Libellé <contrôle> » : le libellé devient une étiquette */
@@ -26,10 +26,10 @@ const Barres = {
       if (etiquette.dataset.h || etiquette.querySelector("input[type=checkbox],input[type=radio]")) return;
       const controle = etiquette.querySelector("select,input,textarea");
       if (!controle) return;
-      const noeudTexte = [...etiquette.childNodes].find(noeud => noeud.nodeType === 3 && noeud.textContent.trim());
+      const noeudTexte = [...etiquette.childNodes].find(noeud => noeud.nodeType === 3 && noeud.textContent?.trim());
       if (noeudTexte && noeudTexte.compareDocumentPosition(controle) & Node.DOCUMENT_POSITION_FOLLOWING) {
         const libelle = el("span", { class: "libelleReglage" });
-        libelle.textContent = noeudTexte.textContent.trim();
+        libelle.textContent = String(noeudTexte.textContent).trim();
         noeudTexte.replaceWith(libelle);
       }
       etiquette.dataset.h = "1";
@@ -46,7 +46,7 @@ const Barres = {
         !choixListe.every(option => this.NIV.test(option.textContent.trim()))
       )
         return;
-      const court = x => x.textContent.trim().split(" : ")[0];
+      const court = (/** @type {HTMLOptionElement} */ x) => x.textContent.trim().split(" : ")[0];
       const seg = el(
         "span",
         { class: "boutonsSegmentes segmentsNiveau" },
@@ -58,10 +58,10 @@ const Barres = {
           .join("")
       );
       seg.addEventListener("click", evenement => {
-        const bouton = evenement.target.closest("button");
+        const bouton = /** @type {Element} */ (evenement.target).closest("button");
         if (!bouton || bouton.classList.contains("on")) return;
         evenement.preventDefault();
-        selecteur.value = bouton.dataset.v;
+        selecteur.value = /** @type {string} */ (bouton.dataset.v); // chaque bouton porte data-v
         seg
           .querySelectorAll(".btn")
           .forEach(boutonDuGroupe => boutonDuGroupe.classList.toggle("on", boutonDuGroupe === bouton));
@@ -79,7 +79,9 @@ const Barres = {
   },
   /** Lance l'harmonisation des barres. */
   demarrer() {
-    const vues = ["#vueDesTableaux", "#vueRituels"].map(selecteur => $(selecteur)).filter(Boolean);
+    const vues = /** @type {HTMLElement[]} */ (
+      ["#vueDesTableaux", "#vueRituels"].map(selecteur => $(selecteur)).filter(Boolean)
+    );
     const tout = () =>
       vues.forEach(ecran => this.harmoniser(ecran.querySelector(".tbBar2") || ecran.querySelector(".tbBar")));
     ApresGeste.sur(tout);

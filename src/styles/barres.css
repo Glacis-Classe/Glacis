@@ -62,8 +62,8 @@
   .tbBar2
   input:is([type="text"], [type="number"], [type="search"], :not([type])):not(.celluleNombre) {
   border: 0;
-  border-radius: 0.7rem;
-  background: #fff;
+  border-radius: var(--rf-r-s);
+  background: var(--rf-blanc);
   font-family: inherit;
   color: var(--ink);
   padding: 0.26rem 0.6rem;

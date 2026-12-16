@@ -14,7 +14,7 @@
    Accroches : aucune ; « Le jour » (apres-classe.js) et le panneau de la grille (edt-grille-panneau.js) l'appellent.
    Pourquoi ainsi : seul Préparer l'emploie. Le clic est coupé en deux (cliquer,
      gestes). */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { heureVers, minutesDepuisMinuit } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -65,22 +65,18 @@ const EditionDesCreneaux = {
   /* le HTML commun des petites zones cliquables */
   badge(creneau) {
     if (coursDouble())
-      return (
-        `<span class="pastilleNiveau edNv${creneau.niveau && creneau.niveau !== niveauxClasse()[0] ? " n2" : ""}` +
-        `${creneau.niveau ? "" : " tous"}" data-e="nv" title="Niveau ` +
-        `: cliquer pour changer">${creneau.niveau || "Tous"}</span>`
-      );
+      return html`<span class="pastilleNiveau edNv${creneau.niveau && creneau.niveau !== niveauxClasse()[0] ? " n2" : ""}\
+${creneau.niveau ? "" : " tous"}" data-e="nv" title="Niveau \
+: cliquer pour changer">${creneau.niveau || "Tous"}</span>`;
     if (!creneau.parallele) return "";
-    return `<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`;
+    return html`<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`;
   },
   /* les boutons d'une activité : en même temps (sauf une pause), joindre (si demandé), retirer */
   outils(creneau, { joindre } = {}) {
-    return (
-      `<span class="edBtns">${creneau.type === "pause" ? "" : `<button class="creneauEditionBouton" data-e="par" title="Ajouter une activité en même temps (∥)">∥+</button>`}` +
-      `${joindre ? `<button class="creneauEditionBouton" data-e="jo" title="Joindre des consignes, un document ou un site">${svg("lien")}</button>` : ""}` +
-      `<button class="creneauEditionBouton creneauEditionRetirer" data-e="x" title="Retirer ` +
-      `ce créneau">${svg("fermer")}</button></span>`
-    );
+    return html`<span class="edBtns">${creneau.type === "pause" ? "" : html`<button class="creneauEditionBouton" data-e="par" title="Ajouter une activité en même temps (∥)">∥+</button>`}\
+${joindre ? html`<button class="creneauEditionBouton" data-e="jo" title="Joindre des consignes, un document ou un site">${html.brut(svg("lien"))}</button>` : ""}\
+<button class="creneauEditionBouton creneauEditionRetirer" data-e="x" title="Retirer \
+ce créneau">${html.brut(svg("fermer"))}</button></span>`;
   },
   /* branche les clics d'une zone ; lire() rend la liste, ecrire(nv, msg) l'enregistre */
   brancher(zone, { lire, ecrire, fin = null, ouvrir = null }) {
@@ -172,7 +168,7 @@ const EditionDesCreneaux = {
         const liste = structuredClone(lire()),
           titre = liste[i].titre;
         liste.splice(i, 1);
-        ecrire(Creneaux.normaliser(liste), `« ${esc(titre)} » retiré.`);
+        ecrire(Creneaux.normaliser(liste), html`« ${titre} » retiré.`);
       },
       /** Ajoute une activité en parallèle. */
       par: () => {
@@ -239,10 +235,10 @@ const EditionDesCreneaux = {
   heure(ancre, creneau, valider) {
     this.pop(
       ancre,
-      `<div class="creneauEditionHoraires">` +
-        `<label>Début <input type="time" id="creneauEditionDebut" value="${creneau.debut}"></label>` +
-        `<label>Fin <input type="time" id="creneauEditionFin" value="${creneau.fin}"></label>` +
-        `<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
+      html`<div class="creneauEditionHoraires">\
+<label>Début <input type="time" id="creneauEditionDebut" value="${creneau.debut}"></label>\
+<label>Fin <input type="time" id="creneauEditionFin" value="${creneau.fin}"></label>\
+<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
       (dialogue, fermer) => {
         /** Lit les heures saisies. */
         const valeur = () => {
@@ -265,13 +261,11 @@ const EditionDesCreneaux = {
   matiere(ancre, creneau, valider) {
     this.pop(
       ancre,
-      `<div class="creneauEditionTypes">${Object.entries(typesActivites())
-        .map(
-          ([cle, libelle]) =>
-            `<button class="edTyB${creneau.type === cle ? " on" : ""}" data-type-activite="${cle}">` +
-            `<span class="pictoActivite" style="background:${couleur(cle)}">${svg(libelle.icone)}</span>${esc(libelle.nom)}</button>`
-        )
-        .join("")}</div>`,
+      html`<div class="creneauEditionTypes">${Object.entries(typesActivites()).map(
+        ([cle, libelle]) =>
+          html`<button class="edTyB${creneau.type === cle ? " on" : ""}" data-type-activite="${cle}">\
+<span class="pictoActivite" style="background:${couleur(cle)}">${html.brut(svg(libelle.icone))}</span>${libelle.nom}</button>`
+      )}</div>`,
       (dialogue, fermer) =>
         dialogue.querySelectorAll("[data-type-activite]").forEach(
           bouton =>
@@ -287,8 +281,8 @@ const EditionDesCreneaux = {
     const niveaux = [...new Set([...niveauxClasse(), ...(creneau.niveau ? [creneau.niveau] : [])])];
     this.pop(
       ancre,
-      `<div class="edNiv"><button class="btn${creneau.niveau ? "" : " on"}" data-v="">Toute la ` +
-        `classe</button>${niveaux.map(niveau => `<button class="btn${creneau.niveau === niveau ? " on" : ""}" data-v="${niveau}">${niveau}</button>`).join("")}</div>`,
+      html`<div class="edNiv"><button class="btn${creneau.niveau ? "" : " on"}" data-v="">Toute la \
+classe</button>${niveaux.map(niveau => html`<button class="btn${creneau.niveau === niveau ? " on" : ""}" data-v="${niveau}">${niveau}</button>`)}</div>`,
       (dialogue, fermer) =>
         dialogue.querySelectorAll("[data-v]").forEach(
           bouton =>
@@ -303,8 +297,8 @@ const EditionDesCreneaux = {
   titre(ancre, creneau, valider) {
     this.pop(
       ancre,
-      `<div class="creneauTitre"><input type="text" id="creneauEditionNom" value="${esc(creneau.titre === "Nouvelle activité" ? "" : creneau.titre)}" placeholder="Nom de l'activité">` +
-        `<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
+      html`<div class="creneauTitre"><input type="text" id="creneauEditionNom" value="${creneau.titre === "Nouvelle activité" ? "" : creneau.titre}" placeholder="Nom de l'activité">\
+<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div>`,
       (dialogue, fermer) => {
         /** Lit le titre saisi. */
         const valeur = () => {
@@ -323,10 +317,10 @@ const EditionDesCreneaux = {
   texte(ancre, titre, valeur, aide, valider) {
     this.pop(
       ancre,
-      `<div class="creneauEditionZoneTexte"><b>${esc(titre)}</b>` +
-        `<textarea id="creneauEditionTexte" rows="3" placeholder="${esc(aide)}">${esc(valeur || "")}</textarea>` +
-        `<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>` +
-        `<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div></div>`,
+      html`<div class="creneauEditionZoneTexte"><b>${titre}</b>\
+<textarea id="creneauEditionTexte" rows="3" placeholder="${aide}">${valeur || ""}</textarea>\
+<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>\
+<button class="btn actionPrincipale" id="creneauEditionValider">OK</button></div></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = fermer;
         $("#creneauEditionValider", dialogue).onclick = () => {
@@ -341,11 +335,11 @@ const EditionDesCreneaux = {
   joindre(ancre, valider) {
     this.pop(
       ancre,
-      `<div class="edNiv"><button class="btn" data-j="consignes">${RESS_IC.consignes} Consignes</button>` +
-        `<button class="btn" data-j="doc">${RESS_IC.doc} Document</button>` +
-        `<button class="btn" data-j="site">${RESS_IC.site} Site</button>` +
-        `<button class="btn" data-j="seance" title="Une séance enregistrée d'un tableau ou des rituels">${svg("tableau")} Séance</button>` +
-        `<button class="btn" data-j="fiche" title="Une fiche de préparation, lue par « En ce moment » et « Consignes »">${svg("fichePrep")} Fiche</button></div>`,
+      html`<div class="edNiv"><button class="btn" data-j="consignes">${html.brut(RESS_IC["consignes"])} Consignes</button>\
+<button class="btn" data-j="doc">${html.brut(RESS_IC["doc"])} Document</button>\
+<button class="btn" data-j="site">${html.brut(RESS_IC["site"])} Site</button>\
+<button class="btn" data-j="seance" title="Une séance enregistrée d'un tableau ou des rituels">${html.brut(svg("tableau"))} Séance</button>\
+<button class="btn" data-j="fiche" title="Une fiche de préparation, lue par « En ce moment » et « Consignes »">${html.brut(svg("fichePrep"))} Fiche</button></div>`,
       (dialogue, fermer) =>
         dialogue.querySelectorAll("[data-j]").forEach(
           bouton =>

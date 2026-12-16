@@ -27,6 +27,21 @@ propres à un écran ou à un outil sont, en règle générale, rangées **dans 
 | `barres.css` | les bandeaux d'options des Tableaux et des Rituels |
 | `leger.css` | le mode léger : coupe flou, reflets, ombres et animations pour les PC anciens |
 
+## Variables et boutons à employer (feuilles nouvelles ou reprises)
+
+| Besoin | À écrire | À ne plus écrire |
+|---|---|---|
+| texte, texte discret | `--rf-texte`, `--rf-texte2` | `--ink`, `--muted`, couleur en dur |
+| papier, fond de page | `--rf-papier`, `--rf-fond` | `--paper`, `--bg`, `#fffdf8` |
+| surface teintée, ambiance du thème | `--rf-surface-douce`, `--rf-accent` | `--soft`, `--accent` |
+| voile gris très léger | `--rf-surface-fine` | `rgba(32, 43, 55, 0.045)` |
+| contour, sélection, danger | `--rf-trait`, `--rf-trait-fort`, `--rf-sel`, `--rf-danger` | couleurs en dur |
+| rayon, plan, taille | `--rf-r-*`, `--rf-z-*`, `--rf-t-*`, `--rf-h-*` | valeurs en dur |
+
+Boutons : `.btn` (taille moyenne), `.btn.mini`, `.btn.grand`, et les variantes `.on`, `.actionPrincipale`, `.danger`,
+`.boutonLien` (voir `composants.css` section 1). Une feuille d'écran ne les redéfinit pas. Les couleurs de discipline
+(`--c-*`), les pièces, billets, réglettes et syllabes restent fixes.
+
 ## Ce que ce dossier ne fait pas
 
 - Il ne contient **pas les couleurs des thèmes** : le thème pose ses variables sur la page (`themes/`).

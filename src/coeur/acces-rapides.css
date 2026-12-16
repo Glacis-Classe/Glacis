@@ -35,7 +35,7 @@ body.bmVoile:not(.focus) #top {
   background: var(--bm-voile);
 }
 body.bmClair:not(.focus) #top {
-  --rf-texte: #fff;
+  --rf-texte: var(--rf-blanc);
   --rf-texte2: rgba(255, 255, 255, 0.86);
 }
 body.bmClair:not(.focus) #top :is([popover], .rsPop, .sitesPop, .zMenu) {
@@ -64,7 +64,7 @@ body.bmClair:not(.focus) #pastilleJour .pjBarre {
   background: rgba(255, 255, 255, 0.25);
 }
 body.bmClair:not(.focus) #pastilleJour .pastilleFleche svg.iconeSvg {
-  color: #fff;
+  color: var(--rf-blanc);
 }
 
 /* ---------- à gauche : le nom de l'écran, ou ses onglets ---------- */
@@ -183,7 +183,7 @@ body.bmClair:not(.focus) #pastilleJour .pastilleFleche svg.iconeSvg {
 #top .rsBarre .rsXlI {
   width: 1.2rem;
   height: 1.2rem;
-  border-radius: 0.32rem;
+  border-radius: var(--rf-r-s);
   font-size: max(0.72rem, 13px);
 }
 #top .rsBarre .rsActions {
@@ -245,7 +245,7 @@ body.bmClair:not(.focus) #pastilleJour .pastilleFleche svg.iconeSvg {
   margin: 0;
   padding: 0 0.4rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   background: transparent;
   color: var(--rf-texte);
   font: inherit;
@@ -381,11 +381,11 @@ body.thPuce
   min-width: 0.9rem;
   height: 0.9rem;
   padding: 0 0.15rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.72);
-  color: #fff;
+  color: var(--rf-blanc);
   font-size: max(0.6rem, 13px);
   font-weight: 800;
   font-style: normal;
@@ -398,7 +398,7 @@ body.thPuce
 }
 #top > #chipRappel.sonne {
   background: #d23b3b;
-  color: #fff;
+  color: var(--rf-blanc);
 } /* clignote en rouge (animation rpClig, entete/rappels.css) */
 #top > #chipRappel.sonne b {
   color: inherit;

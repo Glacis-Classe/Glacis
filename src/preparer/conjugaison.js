@@ -4,7 +4,7 @@
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil), fiche par A4 (commun-a4.js).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « conjug » (par A4).
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
@@ -280,24 +280,20 @@ function choixDuModele(modele) {
 function groupeDeVerbesHtml(groupe, verbes, verbesChoisis) {
   const pastilles = verbes.map(
     verbe =>
-      `<label class="pastilleChoix${verbesChoisis.has(verbe) ? " on" : ""}">` +
-      `<input type="checkbox" data-v="${verbe}"${verbesChoisis.has(verbe) ? " checked" : ""}>${verbe}</label>`
+      html`<label class="pastilleChoix${verbesChoisis.has(verbe) ? " on" : ""}"><input type="checkbox" data-v="${verbe}"${verbesChoisis.has(verbe) ? html` checked` : ""}>${verbe}</label>`
   );
-  return (
-    `<div class="conjugaisonGroupe"><label class="caseACocher conjugaisonGroupeTitre"><input type="checkbox" ` +
-    `data-groupe="${esc(groupe)}"${verbes.every(verbe => verbesChoisis.has(verbe)) ? " checked" : ""}> <b>${groupe}</b></label>
-        <div class="conjugaisonGroupeVerbes">${pastilles.join("")}</div></div>`
-  );
+  const toutCoche = verbes.every(verbe => verbesChoisis.has(verbe));
+  return html`<div class="conjugaisonGroupe"><label class="caseACocher conjugaisonGroupeTitre"><input type="checkbox" data-groupe="${groupe}"${toutCoche ? html` checked` : ""}> <b>${groupe}</b>\
+</label>
+        <div class="conjugaisonGroupeVerbes">${pastilles}</div></div>`;
 }
 /* les pastilles des personnes du formulaire (je, tu, il / elle…) */
 function personnesHtml(modele) {
-  return ["je", "tu", "il / elle", "nous", "vous", "ils / elles"]
-    .map(
-      (pronom, personne) =>
-        `<label class="pastilleChoix${modele.personnes.includes(personne) ? " on" : ""}"><input type="checkbox" ` +
-        `data-personne="${personne}"${modele.personnes.includes(personne) ? " checked" : ""}>${pronom}</label>`
-    )
-    .join("");
+  return ["je", "tu", "il / elle", "nous", "vous", "ils / elles"].map(
+    (pronom, personne) =>
+      html`<label class="pastilleChoix${modele.personnes.includes(personne) ? " on" : ""}"><input type="checkbox" \
+data-personne="${personne}"${modele.personnes.includes(personne) ? html` checked` : ""}>${pronom}</label>`
+  );
 }
 /** La conjugaison des verbes des fiches de Préparer (formes de chaque personne et de chaque temps). */
 const Conjug = {
@@ -738,12 +734,9 @@ const GenConjug = {
       BarreSortie.de("cgTir", "Nouveau tirage") +
       BarreSortie.corrige({ voir: "cgVoirC", imprimer: "cgImpC" }, "Conjugaison") +
       BarreSortie.imprimer("cgImp", "Imprimer la fiche", "Conjugaison");
-    zone.innerHTML =
-      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="cgForm"></div>` +
-      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cgInfo"></b><span style="flex:1">` +
-      `</span>
-      ${sortiesHtml}</div>` +
-      `<div class="meZone a4Zone" id="cgZone"></div></div></div>`;
+    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" id="cgForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cgInfo">\
+</b><span style="flex:1"></span>
+      ${html.brut(sortiesHtml)}</div><div class="meZone a4Zone" id="cgZone"></div></div></div>`;
     $("#cgTir", zone).onclick = () => this.regler(() => {}, false, true);
     $("#cgImp", zone).onclick = () => A4.imprimer("Conjugaison", this.pages(this.modele(), false), { css: this.CSS });
     $("#cgImpC", zone).onclick = () =>
@@ -773,46 +766,43 @@ const GenConjug = {
       identifier: "Trouver l'infinitif et le temps",
     };
     // le formulaire en quatre étapes : verbes, temps, personnes et phrases, exercices
-    return (
-      `<h3>1. Les verbes <span class="small">(${modele.verbes.length})</span></h3>
-      <div class="editeurLigne"><button class="btn mini" data-pre="cp">Sélection CP</button>` +
-      `<button class="btn mini" data-pre="prog">Verbes du cycle 2</button>` +
-      `<button class="btn mini" data-pre="rien">Tout décocher</button></div>
-      <div class="conjugaisonGroupes">${CJ_GROUPES.map(([groupe, verbes]) => groupeDeVerbesHtml(groupe, verbes, verbesChoisis)).join("")}</div>
+    const groupes = CJ_GROUPES.map(([groupe, verbes]) => groupeDeVerbesHtml(groupe, verbes, verbesChoisis));
+    const temps = Object.entries(CJ_TEMPS).map(
+      ([cle, unTemps]) =>
+        html`<label class="pastilleChoix${modele.temps.includes(cle) ? " on" : ""}" style="--c:${unTemps.couleur}"><input type="checkbox" \
+data-temps="${cle}"${modele.temps.includes(cle) ? html` checked` : ""}>${unTemps.nom}</label>`
+    );
+    const sujetsHtml = A4.seg("sujets", modele.sujets, [
+      ["mixte", "Pronoms et noms"],
+      ["pronoms", "Pronoms"],
+      ["pronoms-seuls", "Pronom + verbe seul"],
+    ]);
+    const policeHtml = A4.seg("police", modele.police, [
+      ["script", "Script"],
+      ["cursive", "Cursive"],
+    ]);
+    const exercices = Object.entries(exemples).map(
+      ([
+        cle,
+        nom,
+      ]) => html`<div class="editeurLigne"><span style="width:auto;flex:1">${nom}</span><div class="boutonsSegmentes"><button class="btn" data-exercice="${cle}" \
+data-variation="-1">${html.brut(svg("moins"))}</button><b class="modeleNombreLignes">${modele.exercices[cle] || 0}</b><button class="btn" data-exercice="${cle}" \
+data-variation="1">${html.brut(svg("ajouter"))}</button></div></div>`
+    );
+    return html`<h3>1. Les verbes <span class="small">(${modele.verbes.length})</span></h3>
+      <div class="editeurLigne"><button class="btn mini" data-pre="cp">Sélection CP</button><button class="btn mini" data-pre="prog">Verbes du cycle 2</button><button class="btn mini" \
+data-pre="rien">Tout décocher</button></div>
+      <div class="conjugaisonGroupes">${groupes}</div>
       <h3>2. Les temps</h3>
-      <div class="conjugaisonPastilles">${Object.entries(CJ_TEMPS)
-        .map(
-          ([cle, temps]) =>
-            `<label class="pastilleChoix${modele.temps.includes(cle) ? " on" : ""}" style="--c:${temps.couleur}">` +
-            `<input type="checkbox" data-temps="${cle}"${modele.temps.includes(cle) ? " checked" : ""}>${esc(temps.nom)}</label>`
-        )
-        .join("")}</div>
+      <div class="conjugaisonPastilles">${temps}</div>
       <h3>3. Les personnes et les phrases</h3>
       <div class="editeurLigne"><span>Personnes</span><div class="conjugaisonPastilles">${personnesHtml(modele)}</div></div>
-      <div class="editeurLigne"><span>Sujets</span>${A4.seg("sujets", modele.sujets, [
-        ["mixte", "Pronoms et noms"],
-        ["pronoms", "Pronoms"],
-        ["pronoms-seuls", "Pronom + verbe seul"],
-      ])}</div>
-      <div class="editeurLigne"><span></span><label class="caseACocher">` +
-      `<input type="checkbox" id="conjugaisonMarqueurs"${modele.marqueurs ? " checked" : ""}> Indicateur de temps (Hier, Demain…)</label>` +
-      `</div>
-      <div class="editeurLigne"><span>Écriture</span>${A4.seg("police", modele.police, [
-        ["script", "Script"],
-        ["cursive", "Cursive"],
-      ])}</div>
+      <div class="editeurLigne"><span>Sujets</span>${html.brut(sujetsHtml)}</div>
+      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" \
+id="conjugaisonMarqueurs"${modele.marqueurs ? html` checked` : ""}> Indicateur de temps (Hier, Demain…)</label></div>
+      <div class="editeurLigne"><span>Écriture</span>${html.brut(policeHtml)}</div>
       <h3>4. Les exercices</h3>
-      ${Object.entries(exemples)
-        .map(
-          ([cle, temps]) =>
-            `<div class="editeurLigne"><span style="width:auto;flex:1">${temps}</span>` +
-            `<div class="boutonsSegmentes">` +
-            `<button class="btn" data-exercice="${cle}" data-variation="-1">${svg("moins")}</button>` +
-            `<b class="modeleNombreLignes">${modele.exercices[cle] || 0}</b>` +
-            `<button class="btn" data-exercice="${cle}" data-variation="1">${svg("ajouter")}</button></div></div>`
-        )
-        .join("")}`
-    );
+      ${exercices}`;
   },
   /* les verbes, les groupes, les temps, les personnes */
   brancherVerbes(forme) {
@@ -924,11 +914,11 @@ const GenConjug = {
     A4.apercu(zone, pages, { css: this.CSS });
     const nombreQuestions = Object.values(modele.exercices).reduce((somme, nombre) => somme + (nombre || 0), 0);
     if (!modele.verbes.length || !modele.temps.length)
-      $("#cgInfo", this.zone).innerHTML = `<span class="meTrop">Choisissez au moins un verbe et un temps.</span>`;
+      $("#cgInfo", this.zone).innerHTML = html`<span class="meTrop">Choisissez au moins un verbe et un temps.</span>`;
     else
       $("#cgInfo", this.zone).innerHTML =
-        `${modele.verbes.length} verbe${modele.verbes.length > 1 ? "s" : ""} · ${modele.temps.length} temps · ` +
-        `${nombreQuestions} question${nombreQuestions > 1 ? "s" : ""} · ${pages.length} page${pages.length > 1 ? "s" : ""}`;
+        html`${modele.verbes.length} verbe${modele.verbes.length > 1 ? "s" : ""} · ${modele.temps.length} temps · \
+${nombreQuestions} question${nombreQuestions > 1 ? "s" : ""} · ${pages.length} page${pages.length > 1 ? "s" : ""}`;
   },
 };
 Preparer.declarerOutil("conjugaison", {

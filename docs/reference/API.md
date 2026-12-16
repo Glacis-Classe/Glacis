@@ -255,7 +255,7 @@ Boutons conventionnels dans le HTML : `data-annuler` (Annuler) et `data-ok` (act
   (`edt-grille-gestes.js`, `edt-grille-panneau.js`) ; une partie ajoute ses membres, elle n'en remplace pas.
   `EdtGrille.dessiner(z, quoi, cols, {detail, reserve})`, `fermer()`, `mise(plans, H)`, `places(plan, nivs, sauf)`.
 - **`ExportPdf`** (`documents/export-pdf.js`, dans preparer/ jusqu'au lot 11) : ajoute un bouton « PDF » à côté de **chaque bouton de Préparer marqué
-  `data-imprimer`** (observateur de mutations gardé, voir dettes) ; `ExportPdf.enregistrer(bouton)`
+  `data-imprimer`** (observateur de mutations gardé, voir dettes connues de l'atelier) ; `ExportPdf.enregistrer(bouton)`
   rend la fiche en image et écrit le PDF. `RitPdf` fait de même pour les rituels.
 - **`Docs.declarerTableaux({lecture, extLecture, restaurer})`** (lot 12, `documents/documents.js`) : Tableau › Lecture
   (`tableaux/lecture.js` : `Lecture`, `EXT_LECT`) et la reprise d'un tableau enregistré (`tableaux/tableaux.js` :

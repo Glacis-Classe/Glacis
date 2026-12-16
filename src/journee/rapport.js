@@ -10,7 +10,7 @@
      met à jour après chaque geste (EcranJournee.declarerFin).
    Pourquoi ainsi : lundiDe (le lundi d'une semaine) est dans calendrier/ : les métiers l'importaient
      d'ici. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import {
   dateTexte,
   heureTexte,
@@ -102,6 +102,35 @@ const hhmm = isoStr => {
   const x = new Date(isoStr);
   return `${x.getHours()} h ${String(x.getMinutes()).padStart(2, "0")}`;
 };
+/* une case de tableau markdown ne peut contenir ni « | » ni retour à la ligne */
+const caseMarkdown = valeur =>
+  String(valeur || "")
+    .replace(/\|/g, "/")
+    .replace(/\n/g, " ");
+/* le statut d'une ligne : son icône et son nom, ou « non renseignée » */
+const texteDuStatut = statut => (statut ? statut.icone + " " + statut.nom : "? non renseignée");
+/* la note de l'enseignant, puis celle du remplaçant */
+const noteDeLActivite = e =>
+  [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
+/** La ligne de tableau d'une activité, sa ligne « À reprendre » si elle est faite en partie, pas faite ou passée, et
+ *  si elle est faite. */
+function ligneDActivite(creneau, i, date, journal) {
+  const e = entreeBilan(journal, creneau, i);
+  const statutLigne = e?.statut ? STATUTS[e.statut] : null;
+  const reel = e?.debut && e?.fin ? `${hhmm(e.debut)} – ${hhmm(e.fin)}` : "";
+  const note = noteDeLActivite(e);
+  const ligne =
+    `| ${plage(creneau)} | ${caseMarkdown(creneau.titre)} | ${caseMarkdown(creneau.contenu || creneau.detail)} ` +
+    `| ${texteDuStatut(statutLigne)} | ${reel} | ${caseMarkdown(note)} |`;
+  const aReprendre = e && ["partiel", "nonfait", "passe"].includes(e.statut);
+  const contenuRepris = creneau.contenu ? " : " + creneau.contenu : "",
+    noteReprise = note ? " — " + note : "";
+  const reprise = aReprendre
+    ? `- ${majuscule(JOURS[date.getDay()])} · ${creneau.titre} (${statutLigne.nom.toLowerCase()})${contenuRepris}${noteReprise}`
+    : null;
+  return { ligne, reprise, faite: e?.statut === "fait" };
+}
+
 /** Le rapport de la semaine : rédiger (texte), enregistrer dans le dossier « rapports » (ecrire), ouvrir. */
 const Rapport = {
   lundi: null,
@@ -146,26 +175,11 @@ const Rapport = {
       // une ligne de tableau par activité (les pauses sont sautées) ; le statut vient du bilan du jour
       plan.forEach((creneau, i) => {
         if (creneau.type === "pause") return;
-        const e = entreeBilan(etatDeroule.journal, creneau, i);
-        const statutLigne = e?.statut ? STATUTS[e.statut] : null;
+        const activite = ligneDActivite(creneau, i, date, etatDeroule.journal);
         total++;
-        if (e?.statut === "fait") faites++;
-        const reel = e?.debut && e?.fin ? `${hhmm(e.debut)} – ${hhmm(e.fin)}` : "";
-        const note = [e?.note, e?.noteRemplacant ? "Remplaçant : " + e.noteRemplacant : ""].filter(Boolean).join(" / ");
-        // une case de tableau markdown ne peut contenir ni « | » ni retour à la ligne
-        const cell = valeur =>
-          String(valeur || "")
-            .replace(/\|/g, "/")
-            .replace(/\n/g, " ");
-        lignes.push(
-          `| ${plage(creneau)} | ${cell(creneau.titre)} | ${cell(creneau.contenu || creneau.detail)} ` +
-            `| ${statutLigne ? statutLigne.icone + " " + statutLigne.nom : "? non renseignée"} | ${reel} | ${cell(note)} |`
-        );
-        // une activité faite en partie, pas faite ou passée est reprise dans « À reprendre »
-        if (e && ["partiel", "nonfait", "passe"].includes(e.statut))
-          aReprendre.push(
-            `- ${majuscule(JOURS[date.getDay()])} · ${creneau.titre} (${statutLigne.nom.toLowerCase()})${creneau.contenu ? " : " + creneau.contenu : ""}${note ? " — " + note : ""}`
-          );
+        if (activite.faite) faites++;
+        lignes.push(activite.ligne);
+        if (activite.reprise) aReprendre.push(activite.reprise);
       });
       if (j.messageRemplacant) lignes.push("", `Message du remplaçant : ${j.messageRemplacant}`);
       lignes.push("");
@@ -213,23 +227,19 @@ const Rapport = {
     const texte = await this.texte(this.lundi);
     const bilan = Store.get("cj").bilans?.[texteDeLaDate(this.lundi)] || "";
     // le panneau : semaine avec flèches, texte du rapport, zone du bilan, boutons
-    corps.innerHTML =
-      `<div class="panneauEnColonne">
+    const ouEstLeRapport = Store.dir
+      ? html`Enregistré dans <b>${this.nomFichier(this.lundi)}</b> : vous pouvez utiliser ce fichier pour préparer la suite.`
+      : "Dossier non connecté : utilisez « Télécharger ».";
+    const rapportHtml = mdVersHtml(texte);
+    corps.innerHTML = html`<div class="panneauEnColonne">
       <div class="enTeteNavigation"><button class="btn" data-saut-jours="-7">‹</button><b>Semaine du ${dateTexte(this.lundi)}</b><button class="btn" data-saut-jours="7">›</button></div>
-      <div class="rpTxt">${mdVersHtml(texte)}</div>
+      <div class="rpTxt">${rapportHtml}</div>
       <label class="small">Mon bilan de la semaine (facultatif, ajouté au rapport) :</label>
-      <textarea id="rpBilan" rows="2">${esc(bilan)}</textarea>
-      <div class="rangeeBoutonsBas">` +
-      `<span class="small">${
-        Store.dir
-          ? `Enregistré dans <b>${esc(this.nomFichier(this.lundi))}</b> : vous ` +
-            `pouvez ` +
-            `utiliser ce fichier pour préparer la suite.`
-          : "Dossier non connecté : utilisez « Télécharger »."
-      }</span><span style="flex:1"></span>
-        <button class="btn" id="boutonCopierRapportSemaine">Copier le texte</button>` +
-      `<button class="btn" id="boutonTelechargerRapportSemaine">Télécharger</button>` +
-      `<button class="btn actionPrincipale" id="boutonValiderRapportSemaine">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
+      <textarea id="rpBilan" rows="2">${bilan}</textarea>
+      <div class="rangeeBoutonsBas"><span class="small">${ouEstLeRapport}</span><span style="flex:1"></span>
+        <button class="btn" id="boutonCopierRapportSemaine">Copier le texte</button>\
+<button class="btn" id="boutonTelechargerRapportSemaine">Télécharger</button>\
+<button class="btn actionPrincipale" id="boutonValiderRapportSemaine">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
     // flèches : semaine précédente ou suivante (7 jours)
     corps.querySelectorAll("[data-saut-jours]").forEach(
       element =>
@@ -270,35 +280,34 @@ const Rapport = {
   },
 };
 /** Le HTML d'un texte écrit en Markdown simple (titres, listes, tableaux…) : l'affichage des rapports.
- *  @param {string} md @returns {string} */
+ *  @param {string} markdown @returns {string} un morceau html`…` */
 function mdVersHtml(markdown) {
-  const out = [];
-  let table = null;
+  const morceaux = [];
+  let table = null; // les lignes du tableau en cours d'écriture
+  /** Pose le tableau fini parmi les morceaux. */
+  const fermerLaTable = () => {
+    if (table) morceaux.push(html`<table>${table}</table>`);
+    table = null;
+  };
   for (const ligne of markdown.split("\n")) {
     if (/^\|/.test(ligne)) {
       if (/^\|---/.test(ligne)) continue;
-      const html = ligne
+      const cellules = ligne
         .slice(1, -1)
         .split("|")
         .map(ligne => ligne.trim());
-      if (!table) {
-        table = [];
-        out.push("<table>");
-        out.push("<tr>" + html.map(cellule => `<th>${esc(cellule)}</th>`).join("") + "</tr>");
-      } else out.push("<tr>" + html.map(cellule => `<td>${esc(cellule)}</td>`).join("") + "</tr>");
+      if (!table) table = [html`<tr>${cellules.map(cellule => html`<th>${cellule}</th>`)}</tr>`];
+      else table.push(html`<tr>${cellules.map(cellule => html`<td>${cellule}</td>`)}</tr>`);
       continue;
     }
-    if (table) {
-      out.push("</table>");
-      table = null;
-    }
-    if (/^# /.test(ligne)) out.push(`<h2>${esc(ligne.slice(2))}</h2>`);
-    else if (/^## /.test(ligne)) out.push(`<h3>${esc(ligne.slice(3))}</h3>`);
-    else if (/^- /.test(ligne)) out.push(`<div class="puceRapport">• ${esc(ligne.slice(2))}</div>`);
-    else if (ligne.trim()) out.push(`<p>${esc(ligne)}</p>`);
+    fermerLaTable();
+    if (/^# /.test(ligne)) morceaux.push(html`<h2>${ligne.slice(2)}</h2>`);
+    else if (/^## /.test(ligne)) morceaux.push(html`<h3>${ligne.slice(3)}</h3>`);
+    else if (/^- /.test(ligne)) morceaux.push(html`<div class="puceRapport">• ${ligne.slice(2)}</div>`);
+    else if (ligne.trim()) morceaux.push(html`<p>${ligne}</p>`);
   }
-  if (table) out.push("</table>");
-  return out.join("");
+  fermerLaTable();
+  return html`${morceaux}`;
 }
 
 /** ---------- Fin de semaine (audit de l'assistant) ----------

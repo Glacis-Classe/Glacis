@@ -5,7 +5,7 @@
      compteurs-formes.js ; pastilleCouleur sert aussi au graphisme.
    Données : lit et écrit reglages/preferences.json, section « prep », clé « compteurs » (par A4).
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { CPT_FORMES, FormesDesCompteurs } from "./compteurs-formes.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
@@ -36,8 +36,8 @@ const COUL_NOM = {
 };
 /** Une pastille de couleur à choisir (Compteurs, Graphisme). @param {string} c la couleur @param {boolean} choisie @returns {string} */
 const pastilleCouleur = (teinte, choisie) =>
-  `<button type="button" class="pastilleTeinte${choisie ? " on" : ""}" data-teinte="${teinte}" style="background:${teinte}"` +
-  ` title="${COUL_NOM[teinte] || teinte}" aria-label="${COUL_NOM[teinte] || teinte}" aria-pressed="${!!choisie}"></button>`;
+  html`<button type="button" class="pastilleTeinte${choisie ? " on" : ""}" data-teinte="${teinte}" style="background:${teinte}" title="${COUL_NOM[teinte] || teinte}" \
+aria-label="${COUL_NOM[teinte] || teinte}" aria-pressed="${!!choisie}"></button>`;
 /** Les réglages de départ d'un compteur. */
 const CPT_DEF = () => ({
   crans: 20,
@@ -320,11 +320,9 @@ const GenCompteurs = {
   /** Dessine l'écran dans la zone donnée. */
   rendre(zone) {
     this.zone = zone;
-    zone.innerHTML =
-      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="cptForm"></div>` +
-      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cptInfo"></b><span style="flex:1">` +
-      `</span>${BarreSortie.imprimer("cptImp", "Imprimer", "Compteurs")}</div>` +
-      `<div class="meZone a4Zone" id="cptZone"></div></div></div>`;
+    const boutonImprimerHtml = BarreSortie.imprimer("cptImp", "Imprimer", "Compteurs");
+    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" id="cptForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="cptInfo">\
+</b><span style="flex:1"></span>${html.brut(boutonImprimerHtml)}</div><div class="meZone a4Zone" id="cptZone"></div></div></div>`;
     $("#cptImp", zone).onclick = () =>
       A4.imprimer("Compteurs de réussite", this.pages(this.modele()), { css: this.CSS });
     this.formulaire();
@@ -342,68 +340,59 @@ const GenCompteurs = {
   },
   /* le formulaire : la jauge, les paliers, la page */
   htmlFormulaire(modele) {
-    return (
-      `<h3>1. La jauge</h3>
-      <div class="editeurLigne"><span>Jauge</span>${A4.seg(
-        "forme",
-        modele.forme,
-        Object.entries(CPT_FORMES)
-          .filter(([, x]) => !x.mat)
-          .map(([cle, x]) => [cle, x.nom])
-      )}</div>
-      <div class="editeurLigne cptFm"><span>Illustrée</span>${A4.seg(
-        "forme",
-        modele.forme,
-        Object.entries(CPT_FORMES)
-          .filter(([, x]) => x.mat)
-          .map(([cle, x]) => [cle, x.nom])
-      )}</div>
-      <div class="editeurLigne"><span>Crans</span>` +
-      `<input aria-label="Crans" type="number" min="1" max="${CPT_FORMES[modele.forme]?.max || 250}" id="compteurCrans" value="${modele.crans}" style="width:5rem"> ` +
-      `<span class="small">un cran = une réussite (1 à ${CPT_FORMES[modele.forme]?.max || 250})</span></div>
-      <div class="editeurLigne"><span>Maternelle</span>` +
-      `<button class="btn mini" id="cptMat">Chemin de 10 à colorier, 2 par page</button>` +
-      `<button class="btn mini" id="cptMat2">Gommettes : 12 cases, 4 par page</button></div>
-      <div class="editeurLigne"><span>Nombres</span>${A4.seg("chiffres", modele.chiffres, [
+    // les réglages à boutons (jauge, nombres, couleur, format), puis les paliers, puis la page
+    const formes = mat =>
+      Object.entries(CPT_FORMES)
+        .filter(([, x]) => !!x.mat === mat)
+        .map(([cle, x]) => [cle, x.nom]);
+    const jaugeHtml = A4.seg("forme", modele.forme, formes(false)),
+      illustreeHtml = A4.seg("forme", modele.forme, formes(true)),
+      chiffresHtml = A4.seg("chiffres", modele.chiffres, [
         ["auto", "Automatique"],
         ["tous", "Tous"],
         ["aucun", "Aucun"],
-      ])}</div>
-      <div class="editeurLigne"><span>Légende</span>` +
-      `<input aria-label="Légende" id="compteurPremiereLegende" value="${esc(modele.premiereLegende)}" placeholder="Ligne 1 : l'exercice, la compétence…" style="flex:1"></div>
-      <div class="editeurLigne"><span></span><input id="compteurSecondeLegende" value="${esc(modele.secondeLegende)}" placeholder="Ligne 2 (facultatif) : la date, la période…" style="flex:1"></div>
-      <h3>2. Les paliers de réussite</h3>
-      <div class="editeurLigne"><span>Couleur</span>${A4.seg("couleur", modele.couleur, [
+      ]),
+      couleurHtml = A4.seg("couleur", modele.couleur, [
         [true, "En couleur"],
         [false, "À colorier (noir et blanc)"],
-      ])}</div>
-      <div class="cptPs">${
-        modele.paliers
-          .map(
-            (
-              palier,
-              i
-            ) => `<div class="cptPa" data-palier="${i}"><span class="pastillesTeintes">${CPT_COUL.map(teinte => pastilleCouleur(teinte, palier.couleur === teinte)).join("")}</span>
-          <label>jusqu'à <input type="number" min="5" max="100" step="5" value="${palier.limite}" data-limite${i === modele.paliers.length - 1 ? " disabled" : ""}> %</label>
-          <input class="cptNom" value="${esc(palier.nom || "")}" placeholder="Nom (facultatif)" data-nom>
-          <button class="btn mini" data-x title="Retirer ce palier">${svg("fermer")}</button></div>`
-          )
-          .join("") || `<p class="small">Aucun palier : la jauge est d'une seule couleur.</p>`
-      }</div>
-      <div class="editeurLigne"><button class="btn mini" id="cptAdd"${modele.paliers.length >= 6 ? " disabled" : ""}>+ Palier</button>` +
-      `<button class="btn mini" id="compteurPaliersQuarts">4 quarts</button>` +
-      `<button class="btn mini" id="compteurPaliersMetaux">Bronze · Argent · Or</button></div>
-      <h3>3. La page</h3>
-      <div class="editeurLigne"><span>Format</span>${A4.seg(
+      ]),
+      formatHtml = A4.seg(
         "format",
         modele.format,
         Object.entries(CPT_FORMATS).map(([cle, x]) => [cle, x.nom])
-      )}</div>
-      <div class="editeurLigne"><span>Nombre</span>` +
-      `<input aria-label="Nombre" type="number" min="1" max="60" id="compteurNombre" value="${modele.nombreCompteurs}" style="width:5rem"> ` +
-      `<span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
-      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="compteurAvecPrenom"${modele.prenom ? " checked" : ""}> Ligne « Prénom »</label></div>`
+      );
+    const maximum = CPT_FORMES[modele.forme]?.max || 250;
+    const dernier = modele.paliers.length - 1;
+    const paliers = modele.paliers.map(
+      (
+        palier,
+        i
+      ) => html`<div class="cptPa" data-palier="${i}"><span class="pastillesTeintes">${CPT_COUL.map(teinte => pastilleCouleur(teinte, palier.couleur === teinte))}</span>
+          <label>jusqu'à <input type="number" min="5" max="100" step="5" value="${palier.limite}" data-limite${i === dernier ? html` disabled` : ""}> %</label>
+          <input class="cptNom" value="${palier.nom || ""}" placeholder="Nom (facultatif)" data-nom>
+          <button class="btn mini" data-x title="Retirer ce palier">${html.brut(svg("fermer"))}</button></div>`
     );
+    return html`<h3>1. La jauge</h3>
+      <div class="editeurLigne"><span>Jauge</span>${html.brut(jaugeHtml)}</div>
+      <div class="editeurLigne cptFm"><span>Illustrée</span>${html.brut(illustreeHtml)}</div>
+      <div class="editeurLigne"><span>Crans</span><input aria-label="Crans" type="number" min="1" max="${maximum}" id="compteurCrans" value="${modele.crans}" \
+style="width:5rem"> <span class="small">un cran = une réussite (1 à ${maximum})</span></div>
+      <div class="editeurLigne"><span>Maternelle</span><button class="btn mini" id="cptMat">Chemin de 10 à colorier, 2 par page</button>\
+<button class="btn mini" id="cptMat2">Gommettes : 12 cases, 4 par page</button></div>
+      <div class="editeurLigne"><span>Nombres</span>${html.brut(chiffresHtml)}</div>
+      <div class="editeurLigne"><span>Légende</span><input aria-label="Légende" id="compteurPremiereLegende" value="${modele.premiereLegende}" placeholder="Ligne 1 : l'exercice, la compétence…" \
+style="flex:1"></div>
+      <div class="editeurLigne"><span></span><input id="compteurSecondeLegende" value="${modele.secondeLegende}" placeholder="Ligne 2 (facultatif) : la date, la période…" style="flex:1"></div>
+      <h3>2. Les paliers de réussite</h3>
+      <div class="editeurLigne"><span>Couleur</span>${html.brut(couleurHtml)}</div>
+      <div class="cptPs">${paliers.length ? paliers : html`<p class="small">Aucun palier : la jauge est d'une seule couleur.</p>`}</div>
+      <div class="editeurLigne"><button class="btn mini" id="cptAdd"${modele.paliers.length >= 6 ? html` disabled` : ""}>+ Palier</button>\
+<button class="btn mini" id="compteurPaliersQuarts">4 quarts</button><button class="btn mini" id="compteurPaliersMetaux">Bronze · Argent · Or</button></div>
+      <h3>3. La page</h3>
+      <div class="editeurLigne"><span>Format</span>${html.brut(formatHtml)}</div>
+      <div class="editeurLigne"><span>Nombre</span><input aria-label="Nombre" type="number" min="1" max="60" id="compteurNombre" value="${modele.nombreCompteurs}" \
+style="width:5rem"> <span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
+      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="compteurAvecPrenom"${modele.prenom ? html` checked` : ""}> Ligne « Prénom »</label></div>`;
   },
   /* les réglages de la jauge (forme, crans, matériel, nombre) */
   brancherJauge(formulaire) {

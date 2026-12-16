@@ -5,7 +5,7 @@
      le brouillon de la fiche en cours dans IndexedDB (clé « atelier:brouillon », par IDB).
    Accroches : déclare la donnée « atelier » ; ajoute ses membres à Atelier (declarerPartie) ; pose Atelier.BANQUE à la fin du fichier, à partir des thèmes
      de AtelierBanque ; écoute « afterprint » le temps d'une impression. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { declarerDonnee, DossierRetenu, Store } from "../coeur/stockage.js";
@@ -276,7 +276,7 @@ Atelier.declarerPartie({
     Atelier.ecrireFiches(liste);
     Atelier.enr = Atelier.signature();
     Atelier.dessiner();
-    toast("« " + esc(Atelier.doc.nom) + " » est dans Mes fiches.");
+    toast(html`« ${Atelier.doc.nom} » est dans Mes fiches.`);
   },
 
   /* ---------- contrôle des fiches relues (sécurité) ----------
@@ -375,10 +375,10 @@ Atelier.declarerPartie({
   async avantDeQuitter() {
     if (!Atelier.sale()) return true;
     const reponse = await Dialogue.ouvrir(
-      `<h3>Changements non enregistrés</h3><p>« ${esc(Atelier.doc.nom)} » ${Atelier.doc.id ? "a été modifiée depuis son dernier enregistrement" : "n'est pas encore dans Mes fiches"}.</p>
-      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>` +
-        `<button class="btn" data-sans>Continuer sans enregistrer</button>` +
-        `<button class="btn actionPrincipale" data-enr>Enregistrer d'abord</button></div>`,
+      html`<h3>Changements non enregistrés</h3><p>« ${Atelier.doc.nom} » ${Atelier.doc.id ? "a été modifiée depuis son dernier enregistrement" : "n'est pas encore dans Mes fiches"}.</p>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>\
+<button class="btn" data-sans>Continuer sans enregistrer</button>\
+<button class="btn actionPrincipale" data-enr>Enregistrer d'abord</button></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = () => fermer(null);
         $("[data-sans]", dialogue).onclick = () => fermer("sans");
@@ -409,20 +409,20 @@ Atelier.declarerPartie({
   seg: (attr, liste, actif) => {
     const boutons = liste.map(
       ([valeur, libelle]) =>
-        `<button type="button" class="btn${valeur === actif ? " on" : ""}" data-${attr}="${esc(valeur)}">${esc(libelle)}</button>`
+        html`<button type="button" class="btn${valeur === actif ? " on" : ""}" ${html`data-${attr}`}="${valeur}">${libelle}</button>`
     );
-    return `<span class="boutonsSegmentes">${boutons.join("")}</span>`;
+    return html`<span class="boutonsSegmentes">${boutons}</span>`;
   },
 
   /** Écrit les groupes de cartes avec leur titre. */
-  groupes: liste =>
-    liste
-      .filter(([, cartes]) => cartes.length)
-      .map(
-        ([titreGroupe, cartes]) =>
-          `${titreGroupe ? `<h4 class="atGroupe">${esc(titreGroupe)}</h4>` : ""}<div class="atGrille">${cartes.join("")}</div>`
-      )
-      .join(""),
+  groupes(liste) {
+    const presents = liste.filter(([, cartes]) => cartes.length);
+    if (!presents.length) return "";
+    return html`${presents.map(
+      ([titreGroupe, cartes]) =>
+        html`${titreGroupe ? html`<h4 class="atGroupe">${titreGroupe}</h4>` : ""}<div class="atGrille">${cartes}</div>`
+    )}`;
+  },
 
   domOrdre: () => Object.keys(AtelierBanque.domaines()),
 
@@ -442,16 +442,15 @@ Atelier.declarerPartie({
   },
 
   selNiv: (attr, valeur, i) =>
-    `<select ${attr}="${i}" aria-label="Niveau"><option value="">Niveau…</option>${Atelier.NIV.map(niveau => `<option${niveau === valeur ? " selected" : ""}>${niveau}</option>`).join("")}</select>`,
+    html`<select ${html`${attr}`}="${i}" aria-label="Niveau">\
+<option value="">Niveau…</option>${Atelier.NIV.map(niveau => html`<option${niveau === valeur ? html` selected` : ""}>${niveau}</option>`)}</select>`,
 
   /** Écrit le menu de choix du domaine. */
   selDom: (attr, valeur, i) =>
-    `<select ${attr}="${i}" aria-label="Domaine"><option value="">Domaine…</option>${Atelier.domOrdre()
-      .map(
-        domaine =>
-          `<option value="${domaine}"${domaine === valeur ? " selected" : ""}>${esc(AtelierBanque.domaines()[domaine])}</option>`
-      )
-      .join("")}</select>`,
+    html`<select ${html`${attr}`}="${i}" aria-label="Domaine"><option value="">Domaine…</option>${Atelier.domOrdre().map(
+      domaine =>
+        html`<option value="${domaine}"${domaine === valeur ? html` selected` : ""}>${AtelierBanque.domaines()[domaine]}</option>`
+    )}</select>`,
 
   /** Ouvre la fenêtre des fiches (les miennes ou la banque). */
   ouvrirFiches(onglet = "miennes") {
@@ -459,10 +458,10 @@ Atelier.declarerPartie({
     Atelier.FL.fmt ||= Atelier.doc.format;
     const etat = { ong: onglet, fermer: null };
     Dialogue.ouvrir(
-      `<div class="atDlgT"><h3>Fiches</h3><span class="boutonsSegmentes">` +
-        `<button type="button" class="btn" data-ong="miennes">Mes fiches</button>` +
-        `<button type="button" class="btn" data-ong="banque">Banque</button></span>
-        <input type="search" class="atCherche" id="atCherche" placeholder="Chercher…" aria-label="Chercher une fiche" value="${esc(Atelier.FL.recherche)}"></div>
+      html`<div class="atDlgT"><h3>Fiches</h3><span class="boutonsSegmentes">\
+<button type="button" class="btn" data-ong="miennes">Mes fiches</button>\
+<button type="button" class="btn" data-ong="banque">Banque</button></span>
+        <input type="search" class="atCherche" id="atCherche" placeholder="Chercher…" aria-label="Chercher une fiche" value="${Atelier.FL.recherche}"></div>
       <div class="atFiltres" id="atFiltres"></div><div class="atBanque" id="atListe"></div><p class="atAide" id="atAideF"></p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Fermer</button></div>`,
       (dialogue, fermer) => {
@@ -493,23 +492,22 @@ Atelier.declarerPartie({
       const doms = Atelier.domOrdre().filter(domaine => Atelier.BANQUE.some(modele => modele.domaine === domaine));
       // le domaine choisi n'a plus de modèle : on prend le premier
       if (!doms.includes(Atelier.FL.dom)) Atelier.FL.dom = doms[0];
-      return (
-        Atelier.seg(
-          "n",
-          Atelier.NIV.map(niveau => [niveau, niveau]),
-          Atelier.FL.niv
-        ) +
-        Atelier.seg(
-          "d",
-          doms.map(domaine => [domaine, AtelierBanque.court(domaine)]),
-          Atelier.FL.dom
-        ) +
-        Atelier.seg(
-          "bf",
-          Object.entries(Atelier.FORMATS).map(([cleFormat, x]) => [cleFormat, x.nom]),
-          Atelier.FL.fmt
-        )
+      const niveauxSeg = Atelier.seg(
+        "n",
+        Atelier.NIV.map(niveau => [niveau, niveau]),
+        Atelier.FL.niv
       );
+      const domainesSeg = Atelier.seg(
+        "d",
+        doms.map(domaine => [domaine, AtelierBanque.court(domaine)]),
+        Atelier.FL.dom
+      );
+      const formatsSeg = Atelier.seg(
+        "bf",
+        Object.entries(Atelier.FORMATS).map(([cleFormat, x]) => [cleFormat, x.nom]),
+        Atelier.FL.fmt
+      );
+      return html`${niveauxSeg}${domainesSeg}${formatsSeg}`;
     }
     // onglet « Mes fiches » : filtres limités aux niveaux et domaines réellement utilisés
     const niveaux = Atelier.NIV.filter(niveau => fiches.some(fiche => fiche.niveau === niveau)),
@@ -520,11 +518,9 @@ Atelier.declarerPartie({
     // les filtres n'apparaissent que s'ils servent : plusieurs fiches de niveaux ou de domaines différents, ou des fiches à classer
     const aClasser = fiches.some(fiche => !fiche.domaine);
     const filtresUtiles = fiches.length > 1 && (niveaux.length > 1 || doms.length > 1 || aClasser);
-    return (
-      `<button type="button" class="btn" data-neuve="a5">${svg("ajouter")} Fiche vierge A5</button>` +
-      `<button type="button" class="btn" data-neuve="a4">${svg("ajouter")} Fiche vierge A4</button>` +
-      (filtresUtiles ? Atelier.filtresDeMesFiches(niveaux, doms, aClasser) : "")
-    );
+    return html`<button type="button" class="btn" data-neuve="a5">${html.brut(svg("ajouter"))} Fiche vierge A5</button>\
+<button type="button" class="btn" data-neuve="a4">${html.brut(svg("ajouter"))} Fiche vierge A4</button>\
+${filtresUtiles && Atelier.filtresDeMesFiches(niveaux, doms, aClasser)}`;
   },
   /** Les filtres de « Mes fiches » : par niveau, puis par domaine (et « À classer »). */
   filtresDeMesFiches(niveaux, doms, aClasser) {
@@ -533,10 +529,8 @@ Atelier.declarerPartie({
       ...doms.map(domaine => [domaine, AtelierBanque.court(domaine)]),
       ...(aClasser ? [["-", "À classer"]] : []),
     ];
-    return (
-      Atelier.seg("mn", [["", "Tous"], ...niveaux.map(niveau => [niveau, niveau])], Atelier.FL.mNiv) +
-      Atelier.seg("md", domaines, Atelier.FL.mDom)
-    );
+    const niveauxSeg = Atelier.seg("mn", [["", "Tous"], ...niveaux.map(niveau => [niveau, niveau])], Atelier.FL.mNiv);
+    return html`${niveauxSeg}${Atelier.seg("md", domaines, Atelier.FL.mDom)}`;
   },
   /** Écrit la liste des fiches à montrer. */
   listeFiches(onglet) {
@@ -556,18 +550,16 @@ Atelier.declarerPartie({
       const carte = modele => {
         const pages = modele.fabriquer(),
           i = Atelier.BANQUE.indexOf(modele);
-        return (
-          `<div class="atCarte">${Atelier.mini(pages[0], modele.fmt, 170)}<b>${esc(modele.titre)}</b>` +
-          `<small>${esc(Atelier.libelle(modele.niveau, modele.domaine, modele.sous))} ` +
-          `· ${esc(Atelier.FORMATS[modele.fmt].nom)}${pages.length > 1 ? ` · ${pages.length} pages` : ""}</small>` +
-          `${modele.note ? `<small class="atNote" title="${esc(modele.note)}">${esc(modele.note)}</small>` : ""}
-          <div class="atActions"><button type="button" class="btn actionPrincipale" data-o="${i}">Ouvrir une ` +
-          `copie</button>${vide || Atelier.doc.format !== modele.fmt ? "" : `<button type="button" class="btn" data-ajouter-fiche="${i}">Ajouter à la suite</button>`}</div></div>`
-        );
+        return html`<div class="atCarte">${Atelier.mini(pages[0], modele.fmt, 170)}<b>${modele.titre}</b>\
+<small>${Atelier.libelle(modele.niveau, modele.domaine, modele.sous)} \
+· ${Atelier.FORMATS[modele.fmt].nom}${pages.length > 1 ? ` · ${pages.length} pages` : ""}</small>\
+${modele.note ? html`<small class="atNote" title="${modele.note}">${modele.note}</small>` : ""}
+          <div class="atActions"><button type="button" class="btn actionPrincipale" data-o="${i}">Ouvrir une \
+copie</button>${vide || Atelier.doc.format !== modele.fmt ? "" : html`<button type="button" class="btn" data-ajouter-fiche="${i}">Ajouter à la suite</button>`}</div></div>`;
       };
       if (recherche)
-        return (
-          (modeles.length
+        return html`${
+          modeles.length
             ? Atelier.groupes(
                 Atelier.NIV.flatMap(niveau =>
                   Atelier.domOrdre().map(domaine => [
@@ -576,14 +568,14 @@ Atelier.declarerPartie({
                   ])
                 )
               )
-            : `<p class="atAide">Aucune fiche de la banque ne contient « ${esc(Atelier.FL.recherche.trim())} ».</p>`) +
-          (tous.length > modeles.length
-            ? `<p class="atAide">${tous.length - modeles.length} autres fiches : précisez la recherche.</p>`
-            : "")
-        );
+            : html`<p class="atAide">Aucune fiche de la banque ne contient « ${Atelier.FL.recherche.trim()} ».</p>`
+        }${
+          tous.length > modeles.length &&
+          html`<p class="atAide">${tous.length - modeles.length} autres fiches : précisez la recherche.</p>`
+        }`;
       return (
         Atelier.ranger(modeles, carte, "") ||
-        '<p class="atAide">Pas encore de fiche pour ce niveau dans ce domaine.</p>'
+        html`<p class="atAide">Pas encore de fiche pour ce niveau dans ce domaine.</p>`
       );
     }
     const toutes = Atelier.fiches();
@@ -593,21 +585,19 @@ Atelier.declarerPartie({
       fiches = fiches.filter(fiche => (Atelier.FL.mDom === "-" ? !fiche.domaine : fiche.domaine === Atelier.FL.mDom));
     if (recherche) fiches = fiches.filter(fiche => Atelier.norm(fiche.nom).includes(recherche));
     if (!toutes.length)
-      return (
-        `<div class="atVide"><b>Aucune fiche enregistrée pour l'instant.</b>` +
-        `<br>« Enregistrer », dans la barre de l'Atelier, range la fiche affichée ici. Elle reste modifiable : on la rouvre, on la change, on l'enregistre de nouveau.</div>`
-      );
+      return html`<div class="atVide"><b>Aucune fiche enregistrée pour l'instant.</b>\
+<br>« Enregistrer », dans la barre de l'Atelier, range la fiche affichée ici. Elle reste modifiable : on la rouvre, on la change, on l'enregistre de nouveau.</div>`;
     // la carte d'une fiche : sa première page en petit, son nom à changer, son format et ses boutons
     const carte = fiche =>
-      `<div class="atCarte">${Atelier.mini(fiche.pages[0], fiche.format, 170)}<input class="atNomC champBrut" data-nom="${fiche.i}" value="${esc(fiche.nom)}" aria-label="Nom ` +
-      `de la fiche"><small>${esc(Atelier.FORMATS[fiche.format].nom)} · ${fiche.pages.length} ` +
-      `page${fiche.pages.length > 1 ? "s" : ""} ` +
-      `· ${Atelier.dateCourte(fiche.modifiee)}${fiche.id === Atelier.doc.id ? " · affichée" : ""}</small>
+      html`<div class="atCarte">${Atelier.mini(fiche.pages[0], fiche.format, 170)}<input class="atNomC champBrut" data-nom="${fiche.i}" value="${fiche.nom}" aria-label="Nom \
+de la fiche"><small>${Atelier.FORMATS[fiche.format].nom} · ${fiche.pages.length} \
+page${fiche.pages.length > 1 ? "s" : ""} \
+· ${Atelier.dateCourte(fiche.modifiee)}${fiche.id === Atelier.doc.id ? " · affichée" : ""}</small>
         <div class="atRang">${Atelier.selNiv("data-rn", fiche.niveau, fiche.i)}${Atelier.selDom("data-rd", fiche.domaine, fiche.i)}</div>
-        <div class="atActions"><button type="button" class="btn actionPrincipale" data-ouv="${fiche.i}">Ouvrir</button>` +
-      `<button type="button" class="btn" data-dup="${fiche.i}">Dupliquer</button>` +
-      `<button type="button" class="btn" data-sup="${fiche.i}">Supprimer</button></div></div>`;
-    return Atelier.ranger(fiches, carte) || '<p class="atAide">Aucune fiche ne correspond.</p>';
+        <div class="atActions"><button type="button" class="btn actionPrincipale" data-ouv="${fiche.i}">Ouvrir</button>\
+<button type="button" class="btn" data-dup="${fiche.i}">Dupliquer</button>\
+<button type="button" class="btn" data-sup="${fiche.i}">Supprimer</button></div></div>`;
+    return Atelier.ranger(fiches, carte) || html`<p class="atAide">Aucune fiche ne correspond.</p>`;
   },
   /** Redessine la fenêtre des fiches. */
   rendreFiches(etat, tout = true) {
@@ -791,25 +781,21 @@ Atelier.declarerPartie({
             );
       return {
         taille: [297, 210],
-        html: paires
-          .map(
-            ([pageGauche, pageDroite]) =>
-              `<div class="atFeuille" style="width:297mm;height:210mm">` +
-              `<div class="atDemi">${Atelier.pageNue(pageGauche, "a5")}</div>` +
-              `<div class="atDemi">${Atelier.pageNue(pageDroite, "a5")}</div></div>`
-          )
-          .join(""),
+        html: html`${paires.map(
+          ([pageGauche, pageDroite]) =>
+            html`<div class="atFeuille" style="width:297mm;height:210mm">\
+<div class="atDemi">${Atelier.pageNue(pageGauche, "a5")}</div>\
+<div class="atDemi">${Atelier.pageNue(pageDroite, "a5")}</div></div>`
+        )}`,
         n: paires.length,
       };
     }
     return {
       taille: [format.w, format.h],
-      html: pages
-        .map(
-          page =>
-            `<div class="atFeuille" style="width:${format.w}mm;height:${format.h}mm">${Atelier.pageNue(page, Atelier.doc.format)}</div>`
-        )
-        .join(""),
+      html: html`${pages.map(
+        page =>
+          html`<div class="atFeuille" style="width:${format.w}mm;height:${format.h}mm">${Atelier.pageNue(page, Atelier.doc.format)}</div>`
+      )}`,
       n: pages.length,
     };
   },
@@ -846,7 +832,7 @@ Atelier.declarerPartie({
         window.print();
       } catch (e) {
         fin();
-        toast("Impression impossible : " + esc(e.message || e), "warn");
+        toast(html`Impression impossible : ${e.message || e}`, "warn");
       }
     }, 80);
     return x.n;
@@ -858,42 +844,42 @@ Atelier.declarerPartie({
     const estA5 = Atelier.doc.format === "a5",
       nombrePages = Atelier.doc.pages.length,
       choixHtml = (valeur, titre, detail, coche) =>
-        `<label class="atChoix"><input type="radio" name="atMode" value="${valeur}"${coche ? " checked" : ""}><span><b>${esc(titre)}</b><small>${detail}</small></span></label>`;
+        html`<label class="atChoix"><input type="radio" name="atMode" value="${valeur}"${coche ? html` checked` : ""}><span><b>${titre}</b><small>${detail}</small></span></label>`;
     const suite = choixHtml(
       "suite",
       "2 par feuille A4 paysage : les pages à la suite",
       "Pages 1 et 2 sur la première feuille, 3 et 4 sur la suivante…"
     );
-    const modesA5 =
-      choixHtml(
-        "double",
-        "2 par feuille A4 paysage : la même fiche en double",
-        "Un coup de massicot, deux fiches identiques : une feuille pour deux élèves.",
-        true
-      ) +
-      (nombrePages > 1 ? suite : "") +
-      choixHtml("simple", "1 par feuille A5", "Pour une imprimante chargée en A5, ou un PDF au format A5.");
+    const modesA5 = html`${choixHtml(
+      "double",
+      "2 par feuille A4 paysage : la même fiche en double",
+      "Un coup de massicot, deux fiches identiques : une feuille pour deux élèves.",
+      true
+    )}${nombrePages > 1 ? suite : ""}${choixHtml(
+      "simple",
+      "1 par feuille A5",
+      "Pour une imprimante chargée en A5, ou un PDF au format A5."
+    )}`;
     const modeA4 = choixHtml(
       "simple",
       "1 par feuille A4",
       "La fiche à taille réelle sur une feuille A4 portrait.",
       true
     );
-    const pagesATirer =
-      `<label class="atChamp"><span>Pages</span><select id="atPortee"><option value="tout">les ${nombrePages} pages</option>` +
-      `<option value="page">la page ${Atelier.cur + 1} seulement</option></select></label>`;
+    const pagesATirer = html`<label class="atChamp"><span>Pages</span><select id="atPortee"><option value="tout">les ${nombrePages} pages</option>\
+<option value="page">la page ${Atelier.cur + 1} seulement</option></select></label>`;
     // la fenêtre : mode d'impression, pages à tirer et rappel des réglages de l'imprimante
     Dialogue.ouvrir(
-      `<h3>Imprimer ou enregistrer en PDF</h3>
+      html`<h3>Imprimer ou enregistrer en PDF</h3>
       ${estA5 ? modesA5 : modeA4}
       ${nombrePages > 1 ? pagesATirer : ""}
-      <p class="small">Dans la fenêtre d'impression, gardez l'échelle à 100 % (pas d'ajustement à la page) et ` +
-        `aucune marge : les carreaux et les figures gardent leur taille réelle. Pour un PDF, choisissez « Enregistrer ` +
-        `au format PDF » comme imprimante (sur l'iPad : pincer l'aperçu, puis ` +
-        `Partager › Enregistrer dans Fichiers).</p>
-      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>` +
-        `<button class="btn" data-word title="La fiche à l'identique dans Word : textes et tableaux modifiables">${svg("word")} Word</button>` +
-        `<button class="btn actionPrincipale" data-ok>${svg("imprimer")} Imprimer · PDF</button></div>`,
+      <p class="small">Dans la fenêtre d'impression, gardez l'échelle à 100 % (pas d'ajustement à la page) et \
+aucune marge : les carreaux et les figures gardent leur taille réelle. Pour un PDF, choisissez « Enregistrer \
+au format PDF » comme imprimante (sur l'iPad : pincer l'aperçu, puis \
+Partager › Enregistrer dans Fichiers).</p>
+      <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button>\
+<button class="btn" data-word title="La fiche à l'identique dans Word : textes et tableaux modifiables">${html.brut(svg("word"))} Word</button>\
+<button class="btn actionPrincipale" data-ok>${html.brut(svg("imprimer"))} Imprimer · PDF</button></div>`,
       // Word ou Imprimer : la fenêtre se ferme avant de lancer l'export ou l'impression
       (dialogue, fermer) => {
         dialogue.classList.add("atDlgP");

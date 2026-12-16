@@ -18,7 +18,7 @@ function toast(texteHtml, type = "", duree = 4500) {
   const message = el("div", { class: "toast " + type }, `<span>${texteHtml}</span>`);
   const bouton = el("button", { onclick: () => message.remove() }, "OK");
   message.append(bouton);
-  $("#toasts").append(message);
+  /** @type {HTMLElement} */ ($("#toasts")).append(message); // la zone des messages est toujours dans la page
   setTimeout(() => message.remove(), duree);
 }
 

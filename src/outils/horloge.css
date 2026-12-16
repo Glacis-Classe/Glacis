@@ -1,6 +1,10 @@
 /* Horloge : cadran, aiguilles, durées, boutons.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --horloge-bleu-fonce: #1d2733;
+}
 /* ---------- Horloge ---------- */
 .pbody.horlogeCorps {
   container-type: size;
@@ -84,7 +88,7 @@
   font-size: 1.4rem;
   font-weight: 700;
   padding: 0.2rem 0.8rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
 }
 .horlogeVerdict.ok {
   color: #1d7a43;
@@ -103,7 +107,7 @@
   font-size: 1.15rem;
   margin-top: 0.3rem;
   background: #fff4e0;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   padding: 0.35rem 0.8rem;
 }
 .horlogeDuree {
@@ -130,19 +134,19 @@
   stroke-width: 1;
 }
 .graduationCinqMinutes {
-  stroke: #1d2733;
+  stroke: var(--horloge-bleu-fonce);
   stroke-width: 2.4;
 }
 .hzMin {
   font-size: 8.5px;
-  fill: #2f6fd6;
+  fill: var(--rf-sel);
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
 }
 .chiffreHorloge {
   font-size: 17px;
-  fill: #1d2733;
+  fill: var(--horloge-bleu-fonce);
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
@@ -162,7 +166,7 @@
   stroke-linecap: round;
 }
 .aiguilleMinutes {
-  stroke: #2f6fd6;
+  stroke: var(--rf-sel);
   stroke-width: 4.2;
   stroke-linecap: round;
 }
@@ -178,7 +182,7 @@
   opacity: 0.8;
 }
 .hzCtr {
-  fill: #1d2733;
+  fill: var(--horloge-bleu-fonce);
 }
 .hzSect {
   fill: #ffd18a;

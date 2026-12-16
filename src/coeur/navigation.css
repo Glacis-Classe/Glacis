@@ -12,7 +12,7 @@
   margin: 0 0.7rem 0 0;
   padding: 0.5rem 0.45rem;
   gap: 0.42rem;
-  border-radius: 1.5rem;
+  border-radius: var(--rf-r-l);
   color: var(--rf-texte);
   overflow: visible;
   background: var(--vr-verre);
@@ -35,7 +35,7 @@ body.thBarre #side {
   min-height: 0;
   padding: 0;
   gap: 0;
-  border-radius: 0.82rem;
+  border-radius: var(--rf-r-m);
   font-size: 0;
   color: var(--rf-texte);
   background: transparent;
@@ -48,7 +48,7 @@ body.thBarre #side {
   display: grid;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 23%;
+  border-radius: var(--rf-r-tuile);
   overflow: hidden;
 }
 #side .boutonLateral .tuileBoutonLateral > .dessinOutil {
@@ -109,7 +109,7 @@ body.thBarre #side {
   top: 50%;
   translate: 0.3rem -50%;
   padding: 0.22rem 0.7rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -195,7 +195,7 @@ body.navNoms #side .boutonLateral:is(.on, .navVivante)::after {
   ) {
   background: rgba(255, 255, 255, 0.72);
   box-shadow:
-    inset 0 1px 0 #fff,
+    inset 0 1px 0 var(--rf-blanc),
     0 2px 8px -3px rgba(30, 25, 20, 0.35);
 }
 /* l'écran affiché ou une fenêtre ouverte (outils, élèves, documents) : un point au bord du dock */

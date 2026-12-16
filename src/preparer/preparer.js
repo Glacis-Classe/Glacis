@@ -14,7 +14,7 @@
 import { modeRestreint } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
 import { declarerVisite, placerVisite } from "../coeur/visites.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -101,16 +101,14 @@ const Preparer = {
   async choisirOutils() {
     const masques = Prefs.lire().preparerMasques || [];
     const reponse = await Dialogue.ouvrir(
-      `<h3>Outils affichés</h3><p class="small">Cochez les outils à montrer dans Préparer. Un outil décoché reste disponible : il suffit de le recocher ici.</p>
-      <div class="outRL">${Object.entries(this.OUTILS)
-        .map(
-          ([cle, outil]) =>
-            `<label class="ligneOutil">` +
-            `<input type="checkbox" data-outil-masque="${cle}"${masques.includes(cle) ? "" : " checked"}>` +
-            `<span class="outRT"><b>${esc(outil.nom)}</b><span class="small">${esc(outil.aide || "")}</span></span>` +
-            `</label>`
-        )
-        .join("")}</div>
+      html`<h3>Outils affichés</h3><p class="small">Cochez les outils à montrer dans Préparer. Un outil décoché reste disponible : il suffit de le recocher ici.</p>
+      <div class="outRL">${Object.entries(this.OUTILS).map(
+        ([cle, outil]) =>
+          html`<label class="ligneOutil">\
+<input type="checkbox" data-outil-masque="${cle}"${masques.includes(cle) ? "" : html` checked`}>\
+<span class="outRT"><b>${outil.nom}</b><span class="small">${outil.aide || ""}</span></span>\
+</label>`
+      )}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
       (date, fermer) => {
         $("[data-annuler]", date).onclick = () => fermer(null);
@@ -167,18 +165,14 @@ const Preparer = {
     if (!estJournee) this.OUTILS.journee.fermer?.();
     const masq = Prefs.lire().preparerMasques || [],
       vis = Object.entries(this.OUTILS).filter(([cle]) => cle === this.outil || !masq.includes(cle));
-    const outilsHtml = vis
-      .map(
-        ([cle, outil]) =>
-          `<button class="ppOut${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">` +
-          `${svg(outil.icone)}<span>${esc(outil.nom)}</span></button>`
-      )
-      .join("");
-    ecran.innerHTML =
-      `<div class="ppBar"><nav class="ppOuts" id="ppOutils">${outilsHtml}</nav>` +
-      `<button class="ppGear" id="ppGear" title="Choisir les outils affichés">${svg("rouage")}</button>` +
-      `<button class="ppGear" id="ppAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button></div>
-      ${estJournee ? `<div class="ppSous">${this.OUTILS.journee.sous(avecFiches)}</div>` : ""}
+    const outils = vis.map(
+      ([cle, outil]) =>
+        html`<button class="ppOut${this.outil === cle ? " on" : ""}" data-outil-preparer="${cle}">${html.brut(svg(outil.icone))}<span>${outil.nom}</span></button>`
+    );
+    ecran.innerHTML = html`<div class="ppBar"><nav class="ppOuts" id="ppOutils">${outils}</nav><button class="ppGear" id="ppGear" \
+title="Choisir les outils affichés">${html.brut(svg("rouage"))}</button><button class="ppGear" id="ppAide" title="Aide : une bulle par commande" aria-label="Aide" \
+aria-pressed="false">${html.brut(svg("aide"))}</button></div>
+      ${estJournee && html`<div class="ppSous">${this.OUTILS.journee.sous(avecFiches)}</div>`}
       <div class="ppZone" id="ppZone"></div>`;
     $("#ppGear", ecran).onclick = () => this.choisirOutils();
     $("#ppAide", ecran).onclick = () =>
@@ -264,7 +258,7 @@ Crochets.sur("journee:rendu", () => {
         id: "btnApx",
         title: "Voir une autre journée préparée, comme en classe (aperçu : rien n'est enregistré)",
       },
-      `${svg("calendrier")}<span>Autre jour</span>`
+      html`${html.brut(svg("calendrier"))}<span>Autre jour</span>`
     );
     bouton.onclick = () => Apercu.ouvrir(prochainJourDeClasse(maintenant()) || maintenant());
     frise.prepend(bouton);
@@ -272,9 +266,9 @@ Crochets.sur("journee:rendu", () => {
       el(
         "span",
         { class: "apercuJourBoutons" },
-        `<button class="btn" data-pas-apercu="-1" title="Jour de classe précédent">‹</button>` +
-          `<button class="btn" data-pas-apercu="1" title="Jour de classe suivant">›</button>` +
-          `<button class="btn actionPrincipale" data-pas-apercu="x">${svg("fermer")} Quitter l'aperçu</button>`
+        html`<button class="btn" data-pas-apercu="-1" title="Jour de classe précédent">‹</button>\
+<button class="btn" data-pas-apercu="1" title="Jour de classe suivant">›</button>\
+<button class="btn actionPrincipale" data-pas-apercu="x">${html.brut(svg("fermer"))} Quitter l'aperçu</button>`
       )
     );
     // ‹ › changent de jour ; x ferme l'aperçu
@@ -294,11 +288,12 @@ Crochets.sur("journee:rendu", () => {
     acts = planJour.filter(creneau => creneau.type !== "pause"),
     rang = acts.indexOf(planJour[e.i]) + 1;
   $("#friseTitre").innerHTML =
-    `👁 Aperçu : <span>${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}</span>`;
+    html`👁 Aperçu : <span>${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}</span>`;
   $("#nowEtiq").textContent =
     planJour[e.i].type === "pause" ? "Aperçu" : `Aperçu · activité ${rang} sur ${acts.length}`;
   $("#nowHint").innerHTML =
-    `<span class="apercuJourEntete">Aperçu de ${esc(JOURS[date.getDay()])} ${date.getDate()} ${MOIS[date.getMonth()]} : la vraie journée n'est pas modifiée, rien n'est noté.</span>`;
+    html`<span class="apercuJourEntete">Aperçu de ${JOURS[date.getDay()]} ${date.getDate()} ${MOIS[date.getMonth()]} : la vraie journée n'est pas modifiée, rien n'est \
+noté.</span>`;
 });
 /* remplacer le titre de la visite et ajouter la visite de l'onglet */
 declarerVisite("preparer", {

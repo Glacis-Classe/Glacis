@@ -9,6 +9,7 @@
      autres sections.
    Pourquoi ainsi : demiCourante (le matin jusqu'à 12 h 45) est ici et non dans appel.js : ce module de base ne dépend
      pas de l'écran d'appel. */
+import { html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { Store } from "../coeur/stockage.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -61,11 +62,11 @@ const niveauDe = n => {
  * @returns {string} HTML */
 const badgeDuNiveau = n => {
   if (!coursDouble()) return "";
-  return `<span class="pastilleNiveau${niveauDe(n) !== niveauxClasse()[0] ? " n2" : ""}">${niveauDe(n)}</span>`;
+  return html`<span class="pastilleNiveau${niveauDe(n) !== niveauxClasse()[0] ? " n2" : ""}">${niveauDe(n)}</span>`;
 };
 /** Garde les élèves d'un niveau.
  * @param {string[]} liste les prénoms
- * @param {string} [niv] un niveau ; vide ou « tous » : la liste entière
+ * @param {string} [niveau] un niveau ; vide ou « tous » : la liste entière
  * @returns {string[]} */
 const duNiveau = (liste, niveau) =>
   !niveau || niveau === "tous" ? liste : liste.filter(eleve => niveauDe(eleve) === niveau);
@@ -97,8 +98,17 @@ function elevesEntre(debut, fin) {
     return x.entree <= fin && (!x.sortie || x.sortie >= debut);
   });
 }
+/** Une demi-journée de l'appel : ses absents, et l'heure de sa validation (null tant qu'elle reste à valider).
+ * @typedef {{absents: string[], valide: string|null}} DemiAppel */
+/** L'appel d'un jour (section « appel » du fichier du jour) : le matin, l'après-midi s'il diffère, les retards de
+ *  chaque demi-journée et le motif (et la note) de chaque absence.
+ * @typedef {{matin: DemiAppel, apm?: DemiAppel|null, retards: {matin: string[], apm: string[]},
+ *   motifs: Object<string, {motif: string, note?: string}>}} AppelDuJour */
+/** Le fichier d'un jour (suivi/AAAA-MM-JJ.json) : sa date, ses absents, son appel ; les autres sections y sont
+ *  écrites par leurs modules (ecrireJour).
+ * @typedef {{date: string, absents: string[], appel?: AppelDuJour} & Object<string, any>} FichierDuJour */
 /** Le fichier du jour (suivi/AAAA-MM-JJ.json), avec sa liste d'absents.
- * @returns {object} */
+ * @returns {FichierDuJour} */
 function jour() {
   const k = Store.cleJour();
   const j = Store.get(k, { date: texteDeLaDate(maintenant()), absents: [] });
@@ -144,11 +154,12 @@ const absents = () => {
 /* basculerAbsent(nom, demi) : dans eleves/appel.js (absences du matin et de l'après-midi) */
 
 /** Une copie de l'appel du jour (`appelDe`) où l'élève passe d'absent à présent ou l'inverse pour la demi-journée
- *  « matin » ou « apm » ; sans appel de l'après-midi, il reprend celui du matin ; un absent n'est plus en retard. */
+ *  « matin » ou « apm » ; sans appel de l'après-midi, il reprend celui du matin ; un absent n'est plus en retard.
+ *  @param {AppelDuJour} appelJour @param {"matin"|"apm"} demi @param {string} nom le prénom @returns {AppelDuJour} */
 function appelBascule(appelJour, demi, nom) {
   const suite = structuredClone(appelJour);
   if (demi === "apm" && !suite.apm) suite.apm = { absents: [...suite.matin.absents], valide: null };
-  const demiJournee = suite[demi],
+  const demiJournee = /** @type {DemiAppel} */ (suite[demi]), // l'après-midi vient d'être créé s'il manquait
     rang = demiJournee.absents.indexOf(nom);
   if (rang >= 0) demiJournee.absents.splice(rang, 1);
   else {
@@ -158,27 +169,34 @@ function appelBascule(appelJour, demi, nom) {
   return suite;
 }
 /** Le message à montrer si les dates (AAAA-MM-JJ) d'une absence prévue sont vides, passées, à l'envers ou sur plus
- *  d'un an, sinon null. */
+ *  d'un an, sinon null. @param {string} debut @param {string} fin @param {string} aujourdhui @returns {string|null} */
 function erreurDesDatesPrevues(debut, fin, aujourdhui) {
   if (!debut || !fin || debut < aujourdhui || fin < debut || fin > texteDeLaDate(ajouterJours(dateDuTexte(debut), 366)))
     return "Choisissez des dates à partir d’aujourd’hui, dans l’ordre, sur un an au maximum.";
   return null;
 }
-/** Les jours de classe (AAAA-MM-JJ, bornes comprises) où l'élève est inscrit entre `debut` et `fin`. */
+/** Les jours de classe (AAAA-MM-JJ, bornes comprises) où l'élève est inscrit entre `debut` et `fin`.
+ *  @param {string} nom le prénom @param {string} debut @param {string} fin @returns {string[]} */
 function joursDeClasseDeLEleve(nom, debut, fin) {
+  /** @type {string[]} */
   const dates = [];
   for (let date = dateDuTexte(debut); texteDeLaDate(date) <= fin; date = ajouterJours(date, 1))
     if (Calendrier.estEcole(date) && inscritLe(nom, texteDeLaDate(date))) dates.push(texteDeLaDate(date));
   return dates;
 }
 /** Une copie de l'appel du jour avec l'absence prévue `{nom, demi, motif, note?}` : l'après-midi est d'abord figé
- *  (une absence du matin seul ne déborde pas), l'élève n'est plus en retard, l'appel est à valider de nouveau. */
+ *  (une absence du matin seul ne déborde pas), l'élève n'est plus en retard, l'appel est à valider de nouveau.
+ *  @param {AppelDuJour} appelJour @param {{nom: string, demi: "matin"|"apm"|"jour", motif: string, note?: string}} absence
+ *  @returns {AppelDuJour} */
 function appelAvecAbsencePrevue(appelJour, absence) {
   const suite = structuredClone(appelJour);
   suite.apm ||= { absents: [...suite.matin.absents], valide: null };
-  for (const demiJournee of absence.demi === "jour" ? ["matin", "apm"] : [absence.demi]) {
-    if (!suite[demiJournee].absents.includes(absence.nom)) suite[demiJournee].absents.push(absence.nom);
-    suite[demiJournee].valide = null;
+  /** @type {("matin"|"apm")[]} */
+  const demis = absence.demi === "jour" ? ["matin", "apm"] : [absence.demi];
+  for (const demiJournee of demis) {
+    const demiAppel = /** @type {DemiAppel} */ (suite[demiJournee]); // l'après-midi existe : créé juste au-dessus
+    if (!demiAppel.absents.includes(absence.nom)) demiAppel.absents.push(absence.nom);
+    demiAppel.valide = null;
     suite.retards[demiJournee] = suite.retards[demiJournee].filter(eleve => eleve !== absence.nom);
   }
   suite.motifs[absence.nom] = {
@@ -188,22 +206,27 @@ function appelAvecAbsencePrevue(appelJour, absence) {
   };
   return suite;
 }
-/** Le choix de départ de la fenêtre de correction pour une demi-journée : « abs », « ret » ou « ok ». */
+/** Le choix de départ de la fenêtre de correction pour une demi-journée : « abs », « ret » ou « ok ».
+ *  @param {AppelDuJour} appelJour @param {string} nom le prénom @param {"matin"|"apm"} demiJournee
+ *  @returns {"abs"|"ret"|"ok"} */
 function choixDeLaDemi(appelJour, nom, demiJournee) {
   const demiAppel = demiJournee === "apm" ? appelJour.apm : appelJour.matin;
   if (demiAppel?.absents.includes(nom)) return "abs";
   return appelJour.retards[demiJournee].includes(nom) ? "ret" : "ok";
 }
 /** Une copie de l'appel du jour où l'élève est corrigé selon `choix` {matin, apm} (« abs », « ret », « ok ») ;
- *  l'après-midi n'est créé que si son choix change ; motif et note ne sont gardés que s'ils disent quelque chose. */
+ *  l'après-midi n'est créé que si son choix change ; motif et note ne sont gardés que s'ils disent quelque chose.
+ *  @param {AppelDuJour} appelJour @param {string} nom le prénom @param {{matin: string, apm: string}} choix
+ *  @param {{futur?: boolean, motif: string, note?: string}} details vrai pour un jour à venir ; le motif et la note
+ *  @returns {AppelDuJour} */
 function appelCorrige(appelJour, nom, choix, { futur, motif, note }) {
   const suite = structuredClone(appelJour);
-  for (const demiJournee of ["matin", "apm"]) {
+  for (const demiJournee of /** @type {("matin"|"apm")[]} */ (["matin", "apm"])) {
     if (demiJournee === "apm" && !suite.apm) {
       if (choix.apm === choixDeLaDemi(appelJour, nom, "apm")) continue;
       suite.apm = { absents: [...suite.matin.absents], valide: null };
     }
-    const demiAppel = suite[demiJournee];
+    const demiAppel = /** @type {DemiAppel} */ (suite[demiJournee]); // l'après-midi a été créé s'il en faut un
     if (futur) demiAppel.valide = null;
     demiAppel.absents = demiAppel.absents.filter(eleve => eleve !== nom);
     suite.retards[demiJournee] = suite.retards[demiJournee].filter(eleve => eleve !== nom);

@@ -17,6 +17,7 @@
      construite change à chaque version et ne se lit pas seul. */
 import { VERSION_APPLI } from "./version.js";
 import { EDITION, MC } from "./edition.js";
+import { html } from "./page.js";
 import { toast } from "./messages.js";
 import { svg } from "./icones.js";
 import { ConversionNoms } from "./conversion-noms.js";
@@ -71,7 +72,9 @@ const JournalErreurs = {
   garder(liste) {
     try {
       localStorage.setItem(this.cle, JSON.stringify(liste.slice(-this.max)));
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : le journal reste en mémoire ; il ne se journalise pas lui-même
+    }
   },
   /** Les noms des fonctions traversées, lus dans la trace d'une erreur, de la plus proche à la plus lointaine
    *  (« section ← ouvrir ← brancher ») ; les fonctions sans nom sont sautées. @param {string} [trace]
@@ -90,7 +93,9 @@ const JournalErreurs = {
   vider() {
     try {
       localStorage.removeItem(this.cle);
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : rien à vider
+    }
   },
   /* erreur rattrapée qui cache un problème de données (fichier illisible, écriture impossible) : notée plutôt
      qu'ignorée, pour qu'on la retrouve dans Réglages › Journal des erreurs (lot F de l'audit, 13 novembre 2026).
@@ -118,7 +123,9 @@ const JournalErreurs = {
           this.cle + "-vu",
           JSON.stringify({ date: e.date, message: e.message, endroit: e.endroit })
         );
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : l'erreur pourra être signalée une seconde fois
+    }
   },
   /* après la dernière erreur vue (repérée par sa date et son message) ; si elle est sortie du journal, celles d'après sa date */
   nouvelles() {
@@ -216,25 +223,18 @@ const JournalErreurs = {
   /* section de Réglages */
   section(zone) {
     if (!zone) return;
-    const liste = this.liste(),
-      /** Protège un texte avant de l'écrire en HTML. */
-      echap = texte =>
-        String(texte).replace(
-          /[&<>"]/g,
-          caractere => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[caractere]
-        );
+    const liste = this.liste();
     const pluriel = liste.length > 1 ? "s" : "";
     zone.innerHTML = !liste.length
-      ? `<p class="small" style="margin:0">Aucune erreur enregistrée sur ce poste.</p>`
-      : `<p class="small" style="margin-top:0">${liste.length} erreur${pluriel} enregistrée${pluriel} sur ce poste (les ${Math.min(5, liste.length)} dernières ci-dessous).
+      ? html`<p class="small" style="margin:0">Aucune erreur enregistrée sur ce poste.</p>`
+      : html`<p class="small" style="margin-top:0">${liste.length} erreur${pluriel} enregistrée${pluriel} sur ce poste (les ${Math.min(5, liste.length)} dernières ci-dessous).
           Copiez le journal, ou enregistrez-le en fichier texte, pour le transmettre si un outil ne marche plus.</p>
         <ul class="small jeListe" style="margin:.2rem 0 .5rem;padding-left:1.2rem;max-height:9rem;overflow:auto">${liste
           .slice(-5)
           .reverse()
-          .map(erreur => `<li>${echap(this.ligne(erreur))}</li>`)
-          .join("")}</ul>
-        <div class="ligne"><button class="btn" id="jeCopier">${svg("dupliquer", "iconeSvg iconeDansTexte")}Copier le journal</button>
-          <button class="btn" id="jeEnregistrer">${svg("fichier", "iconeSvg iconeDansTexte")}Enregistrer en fichier…</button>
+          .map(erreur => html`<li>${this.ligne(erreur)}</li>`)}</ul>
+        <div class="ligne"><button class="btn" id="jeCopier">${html.brut(svg("dupliquer", "iconeSvg iconeDansTexte"))}Copier le journal</button>
+          <button class="btn" id="jeEnregistrer">${html.brut(svg("fichier", "iconeSvg iconeDansTexte"))}Enregistrer en fichier…</button>
           <button class="btn" id="jeVider">Effacer</button></div>
         <textarea id="jeTexte" class="hidden" readonly rows="5" style="width:100%"></textarea>`;
     zone.querySelector("#jeCopier")?.addEventListener("click", async () => {

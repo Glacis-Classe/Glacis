@@ -11,7 +11,7 @@
    Pourquoi ainsi : (1) une seule fonction dessine les volets (dessinerClasseur) ; tourner un volet, tirer au hasard ou
      faire défiler ne changent que les positions, puis animent la page qui change ; (2) le hasard ne tire jamais une
      syllabe qui ne se lit pas comme on l'a apprise, le classeur l'affiche mais le dit en dessous. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import {
@@ -168,16 +168,17 @@ const Syllabaire = {
     fond.classList.add("syFond");
     if (!GraphemesEtudies.aDesCoches()) return this.rendreVide(fond);
     if (reglages.mode === "minute") return Minute.rendre(fond, this);
-    fond.innerHTML = `<div class="syVue"><div class="syClasseur" id="syClasseur"></div>
+    const aide = "Toucher le haut d'un volet pour revenir, le bas pour avancer (ou la molette).";
+    fond.innerHTML = html`<div class="syVue"><div class="syClasseur" id="syClasseur"></div>
       <p class="syAvertissement" id="syAvertissement" hidden></p>
-      <p class="syAide small">${reglages.mode === "classeur" ? "Toucher le haut d'un volet pour revenir, le bas pour avancer (ou la molette)." : ""}</p></div>`;
+      <p class="syAide small">${reglages.mode === "classeur" ? aide : ""}</p></div>`;
     this.dessinerClasseur();
     this.brancherClasseur($("#syClasseur", fond));
   },
   /** Le fond tant qu'aucun graphème n'est coché : une invitation à les choisir. @param {HTMLElement} fond */
   rendreVide(fond) {
-    fond.innerHTML = `<div class="lcVide"><b>Syllabaire</b><p>Cochez d'abord les graphèmes que la classe a déjà étudiés : le syllabaire ne proposera qu'eux.</p>
-      <div class="lectureVueBoutons"><button class="btn actionPrincipale" id="syChoisir">${svg("abc", "iconeSvg iconeDansTexte")}Graphèmes étudiés…</button></div></div>`;
+    fond.innerHTML = html`<div class="lcVide"><b>Syllabaire</b><p>Cochez d'abord les graphèmes que la classe a déjà étudiés : le syllabaire ne proposera qu'eux.</p>
+      <div class="lectureVueBoutons"><button class="btn actionPrincipale" id="syChoisir">${html.brut(svg("abc", "iconeSvg iconeDansTexte"))}Graphèmes étudiés…</button></div></div>`;
     $("#syChoisir", fond).onclick = () => this.choisirGraphemes();
   },
   /** Le dessin d'un volet : son nom, la page (le graphème) et les onglets pour aller directement à un graphème.
@@ -211,11 +212,11 @@ const Syllabaire = {
       const nombre = Object.keys(syllabe).length;
       const volets = sortes
         .slice(rang, rang + nombre)
-        .map((sorte, decalage) => this.voletHtml(sorte, rang + decalage, morceaux[rang + decalage]));
+        .map((sorte, decalage) => html.brut(this.voletHtml(sorte, rang + decalage, morceaux[rang + decalage])));
       rang += nombre;
-      return `<div class="syGroupe">${volets.join("")}</div>`;
+      return html`<div class="syGroupe">${volets}</div>`;
     });
-    classeur.innerHTML = groupes.join("");
+    classeur.innerHTML = html`${groupes}`;
     classeur.className = `syClasseur ${this.classesAffichage()}${sortes.length > 3 ? " syQuatre" : ""}`;
     const raison = this.reglages().mode === "classeur" ? this.raison(morceaux) : "";
     const avertissement = $("#syAvertissement");
@@ -325,37 +326,35 @@ const Syllabaire = {
   /** Ajoute les options du syllabaire à la ligne d'options du tableau Lecture. @param {HTMLElement} conteneur */
   options(conteneur) {
     const reglages = this.reglages();
-    const formes = Object.keys(FORMES_DE_SYLLABE)
-      .map(
-        forme =>
-          `<button class="btn${reglages.forme === forme ? " on" : ""}" data-syf="${forme}">${forme === "CVCV" ? "CV·CV" : forme}</button>`
-      )
-      .join("");
+    const choisi = vrai => (vrai ? html` selected` : "");
+    const formes = Object.keys(FORMES_DE_SYLLABE).map(
+      forme =>
+        html`<button class="btn${reglages.forme === forme ? " on" : ""}" data-syf="${forme}">${forme === "CVCV" ? "CV·CV" : forme}</button>`
+    );
     const modes = MODES.map(
       ([mode, pictogramme, titre]) =>
-        `<button class="btn${reglages.mode === mode ? " on" : ""}" data-sym="${mode}" title="${esc(titre)}" aria-label="${titre.split(" :")[0]}">${svg(pictogramme, "iconeSvg")}</button>`
-    ).join("");
+        html`<button class="btn${reglages.mode === mode ? " on" : ""}" data-sym="${mode}" title="${titre}" aria-label="${titre.split(" :")[0]}">${html.brut(svg(pictogramme, "iconeSvg"))}</button>`
+    );
     const polices = [
       ["script", "script"],
       ["cursive", "cursive"],
       ["capitales", "CAPITALES"],
-    ]
-      .map(
-        ([cle, libelle]) =>
-          `<option value="${cle}"${reglages.police === cle ? " selected" : ""}>${esc(libelle)}</option>`
-      )
-      .join("");
-    const tempos = [1, 2, 3, 5]
-      .map(tempo => `<option value="${tempo}"${reglages.tempo === tempo ? " selected" : ""}>${tempo} s</option>`)
-      .join("");
+    ].map(([cle, libelle]) => html`<option value="${cle}"${choisi(reglages.police === cle)}>${libelle}</option>`);
+    const tempos = [1, 2, 3, 5].map(
+      tempo => html`<option value="${tempo}"${choisi(reglages.tempo === tempo)}>${tempo} s</option>`
+    );
+    const tempo =
+      reglages.mode === "defile"
+        ? html`<label>Une syllabe toutes les <select id="syTempo">${tempos}</select></label>`
+        : "";
     conteneur.insertAdjacentHTML(
       "beforeend",
-      `<span class="boutonsSegmentes" title="Forme des syllabes">${formes}</span><span class="boutonsSegmentes">${modes}</span>
+      html`<span class="boutonsSegmentes" title="Forme des syllabes">${formes}</span><span class="boutonsSegmentes">${modes}</span>
       <label>Police <select id="syPolice">${polices}</select></label>
-      <label class="caseACocher"><input type="checkbox" id="syCouleurs"${reglages.couleurs ? " checked" : ""}> couleurs</label>
-      <label class="caseACocher"><input type="checkbox" id="syPontCase"${reglages.pont ? " checked" : ""}> pont</label>
-      ${reglages.mode === "defile" ? `<label>Une syllabe toutes les <select id="syTempo">${tempos}</select></label>` : ""}
-      <button class="btn" id="syGraphemes" title="Les graphèmes que la classe a étudiés (liste commune à toute la classe)">${svg("abc", "iconeSvg iconeDansTexte")}Graphèmes</button>`
+      <label class="caseACocher"><input type="checkbox" id="syCouleurs"${reglages.couleurs ? html` checked` : ""}> couleurs</label>
+      <label class="caseACocher"><input type="checkbox" id="syPontCase"${reglages.pont ? html` checked` : ""}> pont</label>
+      ${tempo}
+      <button class="btn" id="syGraphemes" title="Les graphèmes que la classe a étudiés (liste commune à toute la classe)">${html.brut(svg("abc", "iconeSvg iconeDansTexte"))}Graphèmes</button>`
     );
     this.brancherOptions(conteneur);
   },

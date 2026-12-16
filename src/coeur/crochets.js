@@ -34,6 +34,7 @@
    Accroches : le registre lui-même (liste dans docs/ARCHITECTURE.md). */
 /** Les accroches : sur(nom, f), annoncer(nom, …), permis(nom, …), signaler(nom, erreur) ; liste dans docs/ARCHITECTURE.md. */
 const Crochets = {
+  /** les abonnés de chaque accroche, dans l'ordre où ils passent @type {Record<string, Function[]>} */
   liste: {},
   /** S'abonne à une accroche. @param {string} nom @param {Function} fonction
    *  @param {{ordre?: number}} [o] ordre : les abonnés de plus petit ordre passent d'abord (0 par défaut ; à égalité,
@@ -47,8 +48,9 @@ const Crochets = {
     abonnes.splice(i, 0, fonction);
     ordres.splice(i, 0, ordre);
   },
+  /** l'ordre de chaque abonné, rang pour rang avec liste @type {Record<string, number[]>} */
   _ordres: {},
-  /** Note une erreur survenue dans un abonné. */
+  /** Note une erreur survenue dans un abonné. @param {string} nom @param {*} e */
   signaler(nom, e) {
     try {
       reportError(e);
@@ -56,7 +58,7 @@ const Crochets = {
       console.error(nom, e);
     }
   },
-  /* tous les abonnés, sans attendre */
+  /** Tous les abonnés, sans attendre. @param {string} nom @param {...*} valeurs */
   annoncer(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {
@@ -66,7 +68,7 @@ const Crochets = {
       }
     }
   },
-  /* tous les abonnés, l'un après l'autre, en attendant chacun */
+  /** Tous les abonnés, l'un après l'autre, en attendant chacun. @param {string} nom @param {...*} valeurs */
   async attendre(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {
@@ -76,7 +78,7 @@ const Crochets = {
       }
     }
   },
-  /* vrai si un abonné renvoie true (il a pris la demande en charge) */
+  /** Vrai si un abonné renvoie true (il a pris la demande en charge). @param {string} nom @param {...*} valeurs */
   traite(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {
@@ -87,7 +89,7 @@ const Crochets = {
     }
     return false;
   },
-  /* faux si un abonné renvoie false (il retient l'action) */
+  /** Faux si un abonné renvoie false (il retient l'action). @param {string} nom @param {...*} valeurs */
   permis(nom, ...valeurs) {
     for (const fonction of this.liste[nom] || []) {
       try {

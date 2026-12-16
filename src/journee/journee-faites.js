@@ -11,7 +11,7 @@
      du jour dans le dossier « rapports ».
    Accroches : écoute « journee:rendu » (les cases de la journée) ; déclare l'action « rapport » de l'assistant. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { dateTexte, heureTexte, maintenant, majuscule, plage, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -60,7 +60,7 @@ const JourneeFaites = {
   /* la case d'une ligne de la frise */
   caseHtml(statut) {
     const texte = BULLES_DES_CASES.get(statut) ?? "Cocher quand l'activité est faite";
-    return `<label class="rowCk${statut ? " " + statut : ""}" title="${esc(texte)}"><input type="checkbox"${statut === "fait" ? " checked" : ""} aria-label="Activité faite"><i></i></label>`;
+    return html`<label class="rowCk${statut ? " " + statut : ""}" title="${texte}"><input type="checkbox"${statut === "fait" ? html` checked` : ""} aria-label="Activité faite"><i></i></label>`;
   },
   /** Place la case à cocher sur chaque ligne de la journée. */
   poser() {
@@ -205,18 +205,18 @@ const JourneeFaites = {
     const jourRapport = this.d,
       texte = await this.texte(jourRapport);
     // le panneau : date avec flèches, texte du rapport, boutons Copier, Télécharger, Enregistrer
-    const ouEstLeRapportHtml = Store.dir
-      ? `Enregistré dans <b>${esc(this.nomFichier(jourRapport))}</b>.`
+    const ouEstLeRapport = Store.dir
+      ? html`Enregistré dans <b>${this.nomFichier(jourRapport)}</b>.`
       : "Dossier non connecté : utilisez « Télécharger ».";
-    corps.innerHTML =
-      `<div class="panneauEnColonne">
-      <div class="enTeteNavigation"><button class="btn" data-saut-jours="-1" title="Jour de classe précédent">‹</button>` +
-      `<b>${majuscule(dateTexte(jourRapport))}</b><button class="btn" data-saut-jours="1" title="Jour de classe suivant">›</button>
+    const rapportHtml = mdVersHtml(texte);
+    corps.innerHTML = html`<div class="panneauEnColonne">
+      <div class="enTeteNavigation"><button class="btn" data-saut-jours="-1" title="Jour de classe précédent">‹</button>\
+<b>${majuscule(dateTexte(jourRapport))}</b><button class="btn" data-saut-jours="1" title="Jour de classe suivant">›</button>
         <span style="flex:1"></span><button class="btn mini" id="boutonRapportSemaine" title="Le rapport de toute la semaine">Rapport de la semaine</button></div>
-      <div class="rpTxt">${mdVersHtml(texte)}</div>
-      <div class="rangeeBoutonsBas"><span class="small">${ouEstLeRapportHtml} Cochez ou décochez dans la journée : le rapport suit.</span><span style="flex:1"></span>
-        <button class="btn" id="boutonCopierRapportJour">Copier le texte</button><button class="btn" id="boutonTelechargerRapportJour">Télécharger</button>` +
-      `<button class="btn actionPrincipale" id="boutonValiderRapportJour">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
+      <div class="rpTxt">${rapportHtml}</div>
+      <div class="rangeeBoutonsBas"><span class="small">${ouEstLeRapport} Cochez ou décochez dans la journée : le rapport suit.</span><span style="flex:1"></span>
+        <button class="btn" id="boutonCopierRapportJour">Copier le texte</button><button class="btn" id="boutonTelechargerRapportJour">Télécharger</button>\
+<button class="btn actionPrincipale" id="boutonValiderRapportJour">${Store.dir ? "Enregistrer" : "Fermer"}</button></div></div>`;
     // flèches : jour de classe précédent ou suivant (les jours sans activité sont sautés, 60 jours au plus)
     corps.querySelectorAll("[data-saut-jours]").forEach(
       element =>
@@ -271,7 +271,7 @@ Crochets.sur("journee:rendu", () => {
 {
   const bouton = $("#btnRapport");
   if (bouton) {
-    bouton.innerHTML = `${svg("semaine")}<span>Semaine</span>`;
+    bouton.innerHTML = html`${html.brut(svg("semaine"))}<span>Semaine</span>`;
     bouton.setAttribute("aria-label", "Rapport de la semaine");
     bouton.title = "Rapport de la semaine : toutes les activités, faites ou à reprendre";
     const x = el(
@@ -281,7 +281,7 @@ Crochets.sur("journee:rendu", () => {
         id: "btnRapportJour",
         title: "Rapport du jour : ce qui est fait, en partie, pas fait, à reprendre",
       },
-      `${svg("notes")}<span>Rapport du jour</span>`
+      html`${html.brut(svg("notes"))}<span>Rapport du jour</span>`
     );
     x.onclick = () => JourneeFaites.ouvrir();
     bouton.before(x);

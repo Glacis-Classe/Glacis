@@ -7,7 +7,7 @@
    Pourquoi ainsi : sorti de actions.js, sans rien changer : rendreElements() et brancherEl()
      sont coupés en un élément, son contenu, ses boutons, et le geste (prendre, bouger, lâcher). Membres ajoutés à
      Tableau par declarerPartie. */
-import { $, el, esc, imageIntegree } from "../coeur/page.js";
+import { $, el, esc, html, imageIntegree } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -288,8 +288,7 @@ Tableau.declarerPartie({
   /* le contenu d'une image ou d'un texte (en cursive : majuscules bâtons au CP, dessinées en SVG) */
   contenuElement(element, e) {
     if (e.kind === "image") {
-      const image = el("img", { draggable: "false", alt: e.nom || "" });
-      image.src = imageIntegree(e.src);
+      const image = el("img", { draggable: "false", alt: e.nom || "", src: imageIntegree(e.src) });
       image.style.width = (+e.w > 0 ? +e.w : 20) + "rem";
       element.replaceChildren(image);
     } else {
@@ -299,8 +298,9 @@ Tableau.declarerPartie({
         element.classList.add("elementAvecCurseur");
       }
       if (e.police === "cursive" && Ecriture.baton() && [...e.texte].some(caractere => Ecriture.glyphe(caractere))) {
-        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-        element.innerHTML = Ecriture.bloc(e.texte, e.taille * rem, e.kind === "texte");
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize),
+          blocHtml = Ecriture.bloc(e.texte, e.taille * rem, e.kind === "texte");
+        element.innerHTML = html.brut(blocHtml);
         element.title = e.texte;
       } else element.textContent = e.texte;
     }

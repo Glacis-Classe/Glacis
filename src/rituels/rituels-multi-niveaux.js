@@ -26,12 +26,11 @@ const PALIERS = [
 /** Le niveau des rituels (GS → CM2) : celui du profil actif en cours double, sinon celui des réglages, sinon le premier niveau de la classe.
  * @returns {string}
  */
-const ritNiveau = () =>
-  coursDouble()
-    ? Profils.actif()
-    : NIVEAUX.includes(ritPrefs().niveau)
-      ? ritPrefs().niveau
-      : niveauxClasse()[0] || "CP";
+const ritNiveau = () => {
+  if (coursDouble()) return Profils.actif();
+  const niveauChoisi = ritPrefs().niveau;
+  return NIVEAUX.includes(niveauChoisi) ? niveauChoisi : niveauxClasse()[0] || "CP";
+};
 /** Le palier de différenciation choisi (« etaye », « attendu » ou « expert »).
  * @returns {string}
  */
@@ -41,14 +40,11 @@ const rIdx = () => Math.max(0, NIVEAUX.indexOf(ritNiveau()));
  * @param {*} x
  * @returns {string|*}
  */
-const nombreALaFrancaise = x =>
-  typeof x === "number"
-    ? Number.isInteger(x)
-      ? Math.abs(x) >= 10000
-        ? x.toLocaleString("fr-FR")
-        : String(x)
-      : x.toLocaleString("fr-FR", { maximumFractionDigits: 3 })
-    : x;
+const nombreALaFrancaise = x => {
+  if (typeof x !== "number") return x;
+  if (!Number.isInteger(x)) return x.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
+  return Math.abs(x) >= 10000 ? x.toLocaleString("fr-FR") : String(x);
+};
 /* Les aides et l'approfondissement ne changent pas de classe. */
 /** La liste d'un niveau selon le palier : « avec aide », seulement les premiers éléments (au moins un) ; sinon la liste entière.
  * @param {Object<string, Array>} parNiveau listes par niveau (GS → CM2)
@@ -93,7 +89,12 @@ const RIT_LIGNES = ["#dcebff", "#fff0c4", "#dbf3e0", "#ffe0e9", "#ebe2fb", "#d6f
  * @param {number} n
  * @returns {number}
  */
-const ritColonnes = n => (n <= 4 ? Math.min(2, Math.max(1, n)) : n <= 6 || n === 9 ? 3 : n <= 16 ? 4 : n <= 20 ? 5 : 6);
+const ritColonnes = n => {
+  if (n <= 4) return Math.min(2, Math.max(1, n));
+  if (n <= 6 || n === 9) return 3;
+  if (n <= 16) return 4;
+  return n <= 20 ? 5 : 6;
+};
 /* la couleur de la ligne de la carte i, dans une grille de « cols » colonnes ; ou la couleur propre de la question n° k */
 /** La couleur de la ligne de la carte i dans une grille de cols colonnes.
  * @param {number} i
@@ -123,9 +124,18 @@ declarerRepresentations({
     html: n => droiteFlash(n),
   },
 });
+/** Les représentations conseillées pour des nombres jusqu'à max : dé, doigts et collection jusqu'à 10 ; boîte, doigts
+ *  et chiffre jusqu'à 20 ; au-delà, lettres, droite graduée et chiffre. @param {number} max */
+function representationsConseillees(max) {
+  if (max <= 10) return ["de", "doigts", "collection"];
+  if (max <= 20) return ["boite", "doigts", "chiffre"];
+  return ["lettres", "droite", "chiffre"];
+}
+/** Le pas de la droite graduée pour un nombre d'au moins 100 : 10 en dessous de 1000, 100 au-delà. */
+const pasDeLaDroite = n => (n < 1000 ? 10 : 100);
 /** Dessine une droite graduée autour du nombre pour le rituel de lecture flash. */
 function droiteFlash(n) {
-  const pas = n < 100 ? 1 : n < 1000 ? 10 : 100,
+  const pas = n < 100 ? 1 : pasDeLaDroite(n),
     debut = Math.floor(n / (pas * 10)) * pas * 10,
     fin = debut + pas * 10,
     position = valeur => 40 + ((valeur - debut) / (fin - debut)) * 520;
@@ -152,4 +162,5 @@ export {
   ritCouleurLigne,
   ritCouleurQuestion,
   RIT_SEYES,
+  representationsConseillees,
 };

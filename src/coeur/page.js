@@ -3,7 +3,8 @@
    · el : fabrique un élément (balise, attributs, contenu) ;
    · esc : rend un texte sans danger avant de le poser dans du HTML ;
    · html : fabrique un morceau de page (html`<b>${titre}</b>`) en échappant SEUL chaque valeur insérée ;
-   · imageIntegree : n'accepte, pour une image venue d'un fichier, qu'une image écrite dans le fichier lui-même.
+   · imageIntegree : n'accepte, pour une image venue d'un fichier, qu'une image écrite dans le fichier lui-même ;
+   · paquetDeLaPage : lit un gros bloc rangé compressé dans la page (applis intégrées, banque CP, lecteur PDF).
    Couche : socle (coeur/). N'emploie aucun module ; employé par presque tous les modules.
    Données : aucune.
    Accroches : aucune.
@@ -30,10 +31,13 @@ const el = (balise, attributs = {}, html = "") => {
   return element;
 };
 
-/** Le texte échappé pour du HTML (& < > " deviennent &amp; &lt; &gt; &quot;) : un prénom ou un titre tapé par
- *  l'enseignant s'affiche tel quel, sans jamais devenir une balise. @param {*} texte @returns {string} */
-const esc = texte =>
-  String(texte).replace(/[&<>"]/g, caractere => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[caractere]);
+/** Les cinq signes du HTML et leur écriture en code. @type {Record<string, string>} */
+const ENTITES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+/** Le texte échappé pour du HTML (& < > " ' deviennent &amp; &lt; &gt; &quot; &#39;) : un prénom ou un titre tapé
+ *  par l'enseignant s'affiche tel quel, sans jamais devenir une balise. Le guillemet simple aussi, pour qu'un « l'école »
+ *  posé dans un attribut écrit entre guillemets simples (title='…') ne le ferme pas : à l'écran, rien ne change.
+ *  @param {*} texte @returns {string} */
+const esc = texte => String(texte).replace(/[&<>"']/g, caractere => ENTITES[caractere]);
 
 /** Une image intégrée (« data:image/…;base64,… ») venue d'un fichier : seule forme acceptée pour un src lu dans un
  *  fichier qu'un collègue a pu envoyer (séance de tableau, .tableau.json) ; sinon "" (rien ne s'affiche, rien ne se
@@ -64,6 +68,7 @@ const imageIntegree = source =>
  *  Pour la vérification des types (jsconfig.json), html et html.brut sont décrits comme rendant un texte : c'est le seul
  *  emploi d'un morceau (le poser là où un texte de HTML se pose) ; ne pas lui appliquer les fonctions d'un texte. */
 class MorceauHtml {
+  /** @param {string} texte du HTML sûr */
   constructor(texte) {
     this.texte = texte;
   }
@@ -87,10 +92,14 @@ const ATTRIBUTS_ADRESSE = new Set([
 const ADRESSE_REFUSEE = /^(javascript|vbscript|data(?!:image\/))\s*:/i;
 const ADRESSE_NEUTRE = "about:blank";
 
+/** L'endroit où tombe une valeur : dans le texte, parmi les attributs d'une balise, ou dans un attribut.
+ *  @typedef {{sorte: "texte"} | {sorte: "balise"} | AttributCommence} Endroit */
+/** Un attribut déjà commencé : son nom (en minuscules), sa valeur déjà écrite et son guillemet ("" s'il n'y en a pas).
+ *  @typedef {{sorte: "attribut", nom: string, debut: string, guillemet: string}} AttributCommence */
 /** L'endroit de la page où tombe une valeur, d'après le HTML déjà écrit avant elle : « texte », « balise » (parmi les
  *  attributs) ou « attribut » (avec son nom, sa valeur déjà commencée et son guillemet, "" s'il n'y en a pas).
  *  Les valeurs déjà posées sont échappées : elles n'ont ni chevron ni guillemet qui tromperait la lecture.
- *  @param {string} avant le HTML écrit jusque-là @returns {{sorte: string, nom?: string, debut?: string, guillemet?: string}} */
+ *  @param {string} avant le HTML écrit jusque-là @returns {Endroit} */
 function endroitDeLaValeur(avant) {
   const ouverture = avant.lastIndexOf("<");
   if (ouverture < 0 || avant.indexOf(">", ouverture) >= 0) return { sorte: "texte" };
@@ -106,11 +115,11 @@ function endroitDeLaValeur(avant) {
   return { sorte: "attribut", nom: nom.toLowerCase(), debut: sansGuillemets, guillemet: "" };
 }
 
-/** Le texte échappé pour un attribut : esc() et le guillemet simple ; sans guillemets autour, tout signe autre qu'une
+/** Le texte échappé pour un attribut : esc() entre guillemets ; sans guillemets autour, tout signe autre qu'une
  *  lettre ou un chiffre (une espace finirait l'attribut). @param {string} texte @param {string} guillemet @returns {string} */
 function echapperPourAttribut(texte, guillemet) {
-  if (guillemet) return esc(texte).replace(/'/g, "&#39;");
-  return texte.replace(/[^A-Za-z0-9À-￿]/g, signe => `&#x${signe.codePointAt(0).toString(16)};`);
+  if (guillemet) return esc(texte);
+  return texte.replace(/[^A-Za-z0-9À-￿]/g, signe => `&#x${/** @type {number} */ (signe.codePointAt(0)).toString(16)};`);
 }
 
 /** Vrai si une adresse mène à du programme (« javascript: »…), même déguisée par des espaces ou des caractères de
@@ -120,7 +129,7 @@ function adresseRefusee(adresse) {
 }
 
 /** Une valeur écrite dans un attribut : refusée dans un attribut d'évènement, rendue neutre si c'est une adresse qui
- *  mène à du programme, puis échappée. @param {string} texte @param {object} endroit voir endroitDeLaValeur
+ *  mène à du programme, puis échappée. @param {string} texte @param {AttributCommence} endroit voir endroitDeLaValeur
  *  @returns {string} */
 function valeurDAttribut(texte, endroit) {
   if (endroit.nom.startsWith("on"))
@@ -130,7 +139,7 @@ function valeurDAttribut(texte, endroit) {
 }
 
 /** Une valeur insérée, rendue sûre pour l'endroit où elle tombe (voir l'explication de html ci-dessus).
- *  @param {*} valeur @param {object} endroit voir endroitDeLaValeur @returns {string} */
+ *  @param {*} valeur @param {Endroit} endroit voir endroitDeLaValeur @returns {string} */
 function valeurEnHtml(valeur, endroit) {
   if (valeur === null || valeur === undefined) return "";
   if (valeur === false && endroit.sorte !== "attribut") return "";
@@ -161,4 +170,48 @@ html.brut = texteHtml =>
     /** @type {unknown} */ (texteHtml instanceof MorceauHtml ? texteHtml : new MorceauHtml(String(texteHtml ?? "")))
   );
 
-export { $, el, esc, imageIntegree, html };
+/* ---------- paquets : les gros blocs rangés compressés dans la page ----------
+   Pourquoi : Glacis tient en un seul fichier qui s'ouvre hors ligne. Ses plus gros blocs (pages des applis intégrées,
+   images de la banque CP, fil de lecture des PDF) y sont rangés compressés (gzip, écrit en base64) par
+   build/construire.py, chacun dans une balise <script type="text/plain" id="…" data-paquet="gzip">, après le programme.
+   Ils ne sont décompressés qu'au premier emploi (DecompressionStream, dans le navigateur) : la page pèse moins lourd et
+   le programme démarre sans les lire. La balise est retirée une fois lue, le texte est gardé. */
+/** @type {Map<string, Promise<string>>} les paquets déjà demandés, par identifiant de balise */
+const PAQUETS_LUS = new Map();
+
+/** Attend que la page soit lue jusqu'au bout : les paquets sont écrits après le programme. @returns {Promise<void>} */
+const pageLueJusquauBout = () =>
+  document.readyState === "loading"
+    ? new Promise(fin => document.addEventListener("DOMContentLoaded", () => fin(), { once: true }))
+    : Promise.resolve();
+
+/** Lit et décompresse la balise d'un paquet, puis la retire de la page.
+ *  @param {string} identifiant l'id de la balise @returns {Promise<string>} le texte d'origine */
+async function decompresserPaquet(identifiant) {
+  await pageLueJusquauBout();
+  const balise = document.getElementById(identifiant);
+  if (!balise) throw new Error(`paquet « ${identifiant} » absent de la page`);
+  const binaire = atob(balise.textContent.trim()),
+    octets = new Uint8Array(binaire.length);
+  for (let rang = 0; rang < binaire.length; rang++) octets[rang] = binaire.charCodeAt(rang);
+  const flux = new Blob([octets]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const texte = await new Response(flux).text();
+  balise.remove(); // une seule copie en mémoire : le texte décompressé
+  return texte;
+}
+
+/** Le texte d'un paquet de la page (`await paquetDeLaPage("pdfWorker")`), décompressé au premier emploi puis gardé.
+ *  Un échec n'est pas gardé : la demande suivante réessaie. @param {string} identifiant @returns {Promise<string>} */
+const paquetDeLaPage = identifiant => {
+  if (!PAQUETS_LUS.has(identifiant))
+    PAQUETS_LUS.set(
+      identifiant,
+      decompresserPaquet(identifiant).catch(erreur => {
+        PAQUETS_LUS.delete(identifiant);
+        throw erreur;
+      })
+    );
+  return /** @type {Promise<string>} */ (PAQUETS_LUS.get(identifiant));
+};
+
+export { $, el, esc, imageIntegree, html, paquetDeLaPage };

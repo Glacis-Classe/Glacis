@@ -137,7 +137,9 @@ async def controler_reserve(gestes, reduit, page):
     verifier(
         await page.evaluate(ETAT) == "1,1,1,1", f"un bloc de chaque rang dans sa colonne {await page.evaluate(ETAT)}"
     )
-    resultat = await page.evaluate("Numeration.phraseMat().replace(/<[^>]+>/g, '').replace(/\\s+/g, ' ').trim()")
+    resultat = await page.evaluate(
+        "String(Numeration.phraseMatHtml()).replace(/<[^>]+>/g, '').replace(/\\s+/g, ' ').trim()"
+    )
     verifier(
         resultat.startswith("Il y a 1 millier, 1 centaine, 1 dizaine et 1 unité"), f"phrase de description {resultat}"
     )

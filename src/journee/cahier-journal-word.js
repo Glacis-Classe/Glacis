@@ -250,13 +250,34 @@ function cjCompleterSemaineType(jours, avecHeures) {
       const j = base.findIndex(
         (existant, i) => !pris.has(i) && texteDeRecherche(existant.titre) === texteDeRecherche(creneau.titre)
       );
-      if (j >= 0) {
-        pris.add(j);
-        for (const champ of ["contenu", "materiel", "diff"]) if (creneau[champ]) base[j][champ] = creneau[champ];
-      }
+      if (j < 0) continue;
+      pris.add(j);
+      for (const champ of ["contenu", "materiel", "diff"]) if (creneau[champ]) base[j][champ] = creneau[champ];
     }
     jours[k] = base.length ? base : liste;
   }
+}
+/** Complète le début et la fin d'une activité d'après sa voisine du groupe : une activité parallèle prend l'horaire de
+ *  la précédente, les autres commencent à sa fin ; la première prend le début de la journée type (8 h 30 à défaut). */
+function cjCompleterHorairesDeLActivite(groupe, rang, jour) {
+  const creneau = groupe[rang];
+  if (!creneau.debut && creneau.parallele && rang > 0) {
+    creneau.debut = groupe[rang - 1].debut;
+    creneau.fin ||= groupe[rang - 1].fin;
+  }
+  const debutDeLaJournee = (edtType(dateDuTexte(jour)) || [])[0]?.debut || "08:30";
+  if (!creneau.debut) creneau.debut = rang > 0 ? groupe[rang - 1].fin || groupe[rang - 1].debut : debutDeLaJournee;
+  if (!creneau.fin) creneau.fin = groupe[rang + 1]?.debut || heureVers(minutesDepuisMinuit(creneau.debut) + 30);
+}
+/** Les activités d'un niveau, horaires complétés, champs vides retirés, sans celles qui n'ont pas d'horaire valable. */
+function cjHorairesDuGroupe(groupe, jour) {
+  groupe.forEach((creneau, rang) => cjCompleterHorairesDeLActivite(groupe, rang, jour));
+  groupe.forEach(creneau => {
+    for (const champ of ["contenu", "materiel", "diff", "detail"]) if (!creneau[champ]) delete creneau[champ];
+  });
+  return groupe.filter(
+    creneau => creneau.debut && creneau.fin && minutesDepuisMinuit(creneau.fin) > minutesDepuisMinuit(creneau.debut)
+  );
 }
 /** horaires manquants : complétés niveau par niveau (colonne « Niveau » : plusieurs activités au même moment) */
 function cjCompleterHoraires(jours) {
@@ -267,26 +288,7 @@ function cjCompleterHoraires(jours) {
       (fils[creneau.niveau && creneau.niveau !== premierNiveau ? creneau.niveau : ""] ||= []).push(creneau)
     );
     const tout = [];
-    for (const groupe of Object.values(fils)) {
-      groupe.forEach((creneau, i) => {
-        if (!creneau.debut && creneau.parallele && i > 0) {
-          creneau.debut = groupe[i - 1].debut;
-          creneau.fin ||= groupe[i - 1].fin;
-        }
-        if (!creneau.debut && i > 0) creneau.debut = groupe[i - 1].fin || groupe[i - 1].debut;
-        if (!creneau.debut && i === 0) creneau.debut = (edtType(dateDuTexte(k)) || [])[0]?.debut || "08:30";
-        if (!creneau.fin) creneau.fin = groupe[i + 1]?.debut || heureVers(minutesDepuisMinuit(creneau.debut) + 30);
-      });
-      groupe.forEach(creneau => {
-        for (const champ of ["contenu", "materiel", "diff", "detail"]) if (!creneau[champ]) delete creneau[champ];
-      });
-      tout.push(
-        ...groupe.filter(
-          creneau =>
-            creneau.debut && creneau.fin && minutesDepuisMinuit(creneau.fin) > minutesDepuisMinuit(creneau.debut)
-        )
-      );
-    }
+    for (const groupe of Object.values(fils)) tout.push(...cjHorairesDuGroupe(groupe, k));
     tout.sort((premier, second) => minutesDepuisMinuit(premier.debut) - minutesDepuisMinuit(second.debut));
     if (!tout.length) delete jours[k];
     else jours[k] = tout.some(creneau => creneau.niveau) ? { plan: tout, complet: true } : tout;

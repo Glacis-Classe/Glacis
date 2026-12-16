@@ -5,7 +5,7 @@
    Principe :
    On place un nombre dans son unité, puis on déplace la virgule vers
    l'unité demandée : les zéros ajoutés apparaissent en orange. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -194,21 +194,21 @@ const Conversion = {
     // les listes déroulantes d'unités
     const liste = this.unites(),
       option = selection =>
-        liste
-          .map((unite, i) => `<option value="${i}"${selection === i ? " selected" : ""}>${unite.n}</option>`)
-          .join("");
+        liste.map(
+          (unite, i) => html`<option value="${i}"${selection === i ? html` selected` : ""}>${unite.n}</option>`
+        );
     // unité de départ par défaut : le mètre, le gramme ou le litre
     const rangUnite = Math.max(
       0,
       liste.findIndex(unite => ["m", "g", "L"].includes(unite.n))
     );
     // le tableau et le résultat sont dans la fenêtre
-    corps.innerHTML = `<div class="conversionEnsemble"><div class="cvTab" id="conversionZoneTableau"></div><div class="cvRes" id="conversionResultat">${this.resultatHtml}</div></div>`;
+    corps.innerHTML = html`<div class="conversionEnsemble"><div class="cvTab" id="conversionZoneTableau"></div><div class="cvRes" id="conversionResultat">${this.resultatHtml}</div></div>`;
     // la saisie, dans la capsule : le nombre, l'unité de départ, l'unité d'arrivée (deux rangs plus loin par défaut) et les boutons
     Panneaux.capsule(
       this.fenetre,
-      `<input type="text" id="conversionNombre" placeholder="3,25" inputmode="decimal" autocomplete="off" aria-label="Nombre à convertir">` +
-        `<select id="conversionUniteDepart" aria-label="Unité de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
+      html`<input type="text" id="conversionNombre" placeholder="3,25" inputmode="decimal" autocomplete="off" aria-label="Nombre à convertir"><select id="conversionUniteDepart" aria-label="Unité \
+de départ">${option(this.rangDepartChoisi ?? rangUnite)}</select>
         <button type="button" class="btn" id="conversionPlacer" title="Écrire le nombre dans le tableau : le chiffre des unités dans la colonne de l'unité">Placer</button>
         <span class="conversionFleche">→</span><select id="conversionUniteArrivee" aria-label="Unité d'arrivée">${option(this.rangArriveeChoisi ?? Math.min(liste.length - 1, rangUnite + 2))}</select>
         <button type="button" class="btn actionPrincipale" id="conversionConvertir" title="Déplacer la virgule et compléter avec des zéros">Convertir</button>`
@@ -234,17 +234,14 @@ const Conversion = {
     const classeUnite = famille.colonnes[colonne][1] === 0 ? "u" : "",
       ajoute = ligne.ajout.includes(colonne) ? " aj" : "",
       nonSignificatif = chiffre && !this.significatif(ligne, colonne) ? " ns" : "",
-      virgule = ligne.virg === colonne ? this.virguleApres(ligne, colonne) : "";
-    return (
-      `<td class="${classeUnite}"><input aria-label="Chiffre, rangée ${rangee + 1}, colonne ${colonne + 1}" ` +
-      `class="conversionCase${ajoute}${nonSignificatif}" data-rangee-chiffre="${rangee}" ` +
-      `data-colonne-chiffre="${colonne}" maxlength="1" inputmode="numeric" value="${chiffre}">${virgule}</td>`
-    );
+      virgule = ligne.virg === colonne ? this.virguleApresHtml(ligne, colonne) : "";
+    return html`<td class="${classeUnite}"><input aria-label="Chiffre, rangée ${rangee + 1}, colonne ${colonne + 1}" class="conversionCase${ajoute}${nonSignificatif}"
+      data-rangee-chiffre="${rangee}" data-colonne-chiffre="${colonne}" maxlength="1" inputmode="numeric" value="${chiffre}">${virgule}</td>`;
   },
   /* la virgule ; pâle quand elle tombe après l'unité sans chiffre derrière (on peut ne pas l'écrire) */
-  virguleApres(ligne, colonne) {
+  virguleApresHtml(ligne, colonne) {
     const inutile = ligne.virg === ligne.unite && !ligne.cells.slice(colonne + 1).some(Boolean);
-    return `<i class="virguleDeTableau${inutile ? " imp" : ""}">,</i>`;
+    return html`<i class="virguleDeTableau${inutile ? " imp" : ""}">,</i>`;
   },
   /** Dessine le tableau : en-têtes des colonnes et trois lignes de cases à remplir au clavier. */
   rendreTab() {
@@ -254,22 +251,18 @@ const Conversion = {
       n = famille.colonnes.length;
     const classeColonne = colonne => classeDePuissance(famille.colonnes[colonne][1]);
     // une rangée de titres : un nom par colonne, dans la couleur de sa colonne
-    const titreDeColonne = (nom, colonne) => `<th class="${classeColonne(colonne)}">${esc(nom)}</th>`;
-    const rangeeDeTitres = noms => `<tr>${noms.map(titreDeColonne).join("")}</tr>`;
+    const titreDeColonne = (nom, colonne) => html`<th class="${classeColonne(colonne)}">${nom}</th>`;
+    const rangeeDeTitres = noms => html`<tr>${noms.map(titreDeColonne)}</tr>`;
     const titreSimple = ([nom, puissance]) =>
-      `<th class="${classeDePuissance(puissance)}${nom ? "" : " vide"}">${esc(nom || "")}</th>`;
+      html`<th class="${classeDePuissance(puissance)}${nom ? "" : " vide"}">${nom || ""}</th>`;
     const tete = famille.lignes
-      ? `<tr class="cvPre">${famille.colonnes.map(([nom], colonne) => titreDeColonne(nom, colonne)).join("")}</tr>
-        ${famille.lignes.map(rangeeDeTitres).join("")}`
-      : `<tr>${famille.colonnes.map(titreSimple).join("")}</tr>`;
-    conteneur.innerHTML = `<table class="conversionTableau" style="--n:${n}"><thead>${tete}</thead><tbody>${this.lignes
-      .map(
-        (ligne, rangee) =>
-          `<tr>${ligne.cells
-            .map((chiffre, colonne) => this.caseDeChiffre(famille, ligne, rangee, chiffre, colonne))
-            .join("")}</tr>`
-      )
-      .join("")}</tbody></table>`;
+      ? html`<tr class="cvPre">${famille.colonnes.map(([nom], colonne) => titreDeColonne(nom, colonne))}</tr>
+        ${famille.lignes.map(rangeeDeTitres)}`
+      : html`<tr>${famille.colonnes.map(titreSimple)}</tr>`;
+    conteneur.innerHTML = html`<table class="conversionTableau" style="--n:${n}"><thead>${tete}</thead><tbody>${this.lignes.map(
+      (ligne, rangee) =>
+        html`<tr>${ligne.cells.map((chiffre, colonne) => this.caseDeChiffre(famille, ligne, rangee, chiffre, colonne))}</tr>`
+    )}</tbody></table>`;
     conteneur.querySelectorAll(".conversionCase").forEach(i => {
       const rangee = +i.dataset.rangeeChiffre,
         colonne = +i.dataset.colonneChiffre,
@@ -386,10 +379,8 @@ const Conversion = {
       liste[ligne.src.rangDepart].grandeur !== liste[rangArrivee].grandeur
     ) {
       const familles = ["longueurs", "masses", "contenances"];
-      this.resultatHtml =
-        `<span class="cvErr">On ne convertit pas ` +
-        `des ${familles[liste[ligne.src.rangDepart].grandeur]} en ${familles[liste[rangArrivee].grandeur]} : ` +
-        `choisissez une unité de la même ligne.</span>`;
+      this.resultatHtml = html`<span class="cvErr">On ne convertit pas des ${familles[liste[ligne.src.rangDepart].grandeur]} en ${familles[liste[rangArrivee].grandeur]} : choisissez une unité de \
+la même ligne.</span>`;
       $("#conversionResultat", corps).innerHTML = this.resultatHtml;
       return;
     }
@@ -418,10 +409,8 @@ const Conversion = {
         .replace(/0+$/, "");
     const [entiere, decimale] = ligne.src.nombre.split(",");
     // la phrase du résultat : nombre de départ = nombre d'arrivée, par classes de trois chiffres
-    this.resultatHtml =
-      `<b>${esc(this.groupes(entiere) + (decimale ? "," + decimale : ""))} ${esc(liste[ligne.src.rangDepart].n)}</b> ` +
-      `= ` +
-      `<b class="conversionValeurTrouvee">${this.groupes(ent)}${dec ? "," + dec : ""} ${esc(liste[rangArrivee].n)}</b>`;
+    this.resultatHtml = html`<b>${this.groupes(entiere) + (decimale ? "," + decimale : "")} ${liste[ligne.src.rangDepart].n}</b> = <b
+      class="conversionValeurTrouvee">${this.groupes(ent)}${dec ? "," + dec : ""} ${liste[rangArrivee].n}</b>`;
     this.rendreTab();
     $("#conversionResultat", corps).innerHTML = this.resultatHtml;
   },

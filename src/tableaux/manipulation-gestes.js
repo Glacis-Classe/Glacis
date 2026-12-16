@@ -6,7 +6,7 @@
    Accroches : aucune ; gestes de la souris et du doigt sur la zone du tableau.
    Pourquoi ainsi : sorti de manipulation.js ; brancherCadre() (85 lignes) est coupé en début et
      fin du tracé. Membres ajoutés à Manip par declarerPartie. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Mouv } from "../coeur/animations.js";
@@ -39,7 +39,9 @@ Manip.declarerPartie({
     ensemble.forEach(id => {
       const e = document.querySelector(`#tbFond .pieceManipulable[data-id="${id}"]`),
         bloc = elements.find(i => i.id === id);
-      if (e && bloc) e.innerHTML = this.dessinItem(bloc, styleCases).svg;
+      if (!e || !bloc) return;
+      const dessinHtml = this.dessinItem(bloc, styleCases).svg;
+      e.innerHTML = html.brut(dessinHtml);
     });
   },
   /* un appui sur un élément le colorie ; en glissant, chaque élément touché l'est aussi (un seul pas pour ↶) */

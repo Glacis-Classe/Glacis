@@ -14,7 +14,7 @@
      rituel-presents.js, rituel-mot.js, par declarerPartie). */
 
 import { Crochets } from "../coeur/crochets.js";
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -91,11 +91,11 @@ const Rituels = {
       definition = this.def(),
       niveau = ritNiveau();
     // la barre : onglets, roue des rituels, niveau (ou profils en cours double), paliers de différenciation si le rituel en a
-    conteneur.innerHTML = `<div class="tbBar"><div class="tbTabs">${liste.map(rituel => `<button class="btn${rituel.id === prefs.onglet ? " on" : ""}" data-o="${rituel.id}" title="${esc(rituel.desc)}">${esc(rituel.nom)}</button>`).join("")}
-        <button class="btn tbGear" id="ritGear" title="Choisir les rituels affichés">${svg("rouage")}</button>
-        <span class="ritNiv">${coursDouble() ? Profils.html() : `<label title="Niveau des élèves : les contenus des rituels s'adaptent">Niveau <select id="ritNivS">${NIVEAUX.map(niveauPropose => `<option${niveauPropose === niveau ? " selected" : ""}>${niveauPropose}</option>`).join("")}</select></label>`}
-        ${definition?.paliers ? `<span class="boutonsSegmentes ritPal" title="Différenciation">${PALIERS.map(([cle, numero, libelle]) => `<button class="btn${ritPalier() === cle ? " on" : ""}" data-pal="${cle}" title="${esc(libelle)}">${numero}</button>`).join("")}</span>` : ""}</span></div>
-        <button type="button" class="btnIc ritAide" id="ritAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>
+    conteneur.innerHTML = html`<div class="tbBar"><div class="tbTabs">${liste.map(rituel => html`<button class="btn${rituel.id === prefs.onglet ? " on" : ""}" data-o="${rituel.id}" title="${rituel.desc}">${rituel.nom}</button>`)}
+        <button class="btn tbGear" id="ritGear" title="Choisir les rituels affichés">${html.brut(svg("rouage"))}</button>
+        <span class="ritNiv">${coursDouble() ? Profils.html() : html`<label title="Niveau des élèves : les contenus des rituels s'adaptent">Niveau <select id="ritNivS">${NIVEAUX.map(niveauPropose => html`<option${niveauPropose === niveau ? html` selected` : ""}>${niveauPropose}</option>`)}</select></label>`}
+        ${definition?.paliers ? html`<span class="boutonsSegmentes ritPal" title="Différenciation">${PALIERS.map(([cle, numero, libelle]) => html`<button class="btn${ritPalier() === cle ? " on" : ""}" data-pal="${cle}" title="${libelle}">${numero}</button>`)}</span>` : ""}</span></div>
+        <button type="button" class="btnIc ritAide" id="ritAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${html.brut(svg("aide"))}</button>
         <div class="tbOpts" id="ritOpts"></div></div><div class="ritZone" id="ritZone"></div>`;
     // le bouton d'aide affiche une bulle par commande
     const aide = $("#ritAide", conteneur);
@@ -155,14 +155,13 @@ const Rituels = {
       niveau = ritNiveau();
     // la fenêtre : une case par rituel disponible, cochée s'il est affiché ; au moins un doit rester coché
     const choix = await Dialogue.ouvrir(
-      `<h3>Rituels affichés</h3><p class="small">Calcul et fluence sont réunis. Explorer un nombre propose les cartes et la fleur. Les activités de date s'ouvrent depuis la date, en haut de l'écran.</p>
+      html`<h3>Rituels affichés</h3><p class="small">Calcul et fluence sont réunis. Explorer un nombre propose les cartes et la fleur. Les activités de date s'ouvrent depuis la date, en haut de l'écran.</p>
       <div class="outRL">${this.inscrits.onglets
         .filter(rituel => !rituel.disponible || rituel.disponible())
         .map(
           rituel =>
-            `<label class="ligneOutil"><input type="checkbox" data-rituel-visible="${rituel.id}"${visibles.includes(rituel.id) ? " checked" : ""}><span class="outRT"><b>${esc(rituel.nom)}</b><span class="small">${esc(rituel.id === "flash" ? `Visible pour le ${niveau} : surtout utile en GS/CP, à activer ailleurs pour un objectif précis.` : rituel.desc)}</span></span></label>`
-        )
-        .join("")}</div>
+            html`<label class="ligneOutil"><input type="checkbox" data-rituel-visible="${rituel.id}"${visibles.includes(rituel.id) ? html` checked` : ""}><span class="outRT"><b>${rituel.nom}</b><span class="small">${rituel.id === "flash" ? `Visible pour le ${niveau} : surtout utile en GS/CP, à activer ailleurs pour un objectif précis.` : rituel.desc}</span></span></label>`
+        )}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
       (boite, fermer) => {
         $("[data-annuler]", boite).onclick = () => fermer(null);

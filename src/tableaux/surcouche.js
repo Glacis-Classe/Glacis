@@ -15,7 +15,7 @@
    Accroches : écoute « tbi:change », « vue:affichee » et « rituels:rendu » (l'encre suit l'écran affiché). */
 import { MC } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
@@ -178,47 +178,51 @@ const Surcouche = {
     const icones = DOCK_ICONES,
       historique = this.pile(),
       outil = this.outil;
-    const boutonOutil = (id, nom, dessin, actif, titre) =>
-      `<button type="button" class="dockOutil${actif ? " on" : ""}" data-surcouche-outil="${id}" ` +
-      `title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span ` +
-      `class="dockLibelle">${esc(nom)}</span></button>`;
+    // un outil de la barre : pictogramme, nom, et « appuyé » si c'est l'outil pris
+    const boutonOutil = (id, nom, dessin, actif, titre) => {
+      const tuileHtml = tuileOutil(dessin);
+      return html`<button type="button" class="dockOutil${actif ? " on" : ""}" data-surcouche-outil="${id}" title="${titre}"
+        aria-pressed="${String(actif)}">${html.brut(tuileHtml)}<span class="dockLibelle">${nom}</span></button>`;
+    };
     const boutonAction = (id, icone, titre, attr = "") =>
-      `<button type="button" class="dockBouton surcoucheBouton" data-surcouche-outil="${id}" title="${esc(titre)}" aria-label="${esc(titre)}"${attr}>${svg(icone)}</button>`;
+      html`<button type="button" class="dockBouton surcoucheBouton" data-surcouche-outil="${id}" title="${titre}" aria-label="${titre}"${attr}>${html.brut(svg(icone))}</button>`;
+    const inactif = vide => (vide ? html` disabled` : "");
     barre.dataset.place = this.place();
-    barre.innerHTML =
+    barre.innerHTML = html`${[
       boutonOutil(
         "ecrire",
         "Écrire",
         icones.encreEcrire,
         outil === "ecrire",
         "Écrire au stylet ou au doigt par-dessus l'écran : stylo ou surligneur, couleur et épaisseur dans la palette"
-      ) +
+      ),
       boutonOutil(
         "gomme",
         "Effacer",
         icones.encreGomme,
         outil === "gomme",
         "Effacer l'encre sous le stylet ou le doigt"
-      ) +
+      ),
       boutonOutil(
         "toucher",
         "Toucher",
         icones.encreMain,
         !outil,
         "Toucher ce qui est sous l'encre (boutons, cartes…) ; l'encre reste affichée"
-      ) +
-      `<span class="scSep"></span>` +
-      boutonAction("annuler", "annuler", "Annuler (Ctrl+Z)", historique.avant.length ? "" : " disabled") +
-      boutonAction("retablir", "retablir", "Rétablir (Ctrl+Y)", historique.apres.length ? "" : " disabled") +
+      ),
+      html`<span class="scSep"></span>`,
+      boutonAction("annuler", "annuler", "Annuler (Ctrl+Z)", inactif(!historique.avant.length)),
+      boutonAction("retablir", "retablir", "Rétablir (Ctrl+Y)", inactif(!historique.apres.length)),
       boutonAction(
         "vider",
         "corbeille",
         "Effacer toute l'encre de cet écran (↶ la remet)",
-        (this.traits().length ? "" : " disabled") + ' style="color:#c62828"'
-      ) +
-      `<span class="scSep"></span>` +
-      boutonAction("place", "deplacer", "Changer la place de la barre (à gauche, au centre, à droite)") +
-      boutonAction("fermer", "fermer", "Fermer : retrouver l'écran (Échap) ; l'encre est gardée pour cet écran");
+        html`${inactif(!this.traits().length)} style="color:#c62828"`
+      ),
+      html`<span class="scSep"></span>`,
+      boutonAction("place", "deplacer", "Changer la place de la barre (à gauche, au centre, à droite)"),
+      boutonAction("fermer", "fermer", "Fermer : retrouver l'écran (Échap) ; l'encre est gardée pour cet écran"),
+    ]}`;
     barre.querySelectorAll("[data-surcouche-outil]").forEach(
       element =>
         (element.onclick = evenement => {

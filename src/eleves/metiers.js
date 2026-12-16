@@ -9,7 +9,7 @@
      s'ajoute par declarerPartie, elle ne remplace aucun membre. */
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { ICONES, svg } from "../coeur/icones.js";
@@ -45,32 +45,34 @@ declarerDonnee("metiers", "reglages/metiers.json", {
 /** Ce que disent le panneau et la carte de l'Accueil tant que le dossier de la classe n'est pas lu. @returns {string} */
 const DOSSIER_ATTENDU = () =>
   `Les métiers et leur historique sont rangés dans le dossier « ${DOSSIER_NOM} », qui n'est pas encore relié : ceux de la semaine s'afficheront dès qu'il le sera.`;
+/* l'icône d'un métier (image ou pictogramme), déjà écrite en HTML : se pose dans un gabarit par html.brut */
+const iconeDuMetierHtml = icone => iconeDuMetier(icone);
 /** Un choix de la palette d'icônes de l'éditeur : une image (son nom au survol) ou un pictogramme. @param {string} icone @param {string} choisie la clé du choix actuel */
 const mtChoix = (icone, choisie) => {
   const estImage = icone.startsWith("metier-");
-  const nom = estImage ? esc(METIERS_ILLUSTRES[icone.slice("metier-".length)].nom) : "";
-  return `<button class="mtEdC${icone === choisie ? " on" : ""}${estImage ? " mtImg" : ""}" data-pic="${icone}" title="${esc(nom)}">${iconeDuMetier(icone)}</button>`;
+  const nom = estImage ? METIERS_ILLUSTRES[icone.slice("metier-".length)].nom : "";
+  return html`<button class="mtEdC${icone === choisie ? " on" : ""}${estImage ? " mtImg" : ""}" data-pic="${icone}" title="${nom}">${html.brut(iconeDuMetierHtml(icone))}</button>`;
 };
 /* une ligne de l'éditeur : icône, nom, nombre d'élèves, monter, descendre, supprimer (et la palette d'icônes quand elle est ouverte) */
-const mtLigne = (poste, i, lignes, ouvert, icones) => `<div class="mtEdR" data-i="${i}">
-          <button class="metierIcone mtEdI${imageDuMetier(poste.icone) ? " mtImg" : ""}" data-ic title="Changer l'icône">${iconeDuMetier(poste.icone)}</button>
-          <input class="mtEdN" value="${esc(poste.nom)}" placeholder="Nom du métier" maxlength="30">
+const mtLigne = (poste, i, lignes, ouvert, icones) => html`<div class="mtEdR" data-i="${i}">
+          <button class="metierIcone mtEdI${imageDuMetier(poste.icone) ? " mtImg" : ""}" data-ic title="Changer l'icône">${html.brut(iconeDuMetierHtml(poste.icone))}</button>
+          <input class="mtEdN" value="${poste.nom}" placeholder="Nom du métier" maxlength="30">
           <label class="small">élèves <input class="mtEdNb" type="number" min="1" max="6" value="${poste.nombre}"></label>
           ${boutonsMonterDescendreHtml(i, lignes.length)}
-          <button class="btn mini" data-sup title="Supprimer ce métier">${svg("corbeille")}</button>
-          ${ouvert === i ? `<div class="mtEdP">${icones.map(icone => mtChoix(icone, cleDeLIcone(poste.icone))).join("")}</div>` : ""}</div>`;
+          <button class="btn mini" data-sup title="Supprimer ce métier">${html.brut(svg("corbeille"))}</button>
+          ${ouvert === i ? html`<div class="mtEdP">${icones.map(icone => mtChoix(icone, cleDeLIcone(poste.icone)))}</div>` : ""}</div>`;
 /* le mode d'emploi de l'éditeur des métiers */
 const AIDE_DE_L_EDITEUR =
   "Le nom, le nombre d'élèves et l'icône de chaque métier. Un nouveau métier est attribué tout de suite, cette semaine, aux élèves qui n'en ont pas encore.";
 /* la petite flèche devant le prénom du remplaçant d'un élève absent */
-const flecheDuRemplacant = () => svg("flecheCoude", "iconeSvg iconeDansTexte");
+const flecheDuRemplacant = () => html.brut(svg("flecheCoude", "iconeSvg iconeDansTexte"));
 /* les deux boutons du bas de l'éditeur des métiers */
-const ANNULER_ENREGISTRER = `<button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button>`;
+const ANNULER_ENREGISTRER = html`<button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button>`;
 /* les flèches « monter » et « descendre » d'une ligne de l'éditeur des métiers (grisées aux deux bouts) */
 function boutonsMonterDescendreHtml(i, nombre) {
-  const monter = `<button class="btn mini" data-m="-1" title="Monter"${i ? "" : " disabled"}>${svg("haut")}</button>`,
-    descendre = `<button class="btn mini" data-m="1" title="Descendre"${i < nombre - 1 ? "" : " disabled"}>${svg("bas")}</button>`;
-  return monter + descendre;
+  const monter = html`<button class="btn mini" data-m="-1" title="Monter"${i ? "" : html` disabled`}>${html.brut(svg("haut"))}</button>`,
+    descendre = html`<button class="btn mini" data-m="1" title="Descendre"${i < nombre - 1 ? "" : html` disabled`}>${html.brut(svg("bas"))}</button>`;
+  return html`${monter}${descendre}`;
 }
 /** Les métiers de la classe : postes, rotation de la semaine, remplacements du jour. `Metiers.enregistrer` écrit reglages/metiers.json ; l'historique s'y ajoute (metiers-historique.js). */
 const Metiers = {
@@ -208,15 +210,15 @@ const Metiers = {
       /* dossier de la classe pas encore lu : un tirage fait maintenant partirait dans le dossier à son retour et
          remplacerait l'historique des métiers (Dossier.enAttente) ; il se fera quand le dossier sera relié */
       if (Dossier.enAttente()) {
-        conteneur.innerHTML = `<div class="metiersEcran"><p>${esc(DOSSIER_ATTENDU())}</p></div>`;
+        conteneur.innerHTML = html`<div class="metiersEcran"><p>${DOSSIER_ATTENDU()}</p></div>`;
         return;
       }
       /* Glacis ouvert sur un autre poste : pas de tirage tout seul (deux tirages différents avant la synchronisation
          du dossier, chantier du 14 novembre 2026) ; un clic le fait ici */
       const autre = Dossier.autrePoste();
       if (autre) {
-        const explication = `Glacis est aussi ouvert sur « ${esc(autre.poste)} » : les métiers de cette semaine ne sont pas tirés tout seuls ici, pour ne pas en tirer deux fois.`;
-        conteneur.innerHTML = `<div class="metiersEcran"><p>${explication}</p><button class="btn primary" id="metiersAttribuerIci">Attribuer les métiers ici</button></div>`;
+        const explication = `Glacis est aussi ouvert sur « ${autre.poste} » : les métiers de cette semaine ne sont pas tirés tout seuls ici, pour ne pas en tirer deux fois.`;
+        conteneur.innerHTML = html`<div class="metiersEcran"><p>${explication}</p><button class="btn primary" id="metiersAttribuerIci">Attribuer les métiers ici</button></div>`;
         $("#metiersAttribuerIci", conteneur).onclick = () => {
           this.attribuer();
           this.rendre();
@@ -230,18 +232,20 @@ const Metiers = {
       semaineNoms = donnees.semaines[this.semaine()],
       abs = absents(),
       remplacements = jour().remplacements || {};
-    conteneur.innerHTML = `<div class="metiersEcran"><div class="grBar"><b>Semaine du ${dateTexte(lundiDe(maintenant()))}</b></div>
-      <div class="metiersGrille" data-tour="metiers.grille">${donnees.postes
-        .map(poste => this.carteDuMetierHtml(poste, semaineNoms[poste.id] || [], abs, remplacements))
-        .join("")}</div>
+    conteneur.innerHTML = html`<div class="metiersEcran"><div class="grBar"><b>Semaine du ${dateTexte(lundiDe(maintenant()))}</b></div>
+      <div class="metiersGrille" data-tour="metiers.grille">${donnees.postes.map(poste =>
+        this.carteDuMetierHtml(poste, semaineNoms[poste.id] || [], abs, remplacements)
+      )}</div>
 </div>`;
     /* l'action principale (nouveau tirage) et les autres commandes : la capsule en bas de la fenêtre (charte § 14, article 5) */
     Panneaux.capsule(
       conteneur.closest(".panel"),
-      `<button class="btn actionPrincipale" id="metiersRefaireTirage" title="Nouveau tirage des métiers : refait la semaine">${svg("de")}Nouveau tirage</button><span class="filet"></span>
-       <button type="button" class="btnIc" id="metiersModifier" title="Les métiers de la classe : créer, renommer, supprimer" aria-label="Les métiers de la classe">${svg("crayonEdit")}</button>
-       <button type="button" class="btnIc" id="mtHist" title="Historique des métiers" aria-label="Historique des métiers">${svg("historique")}</button>
-       <button type="button" class="btnIc" id="mtSans" title="Élèves sans métier" aria-label="Élèves sans métier">${svg("personne")}</button>`
+      html`<button class="btn actionPrincipale" id="metiersRefaireTirage"
+       title="Nouveau tirage des métiers : refait la semaine">${html.brut(svg("de"))}Nouveau tirage</button><span class="filet"></span>
+       <button type="button" class="btnIc" id="metiersModifier"
+       title="Les métiers de la classe : créer, renommer, supprimer" aria-label="Les métiers de la classe">${html.brut(svg("crayonEdit"))}</button>
+       <button type="button" class="btnIc" id="mtHist" title="Historique des métiers" aria-label="Historique des métiers">${html.brut(svg("historique"))}</button>
+       <button type="button" class="btnIc" id="mtSans" title="Élèves sans métier" aria-label="Élèves sans métier">${html.brut(svg("personne"))}</button>`
     );
     $("#metiersRefaireTirage").onclick = async () => {
       if (await Dialogue.confirmer("Refaire le tirage des métiers de cette semaine ?", { ok: "Refaire" })) {
@@ -277,10 +281,9 @@ const Metiers = {
     this.chg = nom;
     Panneaux.basculer("mtChg", { titre: `Remplacer ${nom}`, icone: "groupe", largeur: 40, h: 26 }, corps => {
       const donnees = this.data();
-      corps.innerHTML = `<div class="tags">${eleves()
+      corps.innerHTML = html`<div class="tags">${eleves()
         .filter(eleve => !donnees.exclus.includes(eleve) && eleve !== nom)
-        .map(eleve => `<button class="tag" data-n="${esc(eleve)}">${esc(eleve)}</button>`)
-        .join("")}</div>`;
+        .map(eleve => html`<button class="tag" data-n="${eleve}">${eleve}</button>`)}</div>`;
       corps.querySelectorAll("[data-n]").forEach(
         element =>
           (element.onclick = () => {
@@ -334,24 +337,24 @@ const Metiers = {
   ],
   /* une carte de la grille : icône, nom du métier, élèves (un absent montre son remplaçant ou le bouton « Remplacer ») */
   carteDuMetierHtml(poste, noms, abs, remplacements) {
-    const prenom = eleve => `<span class="tag" data-c="${poste.id}" data-n="${esc(eleve)}">${esc(eleve)}</span>`;
+    const prenom = eleve => html`<span class="tag" data-c="${poste.id}" data-n="${eleve}">${eleve}</span>`;
     // un élève absent : son nom barré, puis son remplaçant du jour ou le bouton « Remplacer »
     const absent = eleve => {
       const remplacant = remplacements[eleve]
-        ? `<span class="tag rempl" data-c="${poste.id}" data-n="${esc(eleve)}" title="Remplace ${esc(eleve)} aujourd'hui">${flecheDuRemplacant()}${esc(remplacements[eleve])}</span>`
-        : `<button class="btn mini" data-r="${esc(eleve)}">Remplacer</button>`;
-      return `<span class="tag absent" data-c="${poste.id}" data-n="${esc(eleve)}">${esc(eleve)}</span>${remplacant}`;
+        ? html`<span class="tag rempl" data-c="${poste.id}" data-n="${eleve}" title="Remplace ${eleve} aujourd'hui">${flecheDuRemplacant()}${remplacements[eleve]}</span>`
+        : html`<button class="btn mini" data-r="${eleve}">Remplacer</button>`;
+      return html`<span class="tag absent" data-c="${poste.id}" data-n="${eleve}">${eleve}</span>${remplacant}`;
     };
-    const icone = `<div class="metierIcone${imageDuMetier(poste.icone) ? " mtImg" : ""}">${iconeDuMetier(poste.icone)}</div>`;
-    return `<div class="metierCarte">${icone}<div class="metierNom">${esc(poste.nom)}</div>
-        <div class="metierEleves">${noms.map(eleve => (abs.includes(eleve) ? absent(eleve) : prenom(eleve))).join("")}</div></div>`;
+    const icone = html`<div class="metierIcone${imageDuMetier(poste.icone) ? " mtImg" : ""}">${html.brut(iconeDuMetierHtml(poste.icone))}</div>`;
+    return html`<div class="metierCarte">${icone}<div class="metierNom">${poste.nom}</div>
+        <div class="metierEleves">${noms.map(eleve => (abs.includes(eleve) ? absent(eleve) : prenom(eleve)))}</div></div>`;
   },
   /** Ouvre l'éditeur des métiers (noms, nombres d'élèves, icônes, ordre) et enregistre ce qui est validé. */
   async editer() {
     const lignes = structuredClone(this.data().postes),
       icones = [...imagesDesMetiers(), ...this.ICONES.filter(icone => ICONES[icone] && !IMAGE_DU_PICTOGRAMME[icone])];
     const reponse = await Dialogue.ouvrir(
-      `<h3>Les métiers de la classe</h3><p class="small">${AIDE_DE_L_EDITEUR}</p>
+      html`<h3>Les métiers de la classe</h3><p class="small">${AIDE_DE_L_EDITEUR}</p>
       <div class="mtEdL" id="metiersEditionListe"></div>
       <div class="boutonsDialogue"><button class="btn" id="metiersNouveau">+ Nouveau métier</button><span style="flex:1"></span>${ANNULER_ENREGISTRER}</div>`,
       (dialogue, fermer) => this.brancherEditeur(dialogue, fermer, lignes, icones)
@@ -379,9 +382,9 @@ const Metiers = {
       });
     /** Redessine les lignes de l'éditeur (une par métier) et rebranche leurs boutons. */
     const dessiner = () => {
-      $("#metiersEditionListe", dialogue).innerHTML =
-        lignes.map((poste, i) => mtLigne(poste, i, lignes, ouvert, icones)).join("") ||
-        `<p class="small">Aucun métier : ajoutez-en un.</p>`;
+      $("#metiersEditionListe", dialogue).innerHTML = lignes.length
+        ? html`${lignes.map((poste, i) => mtLigne(poste, i, lignes, ouvert, icones))}`
+        : html`<p class="small">Aucun métier : ajoutez-en un.</p>`;
       dialogue.querySelectorAll(".mtEdR").forEach(ligneEl => {
         const i = +ligneEl.dataset.i;
         $("[data-ic]", ligneEl).onclick = () => {
@@ -456,12 +459,10 @@ const Metiers = {
       /** Dessine la liste des élèves, ceux qui n'ont jamais de métier étant marqués. */
       const rendre = () => {
         const donnees = this.data();
-        corps.innerHTML = `<p class="small" style="margin-top:0">Ces élèves ne reçoivent jamais de métier.</p><div class="tags">${eleves()
-          .map(
-            eleve =>
-              `<button class="tag${donnees.exclus.includes(eleve) ? " vu" : ""}" data-n="${esc(eleve)}">${esc(eleve)}</button>`
-          )
-          .join("")}</div>`;
+        corps.innerHTML = html`<p class="small" style="margin-top:0">Ces élèves ne reçoivent jamais de métier.</p><div class="tags">${eleves().map(
+          eleve =>
+            html`<button class="tag${donnees.exclus.includes(eleve) ? " vu" : ""}" data-n="${eleve}">${eleve}</button>`
+        )}</div>`;
         corps.querySelectorAll("[data-n]").forEach(
           element =>
             (element.onclick = () => {

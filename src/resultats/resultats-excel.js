@@ -593,16 +593,16 @@ const ResultatsExcel = {
   retenir(fichier) {
     try {
       localStorage.setItem(MC + "-resxl", JSON.stringify({ modif: fichier.lastModified, taille: fichier.size }));
-    } catch {}
+    } catch {
+      // stockage du navigateur indisponible : on ne saura simplement pas si le classeur a changé
+    }
   },
   /** Retrouve (ou crée) le fichier du classeur dans le dossier « resultats » ; null si c'est impossible. */
   async handle(creer) {
     if (!Store.dir) return null;
-    try {
-      return await (await Store.sousDossier(["resultats"], !!creer)).getFileHandle(RES_XLSX, { create: !!creer });
-    } catch {
-      return null;
-    }
+    return Store.sousDossier(["resultats"], !!creer)
+      .then(dossier => dossier.getFileHandle(RES_XLSX, { create: !!creer }))
+      .catch(() => null);
   },
   /** Écrit le classeur dans le dossier ; dit si cela a réussi (échec : le classeur est ouvert ailleurs). */
   async ecrire(creer) {

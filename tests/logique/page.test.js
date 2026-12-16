@@ -5,7 +5,7 @@
    prénom d'un fichier partagé. */
 import "./page-vide.mjs";
 import { bloc, egal, vrai } from "./verifications.mjs";
-import { html } from "../../src/coeur/page.js";
+import { esc, html } from "../../src/coeur/page.js";
 
 const PIEGE_IMAGE = '<img src=x onerror="alert(1)">';
 
@@ -25,6 +25,12 @@ bloc("html : un texte piège posé dans le texte reste du texte", () => {
   egal(String(html`<i>${12}</i>${0}`), "<i>12</i>0", "un nombre, même zéro, s'écrit");
   egal(String(html`<i>${null}${undefined}${false}</i>`), "<i></i>", "null, undefined et false ne posent rien");
   egal(String(html`<i>${true}</i>`), "<i>true</i>", "true s'écrit (comme dans un gabarit ordinaire)");
+});
+
+bloc("esc : les cinq signes du HTML, guillemet simple compris", () => {
+  egal(esc(`<b> & "Tom" l'école`), "&lt;b&gt; &amp; &quot;Tom&quot; l&#39;école", "cinq signes échappés");
+  egal(esc(0), "0", "un nombre devient un texte");
+  egal(String(html`<p title='${"l'école"}'>${"l'école"}</p>`), "<p title='l&#39;école'>l&#39;école</p>", "partout");
 });
 
 bloc("html : guillemets dans un attribut", () => {

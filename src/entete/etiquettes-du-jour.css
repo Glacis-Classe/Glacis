@@ -14,7 +14,7 @@
   align-items: center;
   gap: 0.3rem;
   color: #fff;
-  border-radius: 0.55rem;
+  border-radius: var(--rf-r-s);
   padding: 0.12rem 0.45rem;
   font-size: max(0.85rem, 13px);
   font-weight: 700;
@@ -31,5 +31,5 @@
 #dateTags .calendrierEtiquette {
   font-size: 1.1rem;
   padding: 0.25rem 0.7rem;
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
 }

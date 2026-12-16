@@ -58,29 +58,29 @@ with sync_playwright() as pw:
         if largeur == 1366:
             p.close(); continue
         # Prédis : + puis − puis fois
-        for it, choix, attendu in [({"s": "+", "a": 3, "b": 4}, "grand", "7"), ({"s": "-", "a": 6, "b": 2}, "petit", "4"), ({"s": "x", "a": 3, "b": 2}, "grand", "6")]:
+        for it, choix, attendu in [({"signe": "+", "operandeGauche": 3, "operandeDroit": 4}, "grand", "7"), ({"signe": "-", "operandeGauche": 6, "operandeDroit": 2}, "petit", "4"), ({"signe": "x", "operandeGauche": 3, "operandeDroit": 2}, "grand", "6")]:
             question(p, it)
             p.click(f'.choix[data-v="{choix}"]'); p.wait_for_timeout(5200)
             r = p.evaluate("() => [document.querySelector('.choix.juste')?.dataset.v, document.querySelectorAll('#scene .sR .tour .cube').length, document.querySelector('#msg .l1')?.textContent]")
-            verifier(r[0] == choix and r[1] == int(attendu), f"Prédis {it['s']} : bonne réponse marquée, tour d'arrivée de {attendu} cubes : {r}")
+            verifier(r[0] == choix and r[1] == int(attendu), f"Prédis {it['signe']} : bonne réponse marquée, tour d'arrivée de {attendu} cubes : {r}")
         verifier("2 + 2 + 2" in p.inner_text("#msg"), "fois au CP : écrit comme une addition répétée")
         capture(p, "labo-1920-fois.png")
         # impossible (pièges)
         p.check("#pPieges"); p.wait_for_timeout(300)
-        question(p, {"s": "-", "a": 2, "b": 5})
+        question(p, {"signe": "-", "operandeGauche": 2, "operandeDroit": 5})
         p.click("#btnVoir"); p.wait_for_timeout(4800)
         verifier(p.locator("#scene .impossible").count() >= 1 and "Impossible" in p.inner_text("#msg"), "2 − 5 : impossible, montré et dit")
         p.uncheck("#pPieges"); p.wait_for_timeout(300)
         # Signe mystère
         p.click('.cvTete [data-cv-mode="mystere"]'); p.wait_for_timeout(500)
-        question(p, {"s": "-", "a": 6, "b": 2})
+        question(p, {"signe": "-", "operandeGauche": 6, "operandeDroit": 2})
         p.click('.choix[data-v="+"]'); p.wait_for_timeout(500)
         verifier(p.locator('.choix.faux[data-v="+"]').count() == 1 and "Pas celui-là" in p.inner_text("#msg"), "Signe mystère : erreur marquée, indice")
         p.click('.choix[data-v="-"]'); p.wait_for_timeout(4500)
         verifier("C'est le signe −" in p.inner_text("#msg"), "Signe mystère : le signe dévoilé")
         # La balance
         p.click('.cvTete [data-cv-mode="balance"]'); p.wait_for_timeout(500)
-        question(p, {"g": [3, 2], "d": [5, 2], "chaine": True})
+        question(p, {"gauche": [3, 2], "droite": [5, 2], "chaine": True})
         p.click('.choix[data-v="non"]'); p.wait_for_timeout(3500)
         r = p.evaluate("() => [document.querySelector('.ecrit-bal .eq').className, document.querySelector('.choix.juste')?.dataset.v, getComputedStyle(document.querySelector('.fleau')).transform]")
         verifier("non" in r[0] and r[1] == "non" and r[2] != "none", f"La balance : penche, = barré, bonne réponse : {r}")

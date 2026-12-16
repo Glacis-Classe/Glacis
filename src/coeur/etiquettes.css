@@ -7,7 +7,7 @@
   top: 0;
   max-width: min(24rem, 60vw);
   padding: 0.26rem 0.75rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   pointer-events: none;
   font-size: max(0.92rem, 13px);
   font-weight: 700;

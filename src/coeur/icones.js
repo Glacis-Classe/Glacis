@@ -6,7 +6,8 @@
    Couche : socle (coeur/). N'emploie rien ; employé par presque tous les écrans (svg, IC).
    Données : aucune.
    Accroches : aucune (d'autres pictogrammes s'ajoutent par declarerIcones). */
-/** Les pictogrammes de Glacis : nom → tracé SVG (24 × 24) ; d'autres s'ajoutent par declarerIcones. */
+/** Les pictogrammes de Glacis : nom → tracé SVG (24 × 24) ; d'autres s'ajoutent par declarerIcones.
+ *  @type {Record<string, string>} */
 const ICONES = {
   flecheTrace: '<path d="M3 17C9 17 9 7 19 7M14 3l5 4-4 5"/>',
   deplacer: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
@@ -314,7 +315,7 @@ const ICONES = {
 };
 /* une clé inconnue ne tombe plus silencieusement sur l'étoile : icône vide, signalée une fois dans la console */
 const IC_INCONNUES = new Set();
-/** Le dessin d'un pictogramme (le contenu de son <svg>) ; une clé inconnue donne un dessin vide. */
+/** Le dessin d'un pictogramme (le contenu de son <svg>) ; une clé inconnue donne un dessin vide. @param {string} nom */
 const icone = nom =>
   ICONES[nom] ?? (IC_INCONNUES.has(nom) || (IC_INCONNUES.add(nom), console.warn("icône inconnue :", nom)), "");
 /** Le SVG d'un pictogramme. @param {string} nom @param {string} [cls] classe CSS (« ic » par défaut) @returns {string} du HTML */
@@ -323,7 +324,7 @@ const svg = (nom, cls = "iconeSvg") => `<svg class="${cls}" viewBox="0 0 24 24" 
 function hydraterIcones(root = document) {
   root.querySelectorAll("svg[data-i]").forEach(dessin => {
     dessin.setAttribute("viewBox", "0 0 24 24");
-    dessin.innerHTML = icone(dessin.dataset.i);
+    dessin.innerHTML = icone(/** @type {string} */ (dessin.dataset.i)); // « svg[data-i] » : data-i est toujours là
     dessin.setAttribute("aria-hidden", "true");
   });
 }

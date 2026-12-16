@@ -147,8 +147,8 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
 - **Hors de la page** (lot 14, 26 novembre 2026) : `tests/logique.py` vérifie aussi la mise en forme des scripts JavaScript de `tests/` et
   de `build/` et des pages des applis intégrées (Prettier), celle du Python de `tests/`, `build/` et `themes/` (`black --check`,
   version fixée dans `tests/requirements.txt` ; sautée avec un message si black manque), celle du Rust de l'application
-  (`rustfmt --check`), les tests Rust de `chemins.rs` et `appli.rs` (compilés avec `rustc --test` dans un dossier temporaire) et
-  l'en-tête de chaque script (ce qu'il fait ou vérifie). `lib.rs` lui-même n'est compilé que par la validation GitHub de l'application.
+  (`rustfmt --check` sur tous les `.rs`), les tests Rust de `chemins.rs`, `appli.rs`, `ecriture.rs` et `rendu_linux.rs` (compilés avec `rustc --test` dans un dossier temporaire) et
+  l'en-tête de chaque script (ce qu'il fait ou vérifie). `lib.rs` et `installation.rs` ne sont compilés que par la validation GitHub de l'application.
 - **Modules standard** (depuis le lot 2) : le retrait des `import` / `export` donne le même texte en Python
   (construction) et en JavaScript (contrôles et analyse de `build/`) pour chaque module ; puis `npm run verifier:code` (ESLint, exactitude
   des `import` / `export`, dépendances et, depuis le lot 4 b, un seul propriétaire par donnée : `build/donnees.mjs` ; depuis le lot 5, la forme du code des dossiers de `build/dossiers-faits.txt` : fonctions de 80 lignes au plus, modules de 1 000 lignes de code au plus, en-tête, JSDoc des exports : `build/forme-code.mjs`).

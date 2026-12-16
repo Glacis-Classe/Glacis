@@ -8,18 +8,18 @@
    Accroches : aucune. */
 import { ICONES } from "./icones.js";
 
-/** une tuile mate : couleur + pictogramme */
+/** une tuile mate : couleur + pictogramme. @param {{c: string[], g: string}} dessin deux couleurs, tracé SVG */
 function tuileOutil(dessin) {
   return `<span class="dessinOutil outTuile" style="--g1:${dessin.c[0]};--g2:${dessin.c[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${dessin.g}</svg></span>`;
 }
 /** icônes du dock des tableaux : mêmes tracés que la bibliothèque (IC), sur une tuile mate de couleur ;
    pointeur rouge, cache violet, dessin orange, enregistrement bleu ; palette de dessin au trait */
 const DOCK_ICONES = (() => {
-  const tuile = (k, couleurTuile) => ({
+  const tuile = (/** @type {string} */ k, /** @type {string} */ couleurTuile) => ({
     c: [couleurTuile, couleurTuile],
     g: `<g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</g>`,
   });
-  const ligneIcone = k =>
+  const ligneIcone = (/** @type {string} */ k) =>
     `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[k]}</g>`;
   return {
     pointeur: tuile("pointeur", "#d64545"),

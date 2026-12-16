@@ -9,6 +9,20 @@ import { esc } from "../coeur/page.js";
 import { ImgMonnaie } from "../tableaux/dizaines.js";
 import { Probleme } from "./problemes.js";
 
+/** Les quantités dessinées d'un schéma : les parties (parties-tout), les quantités comparées (comparaison) ou la part seule.
+ *  @param {{k: string, parties?: {valeur: number}[], comparees?: {valeur: number}[], part?: {valeur: number}}} schema
+ *  @returns {number[]} */
+function valeursDuSchema(schema) {
+  if (schema.k === "pt") return schema.parties.map(partie => partie.valeur);
+  if (schema.k === "comp") return schema.comparees.map(partie => partie.valeur);
+  return [schema.part.valeur];
+}
+/** La hauteur du libellé d'une barre : 98 sans objets ; avec des objets, au milieu de la barre si la quantité est cherchée, en bas sinon.
+ *  @param {boolean} avecObjets @param {boolean} inconnue la quantité est cherchée @param {number} hauteur de la barre @returns {number} */
+function ordonneeDuLibelle(avecObjets, inconnue, hauteur) {
+  if (!avecObjets) return 98;
+  return inconnue ? 52 + hauteur / 2 + 12 : 52 + hauteur - 12;
+}
 /** Le dessin des problèmes : schémas en barres, objets et monnaie (membres de Probleme). */
 Probleme.declarerPartie({
   /* ---------- schéma en barres (SVG) ---------- */
@@ -66,83 +80,87 @@ Probleme.declarerPartie({
      Rien si les objets seraient trop petits pour être vus. */
   objets(n, e, x, y, w, h, opacite = 1, couleurObjet, paquets = n > 20) {
     if (!e || !(n >= 1) || n > 999) return "";
-    let out = "";
-    if (!paquets || n < 10) {
-      const unite = this.element("u", e, couleurObjet);
-      let best = null;
-      for (let rangees = 1; rangees <= 4; rangees++) {
-        const colonnes = Math.ceil(n / rangees),
-          tailleCase = Math.min((w - 8) / (colonnes * unite.w), (h - 4) / (rangees * unite.h), 58 / unite.w);
-        if (!best || tailleCase > best.tailleDeCase + 0.3)
-          best = { nombreRangees: rangees, nombreColonnes: colonnes, tailleDeCase: tailleCase };
-      }
-      if (best.tailleDeCase * unite.w < 11) return "";
-      const { nombreRangees: rangees, nombreColonnes: colonnes, tailleDeCase: tailleCase } = best,
-        largeurCase = unite.w * tailleCase,
-        chh = unite.h * tailleCase,
-        departX = x + (w - colonnes * largeurCase) / 2,
-        departY = y + (h - rangees * chh) / 2;
-      for (let i = 0; i < n; i++)
-        out += this.poser(
-          unite,
-          departX + (i % colonnes) * largeurCase,
-          departY + Math.floor(i / colonnes) * chh,
-          tailleCase
-        );
-    } else {
-      const elements = [
-        ...Array(Math.floor(n / 100)).fill("c"),
-        ...Array(Math.floor((n % 100) / 10)).fill("d"),
-        ...Array(n % 10).fill("u"),
-      ].map(genre => this.element(genre, e, couleurObjet));
-      /** Essaie de ranger les éléments en lignes à une taille donnée ; rend leurs positions et la taille occupée. */
-      const placer = tailleCase => {
-        const position = [];
-        let curseurX = 0,
-          curseurY = 0,
-          hauteurLigne = 0,
-          larg = 0;
-        for (const element of elements) {
-          const largeurElement = element.w * tailleCase;
-          if (curseurX > 0 && curseurX + largeurElement > w - 4) {
-            curseurX = 0;
-            curseurY += hauteurLigne + 0.35 * tailleCase;
-            hauteurLigne = 0;
-          }
-          position.push([curseurX, curseurY]);
-          curseurX += largeurElement + 0.35 * tailleCase;
-          hauteurLigne = Math.max(hauteurLigne, element.h * tailleCase);
-          larg = Math.max(larg, curseurX - 0.35 * tailleCase);
-        }
-        return { pos: position, larg, haut: curseurY + hauteurLigne };
-      };
-      let petite = 1,
-        grande = 40;
-      for (let k = 0; k < 18; k++) {
-        const milieu = (petite + grande) / 2,
-          essai = placer(milieu);
-        if (essai.haut <= h - 4 && essai.larg <= w - 4) petite = milieu;
-        else grande = milieu;
-      }
-      if (petite < 3) return "";
-      const pose = placer(petite),
-        departX = x + (w - pose.larg) / 2,
-        departY = y + (h - pose.haut) / 2;
-      elements.forEach((element, i) => {
-        out += this.poser(element, departX + pose.pos[i][0], departY + pose.pos[i][1], petite);
-      });
-    }
+    const rangement = !paquets || n < 10 ? this.objetsRanges : this.objetsEnPaquets;
+    const out = rangement.call(this, { n, e, cadre: [x, y, w, h], couleurObjet });
+    if (out === null) return "";
     return `<g class="pbObj"${opacite < 1 ? ` opacity="${opacite}"` : ""}>${out}</g>`;
+  },
+  /* les objets un à un, sur 1 à 4 rangées, le plus grand possible ; null s'ils seraient trop petits */
+  objetsRanges({ n, e, cadre: [x, y, w, h], couleurObjet }) {
+    let out = "";
+    const unite = this.element("u", e, couleurObjet);
+    let best = null;
+    for (let rangees = 1; rangees <= 4; rangees++) {
+      const colonnes = Math.ceil(n / rangees),
+        tailleCase = Math.min((w - 8) / (colonnes * unite.w), (h - 4) / (rangees * unite.h), 58 / unite.w);
+      if (!best || tailleCase > best.tailleDeCase + 0.3)
+        best = { nombreRangees: rangees, nombreColonnes: colonnes, tailleDeCase: tailleCase };
+    }
+    if (best.tailleDeCase * unite.w < 11) return null;
+    const { nombreRangees: rangees, nombreColonnes: colonnes, tailleDeCase: tailleCase } = best,
+      largeurCase = unite.w * tailleCase,
+      chh = unite.h * tailleCase,
+      departX = x + (w - colonnes * largeurCase) / 2,
+      departY = y + (h - rangees * chh) / 2;
+    for (let i = 0; i < n; i++)
+      out += this.poser(
+        unite,
+        departX + (i % colonnes) * largeurCase,
+        departY + Math.floor(i / colonnes) * chh,
+        tailleCase
+      );
+    return out;
+  },
+  /* les objets en paquets : plateaux de 100, barquettes de 10 et objets seuls ; null s'ils seraient trop petits */
+  objetsEnPaquets({ n, e, cadre: [x, y, w, h], couleurObjet }) {
+    let out = "";
+    const elements = [
+      ...Array(Math.floor(n / 100)).fill("c"),
+      ...Array(Math.floor((n % 100) / 10)).fill("d"),
+      ...Array(n % 10).fill("u"),
+    ].map(genre => this.element(genre, e, couleurObjet));
+    /** Essaie de ranger les éléments en lignes à une taille donnée ; rend leurs positions et la taille occupée. */
+    const placer = tailleCase => {
+      const position = [];
+      let curseurX = 0,
+        curseurY = 0,
+        hauteurLigne = 0,
+        larg = 0;
+      for (const element of elements) {
+        const largeurElement = element.w * tailleCase;
+        if (curseurX > 0 && curseurX + largeurElement > w - 4) {
+          curseurX = 0;
+          curseurY += hauteurLigne + 0.35 * tailleCase;
+          hauteurLigne = 0;
+        }
+        position.push([curseurX, curseurY]);
+        curseurX += largeurElement + 0.35 * tailleCase;
+        hauteurLigne = Math.max(hauteurLigne, element.h * tailleCase);
+        larg = Math.max(larg, curseurX - 0.35 * tailleCase);
+      }
+      return { pos: position, larg, haut: curseurY + hauteurLigne };
+    };
+    let petite = 1,
+      grande = 40;
+    for (let k = 0; k < 18; k++) {
+      const milieu = (petite + grande) / 2,
+        essai = placer(milieu);
+      if (essai.haut <= h - 4 && essai.larg <= w - 4) petite = milieu;
+      else grande = milieu;
+    }
+    if (petite < 3) return null;
+    const pose = placer(petite),
+      departX = x + (w - pose.larg) / 2,
+      departY = y + (h - pose.haut) / 2;
+    elements.forEach((element, i) => {
+      out += this.poser(element, departX + pose.pos[i][0], departY + pose.pos[i][1], petite);
+    });
+
+    return out;
   },
   /* en paquets de 10 dès qu'une quantité dessinée du schéma dépasse 20 (les autres quantités de 10 et plus aussi) */
   enPaquets(schema) {
-    const valeurs =
-      schema.k === "pt"
-        ? schema.parties.map(partie => partie.valeur)
-        : schema.k === "comp"
-          ? schema.comparees.map(partie => partie.valeur)
-          : [schema.part.valeur];
-    return Math.max(...valeurs) > 20;
+    return Math.max(...valeursDuSchema(schema)) > 20;
   },
   /* schéma s ; e : objet de l'illustration (vide : schéma seul) ; sol : correction montrée, les quantités
      écrites (en vert) et, illustrées, dessinées comme les autres */
@@ -169,7 +187,10 @@ Probleme.declarerPartie({
       `<path d="M${x} ${y + h}v${-h * 0.5}q0 ${-h * 0.5} ${h * 0.5} ${-h * 0.5}H${x + w / 2 - h * 0.5}q${h * 0.5} 0 ${h * 0.5} ${-h * 0.5}q0 ${h * 0.5} ${h * 0.5} ${h * 0.5}H${x + w - h * 0.5}q${h * 0.5} 0 ${h * 0.5} ${h * 0.5}v${h * 0.5}" fill="none" stroke="#56687b" stroke-width="3"/>`;
     const COUL = ["#2f6fd6", "#d9601f", "#2a8f51"];
     /* illustré : barres claires et plus hautes, objets en haut, nombre en bas ; la quantité cherchée garde son « ? » jusqu'à la correction */
-    const opacite = partie => (e ? 0.1 : partie.inconnue ? 0.18 : 0.85),
+    const opacite = partie => {
+        if (e) return 0.1;
+        return partie.inconnue ? 0.18 : 0.85;
+      },
       couleurT = (partie, teinte) => (e || partie.inconnue ? teinte : "#fff");
     const classe = `cadreSchemaProbleme${e ? " illu" : ""}${sol ? " sol" : ""}`;
     return {
@@ -213,13 +234,7 @@ Probleme.declarerPartie({
         (partie.barre
           ? `<path d="M${x + 8} 62L${x + w - 8} ${52 + hauteur - 10}M${x + w - 8} 62L${x + 8} ${52 + hauteur - 10}" stroke="${teinte}" stroke-width="3" opacity=".55"/>`
           : "") +
-        etiquette(
-          partie,
-          x,
-          w,
-          e ? (inc(partie) ? 52 + hauteur / 2 + 12 : 52 + hauteur - 12) : 98,
-          couleurT(partie, teinte)
-        ) +
+        etiquette(partie, x, w, ordonneeDuLibelle(e, inc(partie), hauteur), couleurT(partie, teinte)) +
         sous(partie, x, w, 52 + hauteur + 28);
       x += w;
     });
@@ -266,6 +281,8 @@ Probleme.declarerPartie({
       }
       return `<g class="pbObj"${opa < 1 ? ` opacity="${opa}"` : ""}>${dessinRangee}</g>`;
     };
+    // la hauteur de l'étiquette d'une valeur : en bas de la barre si elle contient des objets, sinon au milieu
+    const yEtiquette = (partie, y) => (e && !inc(partie) ? y + hauteurRangee - 10 : y + hauteurRangee / 2 + 12);
     let out = "";
     schema.comparees.forEach((partie, i) => {
       const y = 6 + i * PAS,
@@ -273,28 +290,26 @@ Probleme.declarerPartie({
       out +=
         `<text x="${departX}" y="${y + hauteurRangee / 2 + 9}" class="pbNom">${esc(partie.n)}</text><rect x="${largeurLibelle}" y="${y}" width="${w}" height="${hauteurRangee}" rx="6" fill="${COUL[i]}" fill-opacity="${opacite(partie)}" stroke="${COUL[i]}" stroke-width="3"/>` +
         (aligne && !inc(partie) ? rangee(partie.valeur, y, largeurLibelle, COUL[i]) : "") +
-        etiquette(
-          partie,
-          largeurLibelle,
-          w,
-          e && !inc(partie) ? y + hauteurRangee - 10 : y + hauteurRangee / 2 + 12,
-          couleurT(partie, COUL[i])
-        );
+        etiquette(partie, largeurLibelle, w, yEtiquette(partie, y), couleurT(partie, COUL[i]));
     });
     const [petite, grande] = schema.comparees[0].valeur <= schema.comparees[1].valeur ? [0, 1] : [1, 0],
       largeurPetite = (largeurBarres * schema.comparees[petite].valeur) / maximum,
       largeurGrande = (largeurBarres * schema.comparees[grande].valeur) / maximum,
       yEcart = 6 + petite * PAS;
+    const ecartSol = schema.ecart?.inconnue && sol;
+    // les objets estompés qui complètent la rangée la plus courte (des barquettes de 10 au-delà de 30)
+    const objetsEcart = () => {
+      const departEcart = largeurLibelle + largeurPetite;
+      if (!aligne || inc(schema.ecart)) return "";
+      if (maximum <= 30) return rangee(schema.ecart.valeur, yEcart, departEcart, "#b07a14", 0.4);
+      return `<g opacity=".4">${rangee(schema.ecart.valeur, yEcart, departEcart, "#b07a14")}</g>`;
+    };
     /* l'écart : en pointillés ; illustré, des objets estompés qui complètent la rangée la plus courte */
     if (largeurGrande > largeurPetite)
       out +=
         `<rect x="${largeurLibelle + largeurPetite}" y="${yEcart}" width="${largeurGrande - largeurPetite}" height="${hauteurRangee}" rx="6" fill="none" stroke="#b07a14" stroke-width="3" stroke-dasharray="9 6"/>` +
-        (aligne && !inc(schema.ecart)
-          ? maximum <= 30
-            ? rangee(schema.ecart.valeur, yEcart, largeurLibelle + largeurPetite, "#b07a14", 0.4)
-            : `<g opacity=".4">${rangee(schema.ecart.valeur, yEcart, largeurLibelle + largeurPetite, "#b07a14")}</g>`
-          : "") +
-        `<text x="${largeurLibelle + largeurPetite + (largeurGrande - largeurPetite) / 2}" y="${e && !inc(schema.ecart) ? yEcart + hauteurRangee - 10 : yEcart + hauteurRangee / 2 + 12}" class="etiquetteSchemaProbleme${schema.ecart.inconnue && sol ? " pbSol" : ""}" fill="${schema.ecart.inconnue && sol ? VERT : "#b07a14"}">${inc(schema.ecart) ? "?" : schema.ecart.valeur}</text>`;
+        objetsEcart() +
+        `<text x="${largeurLibelle + largeurPetite + (largeurGrande - largeurPetite) / 2}" y="${yEtiquette(schema.ecart, yEcart)}" class="etiquetteSchemaProbleme${ecartSol ? " pbSol" : ""}" fill="${ecartSol ? VERT : "#b07a14"}">${inc(schema.ecart) ? "?" : schema.ecart.valeur}</text>`;
     const bas = 6 + PAS + hauteurRangee;
     if (schema.tout)
       out +=
@@ -323,7 +338,7 @@ Probleme.declarerPartie({
           schema.part,
           departX + i * w,
           w,
-          e ? (inc(schema.part) ? 52 + hauteur / 2 + 12 : 52 + hauteur - 12) : 98,
+          ordonneeDuLibelle(e, inc(schema.part), hauteur),
           couleurDuTexte(schema.part, "#7048c2")
         );
     if (schema.nombreInconnu)

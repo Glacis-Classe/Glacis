@@ -184,7 +184,7 @@ moteur s'inscrit auprès de la démonstration (`Demonstration.declarerTutoriels`
 remplaçant (`Remplacant.restreint`). Le cliquet garde les **dix-huit dossiers** de `src/` hors de toute boucle de dossiers.
 Restent, à l'intérieur d'un dossier : les élèves (4), les documents (3 :
 le panneau, la fenêtre d'un document, la présentation), les thèmes (2), les outils (2 : la boîte à outils et les outils de
-l'enseignant) et Lecture ↔ Fluence (2).
+l'enseignant) et Lecture ↔ Fluence (2), notées dans le registre des dettes de l'atelier.
 
 **Les rituels sans boucle (décembre 2026).** La boucle propre des rituels (15 modules, lot 8 : tous appelaient
 `Rituels.rendre`, et l'onglet importait les rituels) est défaite. L'objet `Rituels` a son module, `rituels/onglet-rituels.js`,

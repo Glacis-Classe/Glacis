@@ -65,7 +65,7 @@
     transparent 90%
   );
   opacity: 0.55;
-  border-bottom-right-radius: 0.9rem;
+  border-bottom-right-radius: var(--rf-r-m);
 }
 .pgrip:hover,
 .panel.redim .pgrip {

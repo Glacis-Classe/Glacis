@@ -12,7 +12,7 @@
    Données : lit et écrit l'encre de chaque tableau dans prefs.tableau (par Tableau.regler).
    Accroches : écoute « tableau:rendu » (pose la toile du tableau affiché) et « tbi:change » ; Échap repose l'outil (clavier de la page). */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
 import { vue } from "../coeur/vues.js";
 import { Encre } from "../coeur/encre.js";
@@ -21,6 +21,9 @@ import { Tableau } from "./tableaux.js";
 import { Geometrie } from "./geometrie.js";
 import { Manip } from "./manipulation.js";
 import { OutilsLignes } from "./outils-lignes.js";
+
+/* la tuile d'un outil du dock : du HTML fabriqué ici, posé tel quel */
+const tuileOutilHtml = dessin => tuileOutil(dessin);
 
 const ENCRE_TAB = {
   blanc: etat => (etat.blanc ||= { elements: [] }),
@@ -105,33 +108,28 @@ const EncreTab = {
     this.maj();
   },
   /* le groupe du dock (mode TBI seulement) : en tête, avant les outils du tableau */
-  htmlDock() {
+  dockHtml() {
     if (!ModeTBI.actif()) return "";
     const icones = DOCK_ICONES,
       boutonDock = (id, nom, dessin, actif, titre, option) =>
-        `<button class="dockOutil${actif ? " on" : ""}" id="${id}" data-encre="${option}" ` +
-        `title="${esc(titre)}" aria-pressed="${actif}">${tuileOutil(dessin)}<span ` +
-        `class="dockLibelle">${esc(nom)}</span></button>`;
-    return (
-      `<span class="dockGroupeOutils enGroupe" role="group" aria-label="Écrire au ` +
-      `tableau">${boutonDock(
-        "tbEncreEcrire",
-        "Écrire",
-        icones.encreEcrire,
-        this.outil === "ecrire",
-        "Écrire au stylet ou au doigt : stylo ou surligneur, couleur et épaisseur dans la palette" +
-          " ; l'écriture est gardée avec le tableau",
-        "ecrire"
-      )}` +
-      `${boutonDock(
-        "tbEncreGomme",
-        "Effacer",
-        icones.encreGomme,
-        this.outil === "gomme",
-        "Effacer l'encre sous le stylet ou le doigt (taille de la gomme dans la palette)",
-        "gomme"
-      )}</span><span class="dkSep"></span>`
-    );
+        html`<button class="dockOutil${actif ? " on" : ""}" id="${id}" data-encre="${option}" title="${titre}" aria-pressed="${actif}">${html.brut(tuileOutilHtml(dessin))}<span
+          class="dockLibelle">${nom}</span></button>`;
+    return html`<span class="dockGroupeOutils enGroupe" role="group" aria-label="Écrire au tableau">${boutonDock(
+      "tbEncreEcrire",
+      "Écrire",
+      icones.encreEcrire,
+      this.outil === "ecrire",
+      "Écrire au stylet ou au doigt : stylo ou surligneur, couleur et épaisseur dans la palette" +
+        " ; l'écriture est gardée avec le tableau",
+      "ecrire"
+    )}${boutonDock(
+      "tbEncreGomme",
+      "Effacer",
+      icones.encreGomme,
+      this.outil === "gomme",
+      "Effacer l'encre sous le stylet ou le doigt (taille de la gomme dans la palette)",
+      "gomme"
+    )}</span><span class="dkSep"></span>`;
   },
   /** Branche les boutons d'encre du dock. */
   brancherDock(conteneur) {

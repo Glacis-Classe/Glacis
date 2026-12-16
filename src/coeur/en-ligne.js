@@ -29,7 +29,9 @@ const ADRESSE_VERSION_INSTALLEE = "https://glacis-classe.fr/";
 const DECOUVRIR_LA_VERSION_INSTALLEE = `<a class="btn" href="${ADRESSE_VERSION_INSTALLEE}" target="_blank" rel="noopener">Découvrir la version installée</a>`;
 
 /** Ce que montre chaque fonction grisée : un titre, ce qu'elle fait dans la version installée, et les scènes du mode
-   d'emploi (docs/manuel/scenes.json) dont la capture l'illustre. Une scène sans capture est simplement omise. */
+   d'emploi (docs/manuel/scenes.json) dont la capture l'illustre. Une scène sans capture est simplement omise.
+   @typedef {{titre: string, texte: string, scenes: string[]}} Apercu */
+/** @type {Record<string, Apercu>} */
 const APERCUS = {
   documents: {
     titre: "Documents de la classe",
@@ -90,15 +92,17 @@ const EnLigne = {
    *  @param {string} cle une clé de APERCUS (« fichier » si elle est inconnue) */
   montrer(cle) {
     const apercu = APERCUS[cle] || APERCUS.fichier;
-    Dialogue.ouvrir(htmlApercu(apercu), (dialogue, fermer) => {
-      $("[data-fermer]", dialogue).onclick = () => fermer(null);
+    Dialogue.ouvrir(htmlApercu(apercu), (/** @type {HTMLElement} */ dialogue, /** @type {Function} */ fermer) => {
+      const boutonFermer = /** @type {HTMLElement} */ ($("[data-fermer]", dialogue)); // écrit par htmlApercu
+      boutonFermer.onclick = () => fermer(null);
       brancherCaptures(dialogue);
-      setTimeout(() => $("[data-fermer]", dialogue).focus(), 30);
+      setTimeout(() => boutonFermer.focus(), 30);
     });
   },
 };
 
-/** Le contenu de la fenêtre d'aperçu : étiquette, titre, texte, captures (la première affichée), boutons. */
+/** Le contenu de la fenêtre d'aperçu : étiquette, titre, texte, captures (la première affichée), boutons.
+ *  @param {Apercu} apercu @returns {string} */
 function htmlApercu(apercu) {
   const captures = apercu.scenes
     .map(
@@ -119,7 +123,8 @@ function htmlApercu(apercu) {
   </div>`;
 }
 
-/** Les captures : une absente (non copiée par la construction) disparaît ; les numéros passent d'une capture à l'autre. */
+/** Les captures : une absente (non copiée par la construction) disparaît ; les numéros passent d'une capture à l'autre.
+ *  @param {HTMLElement} dialogue */
 function brancherCaptures(dialogue) {
   const captures = [...dialogue.querySelectorAll(".enLigneCapture")];
   for (const capture of captures)
@@ -130,7 +135,7 @@ function brancherCaptures(dialogue) {
         dialogue.querySelector(".enLigneVignettes")?.remove();
       }
     });
-  dialogue.querySelectorAll("[data-voir]").forEach(bouton => {
+  dialogue.querySelectorAll("[data-voir]").forEach((/** @type {HTMLElement} */ bouton) => {
     bouton.onclick = () =>
       captures.forEach(capture => capture.classList.toggle("hidden", capture.dataset.rang !== bouton.dataset.voir));
   });
@@ -142,7 +147,7 @@ function garderLesFichiersDehors() {
   document.addEventListener(
     "click",
     evenement => {
-      if (!evenement.target.closest?.('input[type="file"]')) return;
+      if (!(/** @type {Element} */ (evenement.target).closest?.('input[type="file"]'))) return;
       evenement.preventDefault();
       evenement.stopImmediatePropagation();
       EnLigne.montrer("fichier");
@@ -150,7 +155,8 @@ function garderLesFichiersDehors() {
     true
   );
   /* sans preventDefault au survol, le navigateur ouvrirait lui-même le fichier lâché à la place de la page */
-  const apporteDesFichiers = evenement => [...(evenement.dataTransfer?.types || [])].includes("Files");
+  const apporteDesFichiers = (/** @type {DragEvent} */ evenement) =>
+    [...(evenement.dataTransfer?.types || [])].includes("Files");
   document.addEventListener(
     "dragover",
     evenement => {

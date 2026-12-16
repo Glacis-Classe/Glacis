@@ -17,7 +17,7 @@
    Pourquoi ainsi : le dessin des figures (geometrie-dessin.js) et les gestes sur la surface (geometrie-gestes.js) en sont
      sortis : ce module garde l'état, le dock, les instruments, le zoom, les figures aux mesures
      précises et les calculs (bornes, guides, bords des instruments). */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { DOCK_ICONES } from "../coeur/icones-outils.js";
@@ -350,7 +350,7 @@ const Geometrie = {
         },
       ],
       // après les boutons : les commandes de zoom du tableau
-      apres: Tableau.htmlZoom("geo", this.zoom(), {
+      apres: Tableau.zoomHtml("geo", this.zoom(), {
         nom: "Zoom du tableau",
         moins: "Zoom arrière",
         plus: "Zoom avant",
@@ -647,10 +647,10 @@ const Geometrie = {
     $("#geoFigureErreur", dialogue).textContent = figure ? "" : erreurDeFigure(valeurs.type);
     if (figure) {
       const limites = this.bornes(figure, true);
-      apercu.innerHTML =
-        `<svg viewBox="${limites.x - 30} ${limites.y - 30} ${Math.max(80, limites.w + 60)} ${Math.max(80, limites.h + 60)}" ` +
-        `aria-hidden="true">${this.figure(figure)}</svg>`;
-    } else apercu.innerHTML = "";
+      const figureHtml = this.figure(figure);
+      apercu.innerHTML = html`<svg viewBox="${limites.x - 30} ${limites.y - 30} ${Math.max(80, limites.w + 60)} ${Math.max(80, limites.h + 60)}"
+        aria-hidden="true">${html.brut(figureHtml)}</svg>`;
+    } else apercu.replaceChildren();
   },
   /** Construit une figure à partir de ses mesures en centimètres. */
   figureMesuree(valeur) {
@@ -688,12 +688,10 @@ const Geometrie = {
   },
   /** Branche les options de la géométrie. */
   options(conteneur) {
-    conteneur.innerHTML =
-      `<label class="caseACocher"><input id="geoQuad" type="checkbox" ${this.p().quadrillage ? "checked" : ""}>Quadrillage</label>` +
-      `<label class="caseACocher">` +
-      `<input id="geoAimant" type="checkbox" ${this.p().aimant ? "checked" : ""}>Aimant</label>` +
-      `<button class="btn" id="geoTourner" title="Tourner la sélection de 15°">Tourner</button>` +
-      `<button class="btn" id="geoSupprimer" title="Retirer la sélection (touche Suppr)">Retirer</button>`;
+    conteneur.innerHTML = html`<label class="caseACocher"><input id="geoQuad" type="checkbox" ${this.p().quadrillage ? html`checked` : ""}>Quadrillage</label
+    ><label class="caseACocher"><input id="geoAimant" type="checkbox" ${this.p().aimant ? html`checked` : ""}>Aimant</label
+    ><button class="btn" id="geoTourner" title="Tourner la sélection de 15°">Tourner</button
+    ><button class="btn" id="geoSupprimer" title="Retirer la sélection (touche Suppr)">Retirer</button>`;
     for (const [id, cle] of [
       ["geoQuad", "quadrillage"],
       ["geoAimant", "aimant"],

@@ -6,7 +6,7 @@
    Pourquoi ainsi : sorti de geometrie.js : fond() faisait 295 lignes, dont les gestes en fonctions
      enfermées les unes dans les autres. Chaque surface a son état (E : le geste en cours, la molette), comme avant ; ces
      membres sont ajoutés à Geometrie par declarerPartie, comme les autres objets écrits en plusieurs fichiers. */
-import { $ } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 import { Geometrie } from "./geometrie.js";
 
@@ -15,8 +15,7 @@ Geometrie.declarerPartie({
   /** Prépare la surface de dessin de la Géométrie dans le fond du tableau. */
   fond(fond) {
     fond.classList.add("geoFond");
-    fond.innerHTML =
-      '<svg class="geoSurface" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Tableau de géométrie"></svg>';
+    fond.innerHTML = html`<svg class="geoSurface" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Tableau de géométrie"></svg>`;
     const surface = $(".geoSurface", fond);
     this.svg = surface;
     this.apercu = null;

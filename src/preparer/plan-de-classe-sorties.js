@@ -21,7 +21,7 @@ Plan.declarerPartie({
         A4.page(
           `<div class="ficheA4EnTete"><h1>${esc(plan.nom)}<small>Plan de classe</small></h1>` +
             `<div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>` +
-            `<div class="planImpression">${this.svg(plan)}</div>`,
+            `<div class="planImpression">${this.svgHtml(plan)}</div>`,
           "paysage"
         ),
       ],
@@ -51,7 +51,7 @@ Plan.declarerPartie({
     const largeurSvg = plan.salle.largeur + 40,
       hauteurSvg = plan.salle.profondeur + 40,
       k = 2.2,
-      texteSvg = this.svg(plan)
+      texteSvg = this.svgHtml(plan)
         .replace('class="plSvg"', `width="${largeurSvg * k}" height="${hauteurSvg * k}"`)
         .replace("</svg>", `<style>${font}</style></svg>`);
     // le SVG est chargé comme une image, puis recopié sur un canvas pour devenir un PNG

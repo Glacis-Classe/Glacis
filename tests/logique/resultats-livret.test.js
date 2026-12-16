@@ -139,7 +139,7 @@ bloc("pastille d'un élève et compteur de la période : complet, à finir, pas 
   delete Resultats.appr(1, "Bruno").rappel;
   egal(Resultats.compteur(1, disciplines).txt, "1 / 3 bilans complets", "rien à finir : rien n'est dit");
   vrai(
-    Resultats.pastille("Alice", 1, disciplines).includes('class="resultatsEtatAppreciation ok"'),
+    String(Resultats.pastille("Alice", 1, disciplines)).includes('class="resultatsEtatAppreciation ok"'),
     Resultats.pastille("Alice", 1, disciplines)
   );
 });

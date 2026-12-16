@@ -6,7 +6,7 @@
    Les règles sont celles d'ESLint, au seuil standard (build/plafonds-regles.mjs). Un fichier ancien au-dessus d'un seuil
    est gelé à la valeur mesurée : « --ecrire » ne fait que BAISSER une valeur ou retirer le fichier de la liste quand il
    repasse sous le seuil ; il REFUSE toute hausse et tout fichier nouveau au-dessus d'un seuil. Il n'y a donc aucun moyen
-   d'augmenter un plafond sans écrire à la main dans build/plafonds.json, ce qui demande l'accord de Franck et se note
+   d'augmenter un plafond sans écrire à la main dans build/plafonds.json, ce qui demande l'accord du responsable du projet et se note
    dans docs/JOURNAL_INTERVENTIONS.md. Seule exception : la première écriture, quand le fichier n'existe pas encore. */
 import fs from "node:fs";
 import path from "node:path";

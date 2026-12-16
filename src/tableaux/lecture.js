@@ -13,7 +13,7 @@
    Boucle admise avec fluence.js : la fluence est une partie de ce tableau (ses boutons, son chronomètre sur le texte
      affiché) ; chacun emploie l'autre, ce qui est écrit dans les deux en-têtes (règles du code, § 2). */
 import { DOSSIER_NOM } from "../coeur/edition.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -153,29 +153,25 @@ const Lecture = {
   sylHtml(syllabes, k, couleurs) {
     /** Le HTML d'une lettre : muette, e final ou ordinaire. */
     const lettre = x => {
-      if (x.k === "M") return `<span class="lettreMuette">${esc(x.t)}</span>`;
-      if (x.k === "E") return `<span class="lettreEFinal">${esc(x.t)}</span>`;
-      return esc(x.t);
+      if (x.k === "M") return html`<span class="lettreMuette">${x.t}</span>`;
+      if (x.k === "E") return html`<span class="lettreEFinal">${x.t}</span>`;
+      return x.t;
     };
     const sonores = syllabes.map(syllabe => syllabe.k !== "M"),
       premier = sonores.indexOf(true),
       dernier = sonores.lastIndexOf(true),
       cls = `syllabeLecture c${couleurs ? k % couleurs : 0}`;
-    if (premier < 0) return `<span class="${cls}">${syllabes.map(lettre).join("")}</span>`;
-    return `<span class="${cls}">${syllabes.slice(0, premier).map(lettre).join("")}<span class="lectureSyllabe">${syllabes
+    if (premier < 0) return html`<span class="${cls}">${syllabes.map(lettre)}</span>`;
+    return html`<span class="${cls}">${syllabes.slice(0, premier).map(lettre)}<span class="lectureSyllabe">${syllabes
       .slice(premier, dernier + 1)
-      .map(lettre)
-      .join("")}</span>${syllabes
-      .slice(dernier + 1)
-      .map(lettre)
-      .join("")}</span>`;
+      .map(lettre)}</span>${syllabes.slice(dernier + 1).map(lettre)}</span>`;
   },
   motHtml(mot, syl, i) {
     const couleurs = this.p().couleurs;
-    return `<span class="lectureMot" data-w="${i}" data-m="${esc(mot)}">${syl.map((syllabe, indice) => this.sylHtml(syllabe, indice, couleurs)).join("")}</span>`;
+    return html`<span class="lectureMot" data-w="${i}" data-m="${mot}">${syl.map((syllabe, indice) => this.sylHtml(syllabe, indice, couleurs))}</span>`;
   },
   /** Le HTML du texte lu, mot par mot et syllabe par syllabe. */
-  html(paras) {
+  texteHtml(paras) {
     const reglages = this.p(),
       oral = reglages.mode === "orales",
       cor = this.corrections();
@@ -183,30 +179,22 @@ const Lecture = {
       sec = 0,
       numeroTexte = 0,
       numeroParagraphe = 0;
-    return (
-      `<section class="lectureSection" data-s="0" data-lecture-page="1">` +
-      paras
-        .map(par => {
-          if (par.page) {
-            sec++;
-            return `</section><section class="lectureSection" data-s="${sec}" data-lecture-page="${par.page}"><div class="lecturePageEtiquette">page ${par.page}</div>`;
-          }
-          const toks = Syllabes.texte(par.texte, { oral, corrections: cor });
-          const inner = toks
-            .map(morceau =>
-              morceau.sep != null
-                ? esc(morceau.sep).replace(/\n/g, "<br>")
-                : this.motHtml(morceau.mot, morceau.syl, numeroMot++)
-            )
-            .join("");
-          const classesHtml = (par.titre ? " paragrapheTitre" : "") + (par.centre ? " paragrapheCentre" : "");
-          const numeroHtml = ` data-lecture-paragraphe="${numeroParagraphe++}"`;
-          const titreHtml = par.titre ? ` data-lecture-titre="${numeroTexte++}"` : "";
-          return `<p class="lectureParagraphe${classesHtml}"${numeroHtml}${titreHtml}>${inner || "&nbsp;"}</p>`;
-        })
-        .join("") +
-      `</section>`
-    );
+    // un saut de ligne dans le texte devient une balise <br>
+    const separateurHtml = sep => sep.split("\n").flatMap((ligne, rang) => (rang ? [html`<br>`, ligne] : [ligne]));
+    return html`<section class="lectureSection" data-s="0" data-lecture-page="1">${paras.map(par => {
+      if (par.page) {
+        sec++;
+        return html`</section><section class="lectureSection" data-s="${sec}" data-lecture-page="${par.page}"><div class="lecturePageEtiquette">page ${par.page}</div>`;
+      }
+      const toks = Syllabes.texte(par.texte, { oral, corrections: cor });
+      const inner = html`${toks.map(morceau =>
+        morceau.sep != null ? separateurHtml(morceau.sep) : this.motHtml(morceau.mot, morceau.syl, numeroMot++)
+      )}`;
+      const classes = (par.titre ? " paragrapheTitre" : "") + (par.centre ? " paragrapheCentre" : "");
+      const numeroHtml = html` data-lecture-paragraphe="${numeroParagraphe++}"`;
+      const titreHtml = par.titre ? html` data-lecture-titre="${numeroTexte++}"` : "";
+      return html`<p class="lectureParagraphe${classes}"${numeroHtml}${titreHtml}>${String(inner) ? inner : html.brut("&nbsp;")}</p>`;
+    })}</section>`;
   },
   classes(reglages = this.p()) {
     return `zoneTexteLecture pol-${reglages.police}${reglages.ponts ? " ponts" : ""}${reglages.muettes ? " muettes" : ""}${reglages.eFinal ? " efin" : ""}${reglages.couleurs ? "" : " noir"}`;
@@ -231,37 +219,30 @@ const Lecture = {
     // pas de document : un écran d'accueil propose de choisir un fichier ou de taper un texte
     if (!reglages.source) {
       page.classList.add("vide");
-      page.innerHTML =
-        `<div class="lcVide"><b>Lecture en couleur</b><p>Ouvrez un document Word, LibreOffice, ` +
-        `PDF ou texte rangé dans « documents », ou tapez un texte : les syllabes s'affichent en couleur, ` +
-        `avec les ponts et les lettres muettes.</p>
-        <div class="lectureVueBoutons">` +
-        `<button class="btn actionPrincipale" id="lectureOuvrir">${svg("dossier", "iconeSvg iconeDansTexte")}Choisir un document</button>` +
-        `<button class="btn" id="lectureTexteLibre">${svg("crayonEdit", "iconeSvg iconeDansTexte")}Taper ou coller un texte</button>` +
-        `</div></div>`;
+      page.innerHTML = html`<div class="lcVide"><b>Lecture en couleur</b
+        ><p>Ouvrez un document Word, LibreOffice, PDF ou texte rangé dans « documents », ou tapez un texte : les syllabes s'affichent en couleur, avec les ponts et les lettres muettes.</p>
+        <div class="lectureVueBoutons"><button class="btn actionPrincipale" id="lectureOuvrir">${html.brut(svg("dossier", "iconeSvg iconeDansTexte"))}Choisir un document</button><button
+          class="btn" id="lectureTexteLibre">${html.brut(svg("crayonEdit", "iconeSvg iconeDansTexte"))}Taper ou coller un texte</button></div></div>`;
       $("#lectureOuvrir", page).onclick = () => this.choisir();
       $("#lectureTexteLibre", page).onclick = () => this.saisir();
       return;
     }
     // message d'attente pendant la lecture du document
-    page.innerHTML = `<p class="small lcAtt">Lecture du document…</p>`;
+    page.innerHTML = html`<p class="small lcAtt">Lecture du document…</p>`;
     // lecture du document : en cas d'échec, un message d'erreur avec le bouton « Choisir un document »
     let paras;
     try {
       paras = await this.paragraphes();
     } catch (e) {
       if (j !== this.jeton) return;
-      page.innerHTML =
-        `<div class="lcVide"><b>Impossible d'afficher ce document</b><p>${esc(e.message)}</p>` +
-        `<div class="lectureVueBoutons">` +
-        `<button class="btn actionPrincipale" id="lectureOuvrir">${svg("dossier", "iconeSvg iconeDansTexte")}Choisir un document</button>` +
-        `</div></div>`;
+      page.innerHTML = html`<div class="lcVide"><b>Impossible d'afficher ce document</b><p>${e.message}</p><div class="lectureVueBoutons"><button
+        class="btn actionPrincipale" id="lectureOuvrir">${html.brut(svg("dossier", "iconeSvg iconeDansTexte"))}Choisir un document</button></div></div>`;
       $("#lectureOuvrir", page).onclick = () => this.choisir();
       return;
     }
     // pendant la lecture, un autre dessin a pu commencer ou la page être retirée : on s'arrête
     if (j !== this.jeton || !page.isConnected) return;
-    page.innerHTML = this.html(paras || []);
+    page.innerHTML = this.texteHtml(paras || []);
     // suivi actif : un clic sur un mot y place le curseur ; un double clic ouvre la correction du mot (rien pendant le dessin sur le tableau)
     page.addEventListener("click", evenement => {
       const w = evenement.target.closest(".lectureMot");
@@ -305,19 +286,18 @@ const Lecture = {
   /** Le choix « Texte · Syllabaire », en tête de la ligne d'options. @param {HTMLElement} conteneur */
   optionAffichage(conteneur) {
     const affichage = this.enSyllabaire() ? "syllabaire" : "texte";
-    conteneur.innerHTML = `<span class="boutonsSegmentes lcAffichage">${[
+    const choix = [
       ["texte", "Texte", "Un document ou un texte tapé, syllabes en couleur"],
       [
         "syllabaire",
         "Syllabaire",
         "Un classeur à syllabes : volets qui tournent, hasard, défilé, comptage en une minute",
       ],
-    ]
-      .map(
-        ([cle, nom, titre]) =>
-          `<button class="btn${affichage === cle ? " on" : ""}" data-lecture-affichage="${cle}" title="${esc(titre)}">${esc(nom)}</button>`
-      )
-      .join("")}</span>`;
+    ].map(
+      ([cle, nom, titre]) =>
+        html`<button class="btn${affichage === cle ? " on" : ""}" data-lecture-affichage="${cle}" title="${titre}">${nom}</button>`
+    );
+    conteneur.innerHTML = html`<span class="boutonsSegmentes lcAffichage">${choix}</span>`;
     conteneur.querySelectorAll("[data-lecture-affichage]").forEach(
       bouton =>
         (bouton.onclick = () => {
@@ -332,30 +312,26 @@ const Lecture = {
     const reglages = this.p();
     this.optionAffichage(conteneur);
     if (this.enSyllabaire()) return Syllabaire.options(conteneur);
+    const polices = [
+      ["script", "script"],
+      ["cursive", "cursive"],
+      ["capitales", "CAPITALES"],
+    ].map(
+      ([cle, libelle]) =>
+        html`<option value="${cle}"${reglages.police === cle ? html` selected` : ""}>${libelle}</option>`
+    );
+    const choisi = vrai => (vrai ? html` selected` : "");
     conteneur.insertAdjacentHTML(
       "beforeend",
-      `<span class="boutonsSegmentes">` +
-        `<button class="btn${reglages.mode === "ecrites" ? " on" : ""}" data-lecture-mode="ecrites"` +
-        ` title="Syllabes écrites : ta-ble, to-ma-te (le e final forme une syllabe)">Syllabes écrites</button>` +
-        `<button class="btn${reglages.mode === "orales" ? " on" : ""}" data-lecture-mode="orales" title="Syllabes orales : table, to-mate (comme on les dit)">orales</button>` +
-        `</span>
-      <label>Couleurs <select id="lectureCouleurs">` +
-        `<option value="2"${reglages.couleurs === 2 ? " selected" : ""}>rouge, bleu</option>` +
-        `<option value="3"${reglages.couleurs === 3 ? " selected" : ""}>rouge, bleu, vert</option>` +
-        `<option value="0"${!reglages.couleurs ? " selected" : ""}>sans couleur</option></select></label>
-      <label class="caseACocher"><input type="checkbox" id="lecturePonts"${reglages.ponts ? " checked" : ""}> ponts</label>
-      <label class="caseACocher" title="Lettres qu'on ne prononce pas : grises"><input type="checkbox" id="lectureMuettes"${reglages.muettes ? " checked" : ""}> lettres muettes</label>
-      <label class="caseACocher" title="Le e final de « table », « tomate » : gris aussi"><input type="checkbox" id="lectureEFinal"${reglages.eFinal ? " checked" : ""}> e final gris</label>
-      <label>Police <select id="lecturePolice">${[
-        ["script", "script"],
-        ["cursive", "cursive"],
-        ["capitales", "CAPITALES"],
-      ]
-        .map(
-          ([cle, libelle]) =>
-            `<option value="${cle}"${reglages.police === cle ? " selected" : ""}>${esc(libelle)}</option>`
-        )
-        .join("")}</select></label>
+      html`<span class="boutonsSegmentes"><button class="btn${reglages.mode === "ecrites" ? " on" : ""}" data-lecture-mode="ecrites"
+        title="Syllabes écrites : ta-ble, to-ma-te (le e final forme une syllabe)">Syllabes écrites</button><button class="btn${reglages.mode === "orales" ? " on" : ""}" data-lecture-mode="orales"
+        title="Syllabes orales : table, to-mate (comme on les dit)">orales</button></span>
+      <label>Couleurs <select id="lectureCouleurs"><option value="2"${choisi(reglages.couleurs === 2)}>rouge, bleu</option><option
+        value="3"${choisi(reglages.couleurs === 3)}>rouge, bleu, vert</option><option value="0"${choisi(!reglages.couleurs)}>sans couleur</option></select></label>
+      <label class="caseACocher"><input type="checkbox" id="lecturePonts"${reglages.ponts ? html` checked` : ""}> ponts</label>
+      <label class="caseACocher" title="Lettres qu'on ne prononce pas : grises"><input type="checkbox" id="lectureMuettes"${reglages.muettes ? html` checked` : ""}> lettres muettes</label>
+      <label class="caseACocher" title="Le e final de « table », « tomate » : gris aussi"><input type="checkbox" id="lectureEFinal"${reglages.eFinal ? html` checked` : ""}> e final gris</label>
+      <label>Police <select id="lecturePolice">${polices}</select></label>
       <label>Taille <input type="range" id="lectureTaille" min="1.4" max="7" step="0.1" value="${reglages.taille}"></label>
       <label>Interligne <input type="range" id="lectureInterligne" min="1.5" max="3.4" step="0.1" value="${reglages.interligne}"></label>`
     );
@@ -688,7 +664,7 @@ const Lecture = {
         const analyse = this.analyseNotation(mot, notation);
         return analyse
           ? this.motHtml(mot, analyse, 0)
-          : `<span class="small" style="color:#b0413e">Les lettres ne correspondent pas au mot « ${esc(mot)} ».</span>`;
+          : html`<span class="small" style="color:#b0413e">Les lettres ne correspondent pas au mot « ${mot} ».</span>`;
       } catch {
         return "";
       }
@@ -833,9 +809,9 @@ const Lecture = {
     }
     const i = this.pageAct,
       vue = this.p().vue === "tout" ? "tout" : "page";
-    n.innerHTML = `<button class="btn${this.som ? " on" : ""}" id="lectureSommaire" title="Sommaire : pages, titres, paragraphes (S)">${svg("liste")} Sommaire</button>
-      <button class="lnDoc" id="lectureChangerDocument" title="Changer de document">${svg("fichier")} ${esc(this.nomDoc())}</button>
-      ${this.paginationHtml(sections, i, vue)}`;
+    n.innerHTML = html`<button class="btn${this.som ? " on" : ""}" id="lectureSommaire" title="Sommaire : pages, titres, paragraphes (S)">${html.brut(svg("liste"))} Sommaire</button>
+      <button class="lnDoc" id="lectureChangerDocument" title="Changer de document">${html.brut(svg("fichier"))} ${this.nomDoc()}</button>
+      ${html.brut(this.paginationHtml(sections, i, vue))}`;
     $("#lectureSommaire", n).onclick = () => this.basculerSom();
     $("#lectureChangerDocument", n).onclick = () => this.choisir();
     $("#lnPrev", n)?.addEventListener("click", () => this.montrerPage(this.pageAct - 1, { curseur: true, doux: true }));
@@ -970,14 +946,9 @@ const Lecture = {
   },
   /** Branche le défilement et les pages du texte. */
   brancherPages(fond) {
-    const zone = $("#tbZone"),
-      page = $(".lcPage", fond);
-    if (!page || page.classList.contains("vide") || !page.querySelector(".lectureSection")) {
-      zone?.querySelector(".lcNav")?.remove();
-      zone?.querySelector(".lcSom")?.remove();
-      zone?.classList.remove("somOn");
-      return;
-    }
+    const page = $(".lcPage", fond);
+    if (!page || page.classList.contains("vide") || !page.querySelector(".lectureSection"))
+      return Tableau.retirerBarreLecture();
     const cle = this.cle(this.p().source),
       sections = this.secs();
     let i = this.pageAct,
@@ -989,7 +960,7 @@ const Lecture = {
       if (!retour) i = 0;
     }
     this.suivreDefil(fond);
-    this.montrerPage(i, { memo: false, haut: retour || this.parPage() ? true : false });
+    this.montrerPage(i, { memo: false, haut: Boolean(retour || this.parPage()) });
     if (retour)
       toast(
         `Reprise à la page ${sections[i].dataset.lecturePage}, là où vous vous étiez arrêté. (☰ Sommaire pour aller ailleurs)`

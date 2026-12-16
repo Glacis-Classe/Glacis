@@ -18,17 +18,17 @@ import { CONSTRUCTION } from "./construction.js";
 /** Les licences des composants : brancher(details) remplit leurs textes complets dans Réglages › À propos. */
 const Licences = {
   PAGE: CONSTRUCTION.licences,
-  /** Branche le bouton qui ouvre les licences. */
+  /** Branche le bouton qui ouvre les licences. @param {?HTMLDetailsElement} dialogue */
   brancher(dialogue) {
     if (!dialogue) return;
     dialogue.addEventListener("toggle", () => {
       if (dialogue.open && !dialogue.dataset.rempli) this.remplir(dialogue);
     });
   },
-  /** Remplit la fenêtre des licences. */
+  /** Remplit la fenêtre des licences. @param {HTMLDetailsElement} dialogue */
   async remplir(dialogue) {
     dialogue.dataset.rempli = "1";
-    const pre = $("pre", dialogue);
+    const pre = /** @type {HTMLElement} */ ($("pre", dialogue)); // la fenêtre des licences a toujours son <pre>
     pre.textContent = this.PAGE || "Textes des licences : fichier LICENSE et dossier vendor/ du code source de Glacis.";
     if (!AppliBureau.actif) return;
     try {

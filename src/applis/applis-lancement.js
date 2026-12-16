@@ -11,7 +11,7 @@
      dans l'application Windows, Glacis la dépose dans « Applis/<dossier> » et l'ouvre à l'adresse appli://… (Rust :
      src-tauri/src/lib.rs). Plusieurs applis restent ouvertes et vivantes quand on va aux Tableaux ou aux Rituels : chacune
      garde sa tuile dans le dock jusqu'à ce qu'on la quitte. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html, paquetDeLaPage } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { ICONES, svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
@@ -53,22 +53,21 @@ function autorisationsDuCadre(appli) {
 function modesDeLaBarreHtml(barre) {
   if (!barre.modes.length) return "";
   const onglet = mode =>
-    `<button type="button" class="ppOut${mode.id === barre.mode ? " on" : ""}" role="tab" aria-selected="${mode.id === barre.mode}" ` +
-    `data-mode="${esc(mode.id)}" title="${esc(mode.nom)}">${mode.icone ? svg(mode.icone) : ""}<span>${esc(mode.nom)}</span></button>`;
-  return `<span class="apSep" aria-hidden="true"></span><div class="ppOuts" role="tablist" aria-label="Modes de l'appli">${barre.modes.map(onglet).join("")}</div>`;
+    html`<button type="button" class="ppOut${mode.id === barre.mode ? " on" : ""}" role="tab" aria-selected="${mode.id === barre.mode}" \
+data-mode="${mode.id}" title="${mode.nom}">${mode.icone ? html.brut(svg(mode.icone)) : ""}<span>${mode.nom}</span></button>`;
+  return html`<span class="apSep" aria-hidden="true"></span><div class="ppOuts" role="tablist" aria-label="Modes de l'appli">${barre.modes.map(onglet)}</div>`;
 }
 /* la barre d'une appli, à droite : ses réglages et son aide (si elle les déclare), bord à bord, quitter */
 function actionsDeLaBarreHtml(barre) {
-  const reglages = `<button type="button" class="appliBarreMenuBouton" id="apbReg" title="${esc(barre.reglages)}" aria-label="${esc(barre.reglages)}">${svg("rouage")}</button>`;
-  const aide = `<button type="button" class="appliBarreMenuBouton" id="apbAide" title="${esc(barre.aide)}" aria-label="${esc(barre.aide)}">${svg("aide")}</button>`;
-  const quitter =
-    `<button type="button" class="apFermer" id="appliBarreQuitter" title="Quitter l'appli : elle se ferme et quitte le dock (ce qu'elle a enregistré est gardé)" ` +
-    `aria-label="Quitter l'appli">${svg("fermer")}</button>`;
-  return `<div class="rsBarre apActs"><span class="apSep" aria-hidden="true"></span>
+  const reglages = html`<button type="button" class="appliBarreMenuBouton" id="apbReg" title="${barre.reglages}" aria-label="${barre.reglages}">${html.brut(svg("rouage"))}</button>`;
+  const aide = html`<button type="button" class="appliBarreMenuBouton" id="apbAide" title="${barre.aide}" aria-label="${barre.aide}">${html.brut(svg("aide"))}</button>`;
+  const quitter = html`<button type="button" class="apFermer" id="appliBarreQuitter" title="Quitter l'appli : elle se ferme et quitte le dock (ce qu'elle a enregistré est gardé)" \
+aria-label="Quitter l'appli">${html.brut(svg("fermer"))}</button>`;
+  return html`<div class="rsBarre apActs"><span class="apSep" aria-hidden="true"></span>
         ${barre.reglages ? reglages : ""}
         ${barre.aide ? aide : ""}
-        ${barre.reglages || barre.aide ? '<span class="apSep" aria-hidden="true"></span>' : ""}
-        <button type="button" class="appliBarreMenuBouton" id="apbBord" title="Bord à bord : l'appli sur tout l'écran" aria-label="Bord à bord">${svg("pleinEcran")}</button>
+        ${barre.reglages || barre.aide ? html`<span class="apSep" aria-hidden="true"></span>` : ""}
+        <button type="button" class="appliBarreMenuBouton" id="apbBord" title="Bord à bord : l'appli sur tout l'écran" aria-label="Bord à bord">${html.brut(svg("pleinEcran"))}</button>
         ${quitter}</div>`;
 }
 /* le menu de l'appli : les applis ouvertes (s'il y en a plusieurs), celle qu'on regarde cochée */
@@ -209,10 +208,10 @@ Applis.declarerPartie({
     return appli.dossier || appli.id.replace(/\.html?$/i, "");
   },
   /* la page d'une appli intégrée, ouverte depuis la page de Glacis : le pont (servi à /_ma-classe/pont.js par l'application)
-     est glissé dans la page ; la page est rangée en texte dans la construction, sans transformation à défaire */
-  pageIntegree(appli) {
+     est glissé dans la page ; la page est rangée compressée dans la page de Glacis (paquet décompressé au premier emploi) */
+  async pageIntegree(appli) {
     const pont = $("#pontApplis")?.textContent || "";
-    return appli.integree.html.replace(
+    return (await paquetDeLaPage(appli.integree.paquet)).replace(
       /<script\b[^>]*\bsrc=["']\/_ma-classe\/pont\.js["'][^>]*>\s*<\/script>/i,
       () => "<script>" + pont + "</" + "script>"
     );
@@ -230,12 +229,11 @@ Applis.declarerPartie({
     } catch (e) {
       versionDeposee = null;
     }
-    let page = true;
-    try {
-      await dossierAppli.getFileHandle(x.entree);
-    } catch (e) {
-      page = false;
-    }
+    // la page est-elle déjà déposée ? (getFileHandle échoue si le fichier manque)
+    const page = await dossierAppli.getFileHandle(x.entree).then(
+      () => true,
+      () => false
+    );
     if (page && String(versionDeposee) === x.version) return;
     /** Écrit un fichier dans le dossier de l'appli. */
     const ecrire = async (nom, contenu) => {
@@ -243,7 +241,7 @@ Applis.declarerPartie({
       await w.write(contenu);
       await w.close();
     };
-    await ecrire(x.entree, new TextEncoder().encode(x.html));
+    await ecrire(x.entree, new TextEncoder().encode(await paquetDeLaPage(x.paquet)));
     if (x.iconeNom && x.icone)
       await ecrire(
         x.iconeNom,
@@ -259,7 +257,8 @@ Applis.declarerPartie({
         await this.deposer(appli);
         return { url: AppliBureau.urlAppli(segs), local: false };
       }
-      return { url: URL.createObjectURL(new Blob([this.pageIntegree(appli)], { type: "text/html" })), local: true };
+      const page = await this.pageIntegree(appli);
+      return { url: URL.createObjectURL(new Blob([page], { type: "text/html" })), local: true };
     }
     if (AppliBureau.protocole()) return { url: AppliBureau.urlAppli(segs), local: false };
     const fichier = await (appli.dossier ? await appli.h.getFileHandle(appli.entree) : appli.h).getFile();
@@ -319,11 +318,7 @@ Applis.declarerPartie({
     this.allumerBouton();
     Lanceur.rendre();
     this.animerLancement(depart, image);
-    setTimeout(() => {
-      try {
-        scene.cadre.focus();
-      } catch {}
-    }, 60);
+    setTimeout(() => scene.cadre.focus(), 60);
   },
   /* UN SEUL EN-TÊTE, CANEVAS COMMUN : la barre
      de menus devient la barre de l'appli, comme celle d'un tableau :
@@ -339,14 +334,13 @@ Applis.declarerPartie({
     if (!scene) return;
     const barre = scene.barre || { modes: [], mode: null, reglages: null, aide: null },
       appli = scene.appli;
-    const image = scene.icone
-      ? `<img class="apBarIc" src="${esc(scene.icone)}" alt="">`
+    const imageHtml = scene.icone
+      ? html`<img class="apBarIc" src="${scene.icone}" alt="">`
       : this.iconeAppli(appli).replace('class="vignetteAppli', 'class="vignetteAppli apBarIc');
     const rang = el("div", { class: "tbRang apRang" });
-    const nomDeLAppli =
-      `<button type="button" class="apAppli" id="apbAppli" aria-haspopup="menu" title="${esc(appli.nom)} : à propos, applis ouvertes, recharger, quitter">` +
-      `${image}<span>${esc(appli.nom)}</span>${svg("bas")}</button>`;
-    rang.innerHTML = `${nomDeLAppli}
+    const nomDeLAppli = html`<button type="button" class="apAppli" id="apbAppli" aria-haspopup="menu" title="${appli.nom} : à propos, applis ouvertes, recharger, quitter">\
+${html.brut(imageHtml)}<span>${appli.nom}</span>${html.brut(svg("bas"))}</button>`;
+    rang.innerHTML = html`${nomDeLAppli}
       ${modesDeLaBarreHtml(barre)}
       ${actionsDeLaBarreHtml(barre)}`;
     rang.querySelectorAll("[data-mode]").forEach(
@@ -384,11 +378,10 @@ Applis.declarerPartie({
     $("#appliBarreQuitter", rang).onclick = () => this.quitterScene(true);
     AccesRapides.poser(rang, "vApplis");
     const cap = $("#appliBar");
-    const sortir =
-      `<button type="button" class="appliBarreMenuBouton" id="apfBord" title="Revenir à l'affichage habituel (barre du haut, navigation)">` +
-      `${svg("reduireEcran")}<span>Sortir du bord à bord</span></button>`;
-    cap.innerHTML = `${sortir}
-      <button type="button" class="apFermer" id="appliFlottantQuitter" title="Quitter l'appli" aria-label="Quitter l'appli">${svg("fermer")}</button>`;
+    const sortir = html`<button type="button" class="appliBarreMenuBouton" id="apfBord" title="Revenir à l'affichage habituel (barre du haut, navigation)">\
+${html.brut(svg("reduireEcran"))}<span>Sortir du bord à bord</span></button>`;
+    cap.innerHTML = html`${sortir}
+      <button type="button" class="apFermer" id="appliFlottantQuitter" title="Quitter l'appli" aria-label="Quitter l'appli">${html.brut(svg("fermer"))}</button>`;
     $("#apfBord", cap).onclick = bord;
     $("#appliFlottantQuitter", cap).onclick = () => this.quitterScene(true);
     this.placerCapsule();

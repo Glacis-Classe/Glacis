@@ -12,7 +12,7 @@
    Accroches : s'inscrit auprès du catalogue des tutoriels (AideAssistant.declarerPriseEnMain : une entrée en tête de
      l'onglet Apprendre) ; demarrage/demarrage.js branche le bouton de l'écran d'accueil. */
 import { DEMO } from "../coeur/edition.js";
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
 import { Store } from "../coeur/stockage.js";
@@ -89,7 +89,7 @@ const PriseEnMain = {
   boutonFaitHtml(etape) {
     const cochee = this.etat().faits.includes(etape.id);
     if (etape.fait && !cochee) return "";
-    return `<button type="button" class="btn" data-pem-fait="${etape.id}">${cochee ? "À refaire" : "C'est fait"}</button>`;
+    return html`<button type="button" class="btn" data-pem-fait="${etape.id}">${cochee ? "À refaire" : "C'est fait"}</button>`;
   },
   /** Dit si une étape est faite : cochée à la main, ou détectée par sa propre vérification. */
   fait(e) {
@@ -135,13 +135,14 @@ const PriseEnMain = {
     if (!corps?.isConnected) return;
     const n = ETAPES.length,
       nombreFaits = n - this.reste();
-    corps.innerHTML = `<div class="pemTete"><b>${nombreFaits} / ${n}</b> étapes faites. Chaque « Me montrer » désigne les vraies commandes, sans rien changer.</div>
+    corps.innerHTML = html`<div class="pemTete"><b>${nombreFaits} / ${n}</b> étapes faites. Chaque « Me montrer » désigne les vraies commandes, sans rien changer.</div>
       <ol class="pemListe">${ETAPES.map(
-        etape => `<li class="priseEnMainEtape${this.fait(etape) ? " fait" : ""}" data-pem="${etape.id}">
-          <span class="priseEnMainCoche" aria-hidden="true">${this.fait(etape) ? svg("coche") : ""}</span>
-          <div><b>${esc(etape.titre)}</b><p>${esc(etape.texte)}</p>
-            <div class="priseEnMainBoutons"><button type="button" class="btn" data-pem-voir="${etape.id}">${svg("lectureMedia")} Me montrer</button>${this.boutonFaitHtml(etape)}</div></div></li>`
-      ).join("")}</ol>
+        etape => html`<li class="priseEnMainEtape${this.fait(etape) ? " fait" : ""}" data-pem="${etape.id}">
+          <span class="priseEnMainCoche" aria-hidden="true">${this.fait(etape) ? html.brut(svg("coche")) : ""}</span>
+          <div><b>${etape.titre}</b><p>${etape.texte}</p>
+            <div class="priseEnMainBoutons"><button type="button" class="btn"
+              data-pem-voir="${etape.id}">${html.brut(svg("lectureMedia"))} Me montrer</button>${this.boutonFaitHtml(etape)}</div></div></li>`
+      )}</ol>
       <div class="pemPied"><button type="button" class="btn" id="pemEcarter">Ne plus proposer sur l'écran d'accueil</button></div>`;
     corps
       .querySelectorAll("[data-pem-voir]")

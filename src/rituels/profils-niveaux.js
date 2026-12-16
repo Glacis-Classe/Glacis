@@ -9,6 +9,7 @@
    Pourquoi ainsi : ces profils étaient dans journee/cours-double.js, que trois modules des rituels importaient (la journée emploie les rituels). Les rituels et la Numération les emploient ; la configuration
      de la classe (journee/configuration-classe.js) les règle. */
 import { Crochets } from "../coeur/crochets.js";
+import { html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { Prefs } from "../coeur/preferences.js";
 import { vue } from "../coeur/vues.js";
@@ -99,12 +100,10 @@ const Profils = {
   /** Les boutons de choix du profil de niveau. */
   html() {
     return coursDouble()
-      ? `<span class="boutonsSegmentes profils" title="Réglages par niveau : numération, Flash Maths, problèmes, mot du jour">${niveauxClasse()
-          .map(
-            profil =>
-              `<button class="btn${this.actif() === profil ? " on" : ""}" data-prof="${profil}">${profil}</button>`
-          )
-          .join("")}</span>`
+      ? html`<span class="boutonsSegmentes profils" title="Réglages par niveau : numération, Flash Maths, problèmes, mot du jour">${niveauxClasse().map(
+          profil =>
+            html`<button class="btn${this.actif() === profil ? " on" : ""}" data-prof="${profil}">${profil}</button>`
+        )}</span>`
       : "";
   },
   /** Branche les boutons de choix du profil : un clic change de profil. */

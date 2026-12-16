@@ -8,7 +8,7 @@
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil) ; emploie les élèves (eleves()).
    Données : propriétaire de preparer/plans-de-classe.json (Store « plans », declarerDonnee).
    Accroches : aucune. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
@@ -374,7 +374,7 @@ const Plan = {
     return eleves().filter(eleve => !nomsPlaces.has(eleve));
   },
   /* ----- dessin ----- */
-  svg(plan, { ecran = false } = {}) {
+  svgHtml(plan, { ecran = false } = {}) {
     // le dessin du plan : une feuille SVG, la salle vue du dessus (avec 20 de marge autour)
     const salle = plan.salle,
       dessin = [
@@ -420,17 +420,14 @@ const Plan = {
     this.zone = zone;
     if (!this.data().plans.length) this.nouveau("Mon plan de classe");
     // la page : le formulaire, la barre, le plan et ses boutons de sortie
-    zone.innerHTML =
-      `<div class="grillePlan"><div class="card planFormulaire" id="plForm"></div>` +
-      `<div class="card planApercu"><div class="plBar" id="planBarre"></div><div class="plZone" id="plZone"></div>
-      <div class="plBas">${BarreSortie.imprimer("plImp", "Imprimer le plan", "Plan de classe", { prim: false })}` +
-      `<button class="btn" id="planImagePng">${svg("exporter", "iconeSvg iconeDansTexte")}Image ` +
-      `(PNG)</button>` +
-      `<button class="btn" id="planEtiquettes">${svg("etiquette", "iconeSvg iconeDansTexte")}Étiquettes prénoms</button>
-        <span style="flex:1"></span><button class="btn mini" id="planExporter" title="Fichier de ce plan, à ` +
-      `rouvrir sur un autre ordinateur">${svg("exporter", "iconeSvg iconeDansTexte")}Fichier du plan</button>` +
-      `<button class="btn mini" id="plImpF">${svg("importer", "iconeSvg iconeDansTexte")}Ouvrir un fichier</button>` +
-      `<input type="file" id="planImporter" accept=".json" class="hidden"></div></div></div>`;
+    const imprimerHtml = BarreSortie.imprimer("plImp", "Imprimer le plan", "Plan de classe", { prim: false });
+    zone.innerHTML = html`<div class="grillePlan"><div class="card planFormulaire" id="plForm"></div><div class="card planApercu"><div class="plBar" id="planBarre"></div><div class="plZone" \
+id="plZone"></div>
+      <div class="plBas">${html.brut(imprimerHtml)}<button class="btn" id="planImagePng">${html.brut(svg("exporter", "iconeSvg iconeDansTexte"))}Image (PNG)</button><button class="btn" \
+id="planEtiquettes">${html.brut(svg("etiquette", "iconeSvg iconeDansTexte"))}Étiquettes prénoms</button>
+        <span style="flex:1"></span><button class="btn mini" id="planExporter" \
+title="Fichier de ce plan, à rouvrir sur un autre ordinateur">${html.brut(svg("exporter", "iconeSvg iconeDansTexte"))}Fichier du plan</button><button class="btn mini" \
+id="plImpF">${html.brut(svg("importer", "iconeSvg iconeDansTexte"))}Ouvrir un fichier</button><input type="file" id="planImporter" accept=".json" class="hidden"></div></div></div>`;
     // les sorties : imprimer, image, étiquettes, fichier du plan (l'enregistrer, en ouvrir un)
     $("#plImp", zone).onclick = () => this.imprimer();
     $("#planImagePng", zone).onclick = () => this.png();
@@ -476,9 +473,9 @@ const Plan = {
     const barre = $("#planBarre", this.zone),
       plan = this.courant(),
       meuble = plan?.meubles.find(candidat => candidat.id === this.meubleChoisi);
-    barre.innerHTML =
-      `<div class="ppSeg"><button class="${this.mode === "eleves" ? "on" : ""}" data-mode-plan="eleves">${svg("personne", "iconeSvg iconeDansTexte")}Placer les élèves</button>` +
-      `<button class="${this.mode === "meubles" ? "on" : ""}" data-mode-plan="meubles">${svg("main", "iconeSvg iconeDansTexte")}Déplacer les meubles</button></div>
+    barre.innerHTML = html`<div class="ppSeg"><button class="${this.mode === "eleves" ? "on" : ""}" \
+data-mode-plan="eleves">${html.brut(svg("personne", "iconeSvg iconeDansTexte"))}Placer les élèves</button><button class="${this.mode === "meubles" ? "on" : ""}" \
+data-mode-plan="meubles">${html.brut(svg("main", "iconeSvg iconeDansTexte"))}Déplacer les meubles</button></div>
       ${this.outilsDuModeHtml(meuble)}
       <span style="flex:1"></span><span class="small">${this.compteDesPlacesHtml(plan)}</span>`;
     barre.querySelectorAll("[data-mode-plan]").forEach(
@@ -495,17 +492,15 @@ const Plan = {
   /* au milieu de la barre : les gestes du meuble choisi, ou une aide selon le mode */
   outilsDuModeHtml(meuble) {
     if (this.mode !== "meubles")
-      return `<span class="small">Tirez un prénom (à gauche ou dans le plan) vers une place ; sur une place occupée, les deux élèves s'échangent.</span>`;
-    if (!meuble) return `<span class="small">Cliquez sur un meuble pour le choisir, tirez-le pour le déplacer.</span>`;
-    const renommer = PL_MEUBLES[meuble.type].places.length
-      ? ""
-      : `<button class="btn mini" data-a="nom">Renommer</button>`;
-    return (
-      `<b>${esc(meuble.label || PL_MEUBLES[meuble.type].nom)}</b>` +
-      `<button class="btn mini" data-a="rot" title="Tourner d'un quart de tour (touche R)">${svg("actualiser")} Tourner</button>` +
-      `<button class="btn mini" data-a="rot45">${svg("actualiser")} 45°</button><button class="btn mini" data-a="dup">Dupliquer</button>` +
-      `${renommer}<button class="btn mini" data-a="sup">${svg("fermer")} Supprimer</button>`
-    );
+      return html`<span class="small">Tirez un prénom (à gauche ou dans le plan) vers une place ; sur une place occupée, les deux élèves s'échangent.</span>`;
+    if (!meuble)
+      return html`<span class="small">Cliquez sur un meuble pour le choisir, tirez-le pour le déplacer.</span>`;
+    const renommer =
+      !PL_MEUBLES[meuble.type].places.length && html`<button class="btn mini" data-a="nom">Renommer</button>`;
+    const tourner = html.brut(svg("actualiser"));
+    return html`<b>${meuble.label || PL_MEUBLES[meuble.type].nom}</b><button class="btn mini" data-a="rot" title="Tourner d'un quart de tour (touche R)">${tourner} Tourner</button>\
+<button class="btn mini" data-a="rot45">${tourner} 45°</button><button class="btn mini" data-a="dup">Dupliquer</button>${renommer}<button class="btn mini" \
+data-a="sup">${html.brut(svg("fermer"))} Supprimer</button>`;
   },
   /* à droite de la barre : combien d'élèves sont placés et combien de places restent libres */
   compteDesPlacesHtml(plan) {
@@ -584,7 +579,7 @@ const Plan = {
       plan = this.courant();
     if (!zone || !plan) return;
     // dessiner le plan ; les gestes dépendent ensuite du mode : « meubles » (déplacer les meubles) ou « eleves » (déplacer les élèves)
-    zone.innerHTML = this.svg(plan, { ecran: true });
+    zone.innerHTML = html.brut(this.svgHtml(plan, { ecran: true }));
     zone.classList.toggle("meubles", this.mode === "meubles");
     const elementSvg = $("svg", zone);
     // mode meubles : saisir un meuble pour le tirer

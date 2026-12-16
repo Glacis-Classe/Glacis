@@ -66,7 +66,8 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `/*@@CSS@@*/`, `/*@@JS@@*/` | `src/index.html` | styles et scripts assemblés |
 | `@@VERSION@@` | `<meta name="glacis-version">` | `VERSION_APPLI` de `src/coeur/version.js` (lu par « Importer une mise à jour… » et par la publication) |
 | `@@LECTURE400@@`, `@@LECTURE700@@`, `@@MARELLE@@` | `styles/base.css` | polices en base64 (`vendor/polices/` : Glacis Lecture, Marelle) |
-| `@@PDFJS@@`, `@@PDFWORKER@@` | `src/index.html` | pdf.js 4.10.38 (module) et son worker, rangés **comme texte** (exécutés à la première ouverture d'un PDF ; le module annonce `pdfjs:pret` ; le worker est rendu classique par `worker_pdf()`, un worker module échouant en `file://`) |
+| `@@PDFJS@@`, `@@PDFWORKER@@` | `src/index.html` | pdf.js 4.10.38 (module) et son worker, exécutés à la première ouverture d'un PDF ; le module, rangé **comme texte** (sa balise et le module recréé ont la même empreinte, que la politique de contenu de l'application connaît), annonce `pdfjs:pret` ; le worker, rendu classique par `worker_pdf()` (un worker module échoue en `file://`), est rangé **compressé** (paquet, voir ci-dessous) et lancé en adresse `blob:` |
+| `@@PAQUETS@@` | `src/index.html`, après le programme | les **paquets** : la page de chaque appli intégrée (`paquet-appli-<id>`) et les dessins SVG de la banque CP (`paquet-banque-cp`), chacun dans une balise `<script type="text/plain" data-paquet="gzip">` : gzip (date effacée : même empreinte d'une construction à l'autre) écrit en base64 (`paquet()` de `build/construire.py`). La page les décompresse au premier emploi (`paquetDeLaPage`, `coeur/page.js`, `DecompressionStream`), puis retire la balise |
 | `@@GEOJS@@`, `@@GEODATA@@` | `src/index.html` | d3-geo + topojson et fonds de carte (`vendor/geo/`) |
 | `@@PONT_APPLIS@@` | `src/index.html` | pont des applis (`src/applis/pont-applis.js`), rangé comme texte |
 
@@ -74,9 +75,9 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 |---|---|---|
 | `eleves`, `horsTirage` | `coeur/donnees-par-defaut.js` (`ELEVES_DEFAUT`) | `eleves`, `horsTirage` de la configuration |
 | `horsMetiers` | `eleves/metiers.js` | `horsMetiers` de la configuration |
-| `banqueCP` | `tableaux/banque-images.js` (`BANQUE_CP`) | illustrations de `vendor/banque-cp/`, chacune avec son image |
+| `banqueCP` | `tableaux/banque-images.js` (`BANQUE_CP`) | catalogue de `vendor/banque-cp/` (nom, thème, code) ; l'image (`src`, `data:image/svg+xml;base64,…`, mêmes octets qu'avant) est posée dès la page lue par `BanqueImages.preparer`, depuis le paquet `paquet-banque-cp` |
 | `themesIntegres`, `themesTextures` | `themes/themes-importes.js` | thèmes livrés (générateurs de `themes/` qui définissent `pack_integre` ; aucun depuis le 13 décembre 2026) et leurs images partagées, écrites une seule fois |
-| `applisIntegrees` | `applis/applis.js` | applis de `src/applis/integrees/` ; la page de chaque appli est rangée **en texte** (JSON où chaque `<` est écrit `\u003c`), plus en base64 : environ un tiers de moins, mêmes octets une fois la page déposée dans « Applis/<dossier> » (`tests/applis_integrees.py` compare les empreintes) |
+| `applisIntegrees` | `applis/applis.js` | fiche de chaque appli de `src/applis/integrees/` (sans sa page) et le nom de son paquet (`paquet`) ; la page est rangée **compressée** dans le paquet `paquet-appli-<id>`, lue à l'ouverture ou au dépôt de l'appli : mêmes octets une fois déposée dans « Applis/<dossier> » (`tests/applis_integrees.py` compare les empreintes) |
 | `licences` | `coeur/licences.js` | textes complets des licences (`LICENSE`, `vendor/polices/LICENCE-*.txt`, `vendor/pdfjs/LICENSE`, `vendor/geo/LICENCES.txt`, `vendor/banque-cp/SOURCE.md` : liste `LICENCES` de `build/construire.py`), lus dans Réglages › À propos |
 | `modeleEdtXlsx` | `journee/edt-excel.js` | modèle Excel d'emploi du temps (`vendor/modeles/`) en base64 |
 
@@ -194,7 +195,26 @@ mention dans Réglages › À propos si elle est visible (polices, lecteur PDF).
 
 ## 7. Poids et légèreté
 
-Repères de la 5.0.2 : page ≈ 4,25 Mo, dont worker pdf.js ≈ 1,06 Mo, code de l'appli ≈ 2 Mo (dont ≈ 316 Ko d'images de
-monnaie en base64), polices ≈ 0,4 Mo, cartes ≈ 0,3 Mo. Le démarrage n'exécute pas pdf.js. Avant d'ajouter une grosse
-ressource : la charger à la demande (comme `Pdf.charger`), ou la garder en dehors de la page pour l'application
-(piste « ressources séparées » de l'étape 4 de l'audit, non faite).
+Repère de la 6.0.1 : la page unique pesait **≈ 11 Mo** (`Glacis 6.0.1 - stable.html`).
+Depuis la 6.1, les trois plus gros blocs sont rangés **compressés**
+(paquets, § 2 ci-dessus) : pages des applis intégrées (1,96 Mo dans la page → 1,21 Mo), fil de pdf.js (1,38 → 0,54 Mo),
+dessins de la banque CP (1,11 → 0,29 Mo). Page : 11 257 104 → 8 905 570 octets (−21 %). Décomposition du 16 décembre
+(octets dans la page, après paquets) : styles 0,70 Mo ; fil de pdf.js 0,54 Mo (paquet) et pdf.js 0,35 Mo (texte) ;
+Les sons 0,92 Mo, Échecs 0,11 Mo, Labo des signes 0,09 Mo, La dizaine cachée 0,09 Mo (paquets) ; banque CP 0,29 Mo
+(paquet) ; cartes 0,29 Mo ; polices 0,22 Mo ; le reste est le programme.
+
+Ce qui reste en clair, et pourquoi :
+- **pdf.js** (0,35 Mo) : il s'exécute comme un script de la page ; dans l'application, la politique de contenu n'accepte
+  qu'un script dont l'empreinte est calculée sur un `<script>` de la page (Tauri, à la compilation) : son texte doit y
+  être tel quel ;
+- **banques de l'Atelier** (`atelier/banque-*.js`, 0,33 Mo), **attendus des autres niveaux**
+  (`resultats/programmes-niveaux.js`, 0,15 Mo), **images de la monnaie** (`coeur/monnaie-images.js`, 0,11 Mo) : ce
+  sont des modules du programme, lus d'un trait par ceux qui les emploient (les banques de l'Atelier sont du code :
+  chaque fiche a sa fonction `fabriquer`) ; les ranger en paquet demanderait de rendre ces emplois asynchrones, pour un
+  gain de 0,1 à 0,3 Mo chacun ;
+- les images WebP et les polices d'une appli (Les sons : 0,8 Mo de base64) se compressent mal : déjà compressées.
+
+Le démarrage n'exécute pas pdf.js et ne lit aucun paquet, sauf les dessins de la banque CP, décompressés juste après la
+lecture de la page. Avant d'ajouter une grosse ressource : la charger à la demande (comme `Pdf.charger`), la ranger en
+paquet si elle n'est lue qu'au premier emploi, ou la garder en dehors de la page pour l'application (piste
+« ressources séparées », non faite).

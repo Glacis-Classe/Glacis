@@ -24,7 +24,7 @@
      ne l'emploie plus). */
 import { modeRestreint } from "../coeur/edition.js";
 import { declarerVisite, placerVisite } from "../coeur/visites.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { declarerDonnee, Store } from "../coeur/stockage.js";
@@ -151,12 +151,11 @@ const AIDE_NOTE_DU_BILAN =
 /** Les trois boutons de droite de la barre des résultats : réglages, classeur Excel, aide. */
 function boutonsDeDroiteHtml() {
   const titreReglages = "Réglages des résultats : notation, niveau, coefficients, note, périodes du livret";
-  const reglages = `<button class="ppGear rsRegB" id="resultatsReglages" title="${esc(titreReglages)}">${svg("rouage")}</button>`,
-    excel =
-      `<button class="btn rsMenuB resultatsBoutonExcel" id="resultatsLierExcel" title="Lier les résultats à un classeur Excel,` +
-      ` importer ou exporter"><i class="rsXlI">X</i>Excel</button>`,
-    aide = `<button class="ppGear" id="rsAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>`;
-  return reglages + excel + aide;
+  const reglages = html`<button class="ppGear rsRegB" id="resultatsReglages" title="${titreReglages}">${html.brut(svg("rouage"))}</button>`,
+    titreExcel = "Lier les résultats à un classeur Excel, importer ou exporter",
+    excel = html`<button class="btn rsMenuB resultatsBoutonExcel" id="resultatsLierExcel" title="${titreExcel}"><i class="rsXlI">X</i>Excel</button>`,
+    aide = html`<button class="ppGear" id="rsAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${html.brut(svg("aide"))}</button>`;
+  return html`${reglages}${excel}${aide}`;
 }
 
 /** La feuille de style des pages imprimées du bilan (tableau de la classe, fiche d'un élève, compétences).
@@ -190,7 +189,7 @@ function cssImpressionBilan(codes) {
     ".rsApG h3{margin:0 0 1mm;font-size:12pt}.rsApG h3 small{font-weight:400;color:#5a6470}",
     ".rsApG p{margin:0;font-size:10.5pt;white-space:pre-line}",
     "\n      .rsBar span{display:inline-block;width:22mm;height:3mm;background:#eceff3;border-radius:1mm;vertical-align:middle;margin-right:1.5mm;overflow:hidden}",
-    ".rsBar i{display:block;height:100%}.rsNoms{font-size:8.5pt;text-align:left!important}",
+    ".rsBar i{display:block;height:100%}.rsBCt td.rsNoms{font-size:8.5pt;text-align:left}",
     ".rsBCh{font-size:12pt;margin:4mm 0 1.5mm}.small{color:#5a6470}",
   ].join("");
 }
@@ -255,7 +254,7 @@ const Resultats = {
       retenus = RES_NIV.filter(niveau => new RegExp(`(^|[^A-Z0-9])${niveau}($|[^0-9])`).test(texteClasse));
     return retenus.length ? retenus : ["CP"];
   },
-  badgeNiv: n => (n ? `<b class="rsNiv">${n}</b>` : ""),
+  badgeNiv: n => (n ? html`<b class="rsNiv">${n}</b>` : ""),
   /* période courante (1 à 5), d'après les vacances du calendrier */
   periodeActuelle() {
     try {
@@ -416,9 +415,7 @@ const Resultats = {
   },
   /** La pastille colorée d'un code de résultat (vide si pas de code). */
   chip(code) {
-    return code
-      ? `<b class="resultatsPastille v-${code}" title="${esc(this.lib(code))}">${esc(this.sig(code))}</b>`
-      : "";
+    return code ? html`<b class="resultatsPastille v-${code}" title="${this.lib(code)}">${this.sig(code)}</b>` : "";
   },
   /** La couleur de fond (du rouge au vert) selon un taux de réussite. */
   teinte(taux) {
@@ -440,7 +437,7 @@ const Resultats = {
     if (!conteneur || conteneur.classList.contains("hidden")) return;
     if (Code.defini() && !Code.actif()) {
       if (AccesRapides.proprio === "vueResultats") AccesRapides.liberer();
-      conteneur.innerHTML = `<div class="rsVerrou card"><p>Les résultats sont protégés par le code.</p><button class="btn actionPrincipale" id="rsOuvrir">Entrer le code</button></div>`;
+      conteneur.innerHTML = html`<div class="rsVerrou card"><p>Les résultats sont protégés par le code.</p><button class="btn actionPrincipale" id="rsOuvrir">Entrer le code</button></div>`;
       $("#rsOuvrir", conteneur).onclick = () => this.ouvrir();
       return;
     }
@@ -453,12 +450,10 @@ const Resultats = {
     const discs = RES_DISC.filter(discipline =>
       this.donnees().competences.some(competence => competence.disc === discipline.k)
     );
-    conteneur.innerHTML = `<div class="ppBar"><nav class="ppOuts">${Object.entries(vues)
-      .map(
-        ([cle, [valeur, i]]) =>
-          `<button class="ppOut${this.vue === cle ? " on" : ""}" data-vue-resultats="${cle}">${svg(i)}<span>${valeur}</span></button>`
-      )
-      .join("")}</nav><span style="flex:1"></span>${boutonsDeDroiteHtml()}</div>
+    conteneur.innerHTML = html`<div class="ppBar"><nav class="ppOuts">${Object.entries(vues).map(
+      ([cle, [valeur, i]]) =>
+        html`<button class="ppOut${this.vue === cle ? " on" : ""}" data-vue-resultats="${cle}">${html.brut(svg(i))}<span>${valeur}</span></button>`
+    )}</nav><span style="flex:1"></span>${boutonsDeDroiteHtml()}</div>
       <div class="ppSous" id="rsSous"></div><div class="ppZone rsZone" id="rsZone"></div>`;
     conteneur.querySelectorAll("[data-vue-resultats]").forEach(
       bouton =>
@@ -495,17 +490,15 @@ const Resultats = {
     const liste = this.pers();
     if (this.per > liste.length) this.per = 0;
     const bouton = (periode, numero) =>
-      `<button class="${this.per === numero ? "on" : ""}" data-per="${numero}">${periode.n}</button>`;
-    return `<div class="ppSeg">${[{ n: "Toute l'année" }, ...liste].map(bouton).join("")}</div>`;
+      html`<button class="${this.per === numero ? "on" : ""}" data-per="${numero}">${periode.n}</button>`;
+    return html`<div class="ppSeg">${[{ n: "Toute l'année" }, ...liste].map(bouton)}</div>`;
   },
   /* boutons de périodes d'une compétence (P1… ou T1… si les périodes du livret sont calquées) */
   boutonsPer(competence) {
-    return this.pers()
-      .map(
-        (per, indice) =>
-          `<button class="btn mini${per.periodes.some(periode => competence.per?.includes(periode)) ? " on" : ""}" data-p="${indice + 1}">${per.n}</button>`
-      )
-      .join("");
+    return this.pers().map(
+      (per, indice) =>
+        html`<button class="btn mini${per.periodes.some(periode => competence.per?.includes(periode)) ? " on" : ""}" data-p="${indice + 1}">${per.n}</button>`
+    );
   },
   /** Ajoute ou retire une période à une compétence ; dit si elle est maintenant cochée. */
   basculerPer(per, k) {
@@ -517,7 +510,7 @@ const Resultats = {
   /* ⚙ et légende : ce que valent les codes */
   aideNotation() {
     const reglages = this.reg(),
-      sigle = code => esc(this.sig(code, reglages));
+      sigle = code => this.sig(code, reglages);
     const valeurs = this.cycle()
         .filter(code => code !== "Abs")
         .map(code => `${sigle(code)} ${reglages.valeurs[code]} %`)
@@ -538,11 +531,10 @@ const Resultats = {
     );
   },
   /* écran vide, avec de quoi commencer tout de suite */
-  vide(zone, titre, texteHtml) {
-    const boutons =
-      `<button class="btn actionPrincipale" data-ajouter-competence="banque">+ Depuis le programme</button>` +
-      `<button class="btn" data-ajouter-competence="libre">+ Compétence libre</button>`;
-    zone.innerHTML = `<div class="card rsVide">${titre ? `<h3>${esc(titre)}</h3>` : ""}<p>${texteHtml}</p><div class="rsVideB">${boutons}</div></div>`;
+  vide(zone, titre, texte) {
+    const boutons = html`<button class="btn actionPrincipale" data-ajouter-competence="banque">+ Depuis le programme</button><button
+      class="btn" data-ajouter-competence="libre">+ Compétence libre</button>`;
+    zone.innerHTML = html`<div class="card rsVide">${titre ? html`<h3>${titre}</h3>` : ""}<p>${texte}</p><div class="rsVideB">${boutons}</div></div>`;
     $('[data-ajouter-competence="banque"]', zone).onclick = () => this.banque();
     $('[data-ajouter-competence="libre"]', zone).onclick = () => this.nouvelleLibre();
   },
@@ -555,23 +547,19 @@ const Resultats = {
     // garder l'élève affiché s'il est encore dans la classe, sinon prendre le premier
     if (!this.eleve || !listeEleves.includes(this.eleve)) this.eleve = listeEleves[0] || null;
     // la barre du haut : choix de la vue, de la période, de la note et bouton Imprimer
-    sousBarre.innerHTML = `<div class="ppSeg">${Object.entries(sousVues)
-      .map(
-        ([cle, valeur]) =>
-          `<button class="${this.sousVue === cle ? "on" : ""}" data-sous-vue-resultats="${cle}">${valeur}</button>`
-      )
-      .join("")}</div>${this.segPer()}
+    sousBarre.innerHTML = html`<div class="ppSeg">${Object.entries(sousVues).map(
+      ([cle, valeur]) =>
+        html`<button class="${this.sousVue === cle ? "on" : ""}" data-sous-vue-resultats="${cle}">${valeur}</button>`
+    )}</div>${this.segPer()}
       <span class="small">Note :</span><div class="ppSeg">${[
         [0, "aucune"],
         [10, "sur 10"],
         [20, "sur 20"],
-      ]
-        .map(
-          ([valeur, libelle]) =>
-            `<button class="${donnees.note === valeur ? "on" : ""}" data-note="${valeur}">${esc(libelle)}</button>`
-        )
-        .join("")}</div>
-      <span style="flex:1"></span><button class="btn actionPrincipale" id="resultatsImprimer">${svg("imprimer", "iconeSvg iconeDansTexte")}Imprimer</button>`;
+      ].map(
+        ([valeur, libelle]) =>
+          html`<button class="${donnees.note === valeur ? "on" : ""}" data-note="${valeur}">${libelle}</button>`
+      )}</div>
+      <span style="flex:1"></span><button class="btn actionPrincipale" id="resultatsImprimer">${html.brut(svg("imprimer", "iconeSvg iconeDansTexte"))}Imprimer</button>`;
     // brancher les boutons de la barre : chaque clic redessine tout l'onglet
     sousBarre.querySelectorAll("[data-sous-vue-resultats]").forEach(
       bouton =>
@@ -593,17 +581,17 @@ const Resultats = {
     // ne garder que les disciplines qui ont au moins une compétence pour la période choisie
     const discs = RES_DISC.filter(discipline => this.comps(discipline.k).length);
     if (!discs.length)
-      return (zone.innerHTML = `<div class="card rsVide"><p>Rien à résumer : aucune compétence pour cette sélection.</p></div>`);
+      return (zone.innerHTML = html`<div class="card rsVide"><p>Rien à résumer : aucune compétence pour cette sélection.</p></div>`);
     // dessiner la vue choisie : un élève, toutes les compétences une à une, ou (par défaut) la classe entière
     if (this.sousVue === "eleve")
       return (
-        (zone.innerHTML = `<div class="card resultatsBilanEleve">${this.htmlEleve(this.eleve, discs, true)}</div>`),
+        (zone.innerHTML = html`<div class="card resultatsBilanEleve">${this.htmlEleve(this.eleve, discs, true)}</div>`),
         this.lierEleve(zone, listeEleves)
       );
     if (this.sousVue === "comp")
-      return (zone.innerHTML = `<div class="card resultatsBilanCompetences">${this.htmlComp(discs)}</div>`);
-    zone.innerHTML = `<div class="card resultatsBilanClasse">${this.htmlClasse(listeEleves, discs)}</div>
-      <p class="small resultatsNoteAide">${this.aideNotation()}${donnees.note ? ` Note : la réussite rapportée à ${donnees.note}.` : ""}${esc(AIDE_NOTE_DU_BILAN)}</p>`;
+      return (zone.innerHTML = html`<div class="card resultatsBilanCompetences">${this.htmlComp(discs)}</div>`);
+    zone.innerHTML = html`<div class="card resultatsBilanClasse">${this.htmlClasse(listeEleves, discs)}</div>
+      <p class="small resultatsNoteAide">${this.aideNotation()}${donnees.note ? ` Note : la réussite rapportée à ${donnees.note}.` : ""}${AIDE_NOTE_DU_BILAN}</p>`;
     // un clic sur le nom d'un élève dans le tableau ouvre sa fiche
     zone.querySelectorAll("[data-vue-eleve]").forEach(
       cellule =>
@@ -616,9 +604,9 @@ const Resultats = {
   },
   /** Une case du tableau de bilan : réussite, niveau et note. */
   cellule(bilan) {
-    if (!bilan) return `<td class="resultatsBilanValeur"></td>`;
-    const noteHtml = this.donnees().note ? `<small>${this.noteTxt(bilan)}</small>` : "";
-    return `<td class="resultatsBilanValeur" style="${this.teinte(bilan.pct)}"><b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}${noteHtml}</td>`;
+    if (!bilan) return html`<td class="resultatsBilanValeur"></td>`;
+    const noteHtml = this.donnees().note ? html`<small>${this.noteTxt(bilan)}</small>` : "";
+    return html`<td class="resultatsBilanValeur" style="${this.teinte(bilan.pct)}"><b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}${noteHtml}</td>`;
   },
   /** Le tableau de bilan de la classe : une ligne par élève, une colonne par discipline, puis la moyenne. */
   htmlClasse(listeEleves, discs) {
@@ -631,16 +619,17 @@ const Resultats = {
         return { pct: pourcentage, note: pourcentage, pos: this.niveau(pourcentage) };
       };
     const titreDiscipline = discipline =>
-        `<th><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}<small>${this.comps(discipline.k).length} comp.</small></th>`,
-      casesDeLEleve = eleve =>
-        discs.map(discipline => this.cellule(this.bilanDe(eleve, this.comps(discipline.k)))).join("") +
+        html`<th><i style="background:${discipline.couleur}"></i>${discipline.n}<small>${this.comps(discipline.k).length} comp.</small></th>`,
+      casesDeLEleve = eleve => [
+        ...discs.map(discipline => this.cellule(this.bilanDe(eleve, this.comps(discipline.k)))),
         this.cellule(this.bilanDe(eleve, tous)),
+      ],
       ligneEleve = eleve =>
-        `<tr><th class="resultatsLienEleve" data-vue-eleve="${esc(eleve)}">${esc(eleve)}</th>${casesDeLEleve(eleve)}</tr>`,
+        html`<tr><th class="resultatsLienEleve" data-vue-eleve="${eleve}">${eleve}</th>${casesDeLEleve(eleve)}</tr>`,
       moyenneDe = competences => this.cellule(ligneMoy(listeEleves.map(eleve => this.bilanDe(eleve, competences)))),
-      moyennes = discs.map(discipline => moyenneDe(this.comps(discipline.k))).join("") + moyenneDe(tous);
-    return `<table class="resultatsBilanTableau"><thead><tr><th>Élève</th>${discs.map(titreDiscipline).join("")}<th>Ensemble</th></tr></thead>
-      <tbody>${listeEleves.map(ligneEleve).join("")}</tbody>
+      moyennes = [...discs.map(discipline => moyenneDe(this.comps(discipline.k))), moyenneDe(tous)];
+    return html`<table class="resultatsBilanTableau"><thead><tr><th>Élève</th>${discs.map(titreDiscipline)}<th>Ensemble</th></tr></thead>
+      <tbody>${listeEleves.map(ligneEleve)}</tbody>
       <tfoot><tr><th>Moyenne de la classe</th>${moyennes}</tr></tfoot></table>`;
   },
   /** Le bilan d'un élève : ensemble, puis discipline par discipline avec ses compétences. */
@@ -651,28 +640,26 @@ const Resultats = {
       bilanTotal = this.bilanDe(e, tous),
       periodeLivret = this.per ? this.perLsuDe(this.perApp()[0]) : 0,
       appreciation = periodeLivret ? this.appr(periodeLivret, e) : null;
-    const tete = nav ? this.navigationEleveHtml(listeEleves, e, i) : `<h2>${esc(e)}</h2>`,
+    const tete = nav ? this.navigationEleveHtml(listeEleves, e, i) : html`<h2>${e}</h2>`,
       ensemble = bilanTotal
-        ? `Ensemble : <b>${this.pct(bilanTotal.pct)}</b> ${this.chip(bilanTotal.pos)} ${this.noteTxt(bilanTotal)}`
+        ? html`Ensemble : <b>${this.pct(bilanTotal.pct)}</b> ${this.chip(bilanTotal.pos)} ${this.noteTxt(bilanTotal)}`
         : "Pas encore d'évaluation.",
-      sections = discs.map(discipline => this.sectionBilanEleveHtml(e, discipline, appreciation)).join(""),
+      sections = discs.map(discipline => this.sectionBilanEleveHtml(e, discipline, appreciation)),
       generale = appreciation?.generale?.trim();
     const blocGenerale = generale
-      ? `<div class="rsApG"><h3>Appréciation générale <small>${this.perNom(periodeLivret)}</small></h3><p>${esc(generale)}</p></div>`
+      ? html`<div class="rsApG"><h3>Appréciation générale <small>${this.perNom(periodeLivret)}</small></h3><p>${generale}</p></div>`
       : "";
-    return `<div class="rsBEH">${tete}
+    return html`<div class="rsBEH">${tete}
         <span class="rsBEs">${ensemble}</span></div>
       <div class="rsBEG">${sections}</div>
       ${blocGenerale}`;
   },
   /** Les flèches et la liste qui passent d'un élève à l'autre, en tête du bilan d'un élève. */
   navigationEleveHtml(listeEleves, e, i) {
-    const options = listeEleves
-      .map(eleve => `<option${eleve === e ? " selected" : ""}>${esc(eleve)}</option>`)
-      .join("");
-    const precedent = `<button class="btn" data-ev="-1"${i <= 0 ? " disabled" : ""}>${svg("precedent")}</button>`,
-      suivant = `<button class="btn" data-ev="1"${i >= listeEleves.length - 1 ? " disabled" : ""}>${svg("suivant")}</button>`;
-    return `${precedent}<select id="resultatsChoixEleve">${options}</select>${suivant}`;
+    const options = listeEleves.map(eleve => html`<option${eleve === e ? html` selected` : ""}>${eleve}</option>`);
+    const precedent = html`<button class="btn" data-ev="-1"${i <= 0 ? html` disabled` : ""}>${html.brut(svg("precedent"))}</button>`,
+      suivant = html`<button class="btn" data-ev="1"${i >= listeEleves.length - 1 ? html` disabled` : ""}>${html.brut(svg("suivant"))}</button>`;
+    return html`${precedent}<select id="resultatsChoixEleve">${options}</select>${suivant}`;
   },
   /** Une discipline dans le bilan d'un élève : sa réussite, chaque compétence et l'appréciation de la discipline. */
   sectionBilanEleveHtml(e, discipline, appreciation) {
@@ -680,16 +667,14 @@ const Resultats = {
       bilan = this.bilanDe(e, competences),
       remarque = appreciation?.disciplines?.[discipline.k]?.trim();
     const reussite = bilan
-      ? `<b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}<small>${this.noteTxt(bilan)}</small>`
+      ? html`<b>${this.pct(bilan.pct)}</b>${this.chip(bilan.pos)}<small>${this.noteTxt(bilan)}</small>`
       : "";
-    const lignes = competences
-      .map(competence => {
-        const valeur = this.val(competence.id, e);
-        return `<li><span class="rsBEv">${valeur ? this.chip(valeur) : "<i>—</i>"}</span><span>${esc(competence.lib)}</span></li>`;
-      })
-      .join("");
-    return `<section style="--dc:${discipline.couleur}"><h3><span>${esc(discipline.n)}</span>${reussite}</h3>
-          <ul>${lignes}</ul>${remarque ? `<p class="rsApB">${esc(remarque)}</p>` : ""}</section>`;
+    const lignes = competences.map(competence => {
+      const valeur = this.val(competence.id, e);
+      return html`<li><span class="rsBEv">${valeur ? this.chip(valeur) : html`<i>—</i>`}</span><span>${competence.lib}</span></li>`;
+    });
+    return html`<section style="--dc:${discipline.couleur}"><h3><span>${discipline.n}</span>${reussite}</h3>
+          <ul>${lignes}</ul>${remarque ? html`<p class="rsApB">${remarque}</p>` : ""}</section>`;
   },
   /** Branche la navigation entre élèves du bilan. */
   lierEleve(zone, listeEleves) {
@@ -711,22 +696,16 @@ const Resultats = {
   /** Le bilan par compétence : qui a eu quel code, et les élèves non évalués. */
   htmlComp(discs) {
     const listeEleves = eleves();
-    return (
-      discs
-        .map(
-          discipline => `<h3 class="rsBCh"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}</h3><table class="rsBCt">${this.teteBilanCompetencesHtml()}<tbody>
-      ${this.comps(discipline.k)
-        .map(competence => this.ligneBilanCompetenceHtml(competence, listeEleves))
-        .join("")}</tbody></table>`
-        )
-        .join("") +
-      `<p class="small">Les colonnes « ${esc(this.lib("NA"))} » et « ${esc(this.lib("PA"))} » donnent des groupes de besoin tout prêts pour la différenciation.</p>`
-    );
+    const tableau =
+      discipline => html`<h3 class="rsBCh"><i style="background:${discipline.couleur}"></i>${discipline.n}</h3><table
+      class="rsBCt">${this.teteBilanCompetencesHtml()}<tbody>
+      ${this.comps(discipline.k).map(competence => this.ligneBilanCompetenceHtml(competence, listeEleves))}</tbody></table>`;
+    return html`${discs.map(tableau)}<p class="small">Les colonnes « ${this.lib("NA")} » et « ${this.lib("PA")} » donnent des groupes de besoin tout prêts pour la différenciation.</p>`;
   },
   /** La ligne des titres d'un tableau du bilan par compétence. */
   teteBilanCompetencesHtml() {
-    const colonne = code => `<th>${this.chip(code)} ${esc(this.lib(code))}</th>`;
-    return `<thead><tr><th>Compétence</th><th>Réussite</th>${colonne("NA")}${colonne("PA")}<th>Non évalués</th></tr></thead>`;
+    const colonne = code => html`<th>${this.chip(code)} ${this.lib(code)}</th>`;
+    return html`<thead><tr><th>Compétence</th><th>Réussite</th>${colonne("NA")}${colonne("PA")}<th>Non évalués</th></tr></thead>`;
   },
   /** Une compétence du bilan : sa réussite en barre, puis qui en est à NA, à PA, et qui n'est pas évalué. */
   ligneBilanCompetenceHtml(competence, listeEleves) {
@@ -734,14 +713,14 @@ const Resultats = {
       qui = code => listeEleves.filter(eleve => this.val(competence.id, eleve) === code),
       sans = listeEleves.filter(eleve => !this.val(competence.id, eleve));
     const lien = competence.prog
-      ? ` <span class="small" title="${esc(PROG_PAR_ID[competence.prog]?.titre || "")}">🔗</span>`
+      ? html` <span class="small" title="${PROG_PAR_ID[competence.prog]?.titre || ""}">🔗</span>`
       : "";
     const barre = taux
-      ? `<span><i style="width:${Math.round(taux.pct * 100)}%;${this.teinte(taux.pct)}"></i></span><b>${this.pct(taux.pct)}</b>`
+      ? html`<span><i style="width:${Math.round(taux.pct * 100)}%;${this.teinte(taux.pct)}"></i></span><b>${this.pct(taux.pct)}</b>`
       : "";
-    const nonEvalues = sans.length === listeEleves.length ? "tous" : sans.map(esc).join(", ");
-    return `<tr><td>${esc(competence.lib)}${lien}</td><td class="rsBar">${barre}</td>
-          <td class="rsNoms">${qui("NA").map(esc).join(", ")}</td><td class="rsNoms">${qui("PA").map(esc).join(", ")}</td><td class="rsNoms small">${nonEvalues}</td></tr>`;
+    const nonEvalues = sans.length === listeEleves.length ? "tous" : sans.join(", ");
+    return html`<tr><td>${competence.lib}${lien}</td><td class="rsBar">${barre}</td>
+          <td class="rsNoms">${qui("NA").join(", ")}</td><td class="rsNoms">${qui("PA").join(", ")}</td><td class="rsNoms small">${nonEvalues}</td></tr>`;
   },
   /* ---------- impression, export ---------- */
   titrePer() {
@@ -754,17 +733,17 @@ const Resultats = {
       discs = RES_DISC.filter(discipline => this.comps(discipline.k).length);
     if (!discs.length) return;
     const css = cssImpressionBilan(this.cssCodes());
-    const tete = titreHtml =>
-      `<div class="ficheA4EnTete"><h1>${titreHtml}<small>${esc(this.titrePer())}</small></h1><div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>`;
+    const tete = titre =>
+      html`<div class="ficheA4EnTete"><h1>${titre}<small>${this.titrePer()}</small></h1><div class="ficheA4PrenomDate">${dateTexte(maintenant())}</div></div>`;
     let pages;
     if (this.sousVue === "eleve")
-      pages = [A4.page(`${tete("Bilan de " + esc(this.eleve))}${this.htmlEleve(this.eleve, discs, false)}`)];
+      pages = [A4.page(html`${tete("Bilan de " + this.eleve)}${this.htmlEleve(this.eleve, discs, false)}`)];
     else if (this.sousVue === "comp")
-      pages = [A4.page(`${tete("Réussite par compétence")}${this.htmlComp(discs)}`, "paysage")];
+      pages = [A4.page(html`${tete("Réussite par compétence")}${this.htmlComp(discs)}`, "paysage")];
     else
       pages = [
-        A4.page(`${tete("Résultats de la classe")}${this.htmlClasse(listeEleves, discs)}`, "paysage"),
-        ...listeEleves.map(eleve => A4.page(`${tete("Bilan de " + esc(eleve))}${this.htmlEleve(eleve, discs, false)}`)),
+        A4.page(html`${tete("Résultats de la classe")}${this.htmlClasse(listeEleves, discs)}`, "paysage"),
+        ...listeEleves.map(eleve => A4.page(html`${tete("Bilan de " + eleve)}${this.htmlEleve(eleve, discs, false)}`)),
       ];
     A4.imprimer("Résultats", pages, { orient: this.sousVue === "eleve" ? "portrait" : "paysage", css });
   },

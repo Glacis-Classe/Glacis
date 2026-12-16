@@ -12,7 +12,7 @@
      n'emploie pas journee/ (norm vient du socle, EdtNiveaux passe par l'accroche « classe:niveaux »). */
 import { Crochets } from "../coeur/crochets.js";
 import { toutRafraichir } from "../coeur/application.js";
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { dateTexte, maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -106,34 +106,30 @@ function listeRemplacee(donnees, nouvelleListe, aujourdhui) {
 
 /* une ligne par élève : prénom, niveau (cours double), entrée, tirage, métiers, monter, descendre, retirer */
 const clLignes = (noms, elevesHorsTirage, sansMetier, niveaux, dbl) =>
-  noms
-    .map((eleve, i) => ligneEleveHtml(eleve, i, noms.length, { elevesHorsTirage, sansMetier, niveaux, dbl }))
-    .join("");
+  noms.map((eleve, i) => ligneEleveHtml(eleve, i, noms.length, { elevesHorsTirage, sansMetier, niveaux, dbl }));
 /* une ligne du tableau : numéro, prénom, niveau (cours double), entrée, tirage, métiers, boutons (monter, descendre, retirer) */
 function ligneEleveHtml(eleve, i, nombre, { elevesHorsTirage, sansMetier, niveaux, dbl }) {
-  const option = niveau => `<option ${niveauDe(eleve) === niveau ? "selected" : ""}>${niveau}</option>`;
-  const niveau = dbl
-    ? `<td><select data-niveau-eleve="${esc(eleve)}">${niveaux.map(option).join("")}</select></td>`
-    : "";
+  const option = niveau => html`<option ${niveauDe(eleve) === niveau ? html`selected` : ""}>${niveau}</option>`;
+  const niveau = dbl ? html`<td><select data-niveau-eleve="${eleve}">${niveaux.map(option)}</select></td>` : "";
   const bascule = (attribut, coche) =>
-    `<td><label class="boutonBascule"><input type="checkbox" ${attribut}="${i}" ${coche ? "checked" : ""}></label></td>`;
-  const monter = `<button class="btn mini" data-monter-eleve="${i}" ${i ? "" : "disabled"} title="Monter">${svg("haut")}</button>`,
-    descendre = `<button class="btn mini" data-descendre-eleve="${i}" ${i < nombre - 1 ? "" : "disabled"} title="Descendre">${svg("bas")}</button>`,
-    retirer = `<button class="btn mini" data-del="${i}" title="Retirer de la classe">${svg("fermer")}</button>`;
-  return `<tr><td class="small">${i + 1}</td><td><input type="text" data-nom="${i}" value="${esc(eleve)}" maxlength="30"></td>
+    html`<td><label class="boutonBascule"><input type="checkbox" ${attribut}="${i}" ${coche ? html`checked` : ""}></label></td>`;
+  const monter = html`<button class="btn mini" data-monter-eleve="${i}" ${i ? "" : html`disabled`} title="Monter">${html.brut(svg("haut"))}</button>`,
+    descendre = html`<button class="btn mini" data-descendre-eleve="${i}" ${i < nombre - 1 ? "" : html`disabled`} title="Descendre">${html.brut(svg("bas"))}</button>`,
+    retirer = html`<button class="btn mini" data-del="${i}" title="Retirer de la classe">${html.brut(svg("fermer"))}</button>`;
+  return html`<tr><td class="small">${i + 1}</td><td><input type="text" data-nom="${i}" value="${eleve}" maxlength="30"></td>
         ${niveau}
-        <td><input type="date" data-date-entree="${esc(eleve)}" value="${inscription(eleve).entree}"></td>
-        ${bascule("data-tirage-exclu", !elevesHorsTirage.includes(eleve))}
-        ${bascule("data-metier-exclu", !sansMetier.includes(eleve))}
+        <td><input type="date" data-date-entree="${eleve}" value="${inscription(eleve).entree}"></td>
+        ${bascule(html`data-tirage-exclu`, !elevesHorsTirage.includes(eleve))}
+        ${bascule(html`data-metier-exclu`, !sansMetier.includes(eleve))}
         <td class="classeActionsLigne">${monter}${descendre}${retirer}</td></tr>`;
 }
 /* une ligne du tableau des anciens élèves : prénom, entrée, sortie, réintégrer, oublier */
 function ligneAncienHtml(eleve) {
-  const entree = `<input type="date" data-date-entree="${esc(eleve)}" value="${inscription(eleve).entree}">`,
-    sortie = `<input type="date" data-date-sortie="${esc(eleve)}" value="${inscription(eleve).sortie || ""}">`;
-  const oublier = `<button class="btn mini" data-oub="${esc(eleve)}" title="Effacer de la liste des anciens élèves">${svg("fermer")}</button>`;
-  return `<tr><td>${esc(eleve)}</td><td>${entree}</td><td>${sortie}</td>
-          <td class="classeActionsLigne"><button class="btn mini" data-rei="${esc(eleve)}">Réintégrer</button>${oublier}</td></tr>`;
+  const entree = html`<input type="date" data-date-entree="${eleve}" value="${inscription(eleve).entree}">`,
+    sortie = html`<input type="date" data-date-sortie="${eleve}" value="${inscription(eleve).sortie || ""}">`;
+  const oublier = html`<button class="btn mini" data-oub="${eleve}" title="Effacer de la liste des anciens élèves">${html.brut(svg("fermer"))}</button>`;
+  return html`<tr><td>${eleve}</td><td>${entree}</td><td>${sortie}</td>
+          <td class="classeActionsLigne"><button class="btn mini" data-rei="${eleve}">Réintégrer</button>${oublier}</td></tr>`;
 }
 /* ce que dit la liste, sous les niveaux */
 const AIDE_DE_LA_LISTE =
@@ -141,9 +137,9 @@ const AIDE_DE_LA_LISTE =
 /* le tableau des anciens élèves (entrée, sortie, réintégrer, oublier) ; rien s'il n'y en a pas */
 const clAnciens = anc =>
   anc.length
-    ? `<h4 style="margin:1rem 0 .3rem">Anciens élèves <span class="small">(gardés pour l'historique et les statistiques)</span></h4>
+    ? html`<h4 style="margin:1rem 0 .3rem">Anciens élèves <span class="small">(gardés pour l'historique et les statistiques)</span></h4>
         <table class="classeTableau"><thead><tr><th>Prénom</th><th>Entrée</th><th title="Dernier jour dans la classe">Sortie</th><th></th></tr></thead><tbody>
-        ${anc.map(ligneAncienHtml).join("")}</tbody></table>`
+        ${anc.map(ligneAncienHtml)}</tbody></table>`
     : "";
 /** Les élèves de la classe : ajouter, renommer, ordonner, retirer, niveaux, élèves partis. `Classe.enregistrer` et `Classe.modifier` écrivent reglages/eleves.json. */
 const Classe = {
@@ -166,18 +162,16 @@ const Classe = {
       dbl = niveaux.length > 1;
     // les morceaux de l'écran : niveaux, en-têtes du tableau, champ d'ajout
     const boutonNiveau = niveau =>
-      `<button class="btn mini${niveaux.includes(niveau) ? " on" : ""}" data-niv="${niveau}">${niveau}</button>`;
-    const boutonsDesNiveaux = NIVEAUX.map(boutonNiveau).join(""),
+      html`<button class="btn mini${niveaux.includes(niveau) ? " on" : ""}" data-niv="${niveau}">${niveau}</button>`;
+    const boutonsDesNiveaux = NIVEAUX.map(boutonNiveau),
       aideNiveaux = dbl
         ? "Cours double : chaque élève a son niveau."
         : "Cliquez sur un second niveau pour un cours double.";
-    const enTetes =
-      `<th></th><th>Prénom</th>${dbl ? "<th>Niveau</th>" : ""}<th title="Premier jour dans la classe">Entrée</th>` +
-      `<th title="Peut être désigné par le tirage au sort">Tirage</th><th title="Reçoit un métier dans la rotation">Métiers</th><th></th>`;
-    const ajouter =
-      `<input type="text" id="clNouv" placeholder="Prénom du nouvel élève" maxlength="30">` +
-      `<label class="small">entré·e le <input type="date" id="clNouvD" value="${texteDeLaDate(maintenant())}"></label><button class="btn actionPrincipale" id="classeAjouter">Ajouter</button>`;
-    conteneur.innerHTML = `<div class="classeEcran">
+    const enTetes = html`<th></th><th>Prénom</th>${dbl ? html`<th>Niveau</th>` : ""}<th title="Premier jour dans la classe">Entrée</th><th
+      title="Peut être désigné par le tirage au sort">Tirage</th><th title="Reçoit un métier dans la rotation">Métiers</th><th></th>`;
+    const ajouter = html`<input type="text" id="clNouv" placeholder="Prénom du nouvel élève" maxlength="30"><label class="small">entré·e le <input type="date" id="clNouvD"
+      value="${texteDeLaDate(maintenant())}"></label><button class="btn actionPrincipale" id="classeAjouter">Ajouter</button>`;
+    conteneur.innerHTML = html`<div class="classeEcran">
       <div class="ligne clNiv"><b>Niveaux de la classe :</b>${boutonsDesNiveaux}<span class="small">${aideNiveaux}</span></div>
       <p class="small" style="margin-top:0">${AIDE_DE_LA_LISTE}</p>
       <table class="classeTableau"><thead><tr>${enTetes}</tr></thead><tbody>

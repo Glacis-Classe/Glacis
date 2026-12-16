@@ -3,6 +3,12 @@
    tailles fixes par widget, mode « Modifier l'accueil ». Couleurs dérivées du thème (--accent),
    rayons et ombres de la charte (--rf-*, styles/charte.css). Chargé après la charte.
    ===================================================================== */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --widgets-blanc: #fff;
+  --widgets-rouge: #d23b3b;
+  --widgets-noir-35: rgba(0, 0, 0, 0.35);
+}
 #vJournee {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -47,7 +53,7 @@
   width: 5rem;
   height: 5rem;
   font-size: 3.1rem;
-  border-radius: 1.2rem;
+  border-radius: var(--rf-r-l);
 }
 .wg-maintenant[data-taille="moyen"] #nowTitre {
   font-size: clamp(1.9rem, 10cqh, 3rem);
@@ -107,7 +113,7 @@
   width: clamp(2.6rem, 30cqh, 4.4rem);
   height: clamp(2.6rem, 30cqh, 4.4rem);
   font-size: clamp(1.6rem, 19cqh, 2.7rem);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
 }
 .wg-maintenant[data-taille="petit"] #nowTitre {
   font-size: clamp(1.35rem, 18cqh, 2.6rem);
@@ -139,7 +145,7 @@
   width: clamp(2.4rem, 26cqh, 3.4rem);
   height: clamp(2.4rem, 26cqh, 3.4rem);
   font-size: clamp(1.4rem, 16cqh, 2.1rem);
-  border-radius: 0.85rem;
+  border-radius: var(--rf-r-m);
 }
 .wg-ensuite[data-taille="petit"] #nextTitre {
   font-size: clamp(1.15rem, 14cqh, 1.7rem);
@@ -243,7 +249,7 @@
 #rows .row .pictoActivite {
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
 }
 #rows .row.pause .pictoActivite {
   width: 1.8rem;
@@ -277,7 +283,7 @@
 #rows .carteActiviteLigne .pictoActivite {
   width: 2.1rem;
   height: 2.1rem;
-  border-radius: 0.55rem;
+  border-radius: var(--rf-r-s);
 }
 
 /* ---------- Horloge ---------- */
@@ -407,7 +413,7 @@
   min-width: 0;
   padding: 0.35rem 0.2rem;
   border: 0;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: transparent;
   color: var(--rf-texte);
   font: inherit;
@@ -433,7 +439,7 @@
   width: clamp(2.4rem, 30cqh, 3.6rem);
   height: clamp(2.4rem, 30cqh, 3.6rem);
   font-size: 1.8rem;
-  box-shadow: 0 0.35rem 0.8rem -0.45rem rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0.35rem 0.8rem -0.45rem var(--widgets-noir-35);
 }
 .wgRacc .apLettres b {
   font-size: clamp(1rem, 12cqh, 1.4rem);
@@ -474,7 +480,7 @@
   min-height: 0;
   overflow: hidden;
   background: var(--ntc);
-  border-radius: 0.5rem 1.4rem 0.5rem 0.5rem;
+  border-radius: var(--rf-r-s) var(--rf-r-l) var(--rf-r-s) var(--rf-r-s);
   box-shadow:
     0 0.9rem 1.6rem -1rem rgba(70, 55, 0, 0.45),
     inset 0 0 0 1px rgba(0, 0, 0, 0.06);
@@ -700,10 +706,10 @@
   font-size: clamp(1.4rem, 20cqh, 3rem);
 }
 .wgMin.alerte .wgMinDg {
-  color: #d23b3b;
+  color: var(--widgets-rouge);
 }
 .wgMin.fini .wgMinDg {
-  color: #d23b3b;
+  color: var(--widgets-rouge);
   animation: wgMinFini 1s ease-in-out 3;
 }
 @keyframes wgMinFini {
@@ -841,11 +847,11 @@
   flex: none;
   width: 2.3rem;
   height: 2.3rem;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   display: grid;
   place-items: center;
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 11%, #fff);
+  background: color-mix(in srgb, var(--accent) 11%, var(--widgets-blanc));
 }
 .wgMetI svg.iconeSvg {
   width: 1.35rem;
@@ -935,7 +941,7 @@
   min-width: 1.5rem;
   padding: 0 0.4rem;
   border-radius: var(--rf-r-rond);
-  background: color-mix(in srgb, var(--accent) 14%, #fff);
+  background: color-mix(in srgb, var(--accent) 14%, var(--widgets-blanc));
   color: var(--accent);
   font-weight: 800;
   text-align: center;
@@ -983,7 +989,7 @@
 }
 .wgRapL li.sonne .h,
 .wgRapL li.sonne .t {
-  color: #c62828;
+  color: var(--rf-danger);
   font-weight: 800;
 }
 .wgRap.sonne {
@@ -1429,14 +1435,14 @@
   border-radius: var(--rf-r-rond);
   font-size: 1.02rem;
   font-weight: 700;
-  background: color-mix(in srgb, var(--accent) 9%, #fff);
+  background: color-mix(in srgb, var(--accent) 9%, var(--widgets-blanc));
   color: var(--rf-texte);
   border: 0;
   box-shadow: none;
 }
 .wgBarre .btn.actionPrincipale {
   background: var(--accent);
-  color: #fff;
+  color: var(--widgets-blanc);
 }
 .wgBarre .btn svg.iconeSvg {
   width: 1.1rem;
@@ -1530,7 +1536,7 @@
   cursor: pointer;
 }
 .wgTailles button.on {
-  background: #fff;
+  background: var(--widgets-blanc);
   box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.25);
   color: var(--accent);
 }
@@ -1553,8 +1559,8 @@
   display: grid;
   place-items: center;
   padding: 0;
-  background: #ec6a5c;
-  color: #fff;
+  background: var(--rf-fermer);
+  color: var(--widgets-blanc);
   cursor: pointer;
   box-shadow: 0 2px 8px -2px rgba(160, 30, 20, 0.55);
 }
@@ -1608,7 +1614,7 @@
   background: color-mix(in srgb, var(--rf-papier) 20%, transparent);
 }
 .widgetDeGrille.wgTire > .card {
-  box-shadow: 0 1.4rem 3rem -1rem color-mix(in srgb, var(--accent) 45%, rgba(0, 0, 0, 0.35));
+  box-shadow: 0 1.4rem 3rem -1rem color-mix(in srgb, var(--accent) 45%, var(--widgets-noir-35));
   opacity: 0.95;
 }
 .wgFantome {
@@ -1619,7 +1625,7 @@
   pointer-events: none;
 }
 .wgFantome.refus {
-  border-color: #d23b3b;
+  border-color: var(--widgets-rouge);
   background: rgba(210, 59, 59, 0.08);
 }
 
@@ -1645,7 +1651,7 @@
   align-items: start;
   gap: 0.35rem 0.8rem;
   padding: 0.6rem 0.8rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: rgba(255, 255, 255, 0.6);
   box-shadow: 0 0 0 1px var(--rf-trait);
 }
@@ -1656,8 +1662,8 @@
   border-radius: 23%;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--t) 72%, #fff), var(--t));
+  color: var(--widgets-blanc);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--t) 72%, var(--widgets-blanc)), var(--t));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 4px 10px -5px var(--t);
@@ -1667,7 +1673,7 @@
   height: 1.7rem;
 }
 .elementGalerieWidgets[data-type-galerie="maintenant"] .wgGIc {
-  --t: #2f6fd6;
+  --t: var(--rf-sel);
 }
 .elementGalerieWidgets[data-type-galerie="ensuite"] .wgGIc {
   --t: #7a5af5;

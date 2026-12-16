@@ -14,7 +14,7 @@
      (ligne, bouton, actions, fenêtre du menu, contenu), créés dans le même ordre qu'avant. */
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { maintenant, MOIS } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -49,21 +49,24 @@ const PAGES_COUL = ["#2f6fd6", "#2a8f51", "#d23b3b", "#e0761e", "#7048c2", "#d14
  *  et de suppression (sans « data- ») @param {string} icone @param {string} detail @returns {string} */
 function itemSeance(x, k, icone, detail) {
   const teinte = PAGES_COUL.includes(x.couleur) ? x.couleur : PAGES_COUL[0];
-  return (
-    `<div class="rsItem" style="--pc:${teinte}">` +
-    `<button class="rsOuvrir" data-${k[0]}="${esc(x.id)}" title="Ouvrir « ${esc(x.nom)} »">` +
-    `<i class="rsTuile">${svg(icone)}</i><span>` +
-    `<b>${esc(x.nom)}</b>${detail ? `<small>${esc(detail)}</small>` : ""}</span></button>` +
-    `<button class="rsGerer" data-${k[1]}="${esc(x.id)}" title="Renommer, changer la couleur, remplacer" aria-label="Modifier la séance ${esc(x.nom)}">${svg("crayon")}</button>` +
-    `<button class="rsGerer rsSup" data-${k[2]}="${esc(x.id)}" title="Supprimer ${esc(x.nom)}" aria-label="Supprimer la séance ${esc(x.nom)}">${svg("corbeille")}</button></div>`
-  );
+  // les noms des attributs d'ouverture, de modification et de suppression viennent du code (« data-pg »…)
+  const [ouvrirHtml, modifierHtml, supprimerHtml] = k.map(attribut => `data-${attribut}`);
+  const { id, nom } = x;
+  const ouvrir = html`<button class="rsOuvrir" ${html.brut(ouvrirHtml)}="${id}" title="Ouvrir « ${nom} »"
+    ><i class="rsTuile">${html.brut(svg(icone))}</i><span><b>${nom}</b>${detail ? html`<small>${detail}</small>` : ""}</span></button>`;
+  const modifier = html`<button class="rsGerer" ${html.brut(modifierHtml)}="${id}" title="Renommer, changer la couleur, remplacer"
+    aria-label="Modifier la séance ${nom}">${html.brut(svg("crayon"))}</button>`;
+  const supprimer = html`<button class="rsGerer rsSup" ${html.brut(supprimerHtml)}="${id}" title="Supprimer ${nom}"
+    aria-label="Supprimer la séance ${nom}">${html.brut(svg("corbeille"))}</button>`;
+  return html`<div class="rsItem" style="--pc:${teinte}">${ouvrir}${modifier}${supprimer}</div>`;
 }
 /* un groupe de séances : son titre (avec un pictogramme) et, pour le tableau ou le niveau affiché, une marque */
 /** Un groupe de séances du menu, en HTML : titre, pictogramme, marque du tableau ou du niveau affiché. @param
  *  {string} titre @param {string} icone @param {string} marque @param {string} items HTML des séances @returns
  *  {string} */
 function groupeSeances(titre, icone, marque, items) {
-  return `<section class="rsGroupe${marque ? " courant" : ""}"><h4>${svg(icone)}<span>${esc(titre)}</span>${marque ? `<em>${esc(marque)}</em>` : ""}</h4><div class="rsListe">${items}</div></section>`;
+  return html`<section class="rsGroupe${marque ? " courant" : ""}"><h4>${html.brut(svg(icone))}<span>${titre}</span>${marque ? html`<em>${marque}</em>` : ""}</h4><div
+    class="rsListe">${items}</div></section>`;
 }
 /* pictogramme de chaque tableau, pour les titres des groupes du menu « Séances » */
 const ICONES_TYPES_TAB = {
@@ -138,7 +141,7 @@ const PagesTab = {
       actions = this.actionsSeances(ligne);
     /* ↶ ↷ et la corbeille rouge (tableaux/historique.js) : seuls sur le tableau, en haut à droite, au même endroit sur chaque tableau */
     if (!$(".tbHisto", droite)) {
-      droite.insertAdjacentHTML("beforeend", HistoTab.html());
+      droite.insertAdjacentHTML("beforeend", HistoTab.barreHtml());
       HistoTab.brancher(droite);
     }
     this.boutonsActions(actions);
@@ -287,7 +290,8 @@ const PagesTab = {
   },
   /* le contenu du menu : les séances rangées par tableau, celui affiché d'abord, puis dans l'ordre des onglets */
   remplirMenu(menu, popover, liste, type) {
-    menu.innerHTML = `${svg("fichier")}<span>Séances</span><span class="rsCompte">${liste.length}</span><svg class="rsChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>`;
+    menu.innerHTML = html`${html.brut(svg("fichier"))}<span>Séances</span><span class="rsCompte">${liste.length}</span><svg class="rsChevron"
+      viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>`;
     menu.title = "Séances enregistrées des tableaux, rangées par tableau";
     /** Dit quand la séance a été enregistrée. */
     const quand = x => {
@@ -300,23 +304,20 @@ const PagesTab = {
     const types = [type, ...Object.keys(TYPES_TAB).filter(cle => cle !== type)].filter(type =>
       liste.some(page => page.type === type)
     );
-    popover.innerHTML =
-      `<div class="rsPopTitre">Séances des tableaux</div>` +
-      (liste.length
-        ? types
-            .map(typeOnglet =>
-              groupeSeances(
-                TYPES_TAB[typeOnglet],
-                ICONES_TYPES_TAB[typeOnglet] || "tableau",
-                typeOnglet === type ? "affiché" : "",
-                liste
-                  .filter(page => page.type === typeOnglet)
-                  .map(page => itemSeance(page, ["pg", "pe", "ps"], "tableau", quand(page)))
-                  .join("")
-              )
+    popover.innerHTML = html`<div class="rsPopTitre">Séances des tableaux</div>${
+      liste.length
+        ? types.map(typeOnglet =>
+            groupeSeances(
+              TYPES_TAB[typeOnglet],
+              ICONES_TYPES_TAB[typeOnglet] || "tableau",
+              typeOnglet === type ? "affiché" : "",
+              liste
+                .filter(page => page.type === typeOnglet)
+                .map(page => itemSeance(page, ["pg", "pe", "ps"], "tableau", quand(page)))
             )
-            .join("")
-        : `<p class="rsVide">Aucune séance enregistrée. Utilisez l'icône d'enregistrement à droite pour garder le tableau affiché.</p>`);
+          )
+        : html`<p class="rsVide">Aucune séance enregistrée. Utilisez l'icône d'enregistrement à droite pour garder le tableau affiché.</p>`
+    }`;
     popover.querySelectorAll("[data-pg]").forEach(
       bouton =>
         (bouton.onclick = () => {
@@ -358,10 +359,10 @@ const PagesTab = {
     if (!(await Dialogue.confirmer(`Supprimer la séance « ${esc(x.nom)} » ?`, { ok: "Supprimer", danger: true })))
       return;
     this.ecrireListe(liste.filter(seance => seance.id !== id));
-    try {
-      const dossier = await Store.sousDossier(["documents", "tableaux"], false);
-      await dossier.removeEntry(x.fichier);
-    } catch {}
+    // le fichier de la séance peut manquer déjà (ou le dossier être inaccessible) : la séance sort de la liste, rien d'autre à défaire
+    await Store.sousDossier(["documents", "tableaux"], false)
+      .then(dossier => dossier.removeEntry(x.fichier))
+      .catch(() => undefined);
     this.rendre();
     toast("Séance supprimée.");
   },

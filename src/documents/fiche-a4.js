@@ -3,7 +3,7 @@
      Dans preparer/commun-a4.js autrefois : les résultats, que la journée emploie, l'importaient (boucle de dossiers).
    Données : lit et écrit reglages/preferences.json, section « prep » (les réglages de chaque outil, par Prefs).
    Accroches : aucune. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { Prefs } from "../coeur/preferences.js";
 import { ExportPdf } from "./export-pdf.js";
@@ -38,20 +38,28 @@ const A4 = {
     ".a4Pied{margin-top:auto;font-size:8.5pt;color:#9aa3ad;text-align:right}",
   ].join("\n"),
   /** L'en-tête d'une fiche : titre, sous-titre, mention « Corrigé ». @param {string} titreHtml du HTML (échappé par l'appelant)
-   *  @param {string} [sous] du HTML aussi @param {boolean} [cor] @returns {string} */
-  tete(titreHtml, sous = "", cor = false) {
-    const mention = cor ? `<div class="a4Cor">CORRIGÉ</div>` : "";
-    const prenomDate = cor ? "" : `<div class="ficheA4PrenomDate">Prénom :<span></span>Date :<span></span></div>`;
-    return `${mention}<div class="ficheA4EnTete"><h1>${titreHtml}${sous ? `<small>${sous}</small>` : ""}</h1>${prenomDate}</div>`;
+   *  @param {string} [sousTitreHtml] du HTML aussi @param {boolean} [cor] @returns {string} */
+  tete(titreHtml, sousTitreHtml = "", cor = false) {
+    const mention = cor ? html`<div class="a4Cor">CORRIGÉ</div>` : "";
+    const prenomDate = cor ? "" : html`<div class="ficheA4PrenomDate">Prénom :<span></span>Date :<span></span></div>`;
+    const sousTitre = sousTitreHtml ? html`<small>${html.brut(sousTitreHtml)}</small>` : "";
+    // un texte, pas un morceau html`` : les outils de Préparer assemblent leurs pages en chaînes
+    return String(
+      html`${mention}<div class="ficheA4EnTete"><h1>${html.brut(titreHtml)}${sousTitre}</h1>${prenomDate}</div>`
+    );
   },
   /** Une page A4 en HTML. @param {string} contenuHtml @param {string} [orient] « portrait » ou « paysage » @param {string} [taille] @returns {string} */
   page(contenuHtml, orient, taille) {
-    return `<section class="pageA4${orient === "paysage" ? " paysage" : ""}${taille === "A3" ? " a3" : ""}">${contenuHtml}</section>`;
+    const classes = `pageA4${orient === "paysage" ? " paysage" : ""}${taille === "A3" ? " a3" : ""}`;
+    return String(html`<section class="${classes}">${html.brut(contenuHtml)}</section>`); // un texte, comme tete()
   },
   /** aperçu : pages à l'échelle de la zone */
   apercu(zone, pages, { orient = "portrait", css = "" } = {}) {
     zone.classList.add("a4Zone");
-    zone.innerHTML = `<style>${this.CSS}${css}</style><div class="a4Pile">${pages.join("")}</div>`;
+    // les pages arrivent en HTML (chaînes ou morceaux html``) ; la feuille de style se pose telle quelle dans <style>
+    const pagesHtml = pages.join(""),
+      styleHtml = this.CSS + css;
+    zone.innerHTML = html`<style>${html.brut(styleHtml)}</style><div class="a4Pile">${html.brut(pagesHtml)}</div>`;
     const pile = $(".a4Pile", zone),
       /** Ajuste le zoom de la pile de pages à la largeur de la zone d'aperçu. */
       ajuster = () => {
@@ -90,9 +98,10 @@ const A4 = {
     const styleDImpression =
       `@page{size:${taille} ${sens};margin:0}html,body{margin:0;padding:0}` +
       ".pageA4{page-break-after:always;break-after:page}.pageA4:last-child{page-break-after:auto;break-after:auto}";
+    const pagesHtml = pages.join(""),
+      styleHtml = this.polices() + this.CSS + css + styleDImpression;
     docImprime.write(
-      `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title>` +
-        `<style>${this.polices()}${this.CSS}${css}${styleDImpression}</style></head><body>${pages.join("")}</body></html>`
+      html`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title><style>${html.brut(styleHtml)}</style></head><body>${html.brut(pagesHtml)}</body></html>`
     );
     docImprime.close();
     this.dernier = docImprime;
@@ -120,8 +129,8 @@ const A4 = {
   /** petits morceaux de formulaire */
   seg(cle, valeurActuelle, options) {
     const bouton = ([valeur, libelle]) =>
-      `<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-k="${cle}" data-v="${valeur}">${esc(libelle)}</button>`;
-    return `<div class="boutonsSegmentes">${options.map(bouton).join("")}</div>`;
+      html`<button class="btn${String(valeurActuelle) === String(valeur) ? " on" : ""}" data-k="${cle}" data-v="${valeur}">${libelle}</button>`;
+    return String(html`<div class="boutonsSegmentes">${options.map(bouton)}</div>`); // un texte, comme tete()
   },
   hasard(n) {
     return Math.floor(Math.random() * n);

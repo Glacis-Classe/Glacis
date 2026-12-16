@@ -6,7 +6,7 @@
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { RIT_DEFAUT, ritPrefs, ritRegler } from "./rituels.js";
@@ -78,7 +78,7 @@ const RitLecture = {
     RitMemo.poser("lecture", this.cle, { mots: [...this.mots] });
     const bar = $("#ritZone .flBtns");
     if (!bar) return;
-    bar.insertAdjacentHTML("beforeend", RitMemo.boutons("lecture") + RitCommandes.imprimer("lfImp"));
+    bar.insertAdjacentHTML("beforeend", html`${RitMemo.boutons("lecture")}${RitCommandes.imprimer("lfImp")}`);
     RitMemo.brancher(bar, "lecture", () => Rituels.rendre());
     $("#lfImp", bar).onclick = () => this.imprimer();
   },
@@ -103,7 +103,7 @@ const RitLecture = {
     }
     // durée d'affichage de chaque mot : 0 veut dire « selon le palier » (étayé 2 s, attendu 1 s, expert 0,5 s)
     const dureeChoisie = +RitSerie.brut("lecture").duree || 0;
-    options.innerHTML = `<button class="btn" id="lectureFlashListe">${svg("crayonEdit", "iconeSvg iconeDansTexte")}Liste du ${niveau}…</button>
+    options.innerHTML = html`<button class="btn" id="lectureFlashListe">${html.brut(svg("crayonEdit", "iconeSvg iconeDansTexte"))}Liste du ${niveau}…</button>
       <label title="Temps pendant lequel chaque mot reste affiché">Affichage <select id="lectureFlashDuree">${[
         [0, `selon le palier (${{ etaye: 2, attendu: 1, expert: 0.5 }[ritPalier()]} s)`],
         [0.5, "0,5 s"],
@@ -111,12 +111,10 @@ const RitLecture = {
         [1.5, "1,5 s"],
         [2, "2 s"],
         [3, "3 s"],
-      ]
-        .map(
-          ([valeur, libelle]) =>
-            `<option value="${valeur}"${valeur === dureeChoisie ? " selected" : ""}>${esc(libelle)}</option>`
-        )
-        .join("")}</select></label>
+      ].map(
+        ([valeur, libelle]) =>
+          html`<option value="${valeur}"${valeur === dureeChoisie ? html` selected` : ""}>${libelle}</option>`
+      )}</select></label>
       <span class="small">${this.liste().length} mots dans la liste</span>`;
     // nombre de mots de la série : 0 veut dire toute la liste
     RitSerie.options("lecture", {
@@ -136,8 +134,8 @@ const RitLecture = {
     };
     // la carte du mot, puis les boutons : remontrer, suivant, lecture chronométrée, liste à imprimer
     $("#ritZone").innerHTML =
-      `<div class="flash"><div class="flCarte lectureFlashCarte" id="lectureFlashCarteZone"></div><div class="flBtns"><span class="small" id="lectureFlashCompteur"></span>${RitCommandes.html("oeil", "Remontrer le mot", { id: "lfM", etat: false })}${RitCommandes.html("suivant", "Mot suivant", { id: "lfS", texte: "Suivant", classe: "actionPrincipale" })}
-      <button class="btn" id="lectureFlashChrono" title="Lecture chronométrée : toute la liste, en lignes de couleurs, pendant une minute">${svg("chrono", "iconeSvg iconeDansTexte")}<span>Lecture chronométrée</span></button>
+      html`<div class="flash"><div class="flCarte lectureFlashCarte" id="lectureFlashCarteZone"></div><div class="flBtns"><span class="small" id="lectureFlashCompteur"></span>${RitCommandes.html("oeil", "Remontrer le mot", { id: "lfM", etat: false })}${RitCommandes.html("suivant", "Mot suivant", { id: "lfS", texte: "Suivant", classe: "actionPrincipale" })}
+      <button class="btn" id="lectureFlashChrono" title="Lecture chronométrée : toute la liste, en lignes de couleurs, pendant une minute">${html.brut(svg("chrono", "iconeSvg iconeDansTexte"))}<span>Lecture chronométrée</span></button>
       ${RitCommandes.html("grille", "Imprimer la liste plastifiée : les mots en lignes de couleurs numérotées", { id: "lfPlan" })}</div></div>`;
     $("#lfS").onclick = () => this.suivant();
     $("#lfM").onclick = () => this.basculerMot();
@@ -167,14 +165,17 @@ const RitLecture = {
       if (melange[0] === mots.at(-1)) melange.push(melange.shift());
       mots.push(...melange);
     }
-    let grille = "";
+    const lignes = [];
     for (let i = 0, k = 0; i < mots.length; i += colonnes, k++) {
-      const ligne = mots.slice(i, i + colonnes);
-      grille += `<div class="lectureChronoLigne" style="--lg:${RIT_LIGNES[k % RIT_LIGNES.length]};grid-template-columns:2.4rem repeat(${colonnes},1fr) 2.6rem"><b>${k + 1}</b>${ligne.map((mot, j) => `<button type="button" data-mot-lu="${i + j + 1}">${esc(mot)}</button>`).join("")}${"<span></span>".repeat(colonnes - ligne.length)}<i>${i + ligne.length}</i></div>`;
+      const ligne = mots.slice(i, i + colonnes),
+        casesVidesHtml = "<span></span>".repeat(colonnes - ligne.length);
+      lignes.push(
+        html`<div class="lectureChronoLigne" style="--lg:${RIT_LIGNES[k % RIT_LIGNES.length]};grid-template-columns:2.4rem repeat(${colonnes},1fr) 2.6rem"><b>${k + 1}</b>${ligne.map((mot, j) => html`<button type="button" data-mot-lu="${i + j + 1}">${mot}</button>`)}${html.brut(casesVidesHtml)}<i>${i + ligne.length}</i></div>`
+      );
     }
-    zone.innerHTML = `<div class="lectureChronoVue"><div class="lectureChronoTitre"><b>Lecture chronométrée</b><label>Durée <select id="lectureChronoDuree"><option value="60"${duree === 60 ? " selected" : ""}>1 minute</option><option value="120"${duree === 120 ? " selected" : ""}>2 minutes</option></select></label>
-      <button class="btn actionPrincipale" id="lectureChronoDemarrer">${svg("chrono", "iconeSvg iconeDansTexte")}<span>Partez !</span></button><span class="small" id="lectureChronoMotsLus">Cliquez sur le dernier mot lu.</span><span style="flex:1"></span><button class="btn" id="lectureChronoRevenir">${svg("precedent", "iconeSvg iconeDansTexte")}<span>Revenir</span></button></div>
-      <div id="lectureChronoZone"></div><div class="lectureChronoLignes">${grille}</div></div>`;
+    zone.innerHTML = html`<div class="lectureChronoVue"><div class="lectureChronoTitre"><b>Lecture chronométrée</b><label>Durée <select id="lectureChronoDuree"><option value="60"${duree === 60 ? html` selected` : ""}>1 minute</option><option value="120"${duree === 120 ? html` selected` : ""}>2 minutes</option></select></label>
+      <button class="btn actionPrincipale" id="lectureChronoDemarrer">${html.brut(svg("chrono", "iconeSvg iconeDansTexte"))}<span>Partez !</span></button><span class="small" id="lectureChronoMotsLus">Cliquez sur le dernier mot lu.</span><span style="flex:1"></span><button class="btn" id="lectureChronoRevenir">${html.brut(svg("precedent", "iconeSvg iconeDansTexte"))}<span>Revenir</span></button></div>
+      <div id="lectureChronoZone"></div><div class="lectureChronoLignes">${lignes}</div></div>`;
     $("#lectureChronoDuree", zone).onchange = evenement => this.chronometree(+evenement.target.value);
     $("#lectureChronoDemarrer", zone).onclick = () =>
       RitChrono.monter($("#lectureChronoZone", zone), duree, { fin: "Stop ! Doigt sur le dernier mot lu." });
@@ -199,7 +200,7 @@ const RitLecture = {
   async imprimer() {
     // choix de la durée et de la répétition de la liste
     const reponse = await Dialogue.ouvrir(
-      `<h3>🖨 Imprimer : lecture de mots</h3>
+      html`<h3>🖨 Imprimer : lecture de mots</h3>
       <p class="small">Une grille de mots à lire, avec le total au bout de chaque ligne pour compter vite les mots lus.</p>
       <label>Durée <select id="impressionLectureDuree"><option value="1">1 minute</option><option value="2">2 minutes</option></select></label>
       <label class="caseACocher"><input type="checkbox" id="impressionLectureRepeter" checked> répéter la liste (mélangée) pour remplir la page</label>
@@ -227,18 +228,19 @@ const RitLecture = {
         mots.push(...melange);
       }
     mots = mots.slice(0, Math.max(colonnes, Math.min(mots.length, colonnes * lignes)));
-    let grille = "";
+    const grille = [];
     // chaque ligne finit par le total des mots lus jusque-là, pour compter vite
     for (let i = 0; i < mots.length; i += colonnes) {
       const ligne = mots.slice(i, i + colonnes);
-      grille +=
-        ligne.map(mot => `<span>${esc(mot)}</span>`).join("") +
-        "<span></span>".repeat(colonnes - ligne.length) +
-        `<span class="cpt">${i + ligne.length}</span>`;
+      grille.push(
+        ligne.map(mot => html`<span>${mot}</span>`),
+        Array.from({ length: colonnes - ligne.length }, () => html`<span></span>`),
+        html`<span class="cpt">${i + ligne.length}</span>`
+      );
     }
     ritImprimer({
       titre: "Lecture de mots",
-      html: `<div class="page"><div class="fiche">${ritTete("Je lis les mots", niveau)}
+      html: html`<div class="page"><div class="fiche">${ritTete("Je lis les mots", niveau)}
       <p class="consigne">👀 Lis les mots, ligne par ligne.</p>
       <div class="lectureGrilleMots" style="--c:${colonnes};--fs:${["GS", "CP"].includes(niveau) ? 22 : 18}pt">${grille}</div>
       <div class="fichePied"><span>⏱ ${reponse.min} min</span><span class="score">Mots lus : <b></b> · erreurs : <b></b></span></div></div></div>`,
@@ -283,19 +285,7 @@ const RitLecture = {
     if (!zone) return;
     const fin = this.phase === "fin",
       colonnes = ritColonnes(this.mots.length);
-    $("#lectureFlashCompteur").textContent = fin
-      ? "Série terminée"
-      : this.i >= 0
-        ? `${this.i + 1} / ${this.mots.length}`
-        : "";
-    RitCommandes.regler($("#lfS"), "suivant", fin ? "Nouvelle série" : "Mot suivant");
-    RitCommandes.texte($("#lfS"), fin ? "Nouvelle série" : "Suivant");
-    RitCommandes.regler(
-      $("#lfM"),
-      this.phase === "montre" ? "oeilBarre" : "oeil",
-      this.phase === "montre" ? "Cacher le mot" : "Remontrer le mot",
-      this.phase === "montre"
-    );
+    this.majCommandes(fin);
     zone.classList.toggle("fin", fin);
     zone.classList.toggle("lignes", !fin && this.i >= 0 && this.phase !== "vide");
     if (fin) {
@@ -307,14 +297,36 @@ const RitLecture = {
     }
     if (this.i >= 0) zone.style.setProperty("--lg", ritCouleurLigne(this.i, colonnes));
     else zone.style.removeProperty("--lg");
-    const numero = this.i >= 0 && this.phase !== "vide" ? `<span class="flNum">${this.i + 1}</span>` : "";
-    zone.innerHTML =
-      this.phase === "vide"
-        ? `<div class="flVide">Prêts ? Les yeux sur le tableau… (${this.mots.length} mots)</div>`
-        : numero +
-          (this.phase === "cache"
-            ? `<div class="pointInterrogationCarte">?</div>`
-            : `<div class="lectureFlashMot">${esc(this.mots[this.i])}</div>`);
+    zone.innerHTML = this.carteHtml();
+  },
+  /** Met à jour le compteur et les deux commandes (« Remontrer le mot » et « Suivant ») selon la phase.
+   *  @param {boolean} fin la série est terminée */
+  majCommandes(fin) {
+    let compteur = "";
+    if (fin) compteur = "Série terminée";
+    else if (this.i >= 0) compteur = `${this.i + 1} / ${this.mots.length}`;
+    $("#lectureFlashCompteur").textContent = compteur;
+    RitCommandes.regler($("#lfS"), "suivant", fin ? "Nouvelle série" : "Mot suivant");
+    RitCommandes.texte($("#lfS"), fin ? "Nouvelle série" : "Suivant");
+    const montre = this.phase === "montre";
+    RitCommandes.regler(
+      $("#lfM"),
+      montre ? "oeilBarre" : "oeil",
+      montre ? "Cacher le mot" : "Remontrer le mot",
+      montre
+    );
+  },
+  /** La carte du mot : message d'attente, « ? » pendant que le mot est caché, ou le mot lui-même, avec son numéro.
+   *  @returns {string} un morceau html`…` */
+  carteHtml() {
+    if (this.phase === "vide")
+      return html`<div class="flVide">Prêts ? Les yeux sur le tableau… (${this.mots.length} mots)</div>`;
+    const numero = this.i >= 0 ? html`<span class="flNum">${this.i + 1}</span>` : "";
+    const mot =
+      this.phase === "cache"
+        ? html`<div class="pointInterrogationCarte">?</div>`
+        : html`<div class="lectureFlashMot">${this.mots[this.i]}</div>`;
+    return html`${numero}${mot}`;
   },
   touche(avant) {
     if (avant) this.suivant();

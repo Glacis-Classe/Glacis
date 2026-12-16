@@ -17,7 +17,7 @@
      et EdtDonnees.ecrireCj (la pile elle-même n'est pas enregistrée).
    Accroches : aucune. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
@@ -136,7 +136,7 @@ const Annuler = {
     this.refaire.push(apres);
     this.maj();
     if (vue === "prep") Preparer.rendre();
-    toast(`Annulé : ${esc(lot.libelle)}`);
+    toast(html`Annulé : ${lot.libelle}`);
   },
   /** refait le dernier geste annulé ; il redevient annulable */
   async retablir() {
@@ -163,7 +163,7 @@ const Annuler = {
   /** ↶ ↷ ronds, le même composant que sur les Tableaux (tableaux/historique.css) ; l'infobulle dit ce qui s'annule */
   bouton() {
     const bouton = (id, icone, actif, titre, nom) =>
-      `<button class="btn tbHistoB" id="${id}" type="button"${actif ? "" : " disabled"} title="${esc(titre)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
+      html`<button class="btn tbHistoB" id="${id}" type="button"${actif ? "" : html` disabled`} title="${titre}" aria-label="${nom}">${html.brut(svg(icone))}</button>`;
     const annulerHtml = bouton("ppAnnuler", "annuler", this.pile.length, this.titre(), "Annuler le dernier changement");
     const retablirHtml = bouton(
       "ppRetablir",
@@ -172,7 +172,7 @@ const Annuler = {
       this.titreR(),
       "Rétablir le dernier changement annulé"
     );
-    return `<span class="tbHisto" role="group" aria-label="Annuler, rétablir">${annulerHtml}${retablirHtml}</span>`;
+    return html`<span class="tbHisto" role="group" aria-label="Annuler, rétablir">${annulerHtml}${retablirHtml}</span>`;
   },
   /** Met à jour les boutons annuler et rétablir. */
   maj() {

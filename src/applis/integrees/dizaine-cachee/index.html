@@ -2,7 +2,7 @@
 <html lang="fr">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="generator" content="Glacis — La dizaine cachée 1.0.1" />
+  <meta name="generator" content="Glacis — La dizaine cachée 1.0.2" />
   <meta name="author" content="Franck VARAULT" />
   <!-- La dizaine cachée — © 2026 Franck VARAULT. Logiciel libre, licence GNU GPL version 3 ou ultérieure (SPDX : GPL-3.0-or-later) : texte dans licences/GPL-3.0.txt. -->
   <title>La dizaine cachée</title>
@@ -1520,63 +1520,78 @@
    ===================================================================== */
       (() => {
         "use strict";
-        const $ = s => document.querySelector(s);
+        const chercher = selecteur => document.querySelector(selecteur);
         const CLE = "applis-classe.dizaine-cachee";
-        const ICONE_PAQUET =
-          '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="18" rx="1.5"/><path d="M9 7.5h6M9 12h6M9 16.5h6"/></svg>';
-        const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+        const pluriel = (quantite, mot) => `${quantite} ${mot}${quantite > 1 ? "s" : ""}`;
 
         /* hasard reproductible : une même graine redonne la même question (Rejouer, redimensionnement) */
-        function hasard(n) {
-          let a = n >>> 0;
+        function hasard(graine) {
+          let etat = graine >>> 0;
           return () => {
-            a = (a + 0x6d2b79f5) | 0;
-            let t = Math.imul(a ^ (a >>> 15), 1 | a);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            etat = (etat + 0x6d2b79f5) | 0;
+            let brouille = Math.imul(etat ^ (etat >>> 15), 1 | etat);
+            brouille = (brouille + Math.imul(brouille ^ (brouille >>> 7), 61 | brouille)) ^ brouille;
+            return ((brouille ^ (brouille >>> 14)) >>> 0) / 4294967296;
           };
         }
-        const entre = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+        const entre = (tirage, minimum, maximum) => minimum + Math.floor(tirage() * (maximum - minimum + 1));
 
         /* ---------- géométrie du lasso : enveloppe convexe des cubes entourés ---------- */
-        function enveloppe(pts) {
-          pts = [...new Map(pts.map(p => [p.join(), p])).values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-          if (pts.length < 3) return pts;
-          const x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        function enveloppe(points) {
+          points = [...new Map(points.map(point => [point.join(), point])).values()].sort(
+            (premier, second) => premier[0] - second[0] || premier[1] - second[1]
+          );
+          if (points.length < 3) return points;
+          const produitVectoriel = (origine, premier, second) =>
+            (premier[0] - origine[0]) * (second[1] - origine[1]) - (premier[1] - origine[1]) * (second[0] - origine[0]);
           const bas = [],
             haut = [];
-          for (const p of pts) {
-            while (bas.length > 1 && x(bas[bas.length - 2], bas[bas.length - 1], p) <= 0) bas.pop();
-            bas.push(p);
+          for (const point of points) {
+            while (bas.length > 1 && produitVectoriel(bas[bas.length - 2], bas[bas.length - 1], point) <= 0) bas.pop();
+            bas.push(point);
           }
-          for (const p of [...pts].reverse()) {
-            while (haut.length > 1 && x(haut[haut.length - 2], haut[haut.length - 1], p) <= 0) haut.pop();
-            haut.push(p);
+          for (const point of [...points].reverse()) {
+            while (haut.length > 1 && produitVectoriel(haut[haut.length - 2], haut[haut.length - 1], point) <= 0)
+              haut.pop();
+            haut.push(point);
           }
           return bas.slice(0, -1).concat(haut.slice(0, -1));
         }
-        function anneau(cx, cy, R, k = 16) {
-          const t = [];
-          for (let i = 0; i < k; i++)
-            t.push([cx + R * Math.cos((2 * Math.PI * i) / k), cy + R * Math.sin((2 * Math.PI * i) / k)]);
-          return t;
+        /** Les points d'un cercle de rayon donné : de quoi dessiner le lasso autour d'un cube. */
+        function anneau(centreX, centreY, rayon, nombrePoints = 16) {
+          const points = [];
+          for (let i = 0; i < nombrePoints; i++)
+            points.push([
+              centreX + rayon * Math.cos((2 * Math.PI * i) / nombrePoints),
+              centreY + rayon * Math.sin((2 * Math.PI * i) / nombrePoints),
+            ]);
+          return points;
         }
-        function distance(p, poly) {
-          const dedans = poly.every((a, i) => {
-            const b = poly[(i + 1) % poly.length];
-            return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0;
+        /** La distance d'un point à un polygone (0 s'il est dedans). */
+        function distance(point, poly) {
+          const dedans = poly.every((sommet, i) => {
+            const suivant = poly[(i + 1) % poly.length];
+            return (
+              (suivant[0] - sommet[0]) * (point[1] - sommet[1]) - (suivant[1] - sommet[1]) * (point[0] - sommet[0]) >= 0
+            );
           });
           if (dedans) return 0;
-          let m = 1e9;
-          poly.forEach((a, i) => {
-            const b = poly[(i + 1) % poly.length],
-              dx = b[0] - a[0],
-              dy = b[1] - a[1],
-              L = dx * dx + dy * dy || 1e-9;
-            const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
-            m = Math.min(m, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy));
+          let plusProche = 1e9;
+          poly.forEach((sommet, i) => {
+            const suivant = poly[(i + 1) % poly.length],
+              dx = suivant[0] - sommet[0],
+              dy = suivant[1] - sommet[1],
+              longueurCarree = dx * dx + dy * dy || 1e-9;
+            const fraction = Math.max(
+              0,
+              Math.min(1, ((point[0] - sommet[0]) * dx + (point[1] - sommet[1]) * dy) / longueurCarree)
+            );
+            plusProche = Math.min(
+              plusProche,
+              Math.hypot(point[0] - sommet[0] - fraction * dx, point[1] - sommet[1] - fraction * dy)
+            );
           });
-          return m;
+          return plusProche;
         }
 
         /* =====================================================================
@@ -1584,212 +1599,290 @@
    (en barre, en vrac, rangé à côté des barres, empilé) et la transition CSS le fait voyager.
    ===================================================================== */
         class Scene {
+          /** Pose le calque des cubes (et le dessin du lasso) dans l'élément hôte. */
           constructor(hote) {
-            this.el = document.createElement("div");
-            this.el.className = "calque";
-            this.el.style.cssText = "position:absolute;inset:0";
-            hote.append(this.el);
+            this.element = document.createElement("div");
+            this.element.className = "calque";
+            this.element.style.cssText = "position:absolute;inset:0";
+            hote.append(this.element);
             this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
             this.svg.setAttribute("class", "lasso");
-            this.el.append(this.svg);
+            this.element.append(this.svg);
             this.items = [];
-            this.m = { debut: 0, reserve: 0 };
+            this.marges = { debut: 0, reserve: 0 };
             this.groupes = [];
           }
+          /** Les mesures de la scène : taille du calque, marge, taille d'un cube et écart entre deux barres. */
           dims() {
-            const W = this.el.clientWidth,
-              H = this.el.clientHeight,
-              pad = Math.max(10, Math.min(W, H) * 0.045);
-            const s = Math.max(16, Math.min(58, (H - 2 * pad) / 10.6));
-            return { W, H, pad, s, gx: s * 1.55 };
+            const largeur = this.element.clientWidth,
+              hauteur = this.element.clientHeight,
+              pad = Math.max(10, Math.min(largeur, hauteur) * 0.045);
+            const tailleCube = Math.max(16, Math.min(58, (hauteur - 2 * pad) / 10.6));
+            return {
+              W: largeur,
+              H: hauteur,
+              pad,
+              tailleCube,
+              ecartBarres: tailleCube * 1.55,
+            };
           }
+          /** Retire tous les cubes et les lassos de la scène. */
           vider() {
-            this.items.forEach(it => it.el.remove());
+            this.items.forEach(cube => cube.element.remove());
             this.items = [];
             this.svg.innerHTML = "";
             this.groupes = [];
           }
-          cube(it) {
-            const e = document.createElement("div");
-            e.className = "cube abs";
-            it.el = e;
-            this.el.insertBefore(e, this.svg);
-            this.items.push(it);
-            return it;
+          /** Crée l'élément d'un cube et le range dans la scène. */
+          cube(cube) {
+            const element = document.createElement("div");
+            element.className = "cube abs";
+            cube.element = element;
+            this.element.insertBefore(element, this.svg);
+            this.items.push(cube);
+            return cube;
           }
           /* une collection : nb barres (à gauche) et nv cubes en vrac ; les dizaines cachées = paquets de 10 pris de gauche à
      droite, chacun entourable sans toucher un autre cube */
-          poser(nb, nv, graine, reserve = 0) {
+          poser(nombreBarres, nombreVrac, graine, reserve = 0) {
             this.vider();
-            this.m = { debut: nb, reserve };
-            for (let b = 0; b < nb; b++) for (let i = 0; i < 10; i++) this.cube({ place: "barre", b, i });
-            const { W, H, pad, s, gx } = this.dims();
-            const x0 = pad + nb * gx + (nb ? 0.9 * s : 0),
-              x1 = W * (1 - reserve) - pad,
-              y0 = pad,
-              y1 = H - pad;
-            const w = Math.max(s * 4, x1 - x0 - s),
-              h = Math.max(s * 4, y1 - y0 - s),
-              ng = Math.floor(nv / 10);
-            let pts = [],
+            this.marges = { debut: nombreBarres, reserve };
+            for (let numeroBarre = 0; numeroBarre < nombreBarres; numeroBarre++)
+              for (let i = 0; i < 10; i++) this.cube({ place: "barre", numeroBarre, i });
+            const { W: largeur, H: hauteur, pad, tailleCube, ecartBarres } = this.dims();
+            const bordGauche = pad + nombreBarres * ecartBarres + (nombreBarres ? 0.9 * tailleCube : 0),
+              bordDroit = largeur * (1 - reserve) - pad,
+              bordHaut = pad,
+              bordBas = hauteur - pad;
+            const w = Math.max(tailleCube * 4, bordDroit - bordGauche - tailleCube),
+              h = Math.max(tailleCube * 4, bordBas - bordHaut - tailleCube),
+              nombreGroupes = Math.floor(nombreVrac / 10);
+            let points = [],
               groupes = [];
             for (let essai = 0; essai < 600; essai++) {
-              const r = hasard(graine * 977 + essai);
-              pts = [];
-              for (let t = 0; pts.length < nv && t < 5000; t++) {
-                const p = [r() * w, r() * h];
-                if (pts.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > s * 1.6)) pts.push(p);
+              const tirage = hasard(graine * 977 + essai);
+              points = [];
+              for (let tentative = 0; points.length < nombreVrac && tentative < 5000; tentative++) {
+                const point = [tirage() * w, tirage() * h];
+                if (
+                  points.every(
+                    autrePoint => Math.hypot(autrePoint[0] - point[0], autrePoint[1] - point[1]) > tailleCube * 1.6
+                  )
+                )
+                  points.push(point);
               }
-              if (pts.length < nv) continue;
-              const ordre = pts.map((p, i) => i).sort((a, b) => pts[a][0] - pts[b][0]);
+              if (points.length < nombreVrac) continue;
+              const ordre = points
+                .map((point, i) => i)
+                .sort((premier, second) => points[premier][0] - points[second][0]);
               groupes = [];
-              for (let g = 0; g < ng; g++) groupes.push(ordre.slice(g * 10, g * 10 + 10));
-              const ok = groupes.every(g => {
-                const poly = enveloppe(g.flatMap(i => anneau(pts[i][0], pts[i][1], s)));
-                const autres = new Set(groupes.filter(h => h !== g).flat());
-                return pts.every((p, i) => g.includes(i) || distance(p, poly) >= (autres.has(i) ? s * 2.15 : s * 0.85));
+              for (let numeroGroupe = 0; numeroGroupe < nombreGroupes; numeroGroupe++)
+                groupes.push(ordre.slice(numeroGroupe * 10, numeroGroupe * 10 + 10));
+              const groupesEntourables = groupes.every(groupe => {
+                const poly = enveloppe(groupe.flatMap(i => anneau(points[i][0], points[i][1], tailleCube)));
+                const autres = new Set(groupes.filter(h => h !== groupe).flat());
+                return points.every(
+                  (point, i) =>
+                    groupe.includes(i) ||
+                    distance(point, poly) >= (autres.has(i) ? tailleCube * 2.15 : tailleCube * 0.85)
+                );
               });
-              if (ok) {
-                this.rot = pts.map(() => r() * 56 - 28);
+              if (groupesEntourables) {
+                this.rot = points.map(() => tirage() * 56 - 28);
                 break;
               }
             }
-            const libres = pts.map((p, i) =>
-              this.cube({ place: "libre", fx: p[0] / w, fy: p[1] / h, r: this.rot?.[i] || 0 })
+            const libres = points.map((point, i) =>
+              this.cube({
+                place: "libre",
+                fractionX: point[0] / w,
+                fractionY: point[1] / h,
+                rotation: this.rot?.[i] || 0,
+              })
             );
-            this.groupes = groupes.map(g => g.map(i => libres[i]));
+            this.groupes = groupes.map(groupe => groupe.map(i => libres[i]));
             this.instant();
             return this;
           }
+          /** Le nombre de barres posées : le plus grand numéro de barre, plus un. */
           get barres() {
-            return this.items.filter(it => it.place === "barre").reduce((m, it) => Math.max(m, it.b + 1), 0);
+            return this.items
+              .filter(cube => cube.place === "barre")
+              .reduce((maximum, cube) => Math.max(maximum, cube.numeroBarre + 1), 0);
           }
           get libres() {
-            return this.items.filter(it => it.place === "libre");
+            return this.items.filter(cube => cube.place === "libre");
           }
-          position(it, d) {
-            const { W, H, pad, s, gx } = d;
-            if (it.place === "barre" || it.place === "pile" || it.place === "fantome") {
-              const ecart = it.place === "barre" ? 0 : s * 0.1;
-              return [pad + it.b * gx, H - pad - (it.i + 1) * s - it.i * ecart, 0];
+          /** Le coin haut-gauche (et l'inclinaison) d'un cube selon sa place : barre, pile, rangée ou en vrac. */
+          position(cube, dimensions) {
+            const { W: largeur, H: hauteur, pad, tailleCube, ecartBarres } = dimensions;
+            if (cube.place === "barre" || cube.place === "pile" || cube.place === "fantome") {
+              const ecart = cube.place === "barre" ? 0 : tailleCube * 0.1;
+              return [
+                pad + cube.numeroBarre * ecartBarres,
+                hauteur - pad - (cube.i + 1) * tailleCube - cube.i * ecart,
+                0,
+              ];
             }
-            if (it.place === "rang") {
-              const col = it.k % 5,
-                lig = Math.floor(it.k / 5);
-              return [pad + it.apres * gx + 0.9 * s + col * s * 1.25, H - pad - (lig + 1) * s * 1.25, 0];
+            if (cube.place === "rang") {
+              const colonne = cube.k % 5,
+                ligne = Math.floor(cube.k / 5);
+              return [
+                pad + cube.apres * ecartBarres + 0.9 * tailleCube + colonne * tailleCube * 1.25,
+                hauteur - pad - (ligne + 1) * tailleCube * 1.25,
+                0,
+              ];
             }
-            const x0 = pad + this.m.debut * gx + (this.m.debut ? 0.9 * s : 0),
-              x1 = W * (1 - this.m.reserve) - pad;
-            const w = Math.max(s * 4, x1 - x0 - s),
-              h = Math.max(s * 4, H - 2 * pad - s);
-            return [x0 + it.fx * w, pad + it.fy * h, it.r];
+            const bordGauche = pad + this.marges.debut * ecartBarres + (this.marges.debut ? 0.9 * tailleCube : 0),
+              bordDroit = largeur * (1 - this.marges.reserve) - pad;
+            const w = Math.max(tailleCube * 4, bordDroit - bordGauche - tailleCube),
+              h = Math.max(tailleCube * 4, hauteur - 2 * pad - tailleCube);
+            return [bordGauche + cube.fractionX * w, pad + cube.fractionY * h, cube.rotation];
           }
+          /** Place chaque cube à l'écran selon sa place et met à jour ses classes (barre, haut, bas, étiquette). */
           placer() {
-            const d = this.dims();
-            this.el.style.setProperty("--cube", d.s + "px");
-            for (const it of this.items) {
-              const [x, y, r] = this.position(it, d);
-              it.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r.toFixed(1)}deg)`;
-              const colle = it.place === "barre";
-              it.el.classList.toggle("colle", colle);
-              it.el.classList.toggle("haut", colle && it.i === 9);
-              it.el.classList.toggle("bas", colle && it.i === 0);
-              it.el.classList.toggle("fantome", it.place === "fantome");
-              it.el.classList.toggle("etiq", colle && it.i === 5);
+            const dimensions = this.dims();
+            this.element.style.setProperty("--cube", dimensions.tailleCube + "px");
+            for (const cube of this.items) {
+              const [x, y, rotation] = this.position(cube, dimensions);
+              cube.element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rotation.toFixed(1)}deg)`;
+              const colle = cube.place === "barre";
+              cube.element.classList.toggle("colle", colle);
+              cube.element.classList.toggle("haut", colle && cube.i === 9);
+              cube.element.classList.toggle("bas", colle && cube.i === 0);
+              cube.element.classList.toggle("fantome", cube.place === "fantome");
+              cube.element.classList.toggle("etiq", colle && cube.i === 5);
             }
           }
+          /** Place les cubes sans transition : on coupe l'animation le temps de poser, puis on la rétablit. */
           instant() {
-            this.el.classList.add("instant");
+            this.element.classList.add("instant");
             this.placer();
-            void this.el.offsetWidth;
-            this.el.classList.remove("instant");
+            void this.element.offsetWidth;
+            this.element.classList.remove("instant");
           }
           /* lassos autour des groupes donnés (ou effacés) */
           lassos(groupes) {
-            const d = this.dims();
+            const dimensions = this.dims();
             this.svg.innerHTML = "";
-            for (const g of groupes) {
-              const pts = g.flatMap(it => {
-                const [x, y] = this.position(it, d);
-                return anneau(x + d.s / 2, y + d.s / 2, d.s * 0.95);
+            for (const groupe of groupes) {
+              const points = groupe.flatMap(cube => {
+                const [x, y] = this.position(cube, dimensions);
+                return anneau(
+                  x + dimensions.tailleCube / 2,
+                  y + dimensions.tailleCube / 2,
+                  dimensions.tailleCube * 0.95
+                );
               });
-              const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-              p.setAttribute(
+              const trace = document.createElementNS("http://www.w3.org/2000/svg", "path");
+              trace.setAttribute(
                 "d",
                 "M" +
-                  enveloppe(pts)
-                    .map(q => q.map(v => v.toFixed(1)).join(" "))
+                  enveloppe(points)
+                    .map(sommet => sommet.map(coordonnee => coordonnee.toFixed(1)).join(" "))
                     .join("L") +
                   "Z"
               );
-              this.svg.append(p);
-              requestAnimationFrame(() => p.classList.add("on"));
+              this.svg.append(trace);
+              requestAnimationFrame(() => trace.classList.add("on"));
             }
           }
+          /** Efface les lassos (ils s'estompent d'abord). */
           effacerLassos() {
-            this.svg.querySelectorAll("path").forEach(p => p.classList.remove("on"));
+            this.svg.querySelectorAll("path").forEach(trace => trace.classList.remove("on"));
           }
           /* rangement : chaque dizaine cachée devient une barre, les unités isolées se rangent à côté */
           ranger(fantomes = false) {
-            const nb = this.m.debut;
-            this.groupes.forEach((g, k) =>
-              [...g]
-                .sort((a, b) => b.fy - a.fy)
-                .forEach((it, i) => Object.assign(it, { place: "barre", b: nb + k, i, delai: i * 45 + k * 260 }))
+            const nombreBarres = this.marges.debut;
+            this.groupes.forEach((groupe, rang) =>
+              [...groupe]
+                .sort((premier, second) => second.fractionY - premier.fractionY)
+                .forEach((cube, i) =>
+                  Object.assign(cube, {
+                    place: "barre",
+                    numeroBarre: nombreBarres + rang,
+                    i,
+                    delai: i * 45 + rang * 260,
+                  })
+                )
             );
-            const reste = this.libres.sort((a, b) => a.fx - b.fx),
-              apres = nb + this.groupes.length;
+            const reste = this.libres.sort((premier, second) => premier.fractionX - second.fractionX),
+              apres = nombreBarres + this.groupes.length;
             if (fantomes && !this.groupes.length && reste.length < 10) {
               reste
-                .sort((a, b) => b.fy - a.fy)
-                .forEach((it, i) => Object.assign(it, { place: "pile", b: nb, i, delai: i * 45 }));
+                .sort((premier, second) => second.fractionY - premier.fractionY)
+                .forEach((cube, i) =>
+                  Object.assign(cube, {
+                    place: "pile",
+                    numeroBarre: nombreBarres,
+                    i,
+                    delai: i * 45,
+                  })
+                );
               for (let i = reste.length; i < 10; i++) {
-                const f = this.cube({ place: "fantome", b: nb, i });
-                f.el.style.opacity = "0";
-                this.placerUn(f);
+                const fantome = this.cube({ place: "fantome", numeroBarre: nombreBarres, i });
+                fantome.element.style.opacity = "0";
+                this.placerUn(fantome);
                 setTimeout(
                   () => {
-                    f.el.style.transition = "opacity .4s";
-                    f.el.style.opacity = "1";
+                    fantome.element.style.transition = "opacity .4s";
+                    fantome.element.style.opacity = "1";
                   },
                   700 + i * 60
                 );
               }
-            } else reste.forEach((it, k) => Object.assign(it, { place: "rang", k, apres, delai: 200 + k * 35 }));
-            this.items.forEach(it => {
-              it.el.style.transitionDelay = (it.delai || 0) + "ms";
+            } else
+              reste.forEach((cube, rang) =>
+                Object.assign(cube, {
+                  place: "rang",
+                  k: rang,
+                  apres,
+                  delai: 200 + rang * 35,
+                })
+              );
+            this.items.forEach(cube => {
+              cube.element.style.transitionDelay = (cube.delai || 0) + "ms";
             });
             this.placer();
             setTimeout(
               () =>
-                this.items.forEach(it => {
-                  it.el.style.transitionDelay = "";
-                  it.delai = 0;
+                this.items.forEach(cube => {
+                  cube.element.style.transitionDelay = "";
+                  cube.delai = 0;
                 }),
               1800
             );
           }
-          placerUn(it) {
-            const d = this.dims();
-            const [x, y, r] = this.position(it, d);
-            it.el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg)`;
-            it.el.classList.toggle("fantome", it.place === "fantome");
+          /** Place un seul cube, sans mettre à jour les classes des autres. */
+          placerUn(cube) {
+            const dimensions = this.dims();
+            const [x, y, rotation] = this.position(cube, dimensions);
+            cube.element.style.transform = `translate(${x}px,${y}px) rotate(${rotation}deg)`;
+            cube.element.classList.toggle("fantome", cube.place === "fantome");
           }
           /* une place libre pour un cube qui arrive en vrac (le plus loin des autres) */
-          placeLibre(r) {
-            const d = this.dims(),
-              autres = this.libres.map(it => this.position(it, d));
+          placeLibre(tirage) {
+            const dimensions = this.dims(),
+              autres = this.libres.map(cube => this.position(cube, dimensions));
             let mieux = null,
-              dm = -1;
-            for (let t = 0; t < 120; t++) {
-              const c = { place: "libre", fx: r(), fy: r(), r: r() * 56 - 28 },
-                [x, y] = this.position(c, d);
-              const m = autres.reduce((v, q) => Math.min(v, Math.hypot(q[0] - x, q[1] - y)), 1e9);
-              if (m > dm) {
-                dm = m;
-                mieux = c;
+              meilleureDistance = -1;
+            for (let tentative = 0; tentative < 120; tentative++) {
+              const candidat = {
+                  place: "libre",
+                  fractionX: tirage(),
+                  fractionY: tirage(),
+                  rotation: tirage() * 56 - 28,
+                },
+                [x, y] = this.position(candidat, dimensions);
+              const ecartMini = autres.reduce(
+                (plusProche, autre) => Math.min(plusProche, Math.hypot(autre[0] - x, autre[1] - y)),
+                1e9
+              );
+              if (ecartMini > meilleureDistance) {
+                meilleureDistance = ecartMini;
+                mieux = candidat;
               }
-              if (m > d.s * 2) break;
+              if (ecartMini > dimensions.tailleCube * 2) break;
             }
             return mieux;
           }
@@ -1798,7 +1891,7 @@
         /* =====================================================================
    ÉTAT, RÉGLAGES (gardés par le pont dans Glacis, sinon dans le navigateur)
    ===================================================================== */
-        const S = {
+        const etat = {
           mode: "cachee",
           max: 59,
           rangement: "vrac",
@@ -1807,21 +1900,23 @@
           materiel: "cubes",
           flash: false,
         };
-        Object.assign(S, {
-          q: null,
+        Object.assign(etat, {
+          question: null,
           revele: false,
           enCours: false,
           choix: null,
           liste: [],
-          idx: 0,
+          indiceQuestion: 0,
           graine: 1,
           scenes: [],
         });
         const Donnees = {
           pont: false,
+          /** Cherche si le pont de Glacis est là ; sinon les réglages restent dans le navigateur. */
           async demarrer() {
             this.pont = !!(window.MaClasse && (await MaClasse.pret.catch(() => false)));
           },
+          /** Lit les réglages enregistrés (dossier de la classe ou navigateur) ; un objet vide à défaut. */
           async lire() {
             if (this.pont) return (await MaClasse.lireJSON("reglages.json", {}).catch(() => ({}))) || {};
             try {
@@ -1830,133 +1925,152 @@
               return {};
             }
           },
-          ecrire(v) {
-            if (this.pont) return MaClasse.ecrireJSON("reglages.json", v).catch(e => console.warn("réglages", e));
+          /** Enregistre les réglages (dossier de la classe ou navigateur). */
+          ecrire(reglages) {
+            if (this.pont)
+              return MaClasse.ecrireJSON("reglages.json", reglages).catch(e => console.warn("réglages", e));
             try {
-              localStorage.setItem(CLE, JSON.stringify(v));
+              localStorage.setItem(CLE, JSON.stringify(reglages));
             } catch (e) {
               /* page ouverte dans un cadre protégé : rien à garder */
             }
           },
         };
         function sauver() {
-          const { mode, max, rangement, serie, ecrire, materiel, flash } = S;
+          const { mode, max, rangement, serie, ecrire, materiel, flash } = etat;
           Donnees.ecrire({ mode, max, rangement, serie, ecrire, materiel, flash });
         }
 
         /* ---------- questions ---------- */
         function question(mode, graine) {
-          const r = hasard(graine),
-            maxB = Math.floor(S.max / 10) - 1;
-          const nbAuHasard = () => (S.rangement === "vrac" ? 0 : entre(r, 1, Math.max(1, Math.min(4, maxB))));
+          const tirage = hasard(graine),
+            maxB = Math.floor(etat.max / 10) - 1;
+          const nombreBarresAuHasard = () =>
+            etat.rangement === "vrac" ? 0 : entre(tirage, 1, Math.max(1, Math.min(4, maxB)));
           if (mode === "cachee") {
-            const nb = nbAuHasard(),
-              oui = r() < 0.55;
-            let nv = oui ? entre(r, 10, Math.min(S.max <= 20 ? 20 : 26, S.max - nb * 10)) : entre(r, 5, 9);
-            return { nb, nv, juste: nv >= 10 ? "oui" : "non" };
+            const nombreBarres = nombreBarresAuHasard(),
+              oui = tirage() < 0.55;
+            let nombreVrac = oui
+              ? entre(tirage, 10, Math.min(etat.max <= 20 ? 20 : 26, etat.max - nombreBarres * 10))
+              : entre(tirage, 5, 9);
+            return {
+              nombreBarres,
+              nombreVrac,
+              juste: nombreVrac >= 10 ? "oui" : "non",
+            };
           }
           if (mode === "combien") {
-            const nb = S.rangement === "vrac" ? 0 : entre(r, 0, Math.max(0, Math.min(4, maxB)));
-            const nv = Math.min(S.max - nb * 10, r() < 0.75 ? entre(r, 10, S.max <= 20 ? 20 : 24) : entre(r, 3, 9));
-            return { nb, nv };
+            const nombreBarres = etat.rangement === "vrac" ? 0 : entre(tirage, 0, Math.max(0, Math.min(4, maxB)));
+            const nombreVrac = Math.min(
+              etat.max - nombreBarres * 10,
+              tirage() < 0.75 ? entre(tirage, 10, etat.max <= 20 ? 20 : 24) : entre(tirage, 3, 9)
+            );
+            return { nombreBarres, nombreVrac };
           }
           /* pareil : souvent la même quantité rangée autrement (une dizaine en barre d'un côté, cachée de l'autre) */
-          const nbG = Math.max(1, Math.min(3, maxB)),
-            a = { nb: entre(r, 1, nbG), nv: entre(r, 2, 9) };
-          const meme = r() < 0.6,
-            b = { nb: a.nb - 1, nv: a.nv + 10 };
-          if (!meme) b.nv += r() < 0.5 ? -1 : 1;
-          return r() < 0.5
-            ? { g: a, d: b, juste: meme ? "pareil" : "diff" }
-            : { g: b, d: a, juste: meme ? "pareil" : "diff" };
+          const nombreBarresMax = Math.max(1, Math.min(3, maxB)),
+            gauche = {
+              nombreBarres: entre(tirage, 1, nombreBarresMax),
+              nombreVrac: entre(tirage, 2, 9),
+            };
+          const meme = tirage() < 0.6,
+            droite = { nombreBarres: gauche.nombreBarres - 1, nombreVrac: gauche.nombreVrac + 10 };
+          if (!meme) droite.nombreVrac += tirage() < 0.5 ? -1 : 1;
+          return tirage() < 0.5
+            ? { gauche, droite, juste: meme ? "pareil" : "diff" }
+            : { gauche: droite, droite: gauche, juste: meme ? "pareil" : "diff" };
         }
 
         /* ---------- options du mode (ligne d'options du canevas) ---------- */
-        function seg(id, v, choix) {
-          return `<span class="cvSeg" id="${id}">${choix.map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${String(k) === String(v)}"${String(k) === String(v) ? ' class="on"' : ""}>${t}</button>`).join("")}</span>`;
+        function seg(id, valeurChoisie, choix) {
+          return `<span class="cvSeg" id="${id}">${choix.map(([cle, libelle]) => `<button type="button" data-v="${cle}" aria-pressed="${String(cle) === String(valeurChoisie)}"${String(cle) === String(valeurChoisie) ? ' class="on"' : ""}>${libelle}</button>`).join("")}</span>`;
         }
+        /** Dessine la ligne d'options du mode courant et branche ses boutons. */
         function majOptions() {
-          const o = $("#opts"),
-            dr = $("#droite");
-          if (S.mode === "manipuler") {
-            o.innerHTML = `<span class="cvG"><span class="cvNom">Ajouter</span><button type="button" class="cvBtn" id="plusCube">+ 1 cube</button><button type="button" class="cvBtn" id="plusBarre">+ 1 barre</button></span>
+          const zoneOptions = chercher("#opts"),
+            zoneDroite = chercher("#droite");
+          if (etat.mode === "manipuler") {
+            zoneOptions.innerHTML = `<span class="cvG"><span class="cvNom">Ajouter</span><button type="button" class="cvBtn" id="plusCube">+ 1 cube</button><button type="button" class="cvBtn" id="plusBarre">+ 1 barre</button></span>
       <span class="cvG"><span class="cvNom">Ranger</span><button type="button" class="cvBtn" id="melanger">Mélanger</button><button type="button" class="cvBtn" id="vider">Vider</button></span>
-      <span class="cvG"><span class="cvNom">Barres</span>${seg("segMat", S.materiel, [
+      <span class="cvG"><span class="cvNom">Barres</span>${seg("segMat", etat.materiel, [
         ["cubes", "cubes"],
         ["sachets", "sachets"],
       ])}</span>
-      <label class="cvPast" title="Montre « J'écris » et le nombre sous la feuille"><input type="checkbox" id="pEcrire"${S.ecrire ? " checked" : ""}>J'écris</label>`;
-            dr.innerHTML = `<button type="button" class="cvBtn" id="auHasard" title="Une collection au hasard"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Au hasard</button>`;
-            $("#plusCube").onclick = () => Manip.ajouterCube();
-            $("#plusBarre").onclick = () => Manip.ajouterBarre();
-            $("#melanger").onclick = () => Manip.melanger();
-            $("#vider").onclick = () => Manip.vider();
-            $("#pEcrire").onchange = e => {
-              S.ecrire = e.target.checked;
+      <label class="cvPast" title="Montre « J'écris » et le nombre sous la feuille"><input type="checkbox" id="pEcrire"${etat.ecrire ? " checked" : ""}>J'écris</label>`;
+            zoneDroite.innerHTML = `<button type="button" class="cvBtn" id="auHasard" title="Une collection au hasard"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Au hasard</button>`;
+            chercher("#plusCube").onclick = () => Manip.ajouterCube();
+            chercher("#plusBarre").onclick = () => Manip.ajouterBarre();
+            chercher("#melanger").onclick = () => Manip.melanger();
+            chercher("#vider").onclick = () => Manip.vider();
+            chercher("#pEcrire").onchange = e => {
+              etat.ecrire = e.target.checked;
               sauver();
               Manip.compter();
             };
-            $("#auHasard").onclick = () => Manip.auHasard();
+            chercher("#auHasard").onclick = () => Manip.auHasard();
           } else {
-            o.innerHTML = `<span class="cvG"><span class="cvNom">Jusqu'à</span>${seg("segMax", S.max, [
+            zoneOptions.innerHTML = `<span class="cvG"><span class="cvNom">Jusqu'à</span>${seg("segMax", etat.max, [
               [20, "20"],
               [59, "59"],
               [99, "99"],
             ])}</span>
-      <span class="cvG" id="grpRang"><span class="cvNom">Cubes</span>${seg("segRang", S.rangement, [
+      <span class="cvG" id="grpRang"><span class="cvNom">Cubes</span>${seg("segRang", etat.rangement, [
         ["vrac", "en vrac"],
         ["barres", "avec barres"],
       ])}</span>
-      <span class="cvG"><span class="cvNom">Barres</span>${seg("segMat", S.materiel, [
+      <span class="cvG"><span class="cvNom">Barres</span>${seg("segMat", etat.materiel, [
         ["cubes", "cubes"],
         ["sachets", "sachets"],
       ])}</span>
-      <label class="cvPast" title="La collection s'efface après deux secondes : on n'a pas le temps de compter un par un"><input type="checkbox" id="pFlash"${S.flash ? " checked" : ""}>Flash</label>`;
-            dr.innerHTML = '<div class="serie" id="serie"></div>';
-            o.querySelectorAll("#segMax button").forEach(
-              b =>
-                (b.onclick = () => {
-                  S.max = +b.dataset.v;
+      <label class="cvPast" title="La collection s'efface après deux secondes : on n'a pas le temps de compter un par un"><input type="checkbox" id="pFlash"${etat.flash ? " checked" : ""}>Flash</label>`;
+            zoneDroite.innerHTML = '<div class="serie" id="serie"></div>';
+            zoneOptions.querySelectorAll("#segMax button").forEach(
+              bouton =>
+                (bouton.onclick = () => {
+                  etat.max = +bouton.dataset.v;
                   sauver();
                   nouvelleSerie();
                 })
             );
-            o.querySelectorAll("#segRang button").forEach(
-              b =>
-                (b.onclick = () => {
-                  S.rangement = b.dataset.v;
+            zoneOptions.querySelectorAll("#segRang button").forEach(
+              bouton =>
+                (bouton.onclick = () => {
+                  etat.rangement = bouton.dataset.v;
                   sauver();
                   nouvelleSerie();
                 })
             );
-            $("#grpRang").hidden = S.mode === "pareil";
-            $("#pFlash").onchange = e => {
-              S.flash = e.target.checked;
+            chercher("#grpRang").hidden = etat.mode === "pareil";
+            chercher("#pFlash").onchange = e => {
+              etat.flash = e.target.checked;
               sauver();
               afficher();
             };
             majSerie();
           }
-          o.querySelectorAll("#segMat button").forEach(
-            b =>
-              (b.onclick = () => {
-                S.materiel = b.dataset.v;
+          zoneOptions.querySelectorAll("#segMat button").forEach(
+            bouton =>
+              (bouton.onclick = () => {
+                etat.materiel = bouton.dataset.v;
                 sauver();
-                $("#scene").classList.toggle("sachets", S.materiel === "sachets");
-                o.querySelectorAll("#segMat button").forEach(x => {
-                  x.classList.toggle("on", x === b);
-                  x.setAttribute("aria-pressed", x === b);
+                chercher("#scene").classList.toggle("sachets", etat.materiel === "sachets");
+                zoneOptions.querySelectorAll("#segMat button").forEach(autreBouton => {
+                  autreBouton.classList.toggle("on", autreBouton === bouton);
+                  autreBouton.setAttribute("aria-pressed", autreBouton === bouton);
                 });
                 Canevas.glisser();
               })
           );
           Canevas.glisser();
         }
+        /** Redessine la série de questions : une pastille par question, colorée selon la réponse. */
         function majSerie() {
-          const el = $("#serie");
-          if (!el) return;
-          el.title = `Série de ${S.serie} questions`;
-          el.innerHTML = S.liste.map((e, i) => `<i class="${e || ""}${i === S.idx ? " cur" : ""}"></i>`).join("");
+          const element = chercher("#serie");
+          if (!element) return;
+          element.title = `Série de ${etat.serie} questions`;
+          element.innerHTML = etat.liste
+            .map((resultat, i) => `<i class="${resultat || ""}${i === etat.indiceQuestion ? " cur" : ""}"></i>`)
+            .join("");
         }
 
         /* ---------- consigne, choix, message ---------- */
@@ -1984,91 +2098,122 @@
           ardoise:
             '<svg class="pic" viewBox="0 0 58 44"><rect x="5" y="5" width="48" height="34" rx="4" fill="#fff" stroke="#8a6a4a" stroke-width="3"/><text x="29" y="27" text-anchor="middle" font-size="13" font-weight="700" fill="#2f4fa8">… d … u</text></svg>',
         };
+        /** Les réponses proposées pour le mode courant (libellé, geste, valeur). */
         function choixDefs() {
-          if (S.mode === "cachee")
+          if (etat.mode === "cachee")
             return [
-              { v: "oui", lib: "Oui", geste: "pouce en haut" },
-              { v: "non", lib: "Non", geste: "pouce en bas" },
+              { valeurChoix: "oui", lib: "Oui", geste: "pouce en haut" },
+              { valeurChoix: "non", lib: "Non", geste: "pouce en bas" },
             ];
-          if (S.mode === "pareil")
+          if (etat.mode === "pareil")
             return [
-              { v: "pareil", lib: "Pareil", geste: "pouce en haut" },
-              { v: "diff", lib: "Pas pareil", geste: "pouce en bas" },
+              { valeurChoix: "pareil", lib: "Pareil", geste: "pouce en haut" },
+              { valeurChoix: "diff", lib: "Pas pareil", geste: "pouce en bas" },
             ];
-          if (S.mode === "combien")
-            return [{ v: "ardoise", lib: "Sur l'ardoise", geste: "dizaines, unités, nombre", info: true }];
+          if (etat.mode === "combien")
+            return [
+              {
+                valeurChoix: "ardoise",
+                lib: "Sur l'ardoise",
+                geste: "dizaines, unités, nombre",
+                info: true,
+              },
+            ];
           return [];
         }
         const COCHE =
           '<span class="badge"><svg class="v" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><svg class="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>';
+        /** Dessine les boutons de réponse du mode courant, ou le compte pour le mode Manipuler. */
         function dessinerChoix() {
-          const defs = choixDefs(),
-            c = $("#choix");
-          c.className = S.mode === "manipuler" ? "compte" : "";
-          c.style.setProperty("--n", defs.length || 1);
-          if (S.mode === "manipuler") {
-            c.innerHTML = `<div class="carteC"><span class="t">Je vois</span><span class="v" id="jeVois"></span></div>
-      <div class="carteC${S.ecrire ? "" : " masque"}" id="carteEcris"><span class="t">J'écris</span><span class="v" id="jEcris"></span></div>`;
+          const definitions = choixDefs(),
+            zoneChoix = chercher("#choix");
+          zoneChoix.className = etat.mode === "manipuler" ? "compte" : "";
+          zoneChoix.style.setProperty("--n", definitions.length || 1);
+          if (etat.mode === "manipuler") {
+            zoneChoix.innerHTML = `<div class="carteC"><span class="t">Je vois</span><span class="v" id="jeVois"></span></div>
+      <div class="carteC${etat.ecrire ? "" : " masque"}" id="carteEcris"><span class="t">J'écris</span><span class="v" id="jEcris"></span></div>`;
             return;
           }
-          c.innerHTML = defs
-            .map(
-              (d, k) =>
-                `<button type="button" class="choix" data-v="${d.v}"${d.info ? " disabled" : ""}>${d.info ? "" : `<span class="k">${k + 1}</span>`}${PIC[d.v]}<span class="lib">${d.lib}</span><span class="geste">${d.geste}</span>${COCHE}</button>`
-            )
-            .join("");
-          c.querySelectorAll(".choix:not(:disabled)").forEach(b => (b.onclick = () => choisir(b.dataset.v)));
+          /** Le bouton d'un choix de réponse : numéro de touche, dessin, libellé et geste associé. */
+          const boutonDeChoix = (definition, rang) => {
+            const debut = `<button type="button" class="choix" data-v="${definition.valeurChoix}"${definition.info ? " disabled" : ""}>`;
+            const numero = definition.info ? "" : `<span class="k">${rang + 1}</span>`;
+            const textes = `<span class="lib">${definition.lib}</span><span class="geste">${definition.geste}</span>`;
+            return `${debut}${numero}${PIC[definition.valeurChoix]}${textes}${COCHE}</button>`;
+          };
+          zoneChoix.innerHTML = definitions.map(boutonDeChoix).join("");
+          zoneChoix
+            .querySelectorAll(".choix:not(:disabled)")
+            .forEach(bouton => (bouton.onclick = () => choisir(bouton.dataset.v)));
         }
-        function message(l1, l2 = "") {
-          $("#msg").innerHTML = `<div class="l1">${l1}</div>${l2 ? `<div class="l2">${l2}</div>` : ""}`;
+        function message(ligneHaute, ligneBasse = "") {
+          chercher("#msg").innerHTML =
+            `<div class="l1">${ligneHaute}</div>${ligneBasse ? `<div class="l2">${ligneBasse}</div>` : ""}`;
         }
+        /** Montre ou cache les boutons « Voir », « Suivant », « Rejouer » et « Grouper » selon le mode et l'état. */
         function boutons() {
-          const m = S.mode === "manipuler";
-          $("#btnVoir").hidden = m || S.revele;
-          $("#btnSuivant").hidden = m || !S.revele;
-          $("#btnRejouer").hidden = m || !S.revele;
-          $("#btnGrouper").hidden = !m;
+          const modeManipuler = etat.mode === "manipuler";
+          chercher("#btnVoir").hidden = modeManipuler || etat.revele;
+          chercher("#btnSuivant").hidden = modeManipuler || !etat.revele;
+          chercher("#btnRejouer").hidden = modeManipuler || !etat.revele;
+          chercher("#btnGrouper").hidden = !modeManipuler;
         }
 
         /* ---------- une question ---------- */
         function nouvelleSerie() {
-          S.liste = Array(S.serie).fill("");
-          S.idx = 0;
-          S.graine = Math.floor(Math.random() * 1e6);
+          etat.liste = Array(etat.serie).fill("");
+          etat.indiceQuestion = 0;
+          etat.graine = Math.floor(Math.random() * 1e6);
           afficher();
         }
+        /** Pose une question à l'écran : consigne, options, scène et message ; une question forcée sert aux essais. */
         function afficher(force) {
-          const [q, sq] = CONSIGNES[S.mode];
-          $("#q").textContent = q;
-          $("#sq").textContent = sq;
-          S.revele = false;
-          S.choix = null;
+          const [consigne, sousConsigne] = CONSIGNES[etat.mode];
+          chercher("#q").textContent = consigne;
+          chercher("#sq").textContent = sousConsigne;
+          etat.revele = false;
+          etat.choix = null;
           majOptions();
           dessinerChoix();
           boutons();
-          const hote = $("#scene");
+          const hote = chercher("#scene");
           hote.innerHTML = "";
-          hote.classList.toggle("manip", S.mode === "manipuler");
-          hote.classList.toggle("sachets", S.materiel === "sachets");
+          hote.classList.toggle("manip", etat.mode === "manipuler");
+          hote.classList.toggle("sachets", etat.materiel === "sachets");
           hote.classList.remove("eteint");
-          clearTimeout(S.minFlash);
-          S.scenes = [];
-          if (S.mode === "manipuler") {
+          clearTimeout(etat.minFlash);
+          etat.scenes = [];
+          if (etat.mode === "manipuler") {
             Manip.monter(hote);
             return;
           }
-          S.q = force || question(S.mode, S.graine + S.idx * 101);
-          if (S.mode === "pareil") {
+          etat.question = force || question(etat.mode, etat.graine + etat.indiceQuestion * 101);
+          if (etat.mode === "pareil") {
             hote.innerHTML =
               '<div class="duo"><div class="moitie" id="mg"><span class="tot" id="tg"></span></div><div class="moitie" id="md"><span class="tot" id="td"></span></div></div>';
-            S.scenes = [
-              new Scene($("#mg")).poser(S.q.g.nb, S.q.g.nv, S.graine + S.idx * 7),
-              new Scene($("#md")).poser(S.q.d.nb, S.q.d.nv, S.graine + S.idx * 13),
+            etat.scenes = [
+              new Scene(chercher("#mg")).poser(
+                etat.question.gauche.nombreBarres,
+                etat.question.gauche.nombreVrac,
+                etat.graine + etat.indiceQuestion * 7
+              ),
+              new Scene(chercher("#md")).poser(
+                etat.question.droite.nombreBarres,
+                etat.question.droite.nombreVrac,
+                etat.graine + etat.indiceQuestion * 13
+              ),
             ];
           } else {
-            const res = S.mode === "combien" ? 0.25 : 0;
-            S.scenes = [new Scene(hote).poser(S.q.nb, S.q.nv, S.graine + S.idx * 7, res)];
-            if (S.mode === "combien") {
+            const reserve = etat.mode === "combien" ? 0.25 : 0;
+            etat.scenes = [
+              new Scene(hote).poser(
+                etat.question.nombreBarres,
+                etat.question.nombreVrac,
+                etat.graine + etat.indiceQuestion * 7,
+                reserve
+              ),
+            ];
+            if (etat.mode === "combien") {
               hote.insertAdjacentHTML(
                 "beforeend",
                 `<div class="ecr" id="ecr"><span class="t">Je vois</span><span class="du"><span class="trou">…</span> d <span class="trou">…</span> u</span>
@@ -2076,130 +2221,166 @@
               );
             }
           }
-          if (S.flash)
-            S.minFlash = setTimeout(() => {
-              if (!S.revele) hote.classList.add("eteint");
+          if (etat.flash)
+            etat.minFlash = setTimeout(() => {
+              if (!etat.revele) hote.classList.add("eteint");
             }, 2000);
           message(
-            S.mode === "combien" ? "Écris ta réponse sur l'ardoise, puis regarde !" : "Choisis, puis regarde !",
+            etat.mode === "combien" ? "Écris ta réponse sur l'ardoise, puis regarde !" : "Choisis, puis regarde !",
             '<span class="discret">Espace : voir · 1, 2 : choisir · Entrée : suivant</span>'
           );
           majSerie();
         }
-        function choisir(v) {
-          if (S.revele || S.mode === "combien") return;
-          S.choix = v;
-          document.querySelectorAll(".choix").forEach(b => b.classList.toggle("choisi", b.dataset.v === v));
+        /** Garde la réponse choisie par l'élève et la surligne. */
+        function choisir(valeur) {
+          if (etat.revele || etat.mode === "combien") return;
+          etat.choix = valeur;
+          document
+            .querySelectorAll(".choix")
+            .forEach(bouton => bouton.classList.toggle("choisi", bouton.dataset.v === valeur));
         }
-        function reveler() {
-          if (S.revele || S.mode === "manipuler") return;
-          S.revele = true;
-          S.enCours = true;
-          boutons();
-          clearTimeout(S.minFlash);
-          const q = S.q,
-            eteint = $("#scene").classList.contains("eteint");
-          $("#scene").classList.remove("eteint");
-          setTimeout(() => S.scenes.forEach(sc => sc.lassos(sc.groupes)), eteint ? 500 : 0);
+        /** Les dizaines cachées en toutes lettres : « 2 dizaines cachées », « une dizaine cachée ». */
+        function dizainesCachees(nombreGroupes, article = "une") {
+          return nombreGroupes > 1 ? nombreGroupes + " dizaines cachées" : article + " dizaine cachée";
+        }
+        /** La note d'une réponse : « v » (vue sans choix), « j » (juste) ou « f » (fausse). */
+        function noteDeLaReponse(choix, juste) {
+          if (!choix) return "v";
+          return choix === juste ? "j" : "f";
+        }
+        /** Minute la révélation : lassos, rangement des dizaines, puis fin ; une collection éteinte (Flash) attend un peu plus. */
+        function animerRevelation() {
+          const eteint = chercher("#scene").classList.contains("eteint");
+          chercher("#scene").classList.remove("eteint");
+          setTimeout(() => etat.scenes.forEach(scene => scene.lassos(scene.groupes)), eteint ? 500 : 0);
           setTimeout(
             () => {
-              S.scenes.forEach(sc => {
-                sc.effacerLassos();
-                sc.ranger(S.mode === "cachee");
+              etat.scenes.forEach(scene => {
+                scene.effacerLassos();
+                scene.ranger(etat.mode === "cachee");
               });
             },
             eteint ? 1600 : 1100
           );
           setTimeout(
             () => {
-              S.enCours = false;
+              etat.enCours = false;
             },
             eteint ? 3100 : 2600
           );
-          if (S.mode !== "combien") {
-            const juste = q.juste;
-            document.querySelectorAll(".choix").forEach(b => {
-              b.disabled = true;
-              if (b.dataset.v === juste) b.classList.add("juste");
-              else if (b.dataset.v === S.choix) b.classList.add("faux");
-            });
-            S.liste[S.idx] = !S.choix ? "v" : S.choix === juste ? "j" : "f";
-          } else S.liste[S.idx] = "v";
-          majSerie();
-          if (S.mode === "cachee") {
-            const g = Math.floor(q.nv / 10),
-              u = q.nv % 10,
-              N = q.nb * 10 + q.nv;
-            if (g)
-              message(
-                `Oui : dans les ${q.nv} cubes en vrac, il y a ${g > 1 ? g + " dizaines cachées" : "une dizaine cachée"}.`,
-                `<b>Je vois</b> ${q.nb ? pl(q.nb, "barre") + " et " : ""}${q.nv} cubes en vrac · <b>J'écris</b> ${(N / 10) | 0} d ${u} u, c'est ${N}`
-              );
-            else
-              message(
-                `Non : ${q.nv} unités isolées. Il en manque ${10 - q.nv} pour faire une dizaine.`,
-                q.nb ? `<b>J'écris</b> ${q.nb} d ${q.nv} u, c'est ${N}` : ""
-              );
-          } else if (S.mode === "combien") {
-            const g = Math.floor(q.nv / 10),
-              N = q.nb * 10 + q.nv,
-              D = (N / 10) | 0,
-              U = N % 10;
-            setTimeout(() => {
-              const e = $("#ecr");
-              if (!e) return;
-              e.classList.add("vu");
-              e.innerHTML = `<span class="t">Je vois</span><span class="du apparait"><span class="d">${q.nb} d</span> <span class="u">${q.nv} u</span></span>
-        <span class="cache apparait">${g ? (g > 1 ? g + " dizaines cachées" : "1 dizaine cachée") : "pas de dizaine cachée"}</span>
-        <span class="t">J'écris</span><span class="du apparait" style="animation-delay:.9s"><span class="d">${D} d</span> <span class="u">${U} u</span></span>
-        <span class="nombre apparait" style="animation-delay:1.4s">${N}</span>`;
-            }, 900);
-            message(
-              `${pl(D, "dizaine")} et ${pl(U, "unité")} : ${N}.`,
-              g
-                ? `Dans les ${q.nv} unités, il y avait ${g > 1 ? g + " dizaines cachées" : "une dizaine cachée"}.`
-                : "Moins de dix cubes en vrac : pas de dizaine cachée."
-            );
-          } else {
-            const a = q.g.nb * 10 + q.g.nv,
-              b = q.d.nb * 10 + q.d.nv;
-            setTimeout(() => {
-              $("#tg").textContent = a;
-              $("#td").textContent = b;
-              $("#tg").classList.add("on");
-              $("#td").classList.add("on");
-            }, 2000);
-            message(
-              a === b
-                ? `Pareil : ${a} et ${b}. Une dizaine est rangée d'un côté, cachée de l'autre.`
-                : `Pas pareil : ${a} et ${b}.`,
-              a === b ? "" : "Une fois les dizaines cachées rangées, on voit la différence."
-            );
-          }
         }
+        /** Bloque les boutons de réponse, marque le juste et le faux choisi, et note la réponse dans la série. */
+        function corrigerLesChoix(enonce) {
+          const juste = enonce.juste;
+          document.querySelectorAll(".choix").forEach(bouton => {
+            bouton.disabled = true;
+            if (bouton.dataset.v === juste) bouton.classList.add("juste");
+            else if (bouton.dataset.v === etat.choix) bouton.classList.add("faux");
+          });
+          etat.liste[etat.indiceQuestion] = noteDeLaReponse(etat.choix, juste);
+        }
+        /** Le message du mode « Cachée ? » : oui (avec le compte) ou non (combien il en manque). */
+        function messageDuModeCachee(enonce) {
+          const nombreGroupes = Math.floor(enonce.nombreVrac / 10),
+            unites = enonce.nombreVrac % 10,
+            total = enonce.nombreBarres * 10 + enonce.nombreVrac;
+          if (nombreGroupes)
+            message(
+              `Oui : dans les ${enonce.nombreVrac} cubes en vrac, il y a ${dizainesCachees(nombreGroupes)}.`,
+              `<b>Je vois</b> ${enonce.nombreBarres ? pluriel(enonce.nombreBarres, "barre") + " et " : ""}${enonce.nombreVrac} cubes en vrac` +
+                ` · <b>J'écris</b> ${(total / 10) | 0} d ${unites} u, c'est ${total}`
+            );
+          else
+            message(
+              `Non : ${enonce.nombreVrac} unités isolées. Il en manque ${10 - enonce.nombreVrac} pour faire une dizaine.`,
+              enonce.nombreBarres
+                ? `<b>J'écris</b> ${enonce.nombreBarres} d ${enonce.nombreVrac} u, c'est ${total}`
+                : ""
+            );
+        }
+        /** Le message du mode « Combien ? » ; l'écriture « Je vois / J'écris » apparaît sur la feuille un peu après. */
+        function messageDuModeCombien(enonce) {
+          const nombreGroupes = Math.floor(enonce.nombreVrac / 10),
+            total = enonce.nombreBarres * 10 + enonce.nombreVrac,
+            dizaines = (total / 10) | 0,
+            unites = total % 10;
+          const dizainesDuMessage = nombreGroupes ? dizainesCachees(nombreGroupes, "1") : "pas de dizaine cachée";
+          setTimeout(() => {
+            const zoneEcriture = chercher("#ecr");
+            if (!zoneEcriture) return;
+            zoneEcriture.classList.add("vu");
+            zoneEcriture.innerHTML = `<span class="t">Je vois</span><span class="du apparait"><span class="d">${enonce.nombreBarres} d</span> <span class="u">${enonce.nombreVrac} u</span></span>
+        <span class="cache apparait">${dizainesDuMessage}</span>
+        <span class="t">J'écris</span><span class="du apparait" style="animation-delay:.9s"><span class="d">${dizaines} d</span> <span class="u">${unites} u</span></span>
+        <span class="nombre apparait" style="animation-delay:1.4s">${total}</span>`;
+          }, 900);
+          message(
+            `${pluriel(dizaines, "dizaine")} et ${pluriel(unites, "unité")} : ${total}.`,
+            nombreGroupes
+              ? `Dans les ${enonce.nombreVrac} unités, il y avait ${dizainesCachees(nombreGroupes)}.`
+              : "Moins de dix cubes en vrac : pas de dizaine cachée."
+          );
+        }
+        /** Le message du mode « Pareil ? » ; les deux totaux s'affichent sous les deux scènes au bout de deux secondes. */
+        function messageDuModePareil(enonce) {
+          const totalGauche = enonce.gauche.nombreBarres * 10 + enonce.gauche.nombreVrac,
+            totalDroite = enonce.droite.nombreBarres * 10 + enonce.droite.nombreVrac;
+          setTimeout(() => {
+            chercher("#tg").textContent = totalGauche;
+            chercher("#td").textContent = totalDroite;
+            chercher("#tg").classList.add("on");
+            chercher("#td").classList.add("on");
+          }, 2000);
+          message(
+            totalGauche === totalDroite
+              ? `Pareil : ${totalGauche} et ${totalDroite}. Une dizaine est rangée d'un côté, cachée de l'autre.`
+              : `Pas pareil : ${totalGauche} et ${totalDroite}.`,
+            totalGauche === totalDroite ? "" : "Une fois les dizaines cachées rangées, on voit la différence."
+          );
+        }
+        /** Révèle la réponse : lassos, rangement des dizaines, correction et message. */
+        function reveler() {
+          if (etat.revele || etat.mode === "manipuler") return;
+          etat.revele = true;
+          etat.enCours = true;
+          boutons();
+          clearTimeout(etat.minFlash);
+          const enonce = etat.question;
+          animerRevelation();
+          if (etat.mode !== "combien") corrigerLesChoix(enonce);
+          else etat.liste[etat.indiceQuestion] = "v";
+          majSerie();
+          if (etat.mode === "cachee") messageDuModeCachee(enonce);
+          else if (etat.mode === "combien") messageDuModeCombien(enonce);
+          else messageDuModePareil(enonce);
+        }
+        /** Rejoue la révélation de la question courante, sans changer la réponse déjà notée. */
         function rejouer() {
-          if (!S.revele || S.enCours) return;
-          const c = S.choix,
-            e = S.liste[S.idx];
+          if (!etat.revele || etat.enCours) return;
+          const choixFait = etat.choix,
+            ancienResultat = etat.liste[etat.indiceQuestion];
           afficher();
-          if (c) choisir(c);
+          if (choixFait) choisir(choixFait);
           reveler();
-          S.liste[S.idx] = e;
+          etat.liste[etat.indiceQuestion] = ancienResultat;
           majSerie();
         }
+        /** Passe à la question suivante, ou termine la série et en commence une nouvelle. */
         function suivant() {
-          if (!S.revele || S.enCours) return;
-          if (S.idx < S.serie - 1) {
-            S.idx++;
+          if (!etat.revele || etat.enCours) return;
+          if (etat.indiceQuestion < etat.serie - 1) {
+            etat.indiceQuestion++;
             afficher();
             return;
           }
-          const j = S.liste.filter(e => e === "j").length;
+          const nombreJustes = etat.liste.filter(resultat => resultat === "j").length;
+          const accord = nombreJustes > 1 ? "s" : "";
+          const nombreDeQuestions = etat.liste.filter(resultat => resultat !== "v").length || etat.serie;
           message(
             `Série finie !`,
-            S.mode === "combien"
+            etat.mode === "combien"
               ? "Une nouvelle série commence."
-              : `${j} bonne${j > 1 ? "s" : ""} réponse${j > 1 ? "s" : ""} sur ${S.liste.filter(e => e !== "v").length || S.serie}. Une nouvelle série commence.`
+              : `${nombreJustes} bonne${accord} réponse${accord} sur ${nombreDeQuestions}. Une nouvelle série commence.`
           );
           setTimeout(nouvelleSerie, 1600);
         }
@@ -2208,11 +2389,12 @@
    MANIPULER : l'adulte (ou un élève au tableau) groupe, ouvre, ajoute
    ===================================================================== */
         const Manip = {
-          sc: null,
-          r: hasard(Math.floor(Math.random() * 1e6)),
+          scene: null,
+          generateur: hasard(Math.floor(Math.random() * 1e6)),
+          /** Pose la scène du mode Manipuler avec deux barres et quatorze cubes. */
           monter(hote) {
-            this.sc = new Scene(hote);
-            this.sc.poser(2, 14, Math.floor(Math.random() * 1e6));
+            this.scene = new Scene(hote);
+            this.scene.poser(2, 14, Math.floor(Math.random() * 1e6));
             this.ecouter();
             this.compter();
             message(
@@ -2220,168 +2402,196 @@
               "<span class=\"discret\">Espace : grouper · « J'écris » montre l'écriture et le nombre</span>"
             );
           },
+          /** Un toucher sur une barre l'ouvre. */
           ecouter() {
-            this.sc.el.onclick = e => {
-              const it = this.sc.items.find(x => x.el === e.target);
-              if (it && it.place === "barre") this.ouvrir(it.b);
+            this.scene.element.onclick = e => {
+              const cube = this.scene.items.find(candidat => candidat.element === e.target);
+              if (cube && cube.place === "barre") this.ouvrir(cube.numeroBarre);
             };
           },
+          /** Met à jour « Je vois » et « J'écris » d'après les barres et les cubes présents. */
           compter() {
-            const nb = this.sc.barres,
-              nv = this.sc.libres.length,
-              N = nb * 10 + nv;
-            const v = $("#jeVois"),
-              j = $("#jEcris");
-            if (!v) return;
-            v.innerHTML =
-              [nb ? pl(nb, "barre") : "", nv ? pl(nv, "cube") + " en vrac" : ""].filter(Boolean).join(" et ") || "rien";
-            j.innerHTML = `${(N / 10) | 0} d ${N % 10} u<span class="nb">${N}</span>`;
-            $("#carteEcris").classList.toggle("masque", !S.ecrire);
+            const nombreBarres = this.scene.barres,
+              nombreVrac = this.scene.libres.length,
+              total = nombreBarres * 10 + nombreVrac;
+            const zoneJeVois = chercher("#jeVois"),
+              zoneJEcris = chercher("#jEcris");
+            if (!zoneJeVois) return;
+            zoneJeVois.innerHTML =
+              [
+                nombreBarres ? pluriel(nombreBarres, "barre") : "",
+                nombreVrac ? pluriel(nombreVrac, "cube") + " en vrac" : "",
+              ]
+                .filter(Boolean)
+                .join(" et ") || "rien";
+            zoneJEcris.innerHTML = `${(total / 10) | 0} d ${total % 10} u<span class="nb">${total}</span>`;
+            chercher("#carteEcris").classList.toggle("masque", !etat.ecrire);
           },
           total() {
-            return this.sc.barres * 10 + this.sc.libres.length;
+            return this.scene.barres * 10 + this.scene.libres.length;
           },
+          /** Cherche dix cubes en vrac, les entoure puis les range en barre ; sinon secoue les cubes et dit combien il en
+           *  manque. */
           grouper() {
-            const sc = this.sc,
-              lib = sc.libres;
-            if (lib.length < 10) {
-              lib.forEach(it => {
-                it.el.classList.remove("refus");
-                void it.el.offsetWidth;
-                it.el.classList.add("refus");
+            const scene = this.scene,
+              cubesLibres = scene.libres;
+            if (cubesLibres.length < 10) {
+              cubesLibres.forEach(cube => {
+                cube.element.classList.remove("refus");
+                void cube.element.offsetWidth;
+                cube.element.classList.add("refus");
               });
               message(
-                lib.length
-                  ? `${pl(lib.length, "cube")} en vrac : pas de dizaine cachée. Il en manque ${10 - lib.length}.`
+                cubesLibres.length
+                  ? `${pluriel(cubesLibres.length, "cube")} en vrac : pas de dizaine cachée. Il en manque ${10 - cubesLibres.length}.`
                   : "Plus aucun cube en vrac : toutes les dizaines sont rangées."
               );
               return;
             }
-            const g = [...lib].sort((a, b) => a.fx - b.fx).slice(0, 10);
-            sc.lassos([g]);
+            const groupe = [...cubesLibres]
+              .sort((premier, second) => premier.fractionX - second.fractionX)
+              .slice(0, 10);
+            scene.lassos([groupe]);
             message(
               "Voici dix cubes en vrac : c'est une dizaine cachée.",
               "On les range en barre : rien ne change, la dizaine était déjà là."
             );
             setTimeout(() => {
-              sc.effacerLassos();
-              const b = sc.barres;
-              [...g]
-                .sort((a, c) => c.fy - a.fy)
-                .forEach((it, i) => Object.assign(it, { place: "barre", b, i, delai: i * 45 }));
-              sc.m.debut = b + 1;
-              sc.items.forEach(it => {
-                it.el.style.transitionDelay = (it.delai || 0) + "ms";
+              scene.effacerLassos();
+              const numeroBarre = scene.barres;
+              [...groupe]
+                .sort((premier, second) => second.fractionY - premier.fractionY)
+                .forEach((cube, i) =>
+                  Object.assign(cube, {
+                    place: "barre",
+                    numeroBarre,
+                    i,
+                    delai: i * 45,
+                  })
+                );
+              scene.marges.debut = numeroBarre + 1;
+              scene.items.forEach(cube => {
+                cube.element.style.transitionDelay = (cube.delai || 0) + "ms";
               });
-              sc.placer();
+              scene.placer();
               setTimeout(
                 () =>
-                  sc.items.forEach(it => {
-                    it.el.style.transitionDelay = "";
-                    it.delai = 0;
+                  scene.items.forEach(cube => {
+                    cube.element.style.transitionDelay = "";
+                    cube.delai = 0;
                   }),
                 1300
               );
               this.compter();
             }, 900);
           },
-          ouvrir(b) {
-            const sc = this.sc;
-            sc.items
-              .filter(it => it.place === "barre" && it.b === b)
-              .forEach(it => Object.assign(it, sc.placeLibre(this.r), { place: "libre" }));
-            sc.items
-              .filter(it => it.place === "barre" && it.b > b)
-              .forEach(it => {
-                it.b--;
+          /** Ouvre une barre : ses dix cubes partent en vrac, les barres suivantes se décalent. */
+          ouvrir(numeroBarre) {
+            const scene = this.scene;
+            scene.items
+              .filter(cube => cube.place === "barre" && cube.numeroBarre === numeroBarre)
+              .forEach(cube => Object.assign(cube, scene.placeLibre(this.generateur), { place: "libre" }));
+            scene.items
+              .filter(cube => cube.place === "barre" && cube.numeroBarre > numeroBarre)
+              .forEach(cube => {
+                cube.numeroBarre--;
               });
-            sc.m.debut = sc.barres;
-            sc.items.forEach((it, k) => {
-              it.el.style.transitionDelay = it.place === "libre" ? (k % 10) * 25 + "ms" : "";
+            scene.marges.debut = scene.barres;
+            scene.items.forEach((cube, rang) => {
+              cube.element.style.transitionDelay = cube.place === "libre" ? (rang % 10) * 25 + "ms" : "";
             });
-            sc.placer();
+            scene.placer();
             message(
               "La barre est ouverte : dix cubes en vrac.",
               "C'est toujours une dizaine : elle est seulement cachée."
             );
             this.compter();
           },
+          /** Ajoute un cube en vrac, à la place la plus libre. */
           ajouterCube() {
             if (this.total() >= 99) return;
-            const it = this.sc.cube(Object.assign(this.sc.placeLibre(this.r), { place: "libre" }));
-            it.el.style.opacity = "0";
-            this.sc.placerUn(it);
+            const cube = this.scene.cube(Object.assign(this.scene.placeLibre(this.generateur), { place: "libre" }));
+            cube.element.style.opacity = "0";
+            this.scene.placerUn(cube);
             requestAnimationFrame(() => {
-              it.el.style.transition = "opacity .3s";
-              it.el.style.opacity = "1";
+              cube.element.style.transition = "opacity .3s";
+              cube.element.style.opacity = "1";
               setTimeout(() => {
-                it.el.style.transition = "";
+                cube.element.style.transition = "";
               }, 350);
             });
             this.compter();
           },
+          /** Ajoute une barre de dix cubes à droite des autres. */
           ajouterBarre() {
             if (this.total() > 89) return;
-            const b = this.sc.barres;
+            const numeroBarre = this.scene.barres;
             for (let i = 0; i < 10; i++) {
-              const it = this.sc.cube({ place: "barre", b, i });
-              this.sc.placerUn(it);
-              it.el.classList.add("colle");
+              const cube = this.scene.cube({ place: "barre", numeroBarre, i });
+              this.scene.placerUn(cube);
+              cube.element.classList.add("colle");
             }
-            this.sc.m.debut = b + 1;
-            this.sc.placer();
+            this.scene.marges.debut = numeroBarre + 1;
+            this.scene.placer();
             this.compter();
           },
+          /** Remet les cubes en vrac à de nouvelles places. */
           melanger() {
-            this.sc.libres.forEach(it => Object.assign(it, this.sc.placeLibre(this.r), { place: "libre" }));
-            this.sc.placer();
+            this.scene.libres.forEach(cube =>
+              Object.assign(cube, this.scene.placeLibre(this.generateur), { place: "libre" })
+            );
+            this.scene.placer();
           },
+          /** Vide la feuille. */
           vider() {
-            this.sc.vider();
-            this.sc.m.debut = 0;
+            this.scene.vider();
+            this.scene.marges.debut = 0;
             this.compter();
             message("La feuille est vide.", "Ajoute des cubes ou des barres.");
           },
+          /** Pose une collection au hasard. */
           auHasard() {
-            const nb = entre(this.r, 0, 3),
-              nv = entre(this.r, 8, 24);
-            this.sc.poser(nb, nv, Math.floor(this.r() * 1e6));
+            const nombreBarres = entre(this.generateur, 0, 3),
+              nombreVrac = entre(this.generateur, 8, 24);
+            this.scene.poser(nombreBarres, nombreVrac, Math.floor(this.generateur() * 1e6));
             this.ecouter();
             this.compter();
           },
         };
 
         /* ---------- commandes ---------- */
-        $("#btnVoir").addEventListener("click", () => reveler());
-        $("#btnSuivant").addEventListener("click", suivant);
-        $("#btnRejouer").addEventListener("click", rejouer);
-        $("#btnGrouper").addEventListener("click", () => Manip.grouper());
-        function ouvrirReglages(pos) {
+        chercher("#btnVoir").addEventListener("click", () => reveler());
+        chercher("#btnSuivant").addEventListener("click", suivant);
+        chercher("#btnRejouer").addEventListener("click", rejouer);
+        chercher("#btnGrouper").addEventListener("click", () => Manip.grouper());
+        /** Ouvre le panneau des réglages (nombre de questions par série). */
+        function ouvrirReglages(position) {
           Canevas.panneau(
             `<h3>Réglages</h3>
-    <div class="cvLig"><span class="cvNom">Questions par série</span>${seg("segSerie", S.serie, [
+    <div class="cvLig"><span class="cvNom">Questions par série</span>${seg("segSerie", etat.serie, [
       [6, "6"],
       [8, "8"],
       [10, "10"],
     ])}</div>
     <p class="cvNote">Les réglages sont gardés dans le dossier de la classe.</p>`,
-            pos
+            position
           );
           document.querySelectorAll("#segSerie button").forEach(
-            b =>
-              (b.onclick = () => {
-                S.serie = +b.dataset.v;
+            bouton =>
+              (bouton.onclick = () => {
+                etat.serie = +bouton.dataset.v;
                 sauver();
-                document.querySelectorAll("#segSerie button").forEach(x => {
-                  x.classList.toggle("on", x === b);
-                  x.setAttribute("aria-pressed", x === b);
+                document.querySelectorAll("#segSerie button").forEach(autreBouton => {
+                  autreBouton.classList.toggle("on", autreBouton === bouton);
+                  autreBouton.setAttribute("aria-pressed", autreBouton === bouton);
                 });
                 Canevas.glisser();
-                if (S.mode !== "manipuler") nouvelleSerie();
+                if (etat.mode !== "manipuler") nouvelleSerie();
               })
           );
         }
-        function ouvrirAide(pos) {
+        /** Ouvre le panneau d'aide. */
+        function ouvrirAide(position) {
           Canevas.panneau(
             `<h3>La dizaine cachée</h3>
     <p><b>Manipuler</b> : on ouvre une barre (elle part en vrac), on groupe dix cubes en vrac (ils se rangent en barre). La dizaine reste une dizaine.</p>
@@ -2389,19 +2599,19 @@
     <p><b>Combien ?</b> : on écrit sur l'ardoise les dizaines, les unités, puis le nombre.</p>
     <p><b>Pareil ?</b> : une barre d'un côté, dix cubes en vrac de l'autre : est-ce autant ?</p>
     <p class="cvNote">Touches : 1 et 2 pour choisir · Espace pour voir (ou grouper) · Entrée pour la question suivante · R pour revoir le rangement.</p>`,
-            pos
+            position
           );
         }
         document.addEventListener("keydown", e => {
           if (e.target.closest && e.target.closest("input,textarea")) return;
           if (e.key === " ") {
             e.preventDefault();
-            if (S.mode === "manipuler") Manip.grouper();
-            else if (!S.revele) reveler();
+            if (etat.mode === "manipuler") Manip.grouper();
+            else if (!etat.revele) reveler();
             return;
           }
           if (e.key === "Enter" || e.key === "ArrowRight") {
-            if (S.revele && !S.enCours) {
+            if (etat.revele && !etat.enCours) {
               e.preventDefault();
               suivant();
             }
@@ -2411,32 +2621,32 @@
             rejouer();
             return;
           }
-          const n = parseInt(e.key, 10);
-          if (n >= 1) {
-            const d = choixDefs()[n - 1];
-            if (d && !d.info) choisir(d.v);
+          const chiffre = parseInt(e.key, 10);
+          if (chiffre >= 1) {
+            const definition = choixDefs()[chiffre - 1];
+            if (definition && !definition.info) choisir(definition.valeurChoix);
           }
         });
         let minuteur = null;
         addEventListener("resize", () => {
           clearTimeout(minuteur);
           minuteur = setTimeout(() => {
-            S.scenes.forEach(sc => sc.instant());
-            if (Manip.sc && S.mode === "manipuler") Manip.sc.instant();
+            etat.scenes.forEach(scene => scene.instant());
+            if (Manip.scene && etat.mode === "manipuler") Manip.scene.instant();
           }, 160);
         });
 
         /* ---------- démarrage ---------- */
         (async () => {
           await Donnees.demarrer();
-          const r = await Donnees.lire();
-          if (["manipuler", "cachee", "combien", "pareil"].includes(r.mode)) S.mode = r.mode;
-          if ([20, 59, 99].includes(r.max)) S.max = r.max;
-          if (["vrac", "barres"].includes(r.rangement)) S.rangement = r.rangement;
-          if ([6, 8, 10].includes(r.serie)) S.serie = r.serie;
-          if (typeof r.ecrire === "boolean") S.ecrire = r.ecrire;
-          if (["cubes", "sachets"].includes(r.materiel)) S.materiel = r.materiel;
-          if (typeof r.flash === "boolean") S.flash = r.flash;
+          const reglagesLus = await Donnees.lire();
+          if (["manipuler", "cachee", "combien", "pareil"].includes(reglagesLus.mode)) etat.mode = reglagesLus.mode;
+          if ([20, 59, 99].includes(reglagesLus.max)) etat.max = reglagesLus.max;
+          if (["vrac", "barres"].includes(reglagesLus.rangement)) etat.rangement = reglagesLus.rangement;
+          if ([6, 8, 10].includes(reglagesLus.serie)) etat.serie = reglagesLus.serie;
+          if (typeof reglagesLus.ecrire === "boolean") etat.ecrire = reglagesLus.ecrire;
+          if (["cubes", "sachets"].includes(reglagesLus.materiel)) etat.materiel = reglagesLus.materiel;
+          if (typeof reglagesLus.flash === "boolean") etat.flash = reglagesLus.flash;
           await Canevas.monter({
             nom: "La dizaine cachée",
             icone: document.getElementById("iconeDizaine")?.innerHTML || "",
@@ -2446,10 +2656,11 @@
               { id: "combien", nom: "Combien ?", icone: "ardoise" },
               { id: "pareil", nom: "Pareil ?", icone: "comparer" },
             ],
-            mode: S.mode,
+            mode: etat.mode,
+            /** Change de mode, l'enregistre et lance une nouvelle série. */
             surMode: id => {
-              if (id !== S.mode) {
-                S.mode = id;
+              if (id !== etat.mode) {
+                etat.mode = id;
                 sauver();
                 nouvelleSerie();
               }
@@ -2463,8 +2674,8 @@
               majOptions();
             });
         })();
-        window.__dizaine = S; // pour les essais (tests/essai.py) : état, et une question posée à la main
-        window.__poser = q => afficher(q);
+        window.__dizaine = etat; // pour les essais (tests/essai.py) : état, et une question posée à la main
+        window.__poser = enonce => afficher(enonce);
       })();
     </script>
   </body>

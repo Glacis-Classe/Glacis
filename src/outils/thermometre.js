@@ -3,7 +3,7 @@
    Données : lit et écrit la section « thermo » des préférences (dont la valeur).
    Accroches : affiché par outils-permanents.js (entrée « thermometre » de OUTILS) ; température dite en lettres par
      coeur/nombres-en-lettres.js. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { enLettres } from "../coeur/nombres-en-lettres.js";
@@ -109,25 +109,26 @@ const Thermometre = {
   /** Dessine le contenu du tiroir des réglages : plage, bornes et graduations (en mode libre), repères. */
   dessinerTiroir(zone) {
     const preferences = this.prefs();
-    zone.innerHTML =
-      `<div class="grpNom">Plage</div><select id="thermometrePlage" aria-label="Plage de températures">${Object.entries(
-        THERMO_PRESETS
-      )
-        .map(
-          ([cle, preset]) =>
-            `<option value="${cle}"${preferences.preset === cle ? " selected" : ""}>${esc(preset.nom)}</option>`
-        )
-        .join("")}</select>
+    zone.innerHTML = html`<div class="grpNom">Plage</div><select id="thermometrePlage" aria-label="Plage de températures">${Object.entries(
+      THERMO_PRESETS
+    ).map(
+      ([cle, preset]) =>
+        html`<option value="${cle}"${preferences.preset === cle ? html` selected` : ""}>${preset.nom}</option>`
+    )}</select>
       ${
         preferences.preset === "perso"
-          ? `<div class="grpNom">De</div><input type="number" id="thermometreMinimum" value="${preferences.min}" step="1" aria-label="Début de l'échelle">
+          ? html`<div class="grpNom">De</div><input type="number" id="thermometreMinimum" value="${preferences.min}" step="1" aria-label="Début de l'échelle">
         <div class="grpNom">À</div><input type="number" id="thermometreMaximum" value="${preferences.max}" step="1" aria-label="Fin de l'échelle">
-        <div class="grpNom">Graduations</div><select id="thermometrePas" aria-label="Écart entre deux ` +
-            `graduations">${[0.1, 0.5, 1, 2, 5, 10].map(pas => `<option value="${pas}"${preferences.pas === pas ? " selected" : ""}>${String(pas).replace(".", ",")} °C</option>`).join("")}</select>`
+        <div class="grpNom">Graduations</div><select id="thermometrePas" aria-label="Écart entre deux graduations">${[
+          0.1, 0.5, 1, 2, 5, 10,
+        ].map(
+          pas => html`<option
+          value="${pas}"${preferences.pas === pas ? html` selected` : ""}>${String(pas).replace(".", ",")} °C</option>`
+        )}</select>`
           : ""
       }
-      <label class="caseACocher" title="0 °C : l'eau gèle · 100 °C : l'eau bout · 37 °C : le corps">` +
-      `<input type="checkbox" id="thermometreReperes"${preferences.reperes ? " checked" : ""}> repères (eau, corps)</label>`;
+      <label class="caseACocher" title="0 °C : l'eau gèle · 100 °C : l'eau bout · 37 °C : le corps"><input type="checkbox" id="thermometreReperes"${preferences.reperes ? html` checked` : ""}> \
+repères (eau, corps)</label>`;
     this.brancherReglages(zone);
     $("#thermometreReperes", zone).onchange = evenement => {
       this.regler(x => (x.reperes = evenement.target.checked));
@@ -159,16 +160,16 @@ const Thermometre = {
     this.dessiner();
   },
   contenuHtml() {
-    return `<div class="thermometreCarte"><div class="thMain"><svg class="thSvg" id="thermometreDessinSvg" viewBox="0 0 170 640"></svg>
+    return html`<div class="thermometreCarte"><div class="thMain"><svg class="thSvg" id="thermometreDessinSvg" viewBox="0 0 170 640"></svg>
         <div class="thVal"><div class="thNum" id="thermometreNombre"></div><div class="thMots" id="thMots"></div></div></div></div>`;
   },
   /* en bas : l'action principale (une température au hasard) et les commandes en icônes */
   capsuleHtml(preferences) {
     const bouton = (att, nom, icone, actif) =>
-      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
-    return `${bouton('data-thermometre-sens="-1"', "Baisser", "bas")}${bouton('data-thermometre-sens="1"', "Monter", "haut")}
-      <button class="btn actionPrincipale" id="thAlea" title="Une température au hasard, valeur cachée">${svg("de", "iconeSvg iconeDansTexte")}Au hasard</button>
-      ${bouton('id="thCach"', "Montrer ou cacher la valeur", preferences.cacher ? "cache" : "oeil", !preferences.cacher)}`;
+      html`<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${nom}" aria-label="${nom}">${html.brut(svg(icone))}</button>`;
+    return html`${bouton(html`data-thermometre-sens="-1"`, "Baisser", "bas")}${bouton(html`data-thermometre-sens="1"`, "Monter", "haut")}
+      <button class="btn actionPrincipale" id="thAlea" title="Une température au hasard, valeur cachée">${html.brut(svg("de", "iconeSvg iconeDansTexte"))}Au hasard</button>
+      ${bouton(html`id="thCach"`, "Montrer ou cacher la valeur", preferences.cacher ? "cache" : "oeil", !preferences.cacher)}`;
   },
   /* le choix de la plage et, en mode libre, ses bornes et ses graduations */
   brancherReglages(zone) {
@@ -295,13 +296,14 @@ const Thermometre = {
     // la zone du froid (sous 0), les graduations, les repères, puis le tube et son liquide
     const xTube = ABSCISSE_DU_TUBE,
       largeurTube = LARGEUR_DU_TUBE;
-    let trace = "";
+    let traceHtml = "";
     if (preferences.min < 0)
-      trace += `<rect x="${xTube + largeurTube}" y="${y(Math.min(0, preferences.max))}" width="${170 - xTube - largeurTube}" height="${this.Y1 - y(Math.min(0, preferences.max))}" class="thFroid"/>`;
-    trace += this.graduations(preferences, y);
-    if (preferences.reperes) trace += this.reperes(preferences, y);
-    trace += this.tube(y(preferences.valeur));
-    dessin.innerHTML = trace;
+      traceHtml += `<rect x="${xTube + largeurTube}" y="${y(Math.min(0, preferences.max))}" width="${170 - xTube - largeurTube}" height="${this.Y1 - y(Math.min(0, preferences.max))}"
+        class="thFroid"/>`;
+    traceHtml += this.graduations(preferences, y);
+    if (preferences.reperes) traceHtml += this.reperes(preferences, y);
+    traceHtml += this.tube(y(preferences.valeur));
+    dessin.innerHTML = html.brut(traceHtml);
     this.ecrireLaTemperature(preferences);
   },
   /* les graduations : un trait par pas, plus long tous les 5 ou 10 degrés, où le nombre est écrit */

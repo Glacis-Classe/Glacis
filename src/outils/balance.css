@@ -1,6 +1,18 @@
 /* Balance : plateaux, fléau, masses, problèmes.
    Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt : elle complète les feuilles lues avant
    elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --balance-blanc: #ffffff;
+  --balance-bleu-fonce: #1d2733;
+  --balance-bleu-pale: #e8f0fd;
+  --balance-brun: #6b4b2a;
+  --balance-brun-fonce: #3d2b17;
+  --balance-jaune: #d9a400;
+  --balance-jaune-pale: #fff3c4;
+  --balance-orange: #8a6d3b;
+  --balance-orange-clair: #f1e2c4;
+}
 /* ---------- Balance ---------- */
 #p-balance > .pbody {
   padding: 0 0.9rem 0.8rem;
@@ -56,29 +68,29 @@
 .balJt {
   min-width: 3rem;
   height: 2.8rem;
-  border: 2px solid #8a6d3b;
-  border-radius: 0.4rem;
-  background: #f1e2c4;
+  border: 2px solid var(--balance-orange);
+  border-radius: var(--rf-r-s);
+  background: var(--balance-orange-clair);
   font-size: 1.05rem;
   font-weight: 700;
   padding: 0 0.5rem;
 }
 .balJt.tn {
-  background: #e8f0fd;
-  border-color: #2f6fd6;
+  background: var(--balance-bleu-pale);
+  border-color: var(--rf-sel);
   color: #1d5fd0;
   font-size: 1.3rem;
 }
 .balJt.multiplicationEnsemble {
-  background: #fff3c4;
-  border-color: #d9a400;
+  background: var(--balance-jaune-pale);
+  border-color: var(--balance-jaune);
   color: #8a6500;
   font-size: 1.4rem;
 }
 .balJt.to {
-  background: #fff;
+  background: var(--balance-blanc);
   border-color: var(--line);
-  border-radius: 1.4rem;
+  border-radius: var(--rf-r-l);
   font-size: 1.5rem;
 }
 .balJt:hover {
@@ -157,16 +169,16 @@
   box-shadow: var(--rf-ombre-l);
 }
 .balPied {
-  fill: #6b4b2a;
+  fill: var(--balance-brun);
 }
 .balMat {
-  fill: #8a6d3b;
+  fill: var(--balance-orange);
 }
 .balPiv {
-  fill: #3d2b17;
+  fill: var(--balance-brun-fonce);
 }
 .balFl {
-  stroke: #3d2b17;
+  stroke: var(--balance-brun-fonce);
   stroke-width: 9;
   stroke-linecap: round;
 }
@@ -186,7 +198,7 @@
 }
 .balPla {
   fill: #c9a86a;
-  stroke: #6b4b2a;
+  stroke: var(--balance-brun);
   stroke-width: 2;
 }
 .balIt {
@@ -197,27 +209,27 @@
   opacity: 0.3;
 }
 .balIt rect {
-  fill: #f1e2c4;
-  stroke: #8a6d3b;
+  fill: var(--balance-orange-clair);
+  stroke: var(--balance-orange);
   stroke-width: 1.5;
 }
 .balIt.tn rect {
-  fill: #e8f0fd;
-  stroke: #2f6fd6;
+  fill: var(--balance-bleu-pale);
+  stroke: var(--rf-sel);
 }
 .balIt.multiplicationEnsemble rect {
-  fill: #fff3c4;
-  stroke: #d9a400;
+  fill: var(--balance-jaune-pale);
+  stroke: var(--balance-jaune);
 }
 .balIt.to rect {
-  fill: #fff;
+  fill: var(--balance-blanc);
   stroke: #b9bfc6;
 }
 .balLab {
   text-anchor: middle;
   dominant-baseline: central;
   font-weight: 700;
-  fill: #1d2733;
+  fill: var(--balance-bleu-fonce);
 }
 .balEmo {
   text-anchor: middle;
@@ -233,5 +245,5 @@
   text-anchor: middle;
   font-size: 30px;
   font-weight: 700;
-  fill: #1d2733;
+  fill: var(--balance-bleu-fonce);
 }

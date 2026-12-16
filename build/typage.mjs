@@ -12,7 +12,7 @@
       build/typage-strict.txt n'y ont aucune erreur. C'est un cliquet : un module de la liste ne peut plus en sortir ;
       « --ecrire » ajoute ceux qui deviennent propres, il n'en retire jamais. Les autres modules attendent leur tour.
    3. Aucun @ts-ignore, @ts-expect-error ni @ts-nocheck dans src/ (plafond 0) : un défaut trouvé se corrige, ou se
-      note dans docs/DETTES_ET_PISTES.md, il ne se cache pas.
+      note dans la documentation, il ne se cache pas.
    Pourquoi par l'outil de TypeScript plutôt que par la commande tsc : un seul passage pour les deux modes, et un bilan
    en français, module par module. « npm run types » lance tsc lui-même, pour lire ses messages complets. */
 import fs from "node:fs";

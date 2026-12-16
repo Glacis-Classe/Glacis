@@ -1,4 +1,12 @@
 /* Journée : case « faite » devant chaque activité */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --faites-blanc: #fff;
+  --faites-vert: #2e9e5b;
+  --faites-orange: #d9891f;
+  --faites-rouge: #c0392b;
+  --faites-gris: #7a838e;
+}
 #rows.avecCaseFaite .row {
   grid-template-columns: 7.4rem 2.6rem 1fr;
 }
@@ -32,22 +40,22 @@
 .rowCk i {
   width: 1.45rem;
   height: 1.45rem;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   border: 2px solid #9aa6b2;
-  background: #fff;
+  background: var(--faites-blanc);
   display: grid;
   place-items: center;
   font-style: normal;
   font-weight: 800;
   font-size: 1rem;
-  color: #fff;
+  color: var(--faites-blanc);
   transition:
     background 0.15s,
     border-color 0.15s,
     transform 0.15s;
 }
 .rowCk:hover i {
-  border-color: var(--accent, #2f6fd6);
+  border-color: var(--accent);
   transform: scale(1.06);
 }
 .rowCk input:focus-visible {
@@ -59,30 +67,30 @@
 }
 .rowCk.fait i,
 .rowCk input:checked + i {
-  background: #2e9e5b;
-  border-color: #2e9e5b;
+  background: var(--faites-vert);
+  border-color: var(--faites-vert);
 }
 .rowCk input:checked + i::before {
   content: "✓";
 }
 .rowCk.partiel i {
   background: #fff4e0;
-  border-color: #d9891f;
-  color: #d9891f;
+  border-color: var(--faites-orange);
+  color: var(--faites-orange);
 }
 .rowCk.partiel i::before {
   content: "½";
 }
 .rowCk.nonfait i {
-  border-color: #c0392b;
-  color: #c0392b;
+  border-color: var(--faites-rouge);
+  color: var(--faites-rouge);
 }
 .rowCk.nonfait i::before {
   content: "✕";
 }
 .rowCk.passe i {
-  border-color: #7a838e;
-  color: #7a838e;
+  border-color: var(--faites-gris);
+  color: var(--faites-gris);
 }
 .rowCk.passe i::before {
   content: "↷";

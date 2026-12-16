@@ -1,6 +1,10 @@
 /* Minuteur : disque, réglages, couleurs, minuteur flottant.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --minuteur-blanc: #ffffff;
+}
 /* Minuteur : le disque prend toute la place laissée par les commandes (zone mesurée .mnZ) ; réglages repliables,
    repliés pendant le décompte. Disque plein (la durée choisie) ou cadran de 60 minutes, minutes dans le sens des
    aiguilles ; la part colorée part de midi dans le sens des aiguilles et se vide vers midi. */
@@ -48,7 +52,7 @@
   border-radius: 50%;
   color: var(--rf-texte);
   background: conic-gradient(var(--tcol) calc(var(--p, 1) * 1turn), #f1f2f4 0);
-  border: 0.35rem solid #fff;
+  border: 0.35rem solid var(--minuteur-blanc);
   box-shadow:
     0 0 0 2px var(--line),
     inset 0 0 0 2px rgba(0, 0, 0, 0.05);
@@ -189,7 +193,7 @@
   width: 1.7rem;
   height: 1.7rem;
   border-radius: 50%;
-  border: 3px solid #fff;
+  border: 3px solid var(--minuteur-blanc);
   box-shadow: 0 0 0 2px var(--line);
 }
 .echantillonCouleur.on {

@@ -13,7 +13,7 @@
      tablette est un quadrillage rectangulaire, la représentation de référence de la multiplication à l'école. Les couleurs
      des apparences sont posées par ce module (variables CSS de la tablette), la feuille de style n'en écrit aucune.
      Mouvements par coeur/physique.js. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Physique } from "../coeur/physique.js";
 
@@ -67,16 +67,16 @@ const Tablette = {
     this.colonnes = Math.max(1, Math.min(COTE_MAXIMUM, gardes.colonnes));
     this.apparence = APPARENCES.some(choix => choix.id === gardes.apparence) ? gardes.apparence : "chocolat";
     this.dejaDessines = new Set();
-    corps.innerHTML = `<div class="multiplicationEnsemble mtMode">
+    corps.innerHTML = html`<div class="multiplicationEnsemble mtMode">
       <div class="tmBar mtOptions"><span class="small">Apparence :</span>
         <span class="boutonsSegmentes" id="mtApparence">${APPARENCES.map(
           choix =>
-            `<button type="button" class="btn${choix.id === this.apparence ? " on" : ""}" data-apparence="${choix.id}">${esc(choix.nom)}</button>`
-        ).join("")}</span>
+            html`<button type="button" class="btn${choix.id === this.apparence ? " on" : ""}" data-apparence="${choix.id}">${choix.nom}</button>`
+        )}</span>
         <span class="mtDroite">
-          <button type="button" class="btn" id="mtQuart" title="Un quart de tour : rangées et colonnes s'échangent">${svg("quartDeTour", "iconeSvg iconeDansTexte")}Quart de tour</button>
-          <button type="button" class="btn" id="mtRangees" title="Allumer les rangées une à une">${svg("rangees", "iconeSvg iconeDansTexte")}Compter par rangées</button>
-          <button type="button" class="btnIc" id="mtCacher" aria-pressed="false" title="Cacher le résultat" aria-label="Cacher le résultat">${svg("cache")}</button>
+          <button type="button" class="btn" id="mtQuart" title="Un quart de tour : rangées et colonnes s'échangent">${html.brut(svg("quartDeTour", "iconeSvg iconeDansTexte"))}Quart de tour</button>
+          <button type="button" class="btn" id="mtRangees" title="Allumer les rangées une à une">${html.brut(svg("rangees", "iconeSvg iconeDansTexte"))}Compter par rangées</button>
+          <button type="button" class="btnIc" id="mtCacher" aria-pressed="false" title="Cacher le résultat" aria-label="Cacher le résultat">${html.brut(svg("cache"))}</button>
         </span></div>
       <div class="mtScene"><div class="mtCadre" id="mtCadre">
         <div class="mtTablette" id="mtTablette"></div>
@@ -193,16 +193,18 @@ const Tablette = {
       nouveaux = [];
     tablette.style.setProperty("--colonnes", this.colonnes);
     this.poserApparence();
-    let carres = "";
+    const carres = [];
     for (let rangee = 0; rangee < this.rangees; rangee++)
       for (let colonne = 0; colonne < this.colonnes; colonne++) {
         const cle = `${rangee}-${colonne}`,
           couleur = COULEURS_DES_RANGEES[rangee % COULEURS_DES_RANGEES.length];
         presents.add(cle);
         if (!this.dejaDessines.has(cle)) nouveaux.push(cle);
-        carres += `<span class="mtCarre" data-cle="${cle}" data-rangee="${rangee}" style="--couleur:${couleur}"></span>`;
+        carres.push(
+          html`<span class="mtCarre" data-cle="${cle}" data-rangee="${rangee}" style="--couleur:${couleur}"></span>`
+        );
       }
-    tablette.innerHTML = carres;
+    tablette.innerHTML = html`${carres}`;
     for (const cle of nouveaux) {
       const carre = $(`[data-cle="${cle}"]`, tablette);
       if (this.dejaDessines.size) Physique.souder(carre, { largeur: -0.7, hauteur: -0.7, opacite: 0.3, duree: 360 });
@@ -216,7 +218,7 @@ const Tablette = {
       cache = this.resultatCache && totalEnCours === undefined ? " cache" : "",
       phrase = `${this.rangees} rangée${this.rangees > 1 ? "s" : ""} de ${this.colonnes}`;
     $("#mtEgalite", this.corps).innerHTML =
-      `${this.rangees} × ${this.colonnes} = <span class="mtResultat${cache}">${produit}</span> <small class="mtPhrase">${esc(phrase)}</small>`;
+      html`${this.rangees} × ${this.colonnes} = <span class="mtResultat${cache}">${produit}</span> <small class="mtPhrase">${phrase}</small>`;
   },
   /** Cache ou montre le résultat. */
   basculerResultat(bouton) {

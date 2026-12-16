@@ -6,31 +6,34 @@
 import { demarre } from "./application.js";
 import { AppliBureau } from "./appli-bureau.js";
 
+/** @type {?AudioContext} */
 let audioCtx = null;
 /** Le contexte audio de la page, créé au premier son : un seul pour toute la page (le navigateur en limite le nombre).
  *  Les autres modules l'obtiennent par cette fonction au lieu d'écrire audioCtx. */
 function contexteAudio() {
-  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx = audioCtx || new (window.AudioContext || /** @type {typeof AudioContext} */ (window.webkitAudioContext))();
   return audioCtx;
 }
 /** Joue des notes. @param {Array<[number, number, number, number?]>} notes fréquence, début, durée (secondes), volume */
 function son(notes) {
   try {
-    contexteAudio();
-    const depart = audioCtx.currentTime;
+    const audio = contexteAudio(),
+      depart = audio.currentTime;
     notes.forEach(([frequence, debut, duree, vol = 0.25]) => {
-      const oscillateur = audioCtx.createOscillator(),
-        gain = audioCtx.createGain();
+      const oscillateur = audio.createOscillator(),
+        gain = audio.createGain();
       oscillateur.type = "sine";
       oscillateur.frequency.value = frequence;
       gain.gain.setValueAtTime(0, depart + debut);
       gain.gain.linearRampToValueAtTime(vol, depart + debut + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, depart + debut + duree);
-      oscillateur.connect(gain).connect(audioCtx.destination);
+      oscillateur.connect(gain).connect(audio.destination);
       oscillateur.start(depart + debut);
       oscillateur.stop(depart + debut + duree + 0.05);
     });
-  } catch {}
+  } catch {
+    // son impossible (pas de carte son, navigateur qui le refuse avant un geste) : la classe continue sans bip
+  }
 }
 /** Les notes de fin du minuteur. */
 const SON_FIN = [
@@ -52,7 +55,9 @@ async function garderEcranAllume() {
   try {
     if ("wakeLock" in navigator && document.visibilityState === "visible")
       _verrouEcran = await navigator.wakeLock.request("screen");
-  } catch {}
+  } catch {
+    // écran allumé refusé (batterie faible, onglet caché) : le redemander au retour au premier plan suffit
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && demarre) garderEcranAllume();
@@ -69,7 +74,10 @@ function pleinEcran() {
 }
 /* le bouton du dock s'allume tant que la page est en plein écran (aussi quand on en sort par Échap) */
 document.addEventListener("fullscreenchange", () =>
-  document.querySelector('.boutonLateral[data-act="ecran"]').classList.toggle("on", !!document.fullscreenElement)
+  /** @type {HTMLElement} */ (document.querySelector('.boutonLateral[data-act="ecran"]')).classList.toggle(
+    "on",
+    !!document.fullscreenElement
+  )
 );
 
 export { contexteAudio, son, SON_FIN, SON_ALERTE, garderEcranAllume, pleinEcran };

@@ -23,7 +23,7 @@
   padding: 0.2rem;
   border: 0;
   background: transparent;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   cursor: pointer;
 }
 #rsSauver .outTuile {
@@ -100,7 +100,7 @@
   margin: 0;
   padding: 0.6rem;
   border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
-  border-radius: 1.1rem;
+  border-radius: var(--rf-r-l);
   color: var(--ink);
   font-family:
     Glacis Lecture,
@@ -127,7 +127,7 @@
   align-items: center;
   gap: 0.15rem;
   padding: 0.2rem;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
 }
 .rsItem:hover {
   background: var(--soft);
@@ -145,7 +145,7 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
 }
 /* séances rangées par groupes, comme « Lier une séance » de Préparer (journee/seances-liees.css) : titre du groupe,
    tuile de la couleur de la séance (14 novembre 2026) */
@@ -219,7 +219,7 @@
   height: 2.15rem;
   padding: 0.45rem;
   border: 0;
-  border-radius: 0.55rem;
+  border-radius: var(--rf-r-s);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -265,14 +265,14 @@
   flex: none;
   padding-bottom: 1.3rem;
   margin: 0 0.8rem 0.3rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: color-mix(in srgb, var(--soft) 26%, var(--paper));
 }
 #vueRituels .ritRegCadre .tbBar2 {
   border: 0;
   background: transparent;
   padding: 0.45rem 0.6rem 0.6rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   margin: 0;
   box-shadow: none;
   backdrop-filter: none;
@@ -295,7 +295,7 @@
   width: 4rem;
   height: 1.3rem;
   border: 0;
-  border-radius: 0 0 0.8rem 0.8rem;
+  border-radius: 0 0 var(--rf-r-m) var(--rf-r-m);
   background: color-mix(in srgb, var(--accent) 9%, var(--paper));
   color: var(--muted);
   font: inherit;

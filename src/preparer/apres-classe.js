@@ -15,7 +15,7 @@
    Pourquoi ainsi : ce module vient de journee/journee.js ; il ne s'affiche que dans Préparer et emploie la
      grille de Préparer, que la journée ne doit plus importer. brancherPrep est coupé en trois gestes. */
 
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import {
   dateTexte,
   heureTexte,
@@ -65,75 +65,70 @@ import { EditionDesCreneaux } from "./edition-creneaux.js";
 /* le bouton « Reporter la suite… » d'une activité pas (entièrement) faite et pas encore reportée */
 function boutonReporterHtml(statut, entree) {
   if (!["partiel", "nonfait", "passe"].includes(statut) || entree?.reporte) return "";
-  return `<button class="btn mini jxRepB" data-rep title="Reporter la suite à un autre jour">${svg("flecheCoude")} Reporter la suite…</button>`;
+  return html`<button class="btn mini jxRepB" data-rep title="Reporter la suite à un autre jour">${html.brut(svg("flecheCoude"))} Reporter la suite…</button>`;
 }
 
 /* une activité déjà reportée : le jour et l'activité où va la suite, et « annuler » */
 function reportFaitHtml(entree) {
   if (!entree?.reporte) return "";
   const jour = dateTexte(dateDuTexte(entree.reporte.date)).split(" ").slice(0, 3).join(" ");
-  return (
-    `<span class="jxRep">${svg("flecheCoude", "iconeSvg iconeDansTexte")}Reporté au ${esc(jour)} ` +
-    `(${esc(entree.reporte.titre)}) <button class="btn mini" data-annrep>annuler</button></span>`
-  );
+  return html`<span class="jxRep">${html.brut(svg("flecheCoude", "iconeSvg iconeDansTexte"))}Reporté au ${jour} (${entree.reporte.titre}) <button class="btn mini" data-annrep>annuler</button></span>`;
 }
 
 /* les trois boutons du bilan d'une activité : fait, en partie, pas fait */
 function statutsDuBilanHtml(statut) {
-  return ["fait", "partiel", "nonfait"]
-    .map(
-      statutPropose =>
-        `<button class="btn${statut === statutPropose ? " on" : ""}" data-statut-seance="${statutPropose}" ` +
-        `title="${esc(STATUTS[statutPropose].nom)}">${STATUTS[statutPropose].icone}</button>`
-    )
-    .join("");
+  return html`${["fait", "partiel", "nonfait"].map(
+    statutPropose =>
+      html`<button class="btn${statut === statutPropose ? " on" : ""}" data-statut-seance="${statutPropose}" title="${STATUTS[statutPropose].nom}">${STATUTS[statutPropose].icone}</button>`
+  )}`;
 }
 
 /* dans la fenêtre des reports : où ira la suite, ou pourquoi elle ne peut pas être reportée d'ici */
 function suiteDuReportHtml(libre, suggestion, creneau) {
-  if (libre) return `→ ${esc(dateTexte(suggestion.date))} · ${esc(plage(creneau))} · ${esc(creneau.titre)}`;
+  if (libre) return `→ ${dateTexte(suggestion.date)} · ${plage(creneau)} · ${creneau.titre}`;
   if (creneau) return "Ce créneau reçoit déjà une suite : à reporter depuis le bilan.";
   return "Aucun créneau de la même matière dans les quatre semaines : à reporter depuis le bilan.";
 }
 
 /* d'où vient le jour préparé (préparé ici, cahier journal, ou l'emploi du temps) et le bouton pour l'effacer */
 function sourceDuPlanHtml(plan) {
-  if (!plan) return `${svg("calendrier")} D'après l'emploi du temps : rien n'est encore préparé pour ce jour.`;
-  const source = /^Préparé/.test(plan.source || "") ? esc(plan.source) : "Préparé : " + esc(plan.source || "");
-  return (
-    `${svg("cahierJ")} ${source} ` +
-    `<button class="btn mini" id="apType" title="Effacer la préparation de ce jour">Revenir à l'emploi du temps</button>`
-  );
+  if (!plan)
+    return html`${html.brut(svg("calendrier"))} D'après l'emploi du temps : rien n'est encore préparé pour ce jour.`;
+  const source = /^Préparé/.test(plan.source || "") ? plan.source : "Préparé : " + (plan.source || "");
+  return html`${html.brut(svg("cahierJ"))} ${source} <button class="btn mini" id="apType" title="Effacer la préparation de ce jour">Revenir à l'emploi du temps</button>`;
 }
 
 /* les étiquettes du calendrier et les rappels du jour */
 function infosDuJourHtml(tags, rappels) {
   if (!(tags.length || rappels.length)) return "";
-  const rappelHtml = rappel =>
-    `<span class="jxRap">${rappel.type === "alarme" ? `${svg("cloche")} ${Rappels.heure(rappel.heure)}` : svg("notes")} ` +
-    `${esc(rappel.texte)}</span>`;
-  return `<div class="jxInfo">${tags.map(texte => Calendrier.tagHtml(texte)).join(" ")}${rappels.map(rappelHtml).join("")}</div>`;
+  /* un rappel du jour : son icône puis son texte */
+  const rappelHtml = rappel => {
+    const icone =
+      rappel.type === "alarme"
+        ? html`${html.brut(svg("cloche"))} ${Rappels.heure(rappel.heure)}`
+        : html.brut(svg("notes"));
+    return html`<span class="jxRap">${icone} ${rappel.texte}</span>`;
+  };
+  const etiquettes = tags.map(texte => html.brut(Calendrier.tagHtml(texte)));
+  return html`<div class="jxInfo">${etiquettes.flatMap((etiquette, i) => [i ? " " : "", etiquette])}${rappels.map(rappelHtml)}</div>`;
 }
 
 /* la pastille du niveau (cours double) ou de l'activité en parallèle d'une carte */
 function pastilleDeNiveauHtml(seance) {
   if (coursDouble()) {
     const deuxieme = seance.niveau && seance.niveau !== niveauxClasse()[0] ? " n2" : "";
-    return `<span class="pastilleNiveau${deuxieme}${seance.niveau ? "" : " tous"}">${esc(seance.niveau || "Tous")}</span>`;
+    return html`<span class="pastilleNiveau${deuxieme}${seance.niveau ? "" : " tous"}">${seance.niveau || "Tous"}</span>`;
   }
   if (seance.parallele)
-    return `<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`;
+    return html`<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`;
   return "";
 }
 
 /* une pause du jour : une bande rayée avec son heure, son titre et ses horaires */
 function carteDePauseHtml(seance, i) {
-  return (
-    `<div class="ligneJour journeePause" data-ci="${i}" style="--c:${couleur(seance.type)}" title="Cliquer : modifier">` +
-    `<span class="h" data-poi title="Glisser pour déplacer · clic : modifier">${heureTexte(minutesDepuisMinuit(seance.debut))}</span>` +
-    `<span class="jxPzT">${svg(seance.icone || "soleil")}<b class="creneauTitre">${esc(seance.titre)}</b>` +
-    `<span class="creneauPlage">${plage(seance)}</span></span></div>`
-  );
+  return html`<div class="ligneJour journeePause" data-ci="${i}" style="--c:${couleur(seance.type)}" title="Cliquer : modifier"><span class="h" \
+data-poi title="Glisser pour déplacer · clic : modifier">${heureTexte(minutesDepuisMinuit(seance.debut))}</span>\
+<span class="jxPzT">${html.brut(svg(seance.icone || "soleil"))}<b class="creneauTitre">${seance.titre}</b><span class="creneauPlage">${plage(seance)}</span></span></div>`;
 }
 
 /* ---------- l'écran « Après la classe » : Bilan (à gauche) et Préparer (à droite) ---------- */
@@ -225,11 +220,10 @@ const Apres = {
     if (!force && sig === this.sig) return;
     this.sig = sig;
     $("#vuePreparer .ppJour")?.remove(); // un seul #apBilan / #apPrep dans la page : Préparer redessine le sien à son ouverture
-    const bilan = dateBilan
-      ? `<div class="card journeeBilan" id="apBilan">${this.htmlBilan(dateBilan, donneesBilan)}</div>`
-      : "";
-    const preparation = datePrep ? this.htmlPrep(datePrep) : `<p class="small">Aucun jour de classe prévu.</p>`;
-    zone.innerHTML = `${bilan}<div class="card journeePreparation" id="apPrep">${preparation}</div>`;
+    const bilan =
+      dateBilan && html`<div class="card journeeBilan" id="apBilan">${this.htmlBilan(dateBilan, donneesBilan)}</div>`;
+    const preparation = datePrep ? this.htmlPrep(datePrep) : html`<p class="small">Aucun jour de classe prévu.</p>`;
+    zone.innerHTML = html`${bilan}<div class="card journeePreparation" id="apPrep">${preparation}</div>`;
     zone.classList.toggle("journeeSeule", !dateBilan);
     if (dateBilan) this.brancherBilan(dateBilan, donneesBilan, zone);
     if (datePrep) this.brancherPrep(datePrep, zone);
@@ -242,35 +236,33 @@ const Apres = {
     const ent = i => entreeBilan(journal, planJour[i], i);
     const faits = acts.filter(act => ent(act.i)?.statut).length,
       auj = memeJour(date, maintenant());
-    return (
-      `<div class="journeeEntete"><div><div class="etiquetteTitre">Bilan</div><h2>${auj ? "Aujourd'hui" : majuscule(dateTexte(date))}</h2></div>` +
-      `<span style="flex:1"></span>
-        <span class="small">${faits} / ${acts.length} renseignées</span>` +
-      `<button class="btn" id="apTout" title="Marquer comme faites toutes les activités pas encore renseignées">${svg("coche")} Tout le reste est fait</button></div>
-      ${
-        auj && this.prep === false && etatJournee().type === "apres"
-          ? `<p class="small jxAide">La journée est finie. ` +
-            `En une minute : cochez ce qui n'a pas été fait, notez ce qui compte, reportez ce qui reste à faire.</p>`
-          : ""
-      }
-      <div class="journeeListe">${acts.map(({ seance, i }) => this.ligneDuBilanHtml(seance, i, ent(i))).join("")}</div>`
-    );
+    const aide =
+      auj &&
+      this.prep === false &&
+      etatJournee().type === "apres" &&
+      html`<p class="small jxAide">La journée est finie. En une minute : cochez ce qui n'a pas été fait, notez ce qui compte, reportez ce qui reste à faire.</p>`;
+    const lignes = acts.map(({ seance, i }) => this.ligneDuBilanHtml(seance, i, ent(i)));
+    return html`<div class="journeeEntete"><div><div class="etiquetteTitre">Bilan</div><h2>${auj ? "Aujourd'hui" : majuscule(dateTexte(date))}</h2></div><span style="flex:1"></span>
+        <span class="small">${faits} / ${acts.length} renseignées</span><button class="btn" id="apTout" \
+title="Marquer comme faites toutes les activités pas encore renseignées">${html.brut(svg("coche"))} Tout le reste est fait</button></div>
+      ${aide}
+      <div class="journeeListe">${lignes}</div>`;
   },
   /* une activité du bilan : sa note, son report éventuel et les boutons fait / en partie / pas fait */
   ligneDuBilanHtml(seance, i, x) {
     const statut = x?.statut;
-    return (
-      `<div class="ligneJour${statut ? " st-" + statut : ""}" data-rang-ligne="${i}">
-          <div class="pictoActivite" style="background:${couleur(seance.type)}">${svg(seance.icone)}</div>
-          <div class="journeeTexte"><b>${esc(seance.titre)}</b>` +
-      `${seance.contenu || seance.detail ? `<span class="small">${esc(seance.contenu || seance.detail)}</span>` : ""}
-            <input class="jxNote" placeholder="Note (à reprendre, élèves à revoir…)" value="${esc(x?.note || "")}">
-            ${x?.noteRemplacant ? `<span class="small jxRemp">Remplaçant·e : ${esc(x.noteRemplacant)}</span>` : ""}
+    const detail =
+      (seance.contenu || seance.detail) && html`<span class="small">${seance.contenu || seance.detail}</span>`;
+    const remplacant = x?.noteRemplacant && html`<span class="small jxRemp">Remplaçant·e : ${x.noteRemplacant}</span>`;
+    return html`<div class="ligneJour${statut ? " st-" + statut : ""}" data-rang-ligne="${i}">
+          <div class="pictoActivite" style="background:${couleur(seance.type)}">${html.brut(svg(seance.icone))}</div>
+          <div class="journeeTexte"><b>${seance.titre}</b>${detail}
+            <input class="jxNote" placeholder="Note (à reprendre, élèves à revoir…)" value="${x?.note || ""}">
+            ${remplacant}
             ${boutonReporterHtml(statut, x)}
             ${reportFaitHtml(x)}</div>
           <div class="journeeStatut boutonsSegmentes">${statutsDuBilanHtml(statut)}</div>
-          </div>`
-    );
+          </div>`;
   },
   /** Branche les boutons du bilan. */
   brancherBilan(date, j, racine = document) {
@@ -374,23 +366,22 @@ const Apres = {
       sug = this.suggestion(dateDepart, seance),
       defaut = sug?.date || prochainJourDeClasse(dateDepart);
     const ligne = await Dialogue.ouvrir(
-      `<h3>↪ Reporter : ${esc(seance.titre)}</h3><p class="small">La suite sera écrite en tête du créneau choisi, dans la préparation de ce jour-là.</p>
+      html`<h3>↪ Reporter : ${seance.titre}</h3><p class="small">La suite sera écrite en tête du créneau choisi, dans la préparation de ce jour-là.</p>
       <label>Jour <input type="date" id="jourReport" value="${texteDeLaDate(defaut)}"></label> <label>Créneau <select id="reportJourneeCreneau"></select></label>
-      <label>Ce qu'il reste à faire <input type="text" id="reportJourneeTexte" value="${esc(seance.contenu || seance.titre)}" style="width:100%"></label>
+      <label>Ce qu'il reste à faire <input type="text" id="reportJourneeTexte" value="${seance.contenu || seance.titre}" style="width:100%"></label>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Reporter</button></div>`,
       (dialogue, fermer) => {
         dialogue.dataset.tour = "bilan.report"; // repère des tutoriels
         const remplir = () => {
           const x = dateDuTexte($("#jourReport", dialogue).value),
             planJour = (x && creneaux(x)) || [];
+          const choisi = sug && texteDeLaDate(sug.date) === texteDeLaDate(x) ? sug.j : -1;
           $("#reportJourneeCreneau", dialogue).innerHTML = planJour.length
-            ? planJour
-                .map(
-                  (creneau, j) =>
-                    `<option value="${j}"${sug && texteDeLaDate(sug.date) === texteDeLaDate(x) && sug.j === j ? " selected" : ""}>${plage(creneau)} · ${esc(creneau.titre)}</option>`
-                )
-                .join("")
-            : `<option value="">Pas de classe ce jour-là</option>`;
+            ? html`${planJour.map(
+                (creneau, j) =>
+                  html`<option value="${j}"${j === choisi ? html` selected` : ""}>${plage(creneau)} · ${creneau.titre}</option>`
+              )}`
+            : html`<option value="">Pas de classe ce jour-là</option>`;
         };
         remplir();
         $("#jourReport", dialogue).onchange = remplir;
@@ -407,7 +398,7 @@ const Apres = {
     if (!ligne) return;
     const creneau = await this.ecrireReport(dateDepart, i, ligne);
     if (!creneau) return toast("Ce créneau n'existe plus : rouvrez la fenêtre de report.", "warn");
-    toast(`Reporté au ${dateTexte(ligne.date)} (${esc(creneau.titre)}).`);
+    toast(html`Reporté au ${dateTexte(ligne.date)} (${creneau.titre}).`);
     this.rendre(etatJournee(), true);
   },
   /* écrit un report : r = {d (jour), j (rang dans creneaux(d)), t (ce qu'il reste à faire)} ; rend l'activité d'arrivée */
@@ -456,18 +447,16 @@ const Apres = {
       });
     if (!liste.length) return null;
     const ligne = await Dialogue.ouvrir(
-      `<h3>↪ Reporter la suite des activités</h3><p class="small">Bilan du ${dateTexte(dateDepart)}. La suite ` +
-        `de chaque activité cochée sera écrite en tête du créneau indiqué, dans la préparation de ce jour-là. ` +
-        `Rien n'est écrit avant « Reporter ».</p>
-      <div class="rpGroupe">${liste
-        .map(
-          ({ seance, i, x, sug, creneau, libre }) =>
-            `<label class="rpLigne${libre ? "" : " sans"}">` +
-            `<input type="checkbox" data-report-creneau="${i}"${libre ? " checked" : " disabled"}>` +
-            `<span><b>${esc(seance.titre)}</b> <span class="small">${esc((STATUTS[x.statut]?.nom || "").toLowerCase())}</span>
+      html`<h3>↪ Reporter la suite des activités</h3><p class="small">Bilan du ${dateTexte(dateDepart)}. La suite \
+de chaque activité cochée sera écrite en tête du créneau indiqué, dans la préparation de ce jour-là. \
+Rien n'est écrit avant « Reporter ».</p>
+      <div class="rpGroupe">${liste.map(
+        ({ seance, i, x, sug, creneau, libre }) =>
+          html`<label class="rpLigne${libre ? "" : " sans"}">\
+<input type="checkbox" data-report-creneau="${i}"${libre ? html` checked` : html` disabled`}>\
+<span><b>${seance.titre}</b> <span class="small">${(STATUTS[x.statut]?.nom || "").toLowerCase()}</span>
         <small>${suiteDuReportHtml(libre, sug, creneau)}</small></span></label>`
-        )
-        .join("")}</div>
+      )}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Reporter</button></div>`,
       (dialogue, fermer) => {
         dialogue.dataset.tour = "bilan.reports";
@@ -533,29 +522,27 @@ const Apres = {
     const premier = planJour.findIndex(
       seance => seance.type !== "pause" && !(seance.niveau && !niveauxClasse().includes(seance.niveau))
     ); // repère @prep.contenu
-    return (
-      `<div class="journeeEntete" data-tour="prep.date"><div><div class="etiquetteTitre">Préparer</div>` +
-      `<h2><button class="btn nav" data-jour-preparation="-1" title="Jour de classe ` +
-      `précédent">‹</button> ${majuscule(dateTexte(date))} ` +
-      `<button class="btn nav" data-jour-preparation="1" title="Jour de classe suivant">›</button></h2>` +
-      `</div><span style="flex:1"></span>
-        ${enCours ? `<button class="btn" id="apRetour">${svg("precedent")} Revenir à la journée en cours</button>` : ""}
-        ${
-          vue === "prep"
-            ? ""
-            : `<button class="btn" id="apWord" title="Créer le cahier journal Word de cette semaine, déjà rempli avec l'emploi du temps et ce qui est préparé">` +
-              `${svg("word")} Cahier journal Word</button>`
-        }<button class="btn" id="apVoir" title="Voir ` +
-      `cette journée sur l'Accueil, comme en classe (aperçu : rien n'est ` +
-      `enregistré)">${svg("oeil")} Voir en classe</button>
+    const retour = enCours
+      ? html`<button class="btn" id="apRetour">${html.brut(svg("precedent"))} Revenir à la journée en cours</button>`
+      : "";
+    const word =
+      vue === "prep"
+        ? ""
+        : html`<button class="btn" id="apWord" title="Créer le cahier journal Word de cette semaine, déjà rempli avec l'emploi du temps et ce qui est préparé">${html.brut(svg("word"))} Cahier \
+journal Word</button>`;
+    return html`<div class="journeeEntete" data-tour="prep.date"><div><div class="etiquetteTitre">Préparer</div>\
+<h2><button class="btn nav" data-jour-preparation="-1" title="Jour de classe précédent">‹</button> ${majuscule(dateTexte(date))} \
+<button class="btn nav" data-jour-preparation="1" title="Jour de classe suivant">›</button></h2>\
+</div><span style="flex:1"></span>
+        ${retour}
+        ${word}<button class="btn" id="apVoir" title="Voir cette journée sur l'Accueil, comme en classe (aperçu : rien n'est enregistré)">${html.brut(svg("oeil"))} Voir en classe</button>
         <span class="journeeEnteteVide"></span></div>
       <div class="jxSrc small"><span class="jxSrcL">${sourceDuPlanHtml(plan)}</span>
-        Ce qui est écrit ici ne vaut que pour ce jour : l'emploi du temps ne change pas. Un clic sur une ` +
-      `activité ouvre son panneau (titre, matière, horaires, description…), le même que dans l'emploi du temps.</div>
+        Ce qui est écrit ici ne vaut que pour ce jour : l'emploi du temps ne change pas. Un clic sur une \
+activité ouvre son panneau (titre, matière, horaires, description…), le même que dans l'emploi du temps.</div>
       ${infosDuJourHtml(tags, rap)}
-      <div class="journeeListe" data-tour="prep.liste">${Creneaux.html(planJour, (i, seance) => this.cartePrep(seance, i, i === premier, date))}<button class="btn edAdd" data-add title="Ajouter ` +
-      `une activité après la dernière">${svg("ajouter")} Ajouter une activité</button></div>`
-    );
+      <div class="journeeListe" data-tour="prep.liste">${Creneaux.html(planJour, (i, seance) => this.cartePrep(seance, i, i === premier, date))}<button class="btn edAdd" \
+data-add title="Ajouter une activité après la dernière">${html.brut(svg("ajouter"))} Ajouter une activité</button></div>`;
   },
   /* une activité du jour : la même carte que la grille de Préparer (11 novembre 2026) — teinte et liseré de la matière,
      horaire à côté du titre, description de l'emploi du temps, puis « Séance du jour » et « Matériel » à écrire ; une
@@ -565,18 +552,18 @@ const Apres = {
     if (seance.niveau && !niveauxClasse().includes(seance.niveau)) return "";
     const niveau = pastilleDeNiveauHtml(seance);
     if (seance.type === "pause") return carteDePauseHtml(seance, i);
-    return (
-      `<div class="ligneJour jxPrep${seance.report ? " jxRp" : ""}${seance.parallele ? " pll" : ""}" data-rang-ligne="${i}" data-ci="${i}" style="--c:${couleur(seance.type)}">
-      <span class="h" data-poi title="Glisser pour déplacer l'activité · clic : la modifier">${EdtChrono.pastille(seance, date)}${heureTexte(minutesDepuisMinuit(seance.debut))}</span>` +
-      `<div class="pictoActivite" style="background:${couleur(seance.type)}" title="Cliquer : modifier l'activité">${svg(seance.icone)}</div>
-      <div class="journeeTexte"><div class="journeeTitre" title="Cliquer : titre, matière, horaires, description…">${niveau}<b class="creneauTitre">${esc(seance.titre)}</b>` +
-      `<span class="creneauPlage">${plage(seance)}</span>${lieuTexte(seance) ? `<span class="lieuActivite">${esc(lieuTexte(seance))}</span>` : ""}</div>
-        ${seance.detail ? `<div class="journeeDetail">${esc(seance.detail)}</div>` : ""}
-        <textarea class="journeeContenu"${premier ? ' data-tour="prep.contenu"' : ""} rows="1" placeholder="Séance ` +
-      `du jour : ce que je fais ce jour-là" aria-label="Séance du jour">${esc(seance.contenu || "")}</textarea>
-        <input class="journeeMateriel" placeholder="Matériel à préparer" aria-label="Matériel" value="${esc(seance.materiel || "")}">
-        <span class="jxDocs"></span></div></div>`
-    );
+    const pastilleHtml = EdtChrono.pastille(seance, date),
+      lieu = lieuTexte(seance),
+      contenu = premier ? html` data-tour="prep.contenu"` : "";
+    return html`<div class="ligneJour jxPrep${seance.report ? " jxRp" : ""}${seance.parallele ? " pll" : ""}" data-rang-ligne="${i}" data-ci="${i}" style="--c:${couleur(seance.type)}">
+      <span class="h" data-poi title="Glisser pour déplacer l'activité · clic : la modifier">${html.brut(pastilleHtml)}${heureTexte(minutesDepuisMinuit(seance.debut))}</span>\
+<div class="pictoActivite" style="background:${couleur(seance.type)}" title="Cliquer : modifier l'activité">${html.brut(svg(seance.icone))}</div>
+      <div class="journeeTexte"><div class="journeeTitre" title="Cliquer : titre, matière, horaires, description…">${niveau}<b class="creneauTitre">${seance.titre}</b>\
+<span class="creneauPlage">${plage(seance)}</span>${lieu && html`<span class="lieuActivite">${lieu}</span>`}</div>
+        ${seance.detail && html`<div class="journeeDetail">${seance.detail}</div>`}
+        <textarea class="journeeContenu"${contenu} rows="1" placeholder="Séance du jour : ce que je fais ce jour-là" aria-label="Séance du jour">${seance.contenu || ""}</textarea>
+        <input class="journeeMateriel" placeholder="Matériel à préparer" aria-label="Matériel" value="${seance.materiel || ""}">
+        <span class="jxDocs"></span></div></div>`;
   },
   /** Branche les boutons de la préparation. */
   brancherPrep(date, racine = document) {
@@ -602,7 +589,7 @@ const Apres = {
     $("#apType", bloc)?.addEventListener("click", async () => {
       if (
         !(await Dialogue.confirmer(
-          `Effacer la préparation du ${esc(dateTexte(date))} et revenir à l'emploi du temps ?`,
+          html`Effacer la préparation du ${dateTexte(date)} et revenir à l'emploi du temps ?`,
           {
             ok: "Revenir à l'emploi du temps",
             danger: true,
@@ -610,7 +597,7 @@ const Apres = {
         ))
       )
         return;
-      const message = `${esc(majuscule(dateTexte(date)))} : retour à l'emploi du temps.`;
+      const message = html`${majuscule(dateTexte(date))} : retour à l'emploi du temps.`;
       await Annuler.lot(Annuler.texte(message), () => CahierJournal.effacerJour(date), message);
       this.rendre(etatJournee(), true);
     });
@@ -719,7 +706,7 @@ const Apres = {
         const k = el(
           "button",
           { class: "btn mini boutonDocumentCreneau" },
-          `${svg("fichier")} ${esc(document.nom.replace(/\.[^.]+$/, ""))}`
+          html`${html.brut(svg("fichier"))} ${document.nom.replace(/\.[^.]+$/, "")}`
         );
         k.onclick = async () => Visionneuse.ouvrirFichier(await document.h.getFile(), null, document.nom);
         $(".jxDocs", ligne).append(k);

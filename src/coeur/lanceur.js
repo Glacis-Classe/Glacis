@@ -19,7 +19,7 @@
 import { EDITION } from "./edition.js";
 import { Crochets } from "./crochets.js";
 import { Cadence } from "./cadence.js";
-import { $, el, esc } from "./page.js";
+import { $, el, esc, html } from "./page.js";
 import { svg } from "./icones.js";
 import { Prefs } from "./preferences.js";
 import { vue } from "./vues.js";
@@ -212,7 +212,8 @@ const Lanceur = {
         bouton.onclick = () => e.ouvrir();
         e.image?.().then(adresse => {
           if (adresse && bouton.isConnected)
-            $(".tuileBoutonLateral", bouton).innerHTML = `<span class="navImg"><img src="${adresse}" alt=""></span>`;
+            $(".tuileBoutonLateral", bouton).innerHTML =
+              html`<span class="navImg"><img src="${adresse}" alt=""></span>`;
         });
         if (!premier && !avant.has(cle) && !Mouv.reduit())
           bouton.animate(

@@ -1,4 +1,9 @@
 /* ---------- Préparer › Compteurs ---------- */
+/* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
+:root {
+  --cp-r-06: 0.6rem;
+  --cp-r-04: 0.4rem;
+}
 .cptPs {
   display: flex;
   flex-direction: column;
@@ -11,7 +16,7 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   border: 1px solid var(--line);
-  border-radius: 0.6rem;
+  border-radius: var(--cp-r-06);
   padding: 0.3rem 0.5rem;
   background: var(--paper);
 }
@@ -24,7 +29,7 @@
   font-size: 0.95rem;
   padding: 0.15rem 0.4rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--cp-r-04);
 }
 .cptFm .boutonsSegmentes {
   flex-wrap: wrap;

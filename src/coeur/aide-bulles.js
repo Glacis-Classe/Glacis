@@ -15,7 +15,9 @@ import { el, esc } from "./page.js";
 
 const ECART = 8; // espace entre une commande et sa bulle, en pixels
 
-/* deux rectangles {x, y, w, h} qui se touchent ou presque (à moins d'ECART) */
+/** La place d'une bulle posée, en pixels dans sa racine : gauche, haut, largeur, hauteur.
+ *  @typedef {{x: number, y: number, w: number, h: number}} PlaceDeBulle */
+/** Vrai si deux rectangles se touchent ou presque (à moins d'ECART). @param {PlaceDeBulle} premier @param {PlaceDeBulle} second */
 function seRecouvrent(premier, second) {
   return (
     premier.x < second.x + second.w + ECART &&
@@ -46,18 +48,19 @@ const AideBulles = {
     this.poser(racine, bulles);
     return true;
   },
-  /** Pose les bulles d'aide sur leurs cibles. */
+  /** Pose les bulles d'aide sur leurs cibles.
+   *  @param {HTMLElement} racine @param {{sur: string | HTMLElement, texte: string}[]} bulles */
   poser(racine, bulles) {
     this.retirer(racine);
     if (getComputedStyle(racine).position === "static") racine.style.position = "relative";
     const voile = el("div", { class: "aideVoile", role: "presentation" });
     racine.append(voile);
     const zone = racine.getBoundingClientRect(),
-      posees = [];
+      posees = /** @type {PlaceDeBulle[]} */ ([]);
     for (const uneBulle of bulles) {
       const cible = typeof uneBulle.sur === "string" ? racine.querySelector(uneBulle.sur) : uneBulle.sur;
       const rect = cible?.getBoundingClientRect();
-      if (!rect || !rect.width || !rect.height || getComputedStyle(cible).visibility === "hidden") continue;
+      if (!cible || !rect || !rect.width || !rect.height || getComputedStyle(cible).visibility === "hidden") continue;
       const n = posees.length + 1;
       const bulle = el(
         "div",
@@ -89,8 +92,11 @@ const AideBulles = {
       racine.dispatchEvent(new Event("aide:retiree")); // le « ? » de la fenêtre se désallume
     });
   },
+  /** Retire les bulles posées partout dans la page. */
   retirerTout() {
-    document.querySelectorAll(".aideVoile").forEach(voile => this.retirer(voile.parentElement));
+    document
+      .querySelectorAll(".aideVoile")
+      .forEach(voile => this.retirer(/** @type {HTMLElement} */ (voile.parentElement)));
   },
 };
 

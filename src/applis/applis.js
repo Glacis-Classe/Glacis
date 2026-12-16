@@ -23,7 +23,7 @@
      1 000 lignes de code ; les trois derniers se chargent après celui-ci (build/modules.txt). */
 import { DOSSIER_NOM, EDITION, MC, ModeRemplacant } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -162,7 +162,9 @@ const Applis = {
   retenirOnglet(id) {
     try {
       localStorage.setItem(this.CLE_ONGLET, id);
-    } catch {}
+    } catch {
+      // stockage plein ou refusé : l'onglet n'est pas retenu
+    }
   },
 
   /* ---------- panneau ---------- */
@@ -374,7 +376,7 @@ const Applis = {
     if (this.reglage) return this.rendreReglages(corps);
     this.rendreOnglets(fond, listeOnglets);
     if (!listeOnglets.length) {
-      corps.innerHTML = `<div class="apVide">${svg("rouage")}<b>Aucun onglet affiché</b><span>Le rouage, en haut à droite, permet de les choisir.</span></div>`;
+      corps.innerHTML = html`<div class="apVide">${html.brut(svg("rouage"))}<b>Aucun onglet affiché</b><span>Le rouage, en haut à droite, permet de les choisir.</span></div>`;
       return;
     }
     const { items, titre, onglet: onglet, choisissable } = await this.lireContenu(listeOnglets);
@@ -414,12 +416,10 @@ const Applis = {
     const bouton = onglet => {
       const choisi = onglet.id === this.onglet && !this.requete;
       const infoBulle = onglet.type === "dossier" ? "documents › " + onglet.chemin.join(" › ") : onglet.nom;
-      return (
-        `<button type="button" class="btnIc apOngB${choisi ? " on" : ""}" role="tab" aria-selected="${choisi}" aria-label="${esc(onglet.nom)}" ` +
-        `data-o="${esc(onglet.id)}" title="${esc(infoBulle)}">${svg(onglet.icone)}<span>${esc(onglet.nom)}</span></button>`
-      );
+      return html`<button type="button" class="btnIc apOngB${choisi ? " on" : ""}" role="tab" aria-selected="${choisi}" aria-label="${onglet.nom}"
+        data-o="${onglet.id}" title="${infoBulle}">${html.brut(svg(onglet.icone))}<span>${onglet.nom}</span></button>`;
     };
-    $("#appliOnglets", fond).innerHTML = onglets.map(bouton).join("");
+    $("#appliOnglets", fond).innerHTML = html`${onglets.map(bouton)}`;
     $("#appliOnglets", fond)
       .querySelectorAll("[data-o]")
       .forEach(bouton => (bouton.onclick = () => this.choisirOnglet(bouton.dataset.o)));
@@ -585,14 +585,11 @@ const Applis = {
       out = [];
     for (const onglet of listeOnglets) {
       if (onglet.type === "marques") continue; // ses éléments sont déjà dans leurs onglets
-      let trouves = [];
-      try {
-        const chemin = onglet.type === "dossier" ? onglet.chemin : [];
-        trouves =
-          onglet.type === "documents" || onglet.type === "dossier"
-            ? await this.elementsDocs(chemin, 3)
-            : await this.elements(onglet);
-      } catch {}
+      const chemin = onglet.type === "dossier" ? onglet.chemin : [];
+      // un dossier illisible ne donne aucun élément
+      const trouves = await (
+        onglet.type === "documents" || onglet.type === "dossier" ? this.elementsDocs(chemin, 3) : this.elements(onglet)
+      ).catch(() => []);
       for (const element of trouves) {
         if (element.nouveau) continue;
         const rangTrouve = this.rang(element, mots);
@@ -781,13 +778,13 @@ const Applis = {
       vignette:
         sorte === "img"
           ? async zoneIcone => {
-              try {
-                const adresse = URL.createObjectURL(await x.h.getFile());
-                this.urls.push(adresse);
-                if (zoneIcone?.isConnected)
-                  $(".vignetteAppli", zoneIcone).outerHTML =
-                    `<span class="vignetteAppli apImg apPhoto"><img src="${adresse}" alt=""></span>`;
-              } catch {}
+              // photo illisible : la vignette reste
+              const adresse = await x.h.getFile().then(URL.createObjectURL, () => null);
+              if (!adresse) return;
+              this.urls.push(adresse);
+              if (zoneIcone?.isConnected)
+                $(".vignetteAppli", zoneIcone).outerHTML =
+                  html`<span class="vignetteAppli apImg apPhoto"><img src="${adresse}" alt=""></span>`;
             }
           : null,
       ouvrir: () => this.fermer(() => this.ouvrirDoc(chemin, n, x.h, liste)),

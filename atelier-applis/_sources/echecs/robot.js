@@ -8,106 +8,222 @@
    Function » de Tomasz Michniewski (Chess Programming Wiki), publiée pour
    être réutilisée.
    ===================================================================== */
-function chercherCoup(M, fen, R, niveau){
-  const s0 = M.lireFen(fen); R = {...R, tour:true};
-  const coups0 = M.legaux(s0, R); if (!coups0.length) return null;
-  const hasard = l => l[Math.floor(Math.random() * l.length)];
-  const pick = m => ({de:m.de, a:m.a, promo:m.promo || null});
-  if (niveau <= 1){                     // débutant : au hasard, avec un faible pour les prises
-    const prises = coups0.filter(m => m.prise);
-    return pick(prises.length && Math.random() < .45 ? hasard(prises) : hasard(coups0));
+/** Cherche le meilleur coup du trait pour le niveau demandé (1 à 5) ; rend { de, a, promo } ou null s'il n'y a aucun coup. */
+function chercherCoup(moteur, fen, reglesDemandees, niveau) {
+  const etatDepart = moteur.lireFen(fen);
+  const regles = { ...reglesDemandees, tour: true };
+  const coupsDepart = moteur.legaux(etatDepart, regles);
+  if (!coupsDepart.length) return null;
+  const auHasard = liste => liste[Math.floor(Math.random() * liste.length)];
+  const versCoupSimple = coup => ({ de: coup.de, a: coup.a, promo: coup.promo || null });
+  if (niveau <= 1) {
+    // débutant : au hasard, avec un faible pour les prises
+    const prises = coupsDepart.filter(coup => coup.prise);
+    return versCoupSimple(prises.length && Math.random() < 0.45 ? auHasard(prises) : auHasard(coupsDepart));
   }
-  const VAL = {p:100, n:320, b:330, r:500, q:900, k:0};
-  const PST = {
-    p:[0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
-    n:[-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
-    b:[-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
-    r:[0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
-    q:[-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
-    k:[-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
-    kf:[-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50],
+  const VALEUR_DES_PIECES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  const TABLES_DE_POSITION = {
+    p: [
+      0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5,
+      5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    n: [
+      -50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30, -30, 5,
+      15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20,
+      -40, -50, -40, -30, -30, -30, -30, -40, -50,
+    ],
+    b: [
+      -20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10, -10, 5, 5, 10,
+      10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20,
+      -10, -10, -10, -10, -10, -10, -20,
+    ],
+    r: [
+      0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0,
+      0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0,
+    ],
+    q: [
+      -20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5,
+      0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5,
+      -10, -10, -20,
+    ],
+    k: [
+      -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40,
+      -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20,
+      -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20,
+    ],
+    roiEnFinale: [
+      -50, -40, -30, -20, -20, -30, -40, -50, -30, -20, -10, 0, 0, -10, -20, -30, -30, -10, 20, 30, 30, 20, -10, -30,
+      -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30,
+      -30, 0, 0, 0, 0, -30, -30, -50, -30, -30, -30, -30, -30, -30, -50,
+    ],
   };
-  const GAIN = 90000, MAT = 100000;
-  const victoire = R.promo === "victoire";
-  const sansRois = s0.b.indexOf("K") < 0 && s0.b.indexOf("k") < 0;
-  function evaluer(s){
-    let sc = 0, lourdes = 0;
-    for (const p of s.b) if (p && "qQrR".includes(p)) lourdes++;
+  const GAIN = 90000,
+    MAT = 100000;
+  const victoire = regles.promo === "victoire";
+  const sansRois = etatDepart.b.indexOf("K") < 0 && etatDepart.b.indexOf("k") < 0;
+  /** Le signe d'une couleur : +1 pour les blancs, −1 pour les noirs. */
+  const signeDe = couleur => (couleur === "w" ? 1 : -1);
+  /** Le matériel total d'une couleur (somme des valeurs de ses pièces). */
+  const materielDe = (etat, couleur) =>
+    etat.b.reduce(
+      (total, piece) =>
+        total + (piece && moteur.couleurDe(piece) === couleur ? VALEUR_DES_PIECES[moteur.typeDe(piece)] : 0),
+      0
+    );
+  /** Score des pièces vu des blancs : valeur, case (tables de position), et avance des pions aux mini-jeux. */
+  function scoreDesPieces(etat) {
+    let score = 0,
+      lourdes = 0;
+    for (const piece of etat.b) if (piece && "qQrR".includes(piece)) lourdes++;
     const finale = lourdes <= 2;
-    for (let i = 0; i < 64; i++){
-      const p = s.b[i]; if (!p) continue;
-      const c = M.coul(p), t = M.typ(p), ii = c === "w" ? i : (7 - (i >> 3)) * 8 + (i & 7);
-      let v = VAL[t] + ((t === "k" && finale ? PST.kf : PST[t])[ii] || 0);
-      if (t === "p" && (victoire || sansRois)){ const av = c === "w" ? 6 - (i >> 3) : (i >> 3) - 1; v += av * av * 14; }
-      sc += c === "w" ? v : -v;
-    }
-    /* finale roi seul : pousser le roi adverse vers le bord */
-    if (!sansRois){
-      const mat = c => s.b.reduce((t, p) => t + (p && M.coul(p) === c ? VAL[M.typ(p)] : 0), 0), mw = mat("w"), mb = mat("b");
-      if (Math.abs(mw - mb) >= 400 && Math.min(mw, mb) === 0){
-        const fort = mw > mb ? "w" : "b", faible = fort === "w" ? "b" : "w", kf = M.roi(s, faible), kF = M.roi(s, fort);
-        if (kf >= 0 && kF >= 0){ const f = kf & 7, r = kf >> 3, centre = Math.max(3 - f, f - 4) + Math.max(3 - r, r - 4);
-          const dist = Math.abs(f - (kF & 7)) + Math.abs(r - (kF >> 3)); const bonus = centre * 30 + (14 - dist) * 12; sc += fort === "w" ? bonus : -bonus; }
+    for (let indice = 0; indice < 64; indice++) {
+      const piece = etat.b[indice];
+      if (!piece) continue;
+      const couleur = moteur.couleurDe(piece),
+        type = moteur.typeDe(piece),
+        caseDeLaTable = couleur === "w" ? indice : (7 - (indice >> 3)) * 8 + (indice & 7);
+      let valeur =
+        VALEUR_DES_PIECES[type] +
+        ((type === "k" && finale ? TABLES_DE_POSITION.roiEnFinale : TABLES_DE_POSITION[type])[caseDeLaTable] || 0);
+      if (type === "p" && (victoire || sansRois)) {
+        const avance = couleur === "w" ? 6 - (indice >> 3) : (indice >> 3) - 1;
+        valeur += avance * avance * 14;
       }
+      score += signeDe(couleur) * valeur;
     }
-    return s.t === "w" ? sc : -sc;
+    return score;
+  }
+  /** Finale « roi seul » : le camp qui a tout le matériel gagne des points en poussant le roi adverse vers le bord. */
+  function bonusRoiSeul(etat) {
+    const materielBlanc = materielDe(etat, "w"),
+      materielNoir = materielDe(etat, "b");
+    if (Math.abs(materielBlanc - materielNoir) < 400 || Math.min(materielBlanc, materielNoir) !== 0) return 0;
+    const fort = materielBlanc > materielNoir ? "w" : "b",
+      faible = fort === "w" ? "b" : "w",
+      roiFaible = moteur.roi(etat, faible),
+      roiFort = moteur.roi(etat, fort);
+    if (roiFaible < 0 || roiFort < 0) return 0;
+    const colonne = roiFaible & 7,
+      rangee = roiFaible >> 3,
+      eloignementDuCentre = Math.max(3 - colonne, colonne - 4) + Math.max(3 - rangee, rangee - 4);
+    const distanceEntreRois = Math.abs(colonne - (roiFort & 7)) + Math.abs(rangee - (roiFort >> 3));
+    return signeDe(fort) * (eloignementDuCentre * 30 + (14 - distanceEntreRois) * 12);
+  }
+  /** Évalue une position du point de vue de celui qui a le trait (positif : il est mieux). */
+  function evaluer(etat) {
+    const score = scoreDesPieces(etat) + (sansRois ? 0 : bonusRoiSeul(etat));
+    return etat.t === "w" ? score : -score;
   }
   /* fins de partie propres aux mini-jeux (score pour celui qui a le trait) */
-  function terminal(s, ply){
-    if (victoire) for (let f = 0; f < 8; f++){
-      if (s.b[f] === "P") return (s.t === "w" ? 1 : -1) * (GAIN - ply);
-      if (s.b[56 + f] === "p") return (s.t === "b" ? 1 : -1) * (GAIN - ply);
-    }
-    if (sansRois){
-      const n = c => s.b.some(p => p && M.coul(p) === c);
-      if (!n(s.t)) return -(GAIN - ply);
-      if (!n(s.t === "w" ? "b" : "w")) return GAIN - ply;
+  function terminal(etat, profondeurAtteinte) {
+    if (victoire)
+      for (let colonne = 0; colonne < 8; colonne++) {
+        if (etat.b[colonne] === "P") return (etat.t === "w" ? 1 : -1) * (GAIN - profondeurAtteinte);
+        if (etat.b[56 + colonne] === "p") return (etat.t === "b" ? 1 : -1) * (GAIN - profondeurAtteinte);
+      }
+    if (sansRois) {
+      const resteDesPieces = couleur => etat.b.some(piece => piece && moteur.couleurDe(piece) === couleur);
+      if (!resteDesPieces(etat.t)) return -(GAIN - profondeurAtteinte);
+      if (!resteDesPieces(etat.t === "w" ? "b" : "w")) return GAIN - profondeurAtteinte;
     }
     return null;
   }
-  const ordre = l => l.sort((x, y) => ((y.prise ? 10 * VAL[M.typ(y.prise)] : 0) + (y.promo ? 800 : 0)) - ((x.prise ? 10 * VAL[M.typ(x.prise)] : 0) + (x.promo ? 800 : 0)));
-  let noeuds = 0, limite = Infinity, stop = false;
-  function quies(s, a, b, ply, d){
-    const t = terminal(s, ply); if (t !== null) return t;
-    const pose = evaluer(s); if (pose >= b) return b; if (pose > a) a = pose; if (d <= 0) return a;
-    for (const m of ordre(M.legaux(s, R).filter(m => m.prise || m.promo === "q"))){
-      const v = -quies(M.jouer(s, m), -b, -a, ply + 1, d - 1);
-      if (v >= b) return b; if (v > a) a = v;
+  /** L'intérêt d'un coup pour l'ordre d'essai : les prises (de grosses pièces) et les promotions d'abord. */
+  const interetDuCoup = coup =>
+    (coup.prise ? 10 * VALEUR_DES_PIECES[moteur.typeDe(coup.prise)] : 0) + (coup.promo ? 800 : 0);
+  /** Trie les coups du plus intéressant au moins intéressant (essayer d'abord les meilleurs coupe plus de branches). */
+  const ordonner = coups => coups.sort((premier, second) => interetDuCoup(second) - interetDuCoup(premier));
+  let noeuds = 0,
+    limite = Infinity,
+    stop = false;
+  /** Recherche de quiescence : on continue les prises et promotions en dame pour ne pas s'arrêter au milieu d'un échange. */
+  function quiescence(etat, alpha, beta, profondeurAtteinte, reste) {
+    const fin = terminal(etat, profondeurAtteinte);
+    if (fin !== null) return fin;
+    const pose = evaluer(etat);
+    if (pose >= beta) return beta;
+    if (pose > alpha) alpha = pose;
+    if (reste <= 0) return alpha;
+    for (const coup of ordonner(
+      moteur.legaux(etat, regles).filter(candidat => candidat.prise || candidat.promo === "q")
+    )) {
+      const note = -quiescence(moteur.jouer(etat, coup), -beta, -alpha, profondeurAtteinte + 1, reste - 1);
+      if (note >= beta) return beta;
+      if (note > alpha) alpha = note;
     }
-    return a;
+    return alpha;
   }
-  function nega(s, d, a, b, ply, qd){
+  /** Négamax avec élagage alpha-bêta : la note de la position pour celui qui a le trait, à « profondeur » demi-coups. */
+  function negamax(etat, profondeur, alpha, beta, profondeurAtteinte, profondeurCalme) {
     if ((++noeuds & 255) === 0 && Date.now() > limite) stop = true;
     if (stop) return 0;
-    const t = terminal(s, ply); if (t !== null) return t;
-    if (d === 0) return quies(s, a, b, ply, qd);
-    const l = M.legaux(s, R);
-    if (!l.length) return M.enEchec(s, s.t) ? -(MAT - ply) : 0;
-    for (const m of ordre(l)){
-      const v = -nega(M.jouer(s, m), d - 1, -b, -a, ply + 1, qd);
-      if (v >= b) return b; if (v > a) a = v;
+    const fin = terminal(etat, profondeurAtteinte);
+    if (fin !== null) return fin;
+    if (profondeur === 0) return quiescence(etat, alpha, beta, profondeurAtteinte, profondeurCalme);
+    const coups = moteur.legaux(etat, regles);
+    if (!coups.length) return moteur.enEchec(etat, etat.t) ? -(MAT - profondeurAtteinte) : 0;
+    for (const coup of ordonner(coups)) {
+      const note = -negamax(
+        moteur.jouer(etat, coup),
+        profondeur - 1,
+        -beta,
+        -alpha,
+        profondeurAtteinte + 1,
+        profondeurCalme
+      );
+      if (note >= beta) return beta;
+      if (note > alpha) alpha = note;
     }
-    return a;
+    return alpha;
   }
-  const reglage = {2:{d:1, q:0, bruit:90}, 3:{d:2, q:2, bruit:30}, 4:{d:3, q:4, bruit:8}, 5:{d:5, q:6, bruit:0, temps:2500}}[niveau] || {d:2, q:2, bruit:30};
-  let meilleur = ordre(coups0.slice());
-  limite = reglage.temps ? Date.now() + reglage.temps : Infinity;
-  let choix = meilleur[0];
-  for (let d = 1; d <= reglage.d; d++){
-    const notes = [];
-    for (const m of meilleur){
-      const v = -nega(M.jouer(s0, m), d - 1, -Infinity, Infinity, 1, reglage.q);
+  /** Les réglages d'un niveau : profondeur de recherche, profondeur de quiescence, bruit ajouté aux notes, temps limite. */
+  const REGLAGES_PAR_NIVEAU = {
+    2: { profondeur: 1, profondeurCalme: 0, bruit: 90 },
+    3: { profondeur: 2, profondeurCalme: 2, bruit: 30 },
+    4: { profondeur: 3, profondeurCalme: 4, bruit: 8 },
+    5: { profondeur: 5, profondeurCalme: 6, bruit: 0, temps: 2500 },
+  };
+  const reglage = REGLAGES_PAR_NIVEAU[niveau] || { profondeur: 2, profondeurCalme: 2, bruit: 30 };
+  /** Approfondissement itératif : on cherche à 1, 2, 3… demi-coups, en réessayant d'abord les meilleurs coups trouvés. */
+  function meilleurCoupTrouve() {
+    let meilleurs = ordonner(coupsDepart.slice());
+    limite = reglage.temps ? Date.now() + reglage.temps : Infinity;
+    let choix = meilleurs[0];
+    for (let profondeur = 1; profondeur <= reglage.profondeur; profondeur++) {
+      const notes = [];
+      for (const coup of meilleurs) {
+        const note = -negamax(
+          moteur.jouer(etatDepart, coup),
+          profondeur - 1,
+          -Infinity,
+          Infinity,
+          1,
+          reglage.profondeurCalme
+        );
+        if (stop) break;
+        notes.push({ coup, note: note + (Math.random() * 2 - 1) * reglage.bruit });
+        if (note >= GAIN - 50) break; // gain immédiat trouvé
+      }
+      if (stop && profondeur > 1) break;
+      notes.sort((premier, second) => second.note - premier.note);
+      meilleurs = [
+        ...notes.map(entree => entree.coup),
+        ...meilleurs.filter(coup => !notes.some(entree => entree.coup === coup)),
+      ];
+      choix = notes[0]?.coup || choix;
       if (stop) break;
-      notes.push({m, v:v + (Math.random() * 2 - 1) * reglage.bruit});
-      if (v >= GAIN - 50) break;                                  // gain immédiat trouvé
     }
-    if (stop && d > 1) break;
-    notes.sort((x, y) => y.v - x.v);
-    meilleur = [...notes.map(x => x.m), ...meilleur.filter(m => !notes.some(x => x.m === m))];
-    choix = notes[0]?.m || choix;
-    if (stop) break;
+
+    return choix;
   }
-  return pick(choix);
+  const choix = meilleurCoupTrouve();
+  return versCoupSimple(choix);
 }
 
-const NIVEAUX_BOT = [[1,"Débutant","joue un peu au hasard"],[2,"Facile","prend ce qui traîne"],[3,"Moyen","réfléchit 2 coups à l'avance"],[4,"Fort","réfléchit 3 coups à l'avance"],[5,"Expert","réfléchit jusqu'à 2 secondes"]];
+const NIVEAUX_BOT = [
+  [1, "Débutant", "joue un peu au hasard"],
+  [2, "Facile", "prend ce qui traîne"],
+  [3, "Moyen", "réfléchit 2 coups à l'avance"],
+  [4, "Fort", "réfléchit 3 coups à l'avance"],
+  [5, "Expert", "réfléchit jusqu'à 2 secondes"],
+];

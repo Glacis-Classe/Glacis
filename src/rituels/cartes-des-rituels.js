@@ -7,7 +7,7 @@
      couleurs, contenus par niveau) et n'importe plus aucun rituel : l'onglet (onglet-rituels.js) peut ainsi l'employer
      sans boucle. Le registre (rituels-registre.js) inscrit l'arrêt de leur minuteur auprès de l'onglet, avant chaque dessin. */
 
-import { $ } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { son, SON_FIN } from "../coeur/son-et-ecran.js";
 import { Minuteur } from "../outils/minuteur.js";
@@ -26,7 +26,7 @@ const RitChrono = {
     clearInterval(this.minut);
     if (!conteneur) return;
     const finPrevue = Date.now() + duree * 1000;
-    conteneur.innerHTML = `<div class="rituelCartesChrono"><div class="rcBar"><i class="rituelChronoRemplissage"></i></div><b class="rituelChronoTemps">${RitCartes.fmt(duree)}</b><button class="btn" data-rch title="Arrêter le minuteur">${svg("stop")} Arrêter</button></div>`;
+    conteneur.innerHTML = html`<div class="rituelCartesChrono"><div class="rcBar"><i class="rituelChronoRemplissage"></i></div><b class="rituelChronoTemps">${RitCartes.fmt(duree)}</b><button class="btn" data-rch title="Arrêter le minuteur">${html.brut(svg("stop"))} Arrêter</button></div>`;
     /** Met à jour la barre et le temps restant ; à zéro, coupe le minuteur et joue le son de fin. */
     const maj = () => {
       if (!conteneur.isConnected) {
@@ -53,7 +53,7 @@ const RitChrono = {
     maj();
     $("[data-rch]", conteneur).onclick = () => {
       clearInterval(this.minut);
-      conteneur.innerHTML = "";
+      conteneur.replaceChildren();
     };
   },
   arreter() {
@@ -119,10 +119,17 @@ const RitCartes = {
     const numero = (carte, i) => carte.num || i + 1,
       couleurLigne = (carte, i) =>
         etat.lignes === "carte" ? ritCouleurQuestion(numero(carte, i)) : ritCouleurLigne(i, colonnes);
-    zone.innerHTML = `<div class="rituelCartes${etat.remplace ? " rempl" : ""}">${etat.tete ? `<div class="rituelCartesTete">${etat.tete}</div>` : ""}
-      ${etat.chrono ? `<div class="rituelCartesChrono"><div class="rcBar"><i id="rcBarI"></i></div><b id="rituelCartesChronoTemps">${this.fmt(etat.chrono.reste ?? etat.chrono.duree)}</b><button class="btn actionPrincipale" id="rituelCartesChronoDemarrer">${etat.chrono.fin ? `${svg("stop")} Arrêter` : `${svg("lectureMedia")} Top départ`}</button></div>` : ""}
-      <div class="rituelCartesGrille${etat.lignes ? " lignes" : ""}" style="grid-template-columns:repeat(${colonnes},1fr);font-size:${taillePolice}rem">${etat.cartes.map((carte, i) => `<button class="rituelCartesCarte${etat.vus.has(i) ? " vu" : ""}" data-i="${i}"${etat.lignes ? ` style="--lg:${couleurLigne(carte, i)}"` : ""}>${etat.lignes ? `<span class="rituelCartesNumero" aria-hidden="true">${numero(carte, i)}</span>` : ""}<span class="rituelCartesQuestion">${carte.question}</span><span class="rituelCartesReponse">${carte.reponse}${carte.explication ? `<small>${carte.explication}</small>` : ""}</span></button>`).join("")}</div>
-      <div class="rituelCartesBarre">${etat.pied ? `<span class="rituelCartesPied">${etat.pied}</span>` : ""}<span style="flex:1"></span>
+    // les textes de la tête, du pied et des cartes sont déjà du HTML : chaque rituel les écrit (et les échappe)
+    const teteHtml = etat.tete,
+      piedHtml = etat.pied;
+    const carteHtml = (carte, i) => {
+      const { question: questionHtml, reponse: reponseHtml, explication: explicationHtml } = carte;
+      return html`<button class="rituelCartesCarte${etat.vus.has(i) ? " vu" : ""}" data-i="${i}"${etat.lignes ? html` style="--lg:${couleurLigne(carte, i)}"` : ""}>${etat.lignes ? html`<span class="rituelCartesNumero" aria-hidden="true">${numero(carte, i)}</span>` : ""}<span class="rituelCartesQuestion">${html.brut(questionHtml)}</span><span class="rituelCartesReponse">${html.brut(reponseHtml)}${explicationHtml ? html`<small>${html.brut(explicationHtml)}</small>` : ""}</span></button>`;
+    };
+    zone.innerHTML = html`<div class="rituelCartes${etat.remplace ? " rempl" : ""}">${teteHtml ? html`<div class="rituelCartesTete">${html.brut(teteHtml)}</div>` : ""}
+      ${etat.chrono ? html`<div class="rituelCartesChrono"><div class="rcBar"><i id="rcBarI"></i></div><b id="rituelCartesChronoTemps">${this.fmt(etat.chrono.reste ?? etat.chrono.duree)}</b><button class="btn actionPrincipale" id="rituelCartesChronoDemarrer">${etat.chrono.fin ? html`${html.brut(svg("stop"))} Arrêter` : html`${html.brut(svg("lectureMedia"))} Top départ`}</button></div>` : ""}
+      <div class="rituelCartesGrille${etat.lignes ? " lignes" : ""}" style="grid-template-columns:repeat(${colonnes},1fr);font-size:${taillePolice}rem">${etat.cartes.map(carteHtml)}</div>
+      <div class="rituelCartesBarre">${piedHtml ? html`<span class="rituelCartesPied">${html.brut(piedHtml)}</span>` : ""}<span style="flex:1"></span>
         ${RitCommandes.html("precedent", "Cacher la dernière réponse", { id: "rcPrec" })}${RitCommandes.html("suivant", "Réponse suivante", { id: "rcSuiv", texte: "Suivant", classe: "actionPrincipale" })}
         ${this.htmlTout(etat)}${etat.regen ? RitCommandes.html("de", "Nouvelle série", { id: "rcNouv" }) : ""}</div></div>`;
     zone.querySelectorAll(".rituelCartesCarte").forEach(

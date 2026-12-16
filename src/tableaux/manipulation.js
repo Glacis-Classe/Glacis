@@ -54,7 +54,7 @@
    Pourquoi ainsi : « Faire un paquet » et « Casser » (manipulation-paquets.js), la sélection de zone et « Colorier »
      (manipulation-gestes.js) en sont sortis ; le geste sur un élément (brancherItem, 90 lignes)
      est coupé en prendre, bouger, lâcher. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { ICONES } from "../coeur/icones.js";
 import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
@@ -219,25 +219,20 @@ const Manip = {
     Tableau.outils();
   },
   /** Le HTML du dock de manipulation. */
-  htmlDock() {
-    return Tableau.htmlZoom("mnp", this.zoom(), {
+  zoomDockHtml() {
+    return Tableau.zoomHtml("mnp", this.zoom(), {
       nom: "Taille des éléments",
       moins: "Rapetisser les éléments",
       plus: "Agrandir les éléments",
     });
   },
   /* boutons de forme (forme libre, rectangle, ovale) : palette du paquet, Réglages de la Numération */
-  htmlFormes(forme, titre) {
-    return Object.entries(FORMES_SEL)
-      .map(
-        ([cle, x]) =>
-          `<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${esc(titre)} ` +
-          `: ${x.nom.toLowerCase()}">` +
-          (`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ` +
-            `stroke-linecap="round" stroke-linejoin="round" ` +
-            `stroke-dasharray="3 2.6">${ICONES[x.ic]}</svg>${esc(x.nom)}</button>`)
-      )
-      .join("");
+  formesHtml(forme, titre) {
+    return html`${Object.entries(FORMES_SEL).map(
+      ([cle, x]) =>
+        html`<button type="button" class="${cle === forme ? "on" : ""}" data-forme-paquet="${cle}" aria-pressed="${cle === forme}" title="${titre} : ${x.nom.toLowerCase()}"><svg viewBox="0 0 24 \
+24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.6">${html.brut(ICONES[x.ic])}</svg>${x.nom}</button>`
+    )}`;
   },
   /** Branche les boutons du dock de manipulation. */
   brancherDock(dock) {
@@ -249,7 +244,7 @@ const Manip = {
     const zone = el(
       "span",
       { class: "dkMenu mnpPal", role: "group", "aria-label": "Forme du tracé du paquet" },
-      this.htmlFormes(this.forme("paquet"), "Entourer les éléments")
+      this.formesHtml(this.forme("paquet"), "Entourer les éléments")
     );
     dock.append(zone);
     zone.style.left = tuile.offsetLeft + tuile.offsetWidth / 2 + "px";
@@ -491,7 +486,7 @@ const Manip = {
       elements = this.etat().items;
     }
     zone.classList.add("manip");
-    zone.innerHTML = `<div class="manipulationTapis${this.mode ? " m-" + this.mode : ""}${this.lasso ? " lasso" : ""}"></div>`;
+    zone.innerHTML = html`<div class="manipulationTapis${this.mode ? " m-" + this.mode : ""}${this.lasso ? " lasso" : ""}"></div>`;
     const plateau = $(".manipulationTapis", zone),
       teinte = this.caseZ(zone),
       ids = new Set(elements.map(bloc => bloc.id));

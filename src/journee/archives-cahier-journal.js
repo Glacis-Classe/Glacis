@@ -17,7 +17,7 @@ import { DOSSIER_NOM, EDITION } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
-import { $, el } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import {
   dateTexte,
   heureTexte,
@@ -322,7 +322,7 @@ const ArchivesCJ = {
         title:
           "Un fichier Word par journée passée de cette semaine (cahier journal et bilan), dans cahier-journal/archives. Fait automatiquement chaque semaine pour la semaine précédente.",
       },
-      `${svg("archives")}<span>Archiver en Word</span>`
+      html`${html.brut(svg("archives"))}<span>Archiver en Word</span>`
     );
     x.onclick = () => ArchivesCJ.semaine(lundiSemaine);
     h.querySelector(".small")?.before(x);

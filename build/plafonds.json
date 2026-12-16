@@ -3,19 +3,13 @@
   "plafonds": {
     "src/accompagnement/assistant-conseils.js": {
       "max-depth": 5,
-      "max-lines": 460
+      "max-lines": 453
     },
     "src/accompagnement/assistant.js": {
-      "no-empty": 1,
-      "max-lines": 777,
-      "complexity": 16
-    },
-    "src/accompagnement/demonstration.js": {
-      "no-empty": 4
+      "max-lines": 759
     },
     "src/accompagnement/reglages.js": {
-      "max-lines": 546,
-      "no-empty": 2
+      "max-lines": 528
     },
     "src/accompagnement/tutoriels-classe.js": {
       "max-lines": 698
@@ -30,40 +24,32 @@
       "max-lines": 954
     },
     "src/accompagnement/visites-guidees.js": {
-      "no-empty": 5,
-      "max-lines": 982
+      "max-lines": 973
     },
     "src/applis/applis-lancement.js": {
-      "no-empty": 1,
-      "max-lines": 504
-    },
-    "src/applis/applis-reglages.js": {
-      "no-empty": 2
+      "max-lines": 496
     },
     "src/applis/applis.js": {
-      "no-empty": 3,
-      "max-lines": 795
+      "max-lines": 789
     },
     "src/atelier/atelier-dessins.js": {
       "max-depth": 5,
-      "max-lines": 901
+      "max-lines": 899
     },
     "src/atelier/atelier-ecran.js": {
-      "max-lines": 699,
-      "complexity": 18
+      "max-lines": 699
     },
     "src/atelier/atelier-fiches.js": {
-      "max-lines": 812
+      "max-lines": 798
     },
     "src/atelier/atelier-geometrie.js": {
       "max-lines": 706
     },
     "src/atelier/atelier-gestes.js": {
-      "complexity": 16,
       "max-lines": 668
     },
     "src/atelier/atelier-reglages.js": {
-      "max-lines": 682
+      "max-lines": 670
     },
     "src/atelier/banque-histoire.js": {
       "max-lines": 684
@@ -74,386 +60,243 @@
     "src/atelier/imagier-donnees.js": {
       "max-lines": 671
     },
-    "src/atelier/texte-riche.js": {
-      "complexity": 16
-    },
     "src/calendrier/calendrier.js": {
-      "max-lines": 624
-    },
-    "src/coeur/appli-bureau.js": {
-      "no-empty": 1
-    },
-    "src/coeur/edition.js": {
-      "no-empty": 6
+      "max-lines": 621
     },
     "src/coeur/encre.js": {
       "max-lines": 504
     },
-    "src/coeur/journal-erreurs.js": {
-      "no-empty": 3
-    },
     "src/coeur/liens-barre.js": {
-      "no-nested-ternary": 2,
-      "no-empty": 3,
-      "max-lines": 472
+      "max-lines": 471
     },
     "src/coeur/mises-a-jour.js": {
-      "complexity": 22,
-      "no-nested-ternary": 1,
-      "no-empty": 1,
-      "max-lines": 485
-    },
-    "src/coeur/mode-leger.js": {
-      "no-empty": 1
-    },
-    "src/coeur/navigation.js": {
-      "no-empty": 1
+      "max-lines": 480
     },
     "src/coeur/panneaux.js": {
-      "no-empty": 2,
       "max-lines": 446
     },
     "src/coeur/sauvegardes.js": {
-      "complexity": 23,
-      "no-empty": 2,
-      "max-depth": 5,
-      "max-lines": 469
-    },
-    "src/coeur/son-et-ecran.js": {
-      "no-empty": 2
+      "max-lines": 465
     },
     "src/coeur/stockage.js": {
-      "no-empty": 9,
-      "max-lines": 872,
-      "complexity": 18
-    },
-    "src/coeur/vues.js": {
-      "complexity": 19
+      "max-lines": 867
     },
     "src/demarrage/demarrage.js": {
-      "no-empty": 1,
-      "max-lines": 514
-    },
-    "src/demarrage/reinitialisation.js": {
-      "no-empty": 2
+      "max-lines": 513
     },
     "src/demarrage/vitrine.js": {
       "max-lines": 508
     },
     "src/documents/documents.js": {
-      "max-lines": 673
-    },
-    "src/documents/export-pdf.js": {
-      "no-empty": 3
+      "max-lines": 668
     },
     "src/documents/fenetre-document.js": {
       "max-depth": 5,
-      "no-empty": 1,
-      "max-lines": 519
+      "max-lines": 509
     },
     "src/eleves/appel.js": {
-      "max-lines": 857,
-      "complexity": 16,
-      "max-depth": 5
+      "max-lines": 831
     },
     "src/eleves/cantine.js": {
-      "max-lines": 541
+      "max-lines": 539
     },
     "src/eleves/metiers.js": {
       "max-lines": 466
     },
     "src/entete/notes.js": {
-      "max-lines": 505
+      "max-lines": 503
     },
     "src/entete/rappels.js": {
-      "no-empty": 1,
-      "max-lines": 920
+      "max-lines": 919
     },
     "src/journee/cahier-journal-word.js": {
-      "max-depth": 5,
-      "complexity": 16,
-      "max-lines": 578
+      "max-lines": 577
     },
     "src/journee/cahier-journal.js": {
-      "max-lines": 529
-    },
-    "src/journee/configuration-classe.js": {
-      "no-empty": 1
+      "max-lines": 522
     },
     "src/journee/deroule.js": {
-      "complexity": 16,
       "max-lines": 510
     },
     "src/journee/edt-excel-export.js": {
       "max-lines": 479
     },
-    "src/journee/edt-excel-grille.js": {
-      "complexity": 16
-    },
     "src/journee/edt-excel.js": {
-      "max-lines": 713
-    },
-    "src/journee/edt-modele.js": {
-      "complexity": 19,
-      "no-empty": 1
+      "max-lines": 701
     },
     "src/journee/glisser-creneaux.js": {
       "max-lines": 423
     },
-    "src/journee/rapport.js": {
-      "complexity": 19
-    },
     "src/journee/rendu.js": {
-      "max-lines": 922,
-      "no-empty": 1
-    },
-    "src/journee/seances-liees.js": {
-      "no-empty": 1
+      "max-lines": 922
     },
     "src/journee/widgets-classe.js": {
-      "complexity": 17,
-      "max-lines": 700
+      "max-lines": 682
     },
     "src/journee/widgets-culture.js": {
-      "complexity": 18,
-      "max-lines": 855
-    },
-    "src/journee/widgets-francais.js": {
-      "no-empty": 1
-    },
-    "src/journee/widgets-niveaux.js": {
-      "max-lines": 401
+      "max-lines": 854
     },
     "src/journee/widgets.js": {
-      "max-lines": 536
+      "max-lines": 521
     },
     "src/lecture/syllabes.js": {
       "complexity": 17
     },
     "src/outils/balance.js": {
-      "max-lines": 539
+      "max-lines": 527
     },
     "src/outils/droite-graduee.js": {
-      "max-lines": 822
+      "max-lines": 802
     },
     "src/outils/fractions.js": {
-      "max-lines": 463
+      "max-lines": 452
     },
     "src/outils/horloge.js": {
-      "max-lines": 529
+      "max-lines": 514
     },
     "src/outils/manipuler.js": {
-      "max-lines": 815
+      "max-lines": 796
     },
     "src/outils/minuteur.js": {
-      "no-empty": 1,
-      "max-lines": 566
+      "max-lines": 549
     },
     "src/outils/monnaie.js": {
-      "max-lines": 892
+      "max-lines": 889
     },
     "src/outils/numeration-materiel.js": {
-      "max-lines": 628
+      "max-lines": 612
     },
     "src/outils/numeration.js": {
-      "max-lines": 550
+      "max-lines": 522
     },
     "src/outils/outils-perso.js": {
-      "no-empty": 2,
-      "max-lines": 590
+      "max-lines": 569
     },
     "src/outils/reglettes.js": {
-      "max-lines": 991
+      "max-lines": 966
     },
     "src/outils/tableau-nombres.js": {
-      "max-lines": 684
+      "max-lines": 648
     },
     "src/outils/triangle-operations.js": {
-      "max-lines": 508
+      "max-lines": 505
     },
     "src/preparer/apres-classe.js": {
-      "max-lines": 733
+      "max-lines": 719
     },
     "src/preparer/cartes.js": {
-      "max-lines": 840
+      "max-lines": 820
     },
     "src/preparer/compteurs.js": {
-      "max-lines": 496
+      "max-lines": 484
     },
     "src/preparer/conjugaison.js": {
-      "max-lines": 874
+      "max-lines": 864
     },
     "src/preparer/edt-grille-gestes.js": {
-      "complexity": 20,
-      "max-lines": 576
+      "max-lines": 570
     },
     "src/preparer/edt-grille-panneau.js": {
-      "max-lines": 670
+      "max-lines": 647
     },
     "src/preparer/edt-grille.js": {
-      "complexity": 19,
-      "max-lines": 547
-    },
-    "src/preparer/edt-horaires.js": {
-      "complexity": 17
-    },
-    "src/preparer/edt-periodes.js": {
-      "max-lines": 401
-    },
-    "src/preparer/fiches-accueil.js": {
-      "complexity": 19
+      "max-lines": 535
     },
     "src/preparer/fiches-preparation.js": {
-      "max-lines": 860
+      "max-lines": 848
     },
     "src/preparer/graphisme.js": {
-      "max-lines": 516
-    },
-    "src/preparer/ma-journee.js": {
-      "max-lines": 408
+      "max-lines": 498
     },
     "src/preparer/modeles-ecriture.js": {
-      "no-empty": 1,
-      "max-lines": 579
+      "max-lines": 558
     },
     "src/preparer/plan-de-classe.js": {
-      "max-lines": 650
+      "max-lines": 645
     },
     "src/preparer/structure-ecole.js": {
-      "max-lines": 983
-    },
-    "src/remplacant/edition-remplacant.js": {
-      "no-empty": 1
-    },
-    "src/remplacant/mode-remplacant.js": {
-      "no-empty": 1
+      "max-lines": 928
     },
     "src/resultats/appreciations.js": {
-      "max-lines": 820
+      "max-lines": 812
     },
     "src/resultats/programme-cp.js": {
       "max-lines": 486
     },
     "src/resultats/propositions.js": {
-      "max-lines": 767,
-      "complexity": 18
+      "max-lines": 767
     },
     "src/resultats/resultats-excel.js": {
-      "max-lines": 715,
-      "no-empty": 1
+      "max-lines": 714
     },
     "src/resultats/resultats-saisie.js": {
-      "max-lines": 768
+      "max-lines": 744
     },
     "src/resultats/resultats.js": {
-      "max-lines": 748
+      "max-lines": 727
     },
     "src/rituels/fleur-des-nombres.js": {
-      "no-nested-ternary": 6,
-      "complexity": 19,
-      "max-lines": 440
-    },
-    "src/rituels/garder-imprimer.js": {
-      "no-nested-ternary": 3
-    },
-    "src/rituels/problemes-dessins.js": {
-      "complexity": 19,
-      "no-nested-ternary": 5
+      "max-lines": 438
     },
     "src/rituels/problemes-enonces.js": {
       "max-lines": 463
     },
     "src/rituels/problemes-manipuler.js": {
-      "complexity": 18,
-      "max-lines": 595,
-      "no-nested-ternary": 1
-    },
-    "src/rituels/problemes.js": {
-      "complexity": 35
+      "max-lines": 595
     },
     "src/rituels/progression-banque.js": {
-      "max-lines": 472
+      "max-lines": 471
     },
     "src/rituels/progression.js": {
-      "no-nested-ternary": 5,
-      "complexity": 16,
-      "max-lines": 537
-    },
-    "src/rituels/rituel-calcul.js": {
-      "no-nested-ternary": 1
-    },
-    "src/rituels/rituel-date.js": {
-      "no-nested-ternary": 2
-    },
-    "src/rituels/rituel-fluence.js": {
-      "no-nested-ternary": 2
-    },
-    "src/rituels/rituel-lecture.js": {
-      "complexity": 16,
-      "no-nested-ternary": 1
-    },
-    "src/rituels/rituel-nombre.js": {
-      "no-nested-ternary": 2
-    },
-    "src/rituels/rituels-multi-niveaux.js": {
-      "no-nested-ternary": 7
+      "max-lines": 530
     },
     "src/rituels/seances.js": {
-      "complexity": 39,
-      "max-lines": 780,
-      "no-nested-ternary": 1
+      "max-lines": 773
     },
     "src/tableaux/actions.js": {
-      "max-lines": 791
+      "max-lines": 771
     },
     "src/tableaux/blanc-elements.js": {
       "max-lines": 415
     },
     "src/tableaux/dizaines.js": {
-      "max-lines": 718
+      "max-lines": 704
     },
     "src/tableaux/fluence.js": {
-      "complexity": 24,
       "max-lines": 434
     },
     "src/tableaux/geometrie.js": {
-      "max-lines": 927
+      "max-lines": 925
     },
     "src/tableaux/lecture-syllabaire.js": {
-      "max-lines": 426
+      "max-lines": 425
     },
     "src/tableaux/lecture.js": {
-      "max-lines": 960,
-      "complexity": 17
+      "max-lines": 930
     },
     "src/tableaux/manipulation-paquets.js": {
       "max-lines": 585
     },
     "src/tableaux/manipulation.js": {
-      "max-lines": 550
+      "max-lines": 545
     },
     "src/tableaux/operations-posees.js": {
       "max-lines": 848
     },
     "src/tableaux/operations.js": {
-      "max-lines": 686
+      "max-lines": 657
     },
     "src/tableaux/outils-lignes.js": {
-      "max-lines": 445
+      "max-lines": 442
     },
     "src/tableaux/pages-enregistrees.js": {
-      "no-empty": 1,
-      "max-lines": 466
+      "max-lines": 465
     },
     "src/tableaux/tableaux-impression.js": {
       "max-depth": 5
     },
     "src/tableaux/tableaux.js": {
-      "max-lines": 615,
-      "complexity": 17
-    },
-    "src/themes/themes-dossier.js": {
-      "no-empty": 1
+      "max-lines": 603
     },
     "src/themes/themes-importes.js": {
       "max-lines": 995

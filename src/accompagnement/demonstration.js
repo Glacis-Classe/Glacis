@@ -25,7 +25,7 @@
    Pourquoi ainsi : rangé dans accompagnement/ (avant, dans demarrage/) : l'assistant et les visites l'ouvrent, et
      le haut ne doit pas former de boucle entre accompagnement/ et demarrage/. */
 import { DEMO, EN_LIGNE } from "../coeur/edition.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { typeMime } from "../coeur/appli-bureau.js";
 import { EDT_DEFAUT } from "../coeur/donnees-par-defaut.js";
@@ -174,7 +174,9 @@ const Demonstration = {
     try {
       const prefs = JSON.parse(localStorage.getItem("glacis:prefs") || "{}");
       if (prefs.theme && !prefs.themeCollection) theme = { theme: prefs.theme, themeAuto: false };
-    } catch {}
+    } catch {
+      // préférences illisibles : le thème par défaut reste
+    }
     /* derniereSauvegarde : aucune sauvegarde automatique à faire dans une classe qui ne garde rien */
     dossier.poser(
       "reglages/preferences.json",
@@ -275,12 +277,12 @@ const Demonstration = {
     const soir = this.soir();
     /* version en ligne : pas de vraie page derrière à retrouver, « Quitter » devient le lien vers la version installée */
     const sortie = EN_LIGNE
-      ? `<a class="btn" id="demoInstaller" href="https://glacis-classe.fr/" target="_blank" rel="noopener">Installer Glacis</a>`
-      : `<button class="btn" id="demoQuitter">Quitter</button>`;
+      ? html`<a class="btn" id="demoInstaller" href="https://glacis-classe.fr/" target="_blank" rel="noopener">Installer Glacis</a>`
+      : html`<button class="btn" id="demoQuitter">Quitter</button>`;
     const ruban = el(
       "div",
       { id: "demoRuban", class: "demoRuban", role: "status" },
-      `<span><b>${EN_LIGNE ? "Glacis en ligne" : "Classe de démonstration"}</b> · lundi, ${soir ? "16 h 45" : "10 h 40"} · rien n’est enregistré</span>
+      html`<span><b>${EN_LIGNE ? "Glacis en ligne" : "Classe de démonstration"}</b> · lundi, ${soir ? "16 h 45" : "10 h 40"} · rien n’est enregistré</span>
       <button class="btn" id="demoMoment">${soir ? "Revenir au matin" : "Voir la fin de journée"}</button>${sortie}`
     );
     document.body.append(ruban);
@@ -306,7 +308,9 @@ const Demonstration = {
       try {
         window.parent.postMessage(this.MESSAGE, "*");
         return;
-      } catch {}
+      } catch {
+        // page sans parent joignable : on passe à la suite
+      }
     }
     const adresse = new URL(location.href);
     adresse.search = "";
@@ -330,14 +334,16 @@ const Demonstration = {
         "aria-modal": "true",
         "aria-label": "Classe de démonstration",
       },
-      `<p class="demoAttente">Ouverture de la classe de démonstration…</p><iframe id="demoCadre" title="Classe de démonstration" src="${esc(adresse.href)}"></iframe>`
+      html`<p class="demoAttente">Ouverture de la classe de démonstration…</p><iframe id="demoCadre" title="Classe de démonstration" src="${adresse.href}"></iframe>`
     );
     document.body.append(fond);
     const cadre = $("#demoCadre", fond);
     cadre.addEventListener("load", () => {
       try {
         cadre.contentWindow.focus();
-      } catch {}
+      } catch {
+        // le cadre refuse le focus : sans conséquence
+      }
     });
     window.addEventListener(
       "message",
@@ -357,7 +363,9 @@ const Demonstration = {
         .filter(cle => cle.startsWith("gldemo"))
         .forEach(cle => localStorage.removeItem(cle));
       indexedDB.deleteDatabase("gldemo");
-    } catch {}
+    } catch {
+      // stockage inaccessible : rien à nettoyer
+    }
     const cibleFocus =
       this._focus?.isConnected && this._focus !== document.body && this._focus.getClientRects().length
         ? this._focus

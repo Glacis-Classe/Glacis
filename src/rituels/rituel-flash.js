@@ -6,23 +6,21 @@
    Pourquoi ainsi : ajoute ses membres à l'objet de l'onglet (Rituels.rendreFlash, Rituels.flash…) par declarerPartie,
      comme avant, quand il était écrit dans problemes.js : les autres modules et les scénarios les trouvent au même nom. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { dizaines, styleBoites } from "../tableaux/dizaines.js";
 import { choix, REPS, ritPrefs, ritRegler } from "./rituels.js";
 import { RitCommandes } from "./commandes.js";
-import { nombreALaFrancaise, ritColonnes, ritCouleurLigne, ritNiveau } from "./rituels-multi-niveaux.js";
+import {
+  nombreALaFrancaise,
+  representationsConseillees,
+  ritColonnes,
+  ritCouleurLigne,
+  ritNiveau,
+} from "./rituels-multi-niveaux.js";
 import { Rituels } from "./onglet-rituels.js";
 import { RitSerie } from "./serie-de-cartes.js";
 import { RitProgression } from "./progression.js";
-
-/** Les représentations conseillées pour des nombres jusqu'à max : dé, doigts et collection jusqu'à 10 ; boîte, doigts
- *  et chiffre jusqu'à 20 ; au-delà, lettres, droite graduée et chiffre. @param {number} max */
-function representationsConseillees(max) {
-  if (max <= 10) return ["de", "doigts", "collection"];
-  if (max <= 20) return ["boite", "doigts", "chiffre"];
-  return ["lettres", "droite", "chiffre"];
-}
 
 /** Le réglage conseillé du Flash Maths par niveau : plage de nombres et représentations. */
 const FLASH_CONSEIL = {
@@ -50,7 +48,7 @@ Rituels.declarerPartie({
       options.querySelectorAll("#flashNombreMinimum,#flashNombreMaximum").forEach(i => (i.max = 999999999));
       options.insertAdjacentHTML(
         "beforeend",
-        `<button class="btn" id="flCons" title="Plage de nombres et représentations adaptées au ${niveau}">Réglage conseillé ${niveau}</button>`
+        html`<button class="btn" id="flCons" title="Plage de nombres et représentations adaptées au ${niveau}">Réglage conseillé ${niveau}</button>`
       );
       $("#flCons", options).onclick = () => {
         ritRegler(x => {
@@ -86,25 +84,21 @@ Rituels.declarerPartie({
       flash = prefs.flash,
       options = $("#ritOpts"),
       zone = $("#ritZone");
-    options.innerHTML = `<label>Nombres de <input type="number" id="flashNombreMinimum" aria-label="Plus petit nombre" value="${flash.min}" min="0" max="99" style="width:4rem"> à <input type="number" id="flashNombreMaximum" aria-label="Plus grand nombre" value="${flash.max}" min="1" max="100" style="width:4rem"></label>
-      ${Object.entries(REPS)
-        .map(
-          ([cle, x]) =>
-            `<label class="caseACocher"><input type="checkbox" data-r="${cle}" ${flash.representations.includes(cle) ? "checked" : ""}> ${esc(x.nom)}</label>`
-        )
-        .join("")}
+    options.innerHTML = html`<label>Nombres de <input type="number" id="flashNombreMinimum" aria-label="Plus petit nombre" value="${flash.min}" min="0" max="99" style="width:4rem"> à <input type="number" id="flashNombreMaximum" aria-label="Plus grand nombre" value="${flash.max}" min="1" max="100" style="width:4rem"></label>
+      ${Object.entries(REPS).map(
+        ([cle, x]) =>
+          html`<label class="caseACocher"><input type="checkbox" data-r="${cle}" ${flash.representations.includes(cle) ? html`checked` : ""}> ${x.nom}</label>`
+      )}
       <label>Affichage <select id="flashDureeAffichage">${[
         [1, "1 s"],
         [2, "2 s"],
         [3, "3 s"],
         [5, "5 s"],
         [0, "sans limite"],
-      ]
-        .map(
-          ([duree, libelle]) =>
-            `<option value="${duree}" ${flash.duree === duree ? "selected" : ""}>${esc(libelle)}</option>`
-        )
-        .join("")}</select></label>`;
+      ].map(
+        ([duree, libelle]) =>
+          html`<option value="${duree}" ${flash.duree === duree ? html`selected` : ""}>${libelle}</option>`
+      )}</select></label>`;
     /* une SÉRIE de 6 à 12 cartes numérotées, de la couleur de leur ligne sur le plan à plastifier ; à la fin, le corrigé
        (socle commun des rituels en cartes, RitSerie ; 15 novembre 2026) */
     const nombreCartes = this.nombreFlash();
@@ -119,8 +113,8 @@ Rituels.declarerPartie({
       clearTimeout(this.flash.minut);
       this.flash = { ...this.flash, serie: [], rangCarte: -1, n: null, cartesMontrees: 0, phase: "vide" };
     }
-    zone.innerHTML = `<div class="flash"><div class="flCarte" id="flCarte"></div>
-      <div class="flBtns"><span class="small" id="flashCompteur"></span>${RitCommandes.html("oeil", "Montrer la réponse", { id: "flRep", etat: false, attrs: "disabled" })}${RitCommandes.html("suivant", "Carte suivante", { id: "flSuiv", texte: "Suivant", classe: "actionPrincipale" })}
+    zone.innerHTML = html`<div class="flash"><div class="flCarte" id="flCarte"></div>
+      <div class="flBtns"><span class="small" id="flashCompteur"></span>${RitCommandes.html("oeil", "Montrer la réponse", { id: "flRep", etat: false, attrs: html`disabled` })}${RitCommandes.html("suivant", "Carte suivante", { id: "flSuiv", texte: "Suivant", classe: "actionPrincipale" })}
         ${RitCommandes.html("grille", "Imprimer le plan à plastifier : une case numérotée par carte, pour écrire le nombre vu", { id: "flPlan" })}
         ${RitCommandes.html("correction", "Afficher le corrigé de la série : les nombres des cartes, dans les cases du plan", { id: "flCor" })}</div></div>`;
     $("#flPlan").onclick = () => RitSerie.plan({ titre: "Flash Maths", grille: nombreCartes });
@@ -276,22 +270,22 @@ Rituels.declarerPartie({
     // avant la première carte : un message d'attente
     if (phase === "vide") {
       zoneCarte.style.removeProperty("--lg");
-      zoneCarte.innerHTML = `<div class="flVide">Prêts ? Ardoises ou plans en main… (série de ${nombreCartes} cartes)</div>`;
+      zoneCarte.innerHTML = html`<div class="flVide">Prêts ? Ardoises ou plans en main… (série de ${nombreCartes} cartes)</div>`;
       return;
     }
     zoneCarte.style.setProperty("--lg", ritCouleurLigne(this.flash.rangCarte ?? 0, colonnes));
-    const numero = `<span class="flNum">${(this.flash.rangCarte ?? 0) + 1}</span>`;
+    const numero = html`<span class="flNum">${(this.flash.rangCarte ?? 0) + 1}</span>`;
     if (phase === "cache") {
-      zoneCarte.innerHTML = `${numero}<div class="pointInterrogationCarte">?</div>`;
+      zoneCarte.innerHTML = html`${numero}<div class="pointInterrogationCarte">?</div>`;
       return;
     }
     // le nombre est montré sous la forme choisie ; en phase « réponse », le nombre écrit s'ajoute
+    const dessinHtml = reponse === "boite" ? "" : REPS[reponse].html(n);
     const image =
       reponse === "boite"
-        ? `<div class="flBoite" id="flBoite"></div>`
-        : `<div class="flImg r-${reponse}">${REPS[reponse].html(n)}</div>`;
-    zoneCarte.innerHTML =
-      numero + (phase === "reponse" ? `<div class="flRep">${image}<div class="flNbr">${n}</div></div>` : image);
+        ? html`<div class="flBoite" id="flBoite"></div>`
+        : html`<div class="flImg r-${reponse}">${html.brut(dessinHtml)}</div>`;
+    zoneCarte.innerHTML = html`${numero}${phase === "reponse" ? html`<div class="flRep">${image}<div class="flNbr">${n}</div></div>` : image}`;
     if (reponse === "boite")
       dizaines(
         $("#flBoite"),

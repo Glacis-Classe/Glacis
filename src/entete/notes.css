@@ -1,4 +1,17 @@
 /* Rappels : onglets Alarmes / Notes ; notes façon bloc-notes */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --notes-blanc: #fff;
+  --notes-jaune: #ffd43b;
+  --notes-ardoise-fonce: #1d2733;
+  --notes-brun: #5c4600;
+  --notes-jaune-clair: #f0d270;
+  --notes-ardoise: #9aa6b2;
+  --notes-jaune-2: #d9a900;
+  --notes-blanc-70: rgba(255, 255, 255, 0.7);
+  --notes-blanc-60: rgba(255, 255, 255, 0.6);
+  --notes-ardoise-fonce-2: #34475e;
+}
 .rpOng {
   align-self: flex-start;
 }
@@ -8,9 +21,9 @@
   min-width: 1.25rem;
   height: 1.25rem;
   padding: 0 0.3rem;
-  border-radius: 1rem;
-  background: #1d2733;
-  color: #fff;
+  border-radius: var(--rf-r-m);
+  background: var(--notes-ardoise-fonce);
+  color: var(--notes-blanc);
   font-size: max(0.72rem, 13px);
   font-style: normal;
   font-weight: 700;
@@ -18,8 +31,8 @@
   vertical-align: middle;
 }
 .pastilleNombreNotes.jaune {
-  background: #ffd43b;
-  color: #5c4600;
+  background: var(--notes-jaune);
+  color: var(--notes-brun);
 }
 .ntBar {
   display: flex;
@@ -34,17 +47,17 @@
   font-size: 1rem;
   padding: 0.35rem 0.7rem;
   border: 2px solid var(--line);
-  border-radius: 2rem;
-  background: #fff;
+  border-radius: var(--rf-r-xl);
+  background: var(--notes-blanc);
 }
 .ntAuj {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.5rem 0.6rem;
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   background: #fffbe6;
-  border: 2px dashed #f0d270;
+  border: 2px dashed var(--notes-jaune-clair);
 }
 .ntSec {
   font-size: max(0.8rem, 13px);
@@ -66,9 +79,9 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.65rem 0.75rem 0.45rem;
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   background: var(--ntc);
-  border: 1.5px solid color-mix(in srgb, var(--ntc) 70%, #9aa6b2);
+  border: 1.5px solid color-mix(in srgb, var(--ntc) 70%, var(--notes-ardoise));
   cursor: pointer;
   position: relative;
   transition:
@@ -82,7 +95,7 @@
   outline: none;
 }
 .carteNote.rpOn {
-  box-shadow: 0 0 0 3px #ffd43b;
+  box-shadow: 0 0 0 3px var(--notes-jaune);
 }
 .ntT {
   font-size: 1.08rem;
@@ -124,14 +137,14 @@
   align-self: flex-start;
   font-size: max(0.78rem, 13px);
   padding: 0.08rem 0.45rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: rgba(255, 255, 255, 0.65);
   border: 1px solid rgba(0, 0, 0, 0.12);
-  color: #5c4600;
+  color: var(--notes-brun);
 }
 .pastilleRappelNote.on {
-  background: #ffd43b;
-  border-color: #d9a900;
+  background: var(--notes-jaune);
+  border-color: var(--notes-jaune-2);
 }
 .pastilleRappelNote.fait {
   color: var(--muted);
@@ -153,7 +166,7 @@
   background: none;
   font-size: 1rem;
   padding: 0.15rem 0.3rem;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   cursor: pointer;
   filter: grayscale(1);
 }
@@ -174,9 +187,9 @@
 .editionNote {
   --ntc: #fff;
   background: var(--ntc);
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   padding: 0.6rem 0.7rem;
-  border: 1.5px solid color-mix(in srgb, var(--ntc) 70%, #9aa6b2);
+  border: 1.5px solid color-mix(in srgb, var(--ntc) 70%, var(--notes-ardoise));
 }
 .editionNote .ntTiI {
   font-size: 1.25rem;
@@ -188,7 +201,7 @@
 .editionNote textarea {
   font: inherit;
   line-height: 1.4;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--notes-blanc-70);
   resize: vertical;
   min-height: 7rem;
 }
@@ -206,7 +219,7 @@
   flex: 1;
   font-size: 1.05rem;
   padding: 0.25rem 0.45rem;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--notes-blanc-70);
 }
 .ntLiR input[type="checkbox"] {
   width: 1.15rem;
@@ -232,8 +245,8 @@
   padding: 0;
 }
 .pastilleCouleurNote.on {
-  border-color: #1d2733;
-  box-shadow: 0 0 0 2px #fff inset;
+  border-color: var(--notes-ardoise-fonce);
+  box-shadow: 0 0 0 2px var(--notes-blanc) inset;
 }
 /* !important laissé : il bat la pastille commune des cases à cocher (styles/composants.css, plus précise) */
 .ntRpCk {
@@ -244,9 +257,9 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.5rem 0.6rem;
-  border-radius: 0.7rem;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px dashed #d9a900;
+  border-radius: var(--rf-r-s);
+  background: var(--notes-blanc-60);
+  border: 1px dashed var(--notes-jaune-2);
 }
 /* les panneaux de verre transforment les cases en pastilles : pas dans les notes (listes, « à ne pas oublier ») */
 .panel.verre .ntItems label.elementCochableNote:has(> input[type="checkbox"]),
@@ -261,12 +274,12 @@
 }
 .panel.verre .panneauEnColonne label.ligneRappel.note:has(> input[type="checkbox"]) {
   display: flex;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   padding: 0.45rem 0.6rem;
   background: #fff8d6;
   box-shadow: none;
   color: inherit;
-  border: 2px solid #f0d270;
+  border: 2px solid var(--notes-jaune-clair);
 }
 .panel.verre .panneauEnColonne label.ligneRappel.note.fait:has(> input[type="checkbox"]:checked) {
   background: #f3f5f8;
@@ -278,7 +291,7 @@
   -webkit-appearance: auto;
   width: 1.15rem;
   height: 1.15rem;
-  border-radius: 0.2rem;
+  border-radius: var(--rf-r-s);
   border: 0;
   opacity: 1;
   background: none;
@@ -291,17 +304,17 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.6rem 0.7rem 0.2rem;
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   background: #e6ebf2;
   border: 2px solid #9fb0c6;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 0 0 1px var(--notes-blanc-60);
 }
 .ntArchH {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem 0.7rem;
-  color: #34475e;
+  color: var(--notes-ardoise-fonce-2);
 }
 .ntArchH b {
   font-size: 1.05rem;
@@ -313,6 +326,6 @@
   filter: saturate(0.75);
 }
 #ntArch.on {
-  background: #34475e;
-  color: #fff;
+  background: var(--notes-ardoise-fonce-2);
+  color: var(--notes-blanc);
 }

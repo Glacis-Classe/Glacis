@@ -17,7 +17,7 @@
      de la semaine changent, les widgets se redessinent). */
 import { modeRestreint } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { afficherVue, vue } from "../coeur/vues.js";
@@ -292,18 +292,13 @@ const Widgets = {
       });
       // le voile : nom, boutons de taille (s'il y en a plusieurs), bouton Retirer
       const tailles = Object.keys(definition.tailles);
+      const taille = nom =>
+        html`<button type="button" data-taille="${nom}"${nom === widget.dataset.taille && html` class="on" aria-pressed="true"`}>${WG_TAILLES[nom]}</button>`;
       const taillesHtml =
-        tailles.length > 1
-          ? `<div class="wgTailles" role="group" aria-label="Taille">${tailles
-              .map(
-                taille =>
-                  `<button type="button" data-taille="${taille}"` +
-                  `${taille === widget.dataset.taille ? ' class="on" aria-pressed="true"' : ""}>${WG_TAILLES[taille]}</button>`
-              )
-              .join("")}</div>`
-          : "";
-      voile.innerHTML = `<button type="button" class="wgRetirer" title="Retirer « ${esc(definition.nom)} » de l'accueil" aria-label="Retirer ${esc(definition.nom)}">${svg("moins")}</button>
-        <div class="wgNom">${svg(definition.icone)}<span>${esc(definition.nom)}</span></div>
+        tailles.length > 1 &&
+        html`<div class="wgTailles" role="group" aria-label="Taille">${tailles.map(taille)}</div>`;
+      voile.innerHTML = html`<button type="button" class="wgRetirer" title="Retirer « ${definition.nom} » de l'accueil" aria-label="Retirer ${definition.nom}">${html.brut(svg("moins"))}</button>
+        <div class="wgNom">${html.brut(svg(definition.icone))}<span>${definition.nom}</span></div>
         ${taillesHtml}
         <div class="wgMsg" aria-live="polite"></div>`;
       // gestes : retirer, changer de taille, glisser pour déplacer
@@ -509,33 +504,23 @@ const Widgets = {
     const barre = $("#p-widgets .wgGalB");
     if (!barre) return;
     const presents = new Set(this.disposition().map(place => place.type));
-    barre.innerHTML = `<p class="wgGalAide">Un clic sur « Ajouter » pose le widget à la première place libre. Glissez-le ensuite où vous voulez.</p>
-      ${Object.entries(WG_GROUPES)
-        .map(
-          ([groupe, titre]) =>
-            `<h4 class="wgGalT">${esc(titre)}</h4><div class="wgGal">${this.ordre
-              .filter(type => this.types[type].groupe === groupe)
-              .map(type => {
-                const definition = this.types[type],
-                  estPresent = presents.has(type);
-                return (
-                  `<div class="elementGalerieWidgets${estPresent ? " la" : ""}" data-type-galerie="${type}">` +
-                  `<span class="wgGIc">${svg(definition.icone)}</span><div class="wgGTx"><b>${esc(definition.nom)}</b>` +
-                  `<span>${esc(definition.description)}</span>
-          <small>${Object.keys(definition.tailles)
-            .map(cle => WG_TAILLES[cle])
-            .join(" · ")}</small></div>
-          ${
-            estPresent
-              ? `<span class="wgGLa">${svg("coche")} Sur l'accueil</span>`
-              : `<button type="button" class="btn actionPrincipale" ` +
-                `data-ajout="${type}">${svg("ajouter")}<span>Ajouter</span></button>`
-          }</div>`
-                );
-              })
-              .join("")}</div>`
-        )
-        .join("")}
+    /* la carte d'un type de widget : son nom, son aperçu, « Ajouter » s'il n'est pas déjà posé */
+    const carte = type => {
+      const definition = this.types[type],
+        estPresent = presents.has(type);
+      const ajouter = html`<button type="button" class="btn actionPrincipale" data-ajout="${type}">${html.brut(svg("ajouter"))}<span>Ajouter</span></button>`;
+      const debut = html`<div class="elementGalerieWidgets${estPresent ? " la" : ""}" data-type-galerie="${type}"><span class="wgGIc">${html.brut(svg(definition.icone))}</span>`;
+      const tailles = Object.keys(definition.tailles)
+        .map(cle => WG_TAILLES[cle])
+        .join(" · ");
+      return html`${debut}<div class="wgGTx"><b>${definition.nom}</b><span>${definition.description}</span>
+          <small>${tailles}</small></div>
+          ${estPresent ? html`<span class="wgGLa">${html.brut(svg("coche"))} Sur l'accueil</span>` : ajouter}</div>`;
+    };
+    const groupe = ([nom, titre]) =>
+      html`<h4 class="wgGalT">${titre}</h4><div class="wgGal">${this.ordre.filter(type => this.types[type].groupe === nom).map(carte)}</div>`;
+    barre.innerHTML = html`<p class="wgGalAide">Un clic sur « Ajouter » pose le widget à la première place libre. Glissez-le ensuite où vous voulez.</p>
+      ${Object.entries(WG_GROUPES).map(groupe)}
       <p class="wgGalMsg" aria-live="polite"></p>`;
     // « Ajouter » pose le widget ; sans place libre, un message le dit
     barre.querySelectorAll("[data-ajout]").forEach(
@@ -560,15 +545,16 @@ const Widgets = {
         "aria-pressed": "false",
         title: "Modifier l'accueil : déplacer, agrandir, ajouter ou retirer des widgets",
       },
-      `${svg("grille")}<span>Modifier l'accueil</span>`
+      html`${html.brut(svg("grille"))}<span>Modifier l'accueil</span>`
     );
     fenetre.onclick = () => this.modifier();
     const barre = el(
       "div",
       { class: "wgBarre", id: "wgBarre", role: "toolbar", "aria-label": "Modifier l'accueil" },
-      `<button type="button" class="btn" id="wgAjouter">${svg("ajouter")}<span>Ajouter un widget</span></button>
-       <button type="button" class="btn" id="wgDefaut" title="Revenir à la disposition de départ : En ce moment, Ensuite et Journée">${svg("annuler")}<span>Disposition de départ</span></button>
-       <button type="button" class="btn actionPrincipale" id="wgFini">${svg("coche")}<span>Terminé</span></button>`
+      html`<button type="button" class="btn" id="wgAjouter">${html.brut(svg("ajouter"))}<span>Ajouter un widget</span></button>
+       <button type="button" class="btn" id="wgDefaut" title="Revenir à la disposition de départ : En ce moment, Ensuite et Journée">\
+${html.brut(svg("annuler"))}<span>Disposition de départ</span></button>
+       <button type="button" class="btn actionPrincipale" id="wgFini">${html.brut(svg("coche"))}<span>Terminé</span></button>`
     );
     $("#wgAjouter", barre).onclick = () => this.ouvrirGalerie();
     $("#wgDefaut", barre).onclick = () => this.reinitialiser();

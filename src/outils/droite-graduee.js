@@ -4,7 +4,7 @@
      mode).
    Accroches : s'inscrit dans OUTILS (id « droite ») ; mouvements de coeur/physique.js et de coeur/animations.js ;
      Manipuler.glisser ; nbFr (format français des nombres) est aussi employé par fractions.js. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -163,7 +163,7 @@ const Droite = {
     const corps = this.corps;
     if (!corps?.isConnected) return;
     const preferences = this.prefs();
-    corps.innerHTML = `<div class="droiteEnsemble">
+    corps.innerHTML = html`<div class="droiteEnsemble">
       <div class="drZone"><svg class="drSvg" id="droiteDessinSvg" viewBox="0 -50 1000 300" preserveAspectRatio="xMidYMid meet"><g id="drBase"></g><g id="drPionG"></g></svg>
         ${this.valeursHtml(preferences)}</div>
       <div class="drRes" id="droiteReserve" role="group" aria-label="Étiquettes à placer" hidden></div></div>`;
@@ -179,15 +179,13 @@ const Droite = {
   },
   /* sur la feuille, en haut à gauche : le début (valeur touchable) et le pas (pas-à-pas) ; on agit sur l'objet (article 4) */
   valeursHtml(preferences) {
-    return (
-      `<div class="drVals" data-tour="droite.valeurs">
+    return html`<div class="drVals" data-tour="droite.valeurs">
         <button type="button" class="valeur" id="droiteDebutValeur" title="Le début de la droite : toucher pour le changer">de <b>${nombreEcritEnFrancais(preferences.debut)}</b></button>
         <span class="pasApas drPas" title="Le pas entre deux graduations">pas
-          <button type="button" class="btnIc" id="droitePasMoins" aria-label="Pas plus petit" title="Pas plus petit">${svg("moins")}</button>` +
-      `<b>${nombreEcritEnFrancais(preferences.pas)}</b>` +
-      `<button type="button" class="btnIc" id="droitePasPlus" aria-label="Pas plus grand" title="Pas plus grand">${svg("ajouter")}</button></span>
-      </div>`
-    );
+          <button type="button" class="btnIc" id="droitePasMoins" aria-label="Pas plus petit" title="Pas plus \
+petit">${html.brut(svg("moins"))}</button><b>${nombreEcritEnFrancais(preferences.pas)}</b><button type="button" class="btnIc" id="droitePasPlus" aria-label="Pas plus grand" title="Pas plus \
+grand">${html.brut(svg("ajouter"))}</button></span>
+      </div>`;
   },
   /* changer le pas, d'où qu'on le change (tiroir, pas-à-pas) : le début est arrondi au nouveau pas */
   changerPas(pas, redessiner) {
@@ -247,29 +245,24 @@ const Droite = {
   /* le tiroir ⚙ : l'ancien chemin des réglages, tel qu'avant (article 0) */
   dessinerTiroir(zone) {
     const preferences = this.prefs();
-    zone.innerHTML =
-      `<div class="grpNom">Début</div><input type="number" id="droiteDebut" value="${preferences.debut}" step="${preferences.pas}" aria-label="Début de la droite">
-      <div class="grpNom">Pas</div><select id="droitePas" aria-label="Pas">${listePas(preferences.pas)
-        .map(
-          pas =>
-            `<option value="${pas}"${pas === preferences.pas ? " selected" : ""}>${nombreEcritEnFrancais(pas)}</option>`
-        )
-        .join("")}</select>
-      <div class="grpNom">Graduations : <b id="droiteGraduationsNombre">${preferences.graduations}</b></div>` +
-      `<input type="range" id="droiteGraduationsCurseur" min="5" max="40" value="${preferences.graduations}" aria-label="Nombre de graduations">
+    zone.innerHTML = html`<div class="grpNom">Début</div><input type="number" id="droiteDebut" value="${preferences.debut}" step="${preferences.pas}" aria-label="Début de la droite">
+      <div class="grpNom">Pas</div><select id="droitePas" aria-label="Pas">${listePas(preferences.pas).map(
+        pas =>
+          html`<option value="${pas}"${pas === preferences.pas ? html` selected` : ""}>${nombreEcritEnFrancais(pas)}</option>`
+      )}</select>
+      <div class="grpNom">Graduations : <b id="droiteGraduationsNombre">${preferences.graduations}</b></div><input type="range" id="droiteGraduationsCurseur" min="5" max="40"
+        value="${preferences.graduations}" aria-label="Nombre de graduations">
       <div class="grpNom">Nombres écrits</div><select id="droiteNombresEcrits" aria-label="Nombres écrits">${[
         ["tous", "tous"],
         ["5", "de 5 en 5"],
         ["10", "de 10 en 10"],
         ["bornes", "début et fin"],
         ["aucun", "aucun"],
-      ]
-        .map(
-          ([cle, libelle]) =>
-            `<option value="${cle}"${preferences.nombres === cle ? " selected" : ""}>${esc(libelle)}</option>`
-        )
-        .join("")}</select>
-      <label class="caseACocher"><input type="checkbox" id="droiteCaseUnites"${preferences.unites ? " checked" : ""}> Unités (réglettes)</label>`;
+      ].map(
+        ([cle, libelle]) =>
+          html`<option value="${cle}"${preferences.nombres === cle ? html` selected` : ""}>${libelle}</option>`
+      )}</select>
+      <label class="caseACocher"><input type="checkbox" id="droiteCaseUnites"${preferences.unites ? html` checked` : ""}> Unités (réglettes)</label>`;
     this.brancherReglages(zone, () => this.construire());
   },
   /** Branche les réglages du tiroir : début, pas, graduations, nombres écrits, unités. */
@@ -294,16 +287,13 @@ const Droite = {
   },
   /* le bouton qui écrit (ou cache) le nombre sous le pion */
   boutonVoirPion() {
-    return (
-      `<button type="button" class="btnIc${this.voirPion ? " on" : ""}" id="droiteVoirPion" aria-pressed="${this.voirPion}" ` +
-      `title="Écrire (ou cacher) le nombre de la graduation du pion" aria-label="Nombre du pion">` +
-      `${svg(this.voirPion ? "oeil" : "cache")}</button>`
-    );
+    return html`<button type="button" class="btnIc${this.voirPion ? " on" : ""}" id="droiteVoirPion" aria-pressed="${String(this.voirPion)}" title="Écrire (ou cacher) le nombre de la graduation \
+du pion" aria-label="Nombre du pion">${html.brut(svg(this.voirPion ? "oeil" : "cache"))}</button>`;
   },
   /* la capsule du bas : décaler ‹ ›, le nombre mystère (action principale), puis ce que le mode ajoute */
   capsuleHtml(preferences) {
     const bouton = (id, nom, icone, plus = "") =>
-      `<button type="button" class="btnIc${plus}" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
+      html`<button type="button" class="btnIc${plus}" id="${id}" title="${nom}" aria-label="${nom}">${html.brut(svg(icone))}</button>`;
     const extra = [
       preferences.mode === "pion" || preferences.mode === "bonds" ? this.boutonVoirPion() : "",
       preferences.mode === "etiq"
@@ -311,13 +301,11 @@ const Droite = {
         : "",
       this.pile.length ? bouton("drDz", "Dézoomer", "zoomMoins") : "",
     ].filter(Boolean);
-    return (
-      bouton("drG", "Décaler vers la gauche", "precedent") +
-      (`<button type="button" class="btn actionPrincipale" id="droiteLancerMystere" title="Un point « ? » sur ` +
-        `une graduation au hasard : quel est ce nombre ?">${svg("mystere")}Nombre mystère</button>`) +
-      bouton("drDr", "Décaler vers la droite", "suivant") +
-      extra.map(morceau => `<span class="filet"></span>${morceau}`).join("")
-    );
+    return html`${bouton("drG", "Décaler vers la gauche", "precedent")}<button type="button" class="btn actionPrincipale" id="droiteLancerMystere" title="Un point « ? » sur une graduation au \
+hasard : quel est ce nombre ?">${html.brut(svg("mystere"))}Nombre mystère</button>${bouton("drDr", "Décaler vers la droite", "suivant")}${extra.map(
+      morceau => html`<span
+  class="filet"></span>${morceau}`
+    )}`;
   },
   /** Branche la capsule : décaler, nombre mystère, nombre du pion, cacher au hasard, dézoomer. */
   brancherBoutons(zone, redessiner) {
@@ -523,30 +511,30 @@ const Droite = {
     const taillePolice = taillePoliceDesNombres(n),
       vise = preferences.mode === "etiq" || this.mystere != null;
     // l'axe avec sa flèche : il commence à la graduation 0, ou plus à gauche si la droite commence ailleurs
-    let trace =
+    let traceHtml =
       `<line x1="${preferences.debut === 0 ? abscisse(0) : 20}" y1="${axeY}" x2="985" y2="${axeY}" class="droiteLigne"/>` +
       `<path d="M985 ${axeY - 9}L998 ${axeY}L985 ${axeY + 9}" class="droiteFleche"/>`;
     // chaque graduation : trait plus long toutes les 5, plus long et plus épais toutes les 10 (en nombre de pas) ;
     // son nombre, ou une case vide si elle est cachée ; un rectangle invisible (drHit) élargit la zone où l'on touche
-    for (let i = 0; i <= n; i++) trace += this.graduationHtml(i, abscisse(i), dx, taillePolice, vise);
+    for (let i = 0; i <= n; i++) traceHtml += this.graduationHtml(i, abscisse(i), dx, taillePolice, vise);
     // les unités sous la droite, si elles sont demandées
-    if (preferences.unites) trace += this.unites(preferences, abscisse, axeY);
+    if (preferences.unites) traceHtml += this.unites(preferences, abscisse, axeY);
     // chaque bond : un arc entre deux graduations, sa pointe de flèche et l'écart écrit au-dessus
     this.bonds.forEach(({ de: origine, arrivee: arrivee }) => {
-      trace += this.bondHtml(abscisse(origine), abscisse(arrivee), this.val(arrivee) - this.val(origine));
+      traceHtml += this.bondHtml(abscisse(origine), abscisse(arrivee), this.val(arrivee) - this.val(origine));
     });
     // le point de départ du prochain bond
     if (this.depart != null && preferences.mode === "bonds")
-      trace += `<circle cx="${abscisse(this.depart)}" cy="${axeY}" r="10" class="drDep"/>`;
+      traceHtml += `<circle cx="${abscisse(this.depart)}" cy="${axeY}" r="10" class="drDep"/>`;
     // les points repérés, lettrés A, B, C…
     this.points.forEach((point, indice) => {
-      trace += `<circle cx="${abscisse(point.i)}" cy="${axeY}" r="9" class="droitePoint"/><text x="${abscisse(point.i)}" y="${axeY - 26}" class="drPtL">${String.fromCharCode(65 + indice)}</text>`;
+      traceHtml += `<circle cx="${abscisse(point.i)}" cy="${axeY}" r="9" class="droitePoint"/><text x="${abscisse(point.i)}" y="${axeY - 26}" class="drPtL">${String.fromCharCode(65 + indice)}</text>`;
     });
     // le nombre mystère, marqué d'un « ? »
     if (this.mystere != null)
-      trace += `<circle cx="${abscisse(this.mystere)}" cy="${axeY}" r="13" class="droiteMystere"/><text x="${abscisse(this.mystere)}" y="${axeY - 30}" class="drMyL">?</text>`;
+      traceHtml += `<circle cx="${abscisse(this.mystere)}" cy="${axeY}" r="13" class="droiteMystere"/><text x="${abscisse(this.mystere)}" y="${axeY - 30}" class="drMyL">?</text>`;
     // tout est écrit d'un coup, puis le pion et la réserve sont replacés
-    base.innerHTML = trace;
+    base.innerHTML = html.brut(traceHtml);
     this.placerPion();
     this.majReserve();
   },
@@ -589,24 +577,19 @@ const Droite = {
   },
 
   /* ---------- le pion : une coccinelle dont la pointe touche la graduation (origine du dessin = la pointe) ---------- */
-  dessinPion() {
-    return (
-      `<g class="drPionP"><g class="drPionS"><circle class="drPionHit" cx="0" cy="-34" r="32"/><path class="drPionPied" d="M0 0L-8-15H8Z"/>
-      <circle class="drPionCorps" cx="0" cy="-34" r="20" fill="#d23b3b" stroke="#7a1d1d"/>` +
-      `<path class="drPionTete" d="M-15.8-46.3A20 20 0 0 1 15.8-46.3Q0-39-15.8-46.3Z"/>` +
-      `<path class="drPionAile" d="M0-39V-14"/>
+  pionHtml() {
+    return html`<g class="drPionP"><g class="drPionS"><circle class="drPionHit" cx="0" cy="-34" r="32"/><path class="drPionPied" d="M0 0L-8-15H8Z"/>
+      <circle class="drPionCorps" cx="0" cy="-34" r="20" fill="#d23b3b" stroke="#7a1d1d"/><path class="drPionTete" d="M-15.8-46.3A20 20 0 0 1 15.8-46.3Q0-39-15.8-46.3Z"/><path class="drPionAile"
+        d="M0-39V-14"/>
       ${[
         [-9, -31],
         [9, -31],
         [-7, -21],
         [7, -21],
-      ]
-        .map(([x, y]) => `<circle class="drPionTache" cx="${x}" cy="${y}" r="3.4"/>`)
-        .join(
-          ""
-        )}<circle class="drPionOeil" cx="-5.5" cy="-49" r="2"/><circle class="drPionOeil" cx="5.5" cy="-49" r="2"/></g>
-      <g class="drBulle"><rect class="drBulleF" x="-22" y="-94" width="44" height="30" rx="9"/><text class="drBulleT" x="0" y="-72"></text></g></g>`
-    );
+      ].map(
+        ([x, y]) => html`<circle class="drPionTache" cx="${x}" cy="${y}" r="3.4"/>`
+      )}<circle class="drPionOeil" cx="-5.5" cy="-49" r="2"/><circle class="drPionOeil" cx="5.5" cy="-49" r="2"/></g>
+      <g class="drBulle"><rect class="drBulleF" x="-22" y="-94" width="44" height="30" rx="9"/><text class="drBulleT" x="0" y="-72"></text></g></g>`;
   },
   pionEl() {
     return $(".drPionP", this.corps);
@@ -627,7 +610,7 @@ const Droite = {
       return;
     }
     if (!pionDessin) {
-      groupePion.innerHTML = this.dessinPion();
+      groupePion.innerHTML = this.pionHtml();
       pionDessin = this.pionEl();
     }
     pionDessin.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
@@ -741,7 +724,7 @@ const Droite = {
       pionDessin.classList.add("pris");
       groupePion.insertAdjacentHTML(
         "afterbegin",
-        `<circle class="drAim" cx="${this.X(this.pion)}" cy="${this.Y}" r="13"/>`
+        html`<circle class="drAim" cx="${this.X(this.pion)}" cy="${this.Y}" r="13"/>`
       );
       this.geste = { mode, cur: this.pion, svgX: this.X(this.pion) };
     } else {
@@ -753,7 +736,7 @@ const Droite = {
       }
       $("#drPionG", this.corps).insertAdjacentHTML(
         "afterbegin",
-        `<path class="droiteBond drApercu" d=""/><text class="droiteBondTexte drApercu" x="0" y="0"></text>`
+        html`<path class="droiteBond drApercu" d=""/><text class="droiteBondTexte drApercu" x="0" y="0"></text>`
       );
       this.geste = { mode, depart, cur: depart };
     }
@@ -860,13 +843,10 @@ const Droite = {
       (preferences.mode === "etiq" || (this.mystere != null && !this.bascules.get(this.mystere)));
     reserve.hidden = !montre;
     reserve.innerHTML = montre
-      ? `<span class="drResN">À placer</span>` +
-        this.tuiles
-          .map(
-            tuile =>
-              `<button type="button" class="droiteEtiquette" data-v="${tuile}" aria-label="Étiquette ${nombreEcritEnFrancais(tuile)}">${nombreEcritEnFrancais(tuile)}</button>`
-          )
-          .join("")
+      ? html`<span class="drResN">À placer</span>${this.tuiles.map(
+          tuile =>
+            html`<button type="button" class="droiteEtiquette" data-v="${tuile}" aria-label="Étiquette ${nombreEcritEnFrancais(tuile)}">${nombreEcritEnFrancais(tuile)}</button>`
+        )}`
       : "";
     // glisser une étiquette : la graduation visée est surlignée pendant le geste, et poserEtiquette juge au lâcher
     reserve.querySelectorAll(".droiteEtiquette").forEach(

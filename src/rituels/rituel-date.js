@@ -6,7 +6,7 @@
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel ; la série et les cartes viennent du socle.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
 import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { ritNiveau, selonPalier } from "./rituels-multi-niveaux.js";
@@ -36,6 +36,13 @@ const ROMAIN = n =>
     }
     return romain;
   }, "");
+/** La saison du jour, avec son article : `jourDeLAnnee` vaut mois × 100 + jour (le 21 décembre : 1221).
+ *  @param {number} jourDeLAnnee @returns {string} */
+const nomDeLaSaison = jourDeLAnnee => {
+  if (jourDeLAnnee >= 1221 || jourDeLAnnee < 320) return "l'hiver";
+  if (jourDeLAnnee < 621) return "le printemps";
+  return jourDeLAnnee < 922 ? "l'été" : "l'automne";
+};
 /** Les cartes de la date du jour : chaque question reçoit la date et rend [question, réponse]. */
 const DATE_CARTES = {
   hier: date => ["Hier, c'était…", JOURS[ajouterJours(date, -1).getDay()]],
@@ -53,10 +60,7 @@ const DATE_CARTES = {
     const numeroMois = date.getMonth() + 1,
       j = date.getDate(),
       x = numeroMois * 100 + j;
-    return [
-      "Quelle saison ?",
-      x >= 1221 || x < 320 ? "l'hiver" : x < 621 ? "le printemps" : x < 922 ? "l'été" : "l'automne",
-    ];
+    return ["Quelle saison ?", nomDeLaSaison(x)];
   },
   chiffres: date => [
     "La date en chiffres",
@@ -152,13 +156,13 @@ const RitDate = {
   rendre() {
     const date = maintenant();
     $("#ritOpts").innerHTML =
-      `<span class="small">Une question à la fois : les élèves répondent (oral ou ardoise), puis on révèle. Les jours d'école viennent du calendrier.</span>`;
+      html`<span class="small">Une question à la fois : les élèves répondent (oral ou ardoise), puis on révèle. Les jours d'école viennent du calendrier.</span>`;
     const cartes = selonPalier(DATE_NIV, 3)
       .map(cle => DATE_CARTES[cle](date))
       .filter(Boolean)
       .map(([question, reponse]) => ({ question: question, reponse: reponse }));
     RitCartes.monter($("#ritZone"), {
-      tete: `<div class="rituelDateJour">${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}</div>`,
+      tete: html`<div class="rituelDateJour">${JOURS[date.getDay()]} ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]} ${date.getFullYear()}</div>`,
       cartes,
       cols: cartes.length > 4 ? 3 : 2,
       taillePolice: 2,

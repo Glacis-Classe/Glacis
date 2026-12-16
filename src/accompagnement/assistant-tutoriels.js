@@ -12,7 +12,7 @@
      la liste) ; l'assistant s'inscrit au lieu d'être importé, pour que le moteur et lui ne forment pas de boucle. */
 
 import { DEMO } from "../coeur/edition.js";
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { texteDeRecherche } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { vue } from "../coeur/vues.js";
@@ -154,16 +154,12 @@ function descriptionCourte(texte) {
 /* les accès directs trouvés par la recherche commune, puis le titre « Tutoriels » s'il y en a (rien sans accès) */
 function accesDirectsHtml(acces, liste) {
   if (!acces.length) return "";
-  return (
-    `<div class="asAcces" role="group" aria-label="Aller à"><h3>Aller ` +
-    `à</h3>${acces
-      .map(
-        (acces, i) =>
-          `<button class="asAller" data-as-acces="${i}">${svg(acces.icone || "loupe")}<span><strong>${esc(acces.nom)}</strong>` +
-          `<small>${esc(acces.source)}${acces.desc ? " · " + esc(descriptionCourte(acces.desc)) : ""}</small></span></button>`
-      )
-      .join("")}</div>${liste.length ? `<h3 class="asTitreListe">Tutoriels</h3>` : ""}`
-  );
+  return html`<div class="asAcces" role="group" aria-label="Aller à"><h3>Aller \
+à</h3>${acces.map(
+    (acces, i) =>
+      html`<button class="asAller" data-as-acces="${i}">${html.brut(svg(acces.icone || "loupe"))}<span><strong>${acces.nom}</strong>\
+<small>${acces.source}${acces.desc ? " · " + descriptionCourte(acces.desc) : ""}</small></span></button>`
+  )}</div>${liste.length ? html`<h3 class="asTitreListe">Tutoriels</h3>` : ""}`;
 }
 
 /* « à essayer » : un tutoriel dont une étape se fait pour de vrai (ici, ou dans la classe de démonstration) */
@@ -174,20 +170,17 @@ function aEssayerTexte(tutoriel) {
 
 /* le bouton d'un tutoriel : nom, description, nombre d'étapes, accès protégé, à essayer */
 function boutonDuTutorielHtml(tutoriel) {
-  return (
-    `<button class="asGuide" data-as-guide="${tutoriel.id}">${svg(tutoriel.icone)}<span>` +
-    `<strong>${esc(tutoriel.nom)}</strong><small>${esc(tutoriel.description)}</small><em>${tutoriel.etapes.length} ` +
-    `étapes${tutoriel.protege ? " · accès protégé" : ""}${aEssayerTexte(tutoriel)}</em></span></button>`
-  );
+  return html`<button class="asGuide" data-as-guide="${tutoriel.id}">${html.brut(svg(tutoriel.icone))}<span>\
+<strong>${tutoriel.nom}</strong><small>${tutoriel.description}</small><em>${tutoriel.etapes.length} \
+étapes${tutoriel.protege ? " · accès protégé" : ""}${aEssayerTexte(tutoriel)}</em></span></button>`;
 }
 
 /* la liste des tutoriels, ou une phrase quand rien ne correspond (rien si seuls des accès directs sont trouvés) */
 function tutorielsTrouvesHtml(acces, liste, recherche, tout) {
   if (acces.length && !liste.length) return "";
-  const boutons = liste.map(boutonDuTutorielHtml).join("");
-  if (boutons) return boutons;
-  if (recherche || tout) return `<p>Rien ne correspond. Essayez un autre mot ou « Tout explorer ».</p>`;
-  return `<p>Pas encore de tutoriel pour cet écran. « Tout explorer » montre tous les autres.</p>`;
+  if (liste.length) return html`${liste.map(boutonDuTutorielHtml)}`;
+  if (recherche || tout) return html`<p>Rien ne correspond. Essayez un autre mot ou « Tout explorer ».</p>`;
+  return html`<p>Pas encore de tutoriel pour cet écran. « Tout explorer » montre tous les autres.</p>`;
 }
 
 /** Les tutoriels de l'assistant : le catalogue (guides, CATEGORIES), l'écran affiché (contexte, pourEcran), la liste
@@ -276,10 +269,12 @@ const AideAssistant = {
     ]);
     if (zone.dataset.signature === signature) return;
     zone.dataset.signature = signature;
-    zone.innerHTML =
-      this.priseEnMainHtml(recherche) +
-      accesDirectsHtml(acces, liste) +
-      tutorielsTrouvesHtml(acces, liste, recherche, tout);
+    zone.innerHTML = html`${this.priseEnMainHtml(recherche)}${accesDirectsHtml(acces, liste)}${tutorielsTrouvesHtml(
+      acces,
+      liste,
+      recherche,
+      tout
+    )}`;
     zone
       .querySelectorAll("[data-as-acces]")
       .forEach(bouton => (bouton.onclick = () => this.aller(+bouton.dataset.asAcces)));
@@ -292,11 +287,9 @@ const AideAssistant = {
   /* la prise en main (accompagnement/prise-en-main.js, inscrite par declarerPriseEnMain), en tête de la liste sans recherche */
   priseEnMainHtml(recherche) {
     if (recherche || !this.priseEnMain) return "";
-    return (
-      `<button class="asGuide asPem" data-as-pem>${svg("ampoule")}<span><strong>Prise en main</strong>` +
-      `<small>Les premières étapes : dossier, élèves, emploi du temps, apparence, mode TBI, code.</small>` +
-      `<em>${this.priseEnMain.reste()} à faire</em></span></button>`
-    );
+    return html`<button class="asGuide asPem" data-as-pem>${html.brut(svg("ampoule"))}<span><strong>Prise en main</strong>\
+<small>Les premières étapes : dossier, élèves, emploi du temps, apparence, mode TBI, code.</small>\
+<em>${this.priseEnMain.reste()} à faire</em></span></button>`;
   },
   /** La prise en main s'inscrit (accompagnement/prise-en-main.js) : ouvrir(), reste(). @param {object} priseEnMain */
   declarerPriseEnMain(priseEnMain) {

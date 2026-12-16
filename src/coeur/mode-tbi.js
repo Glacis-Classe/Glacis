@@ -30,7 +30,7 @@ const ModeTBI = {
       return false;
     }
   },
-  /** Allume ou éteint le mode TBI. */
+  /** Allume ou éteint le mode TBI. @param {boolean} actif */
   regler(actif) {
     try {
       localStorage.setItem(this.cle, actif ? "1" : "0");

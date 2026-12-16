@@ -127,13 +127,17 @@ const ExportPdf = {
       if (!/^data:/.test(image.getAttribute("src")))
         try {
           image.setAttribute("src", await this.dataUrl(image.src));
-        } catch {}
+        } catch {
+          // image illisible : la page garde son adresse d'origine (l'image manquera dans le PDF)
+        }
     for (const image of copie.querySelectorAll("image")) {
       const adresse = image.getAttribute("href") || image.getAttribute("xlink:href");
       if (adresse && !/^data:/.test(adresse))
         try {
           image.setAttribute("href", await this.dataUrl(adresse));
-        } catch {}
+        } catch {
+          // dessin illisible : même chose, la page reste dessinée sans lui
+        }
     }
     const html = new XMLSerializer().serializeToString(copie);
     const svgTexte =
@@ -141,36 +145,33 @@ const ExportPdf = {
       `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;margin:0;background:#fff"><style><![CDATA[html,body{margin:0}${css}]]></style>${html}</div></foreignObject></svg>`;
     /* une adresse data: (et non blob:) : une page ouverte depuis un fichier (file://) ne « salit » pas le dessin */
     const adresseSvg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgTexte);
-    try {
-      const image = new Image();
-      image.src = adresseSvg;
-      await image.decode();
-      await new Promise(fin => setTimeout(fin, 60));
-      const largeurPixels = Math.round(w * this.K),
-        hauteurPixels = Math.round(h * this.K),
-        toile = document.createElement("canvas");
-      toile.width = largeurPixels;
-      toile.height = hauteurPixels;
-      const contexte = toile.getContext("2d");
-      contexte.fillStyle = "#fff";
-      contexte.fillRect(0, 0, largeurPixels, hauteurPixels);
-      contexte.drawImage(image, 0, 0, largeurPixels, hauteurPixels);
-      const pixels = contexte.getImageData(0, 0, largeurPixels, hauteurPixels).data,
-        rgb = new Uint8Array(largeurPixels * hauteurPixels * 3);
-      for (let i = 0, j = 0; i < pixels.length; i += 4, j += 3) {
-        rgb[j] = pixels[i];
-        rgb[j + 1] = pixels[i + 1];
-        rgb[j + 2] = pixels[i + 2];
-      }
-      return {
-        W: largeurPixels,
-        H: hauteurPixels,
-        wpt: (w * 72) / 96,
-        hpt: (h * 72) / 96,
-        data: await this.deflate(rgb),
-      };
-    } finally {
+    const image = new Image();
+    image.src = adresseSvg;
+    await image.decode();
+    await new Promise(fin => setTimeout(fin, 60));
+    const largeurPixels = Math.round(w * this.K),
+      hauteurPixels = Math.round(h * this.K),
+      toile = document.createElement("canvas");
+    toile.width = largeurPixels;
+    toile.height = hauteurPixels;
+    const contexte = toile.getContext("2d");
+    contexte.fillStyle = "#fff";
+    contexte.fillRect(0, 0, largeurPixels, hauteurPixels);
+    contexte.drawImage(image, 0, 0, largeurPixels, hauteurPixels);
+    const pixels = contexte.getImageData(0, 0, largeurPixels, hauteurPixels).data,
+      rgb = new Uint8Array(largeurPixels * hauteurPixels * 3);
+    for (let i = 0, j = 0; i < pixels.length; i += 4, j += 3) {
+      rgb[j] = pixels[i];
+      rgb[j + 1] = pixels[i + 1];
+      rgb[j + 2] = pixels[i + 2];
     }
+    return {
+      W: largeurPixels,
+      H: hauteurPixels,
+      wpt: (w * 72) / 96,
+      hpt: (h * 72) / 96,
+      data: await this.deflate(rgb),
+    };
   },
   /** Compresse des octets (algorithme deflate). */
   async deflate(octets) {

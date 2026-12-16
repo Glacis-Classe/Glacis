@@ -1,6 +1,13 @@
 /* Tableau de conversion : colonnes, virgule, flèche, résultat.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --conversion-blanc: #ffffff;
+  --conversion-bleu-fonce: #1d2733;
+  --conversion-bleu-pale: #f3f5f8;
+  --conversion-rouge: #d23b3b;
+}
 /* ---------- Tableau de conversion ---------- */
 #p-conversion > .pbody {
   padding: 0.8rem 1rem;
@@ -22,8 +29,8 @@
 .conversionTableau th {
   font-size: clamp(1rem, 1.8vw, 1.6rem);
   padding: 0.25rem 0;
-  border: 2px solid #1d2733;
-  background: #f3f5f8;
+  border: 2px solid var(--conversion-bleu-fonce);
+  background: var(--conversion-bleu-pale);
 }
 .conversionTableau th.u {
   background: #ffe97a;
@@ -35,21 +42,21 @@
   background: #e9f7ee;
 }
 .conversionTableau th.vide {
-  background: repeating-linear-gradient(45deg, #f3f5f8 0 6px, #e6e9ed 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--conversion-bleu-pale) 0 6px, #e6e9ed 6px 12px);
 }
 .conversionTableau .cvPre th {
   font-size: 0.95rem;
   font-weight: 400;
   color: var(--muted);
-  background: #fff;
+  background: var(--conversion-blanc);
 }
 .conversionTableau td {
-  border: 2px solid #1d2733;
+  border: 2px solid var(--conversion-bleu-fonce);
   border-top-width: 1px;
   position: relative;
   padding: 0;
   height: 3.7rem;
-  background: #fff;
+  background: var(--conversion-blanc);
 }
 .conversionTableau td.u {
   background: #fffbe0;
@@ -95,7 +102,7 @@
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 50%;
-  background: #d23b3b;
+  background: var(--conversion-rouge);
 }
 .virguleDeTableau::after {
   content: "";
@@ -104,8 +111,8 @@
   top: 0.6rem;
   width: 0.42rem;
   height: 1.25rem;
-  background: #d23b3b;
-  border-radius: 0 0 0.5rem 0.2rem;
+  background: var(--conversion-rouge);
+  border-radius: 0 0 var(--rf-r-s) var(--rf-r-s);
   transform: skewX(-14deg);
 }
 .virguleDeTableau.imp {

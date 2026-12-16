@@ -8,7 +8,7 @@
    Accroches : aucune.
    Pourquoi ainsi : un geste est un petit objet (g) qui garde son état du premier appui au lâcher ; chaque geste est un
      geste d'Annuler (Annuler.lot quand il écrit deux colonnes). */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -109,6 +109,11 @@ EdtGrille.declarerPartie({
       geste.carte.classList.add("geste");
       document.body.classList.add("egGeste");
     }
+    this.calculerPosition(geste, e);
+    this.marquerCible(geste, e);
+  },
+  /* bouger, 0 : la nouvelle position de l'activité (début nd, fin nf) d'après la souris */
+  calculerPosition(geste, e) {
     const ecart = this.L.minutes(e.clientY - geste.haut) - this.L.minutes(geste.departY - geste.haut);
     if (geste.mode === "etirer")
       geste.nf = Math.min(
@@ -120,12 +125,15 @@ EdtGrille.declarerPartie({
       geste.nd = Math.max(geste.bornesPause.lo, Math.min(geste.bornesPause.hi - dur, this.pas(geste.debut + ecart)));
       geste.nf = geste.nd + dur;
     } else this.deplacerDansLaGrille(geste, ecart, e);
+    /* la carte prend la place et l'horaire de la nouvelle position */
     const positionDebut = this.L.y(geste.nd);
     geste.carte.style.top = positionDebut + 1 + "px";
     geste.carte.style.height = Math.max(14, this.L.y(geste.nf) - positionDebut - 3) + "px";
     const entete = $(".grilleCarteHoraire", geste.carte);
     if (entete) entete.textContent = `${heureTexte(geste.nd)} – ${heureTexte(geste.nf)}`;
-    /* sur une autre activité : échange, ou en même temps sur son tiers droit */
+  },
+  /* bouger, 0 ter : sur une autre activité : échange, ou en même temps sur son tiers droit */
+  marquerCible(geste, e) {
     const copie = this.activiteSurvolee(geste, e);
     if (geste.sur?.element !== copie?.element || geste.sur?.cote !== copie?.cote) {
       geste.sur?.element.classList.remove("cible", "cibleCote");
@@ -144,8 +152,7 @@ EdtGrille.declarerPartie({
     if (colonne && +colonne.dataset.col !== geste.cible) {
       geste.cible = +colonne.dataset.col;
       colonne.append(geste.carte);
-      geste.carte.style.left = "2px";
-      geste.carte.style.width = "calc(100% - 4px)";
+      Object.assign(geste.carte.style, { left: "2px", width: "calc(100% - 4px)" });
     }
     this.changerDeVoie(geste, colonne || geste.carte.closest(".grilleJour"), e);
   },
@@ -242,16 +249,14 @@ EdtGrille.declarerPartie({
     if (!Creneaux.bougerPause(plan, geste.i, geste.nd, geste.nf)) return Preparer.rendre();
     return this.cols[geste.indexColonne].ecrire(
       plan,
-      `« ${esc(geste.creneau.titre)} » : ${heureTexte(geste.nd)} – ${heureTexte(geste.nf)}`
+      html`« ${geste.creneau.titre} » : ${heureTexte(geste.nd)} – ${heureTexte(geste.nf)}`
     );
   },
   /* lacher, 2 : le message annoncé : nouvelle fin, ou nouvel horaire (avec le jour et la colonne du niveau s'ils changent) */
   messageDuGeste(geste, titre) {
-    if (geste.mode === "etirer") return `« ${esc(titre)} » finit à ${heureTexte(geste.nf)}`;
-    return (
-      `« ${esc(titre)} » déplacé à ${heureTexte(geste.nd)}${geste.cible !== geste.indexColonne ? " (" + esc(this.cols[geste.cible].nomJour) + ")" : ""}` +
-      `${geste.voie && geste.voie !== geste.creneau.niveau ? ` : colonne du ${esc(geste.voie)}` : ""}`
-    );
+    if (geste.mode === "etirer") return html`« ${titre} » finit à ${heureTexte(geste.nf)}`;
+    return html`« ${titre} » déplacé à ${heureTexte(geste.nd)}${geste.cible !== geste.indexColonne ? html` (${this.cols[geste.cible].nomJour})` : ""}\
+${geste.voie && geste.voie !== geste.creneau.niveau ? html` : colonne du ${geste.voie}` : ""}`;
   },
   /** Pose le créneau à sa nouvelle place. */
   async lacher(geste) {
@@ -274,7 +279,7 @@ EdtGrille.declarerPartie({
     const { L: lignes, modele } = this.candidat(geste),
       titre = geste.creneau.titre;
     if (geste.mode === "deplacer" && this.chevauche(lignes[geste.cible], modele)) {
-      toast(`Ce moment est déjà occupé : « ${esc(titre)} » reprend sa place.`, "warn");
+      toast(html`Ce moment est déjà occupé : « ${titre} » reprend sa place.`, "warn");
       return Preparer.rendre();
     }
     // message annoncé à l'écran, qui sert aussi de libellé pour annuler
@@ -364,9 +369,9 @@ EdtGrille.declarerPartie({
         !Creneaux.bougerPause(colonne.creneaux, colonne.k, nouveauDebut, nouvelleFin)
       ) {
         toast(
-          `« ${esc(second.creneau.titre)} » ne peut pas aller de ${heureTexte(nouveauDebut)} ` +
-            `à ${heureTexte(nouvelleFin)} : elle recouvrirait une activité ` +
-            `(${esc(this.cols[colonne.indexColonne].nomJour)}).`,
+          html`« ${second.creneau.titre} » ne peut pas aller de ${heureTexte(nouveauDebut)} \
+à ${heureTexte(nouvelleFin)} : elle recouvrirait une activité \
+(${this.cols[colonne.indexColonne].nomJour}).`,
           "warn"
         );
         return Preparer.rendre();
@@ -375,8 +380,8 @@ EdtGrille.declarerPartie({
     }
     if (ouvert) this.selection = { bande: true, debut: heureVers(nouveauDebut), fin: heureVers(nouvelleFin) };
     const message = titre
-      ? `« ${esc(second.creneau.titre)} » devient « ${esc(titre)} », tous les jours`
-      : `« ${esc(second.creneau.titre)} » : ${heureTexte(nouveauDebut)} – ${heureTexte(nouvelleFin)}, tous les jours`;
+      ? html`« ${second.creneau.titre} » devient « ${titre} », tous les jours`
+      : html`« ${second.creneau.titre} » : ${heureTexte(nouveauDebut)} – ${heureTexte(nouvelleFin)}, tous les jours`;
     await Annuler.lot(Annuler.texte(message), async () => {
       for (const colonne of colonnes) await this.cols[colonne.indexColonne].ecrire(colonne.creneaux, message);
     });
@@ -388,24 +393,20 @@ EdtGrille.declarerPartie({
       .querySelectorAll(".grilleCarte.elementChoisi, .ligneJour.elementChoisi")
       .forEach(element => element.classList.remove("elementChoisi"));
     this.selection = { bande: true, debut: second.creneau.debut, fin: second.creneau.fin };
-    const colonnes = this.colsBande(second),
-      jours = colonnes.map(colonne => this.cols[colonne.indexColonne].nomJour);
+    const jours = this.colsBande(second).map(colonne => this.cols[colonne.indexColonne].nomJour);
     let panneau = $("#panneauEdit");
     if (!panneau) {
       panneau = el("div", { class: "egPan", id: "panneauEdit", role: "dialog", "aria-label": "Modifier la pause" });
       document.body.append(panneau);
     }
-    panneau.innerHTML =
-      `<div class="egPanH"><span class="grilleIcone" style="--c:${couleur("pause")}">${svg(second.creneau.icone || "soleil")}</span>` +
-      `<b>Tous les jours · ${heureTexte(second.debut)} – ${heureTexte(second.fin)}</b>` +
-      `<button class="grillePanneauFermer" data-fermer-panneau title="Fermer (Échap)" aria-label="Fermer">${svg("fermer")}</button></div>
-      <label class="grilleChamp">Titre<input id="grilleTitre" value="${esc(second.creneau.titre)}" placeholder="Récréation, pause méridienne…"></label>
-      <div class="grilleChamp">Horaires<div class="egHeures">` +
-      `<input type="time" id="grilleDebut" value="${second.creneau.debut}" step="300" aria-label="Début"> – ` +
-      `<input type="time" id="grilleFin" value="${second.creneau.fin}" step="300" aria-label="Fin">` +
-      `<span class="small">${EdtSemaine.duree(second.fin - second.debut)}</span></div>
-        <span class="small">${esc(jours.join(", "))} : l'activité juste avant et celle juste après suivent. La bande se glisse aussi.</span></div>
-      <div class="egPanB"><span style="flex:1"></span><button class="btn egSuppr" data-retirer-creneau>${svg("corbeille")} Retirer de tous les jours</button></div>`;
+    panneau.innerHTML = html`<div class="egPanH"><span class="grilleIcone" style="--c:${couleur("pause")}">${html.brut(svg(second.creneau.icone || "soleil"))}</span>\
+<b>Tous les jours · ${heureTexte(second.debut)} – ${heureTexte(second.fin)}</b><button class="grillePanneauFermer" data-fermer-panneau title="Fermer (Échap)" \
+aria-label="Fermer">${html.brut(svg("fermer"))}</button></div>
+      <label class="grilleChamp">Titre<input id="grilleTitre" value="${second.creneau.titre}" placeholder="Récréation, pause méridienne…"></label>
+      <div class="grilleChamp">Horaires<div class="egHeures"><input type="time" id="grilleDebut" value="${second.creneau.debut}" step="300" aria-label="Début"> – <input type="time" \
+id="grilleFin" value="${second.creneau.fin}" step="300" aria-label="Fin"><span class="small">${EdtSemaine.duree(second.fin - second.debut)}</span></div>
+        <span class="small">${jours.join(", ")} : l'activité juste avant et celle juste après suivent. La bande se glisse aussi.</span></div>
+      <div class="egPanB"><span style="flex:1"></span><button class="btn egSuppr" data-retirer-creneau>${html.brut(svg("corbeille"))} Retirer de tous les jours</button></div>`;
     $("[data-fermer-panneau]", panneau).onclick = () => this.fermer();
     const champTitre = $("#grilleTitre", panneau);
     champTitre.addEventListener("change", () => {
@@ -413,10 +414,9 @@ EdtGrille.declarerPartie({
       if (texte && texte !== second.creneau.titre) this.bougerBande(second, second.debut, second.fin, texte);
     });
     champTitre.addEventListener("keydown", evenement => {
-      if (evenement.key === "Enter") {
-        evenement.preventDefault();
-        champTitre.blur();
-      }
+      if (evenement.key !== "Enter") return;
+      evenement.preventDefault();
+      champTitre.blur();
     });
     /** Enregistre les heures saisies. */
     const heures = () => {
@@ -429,7 +429,7 @@ EdtGrille.declarerPartie({
     };
     this.saisieHeures($(".egHeures", panneau), heures);
     $("[data-retirer-creneau]", panneau).onclick = async () => {
-      const message = `« ${esc(second.creneau.titre)} » retirée de tous les jours`;
+      const message = html`« ${second.creneau.titre} » retirée de tous les jours`;
       this.fermer();
       await Annuler.lot(Annuler.texte(message), async () => {
         for (const colonne of this.colsBande(second)) {
@@ -463,10 +463,10 @@ EdtGrille.declarerPartie({
         const rangee = Creneaux.rangees(plan).find(rangee => rangee.k.includes(cible.i));
         if (!rangee || rangee.pause) return Preparer.rendre();
         Creneaux.aCote(plan, geste.i, rangee);
-        message = `« ${esc(creneau.titre)} » en même temps que « ${esc(second.titre)} »`;
+        message = html`« ${creneau.titre} » en même temps que « ${second.titre} »`;
       } else {
         Creneaux.echanger(plan, geste.i, cible.i);
-        message = `« ${esc(creneau.titre)} » et « ${esc(second.titre)} » ont échangé leurs horaires`;
+        message = html`« ${creneau.titre} » et « ${second.titre} » ont échangé leurs horaires`;
       }
       return colonneSource.ecrire(Creneaux.normaliser(plan), message);
     }
@@ -480,11 +480,11 @@ EdtGrille.declarerPartie({
       listeCible.push(n);
       Creneaux.aCote(listeCible, listeCible.length - 1, rangee);
       listeSource.splice(geste.i, 1);
-      message = `« ${esc(creneau.titre)} » : ${esc(colonneCible.nomJour)}, en même temps que « ${esc(second.titre)} »`;
+      message = html`« ${creneau.titre} » : ${colonneCible.nomJour}, en même temps que « ${second.titre} »`;
     } else {
       listeSource[geste.i] = { ...ailleurs(second), ...garder(creneau) };
       listeCible[cible.i] = { ...ailleurs(creneau), ...garder(second) };
-      message = `« ${esc(creneau.titre)} » (${colonneCible.nomJour}) et « ${esc(second.titre)} » ont échangé leur jour`;
+      message = html`« ${creneau.titre} » (${colonneCible.nomJour}) et « ${second.titre} » ont échangé leur jour`;
     }
     await Annuler.lot(Annuler.texte(message), async () => {
       await colonneCible.ecrire(Creneaux.normaliser(listeCible), message);
@@ -503,7 +503,7 @@ EdtGrille.declarerPartie({
     ["contenu", "variante", "detail", "ressources", "compte"].forEach(champ => delete x[champ]);
     plan.push(x);
     this.selection = { cle: colonne.cle, id, nouveau: true };
-    colonne.ecrire(Creneaux.normaliser(plan), `« ${esc(creneau.titre)} » remplacé pendant la période`);
+    colonne.ecrire(Creneaux.normaliser(plan), html`« ${creneau.titre} » remplacé pendant la période`);
   },
   /* « + » en haut d'un jour : une activité de 30 minutes après la dernière */
   /* « + » d'un jour : à la fin du jour ; « + » d'une colonne de niveau (cours double) : à la fin de cette colonne */
@@ -540,22 +540,18 @@ EdtGrille.declarerPartie({
       fenetreMenu = el(
         "div",
         { class: "navMenu egColsMenu", role: "menu" },
-        `<div class="egColsT">Colonnes : ${esc(niveauxActuels.join(" · "))}</div>` +
+        html`<div class="egColsT">Colonnes : ${niveauxActuels.join(" · ")}</div>` +
           (niveauxActuels.length < 3
-            ? NIVEAUX.filter(niveau => !niveauxActuels.includes(niveau))
-                .map(
-                  niveau =>
-                    `<button type="button" role="menuitem" data-add="${niveau}">${svg("ajouter")}Ajouter la colonne ${niveau}</button>`
-                )
-                .join("")
-            : `<div class="small egColsT">Trois colonnes au plus (cours triple).</div>`) +
+            ? html`${NIVEAUX.filter(niveau => !niveauxActuels.includes(niveau)).map(
+                niveau =>
+                  html`<button type="button" role="menuitem" data-add="${niveau}">${html.brut(svg("ajouter"))}Ajouter la colonne ${niveau}</button>`
+              )}`
+            : html`<div class="small egColsT">Trois colonnes au plus (cours triple).</div>`) +
           (niveauxActuels.length > 1
-            ? niveauxActuels
-                .map(
-                  niveau =>
-                    `<button type="button" role="menuitem" data-ret="${niveau}">${svg("fermer")}Retirer la colonne ${niveau}</button>`
-                )
-                .join("")
+            ? html`${niveauxActuels.map(
+                niveau =>
+                  html`<button type="button" role="menuitem" data-ret="${niveau}">${html.brut(svg("fermer"))}Retirer la colonne ${niveau}</button>`
+              )}`
             : "")
       );
     document.body.append(fenetreMenu);

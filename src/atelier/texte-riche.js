@@ -200,6 +200,14 @@ const TexteRiche = {
         return {};
       }
     };
+    /** La forme d'un nœud : celle de son attribut, puis gras, italique ou souligné selon sa balise. */
+    const formeDuNoeud = (x, forme) => {
+      let formeNoeud = x.dataset?.m ? { ...forme, ...lireM(x.dataset.m) } : forme;
+      if (/^(B|STRONG)$/.test(x.tagName)) formeNoeud = { ...formeNoeud, gras: true };
+      if (/^(I|EM)$/.test(x.tagName)) formeNoeud = { ...formeNoeud, italique: true };
+      if (x.tagName === "U") formeNoeud = { ...formeNoeud, souligne: true };
+      return formeNoeud;
+    };
     /** Parcourt les nœuds et range leurs morceaux de texte avec leur forme. */
     const marche = (n, forme) => {
       for (const x of n.childNodes) {
@@ -212,10 +220,7 @@ const TexteRiche = {
           morceaux.push({ texte: "\n", ...forme });
           continue;
         }
-        let formeNoeud = x.dataset?.m ? { ...forme, ...lireM(x.dataset.m) } : forme;
-        if (/^(B|STRONG)$/.test(x.tagName)) formeNoeud = { ...formeNoeud, gras: true };
-        if (/^(I|EM)$/.test(x.tagName)) formeNoeud = { ...formeNoeud, italique: true };
-        if (x.tagName === "U") formeNoeud = { ...formeNoeud, souligne: true };
+        const formeNoeud = formeDuNoeud(x, forme);
         if (/^(DIV|P)$/.test(x.tagName) && morceaux.length && !morceaux[morceaux.length - 1].texte.endsWith("\n"))
           morceaux.push({ texte: "\n", ...forme });
         marche(x, formeNoeud);

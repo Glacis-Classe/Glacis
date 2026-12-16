@@ -4,7 +4,7 @@
    Accroches : aucune.
    Pourquoi ainsi : la liste des six entrées est celle du registre (rituels-registre.js), qui emploie vueNombre ; avant, ce module l'ajustait à son chargement (retrait de la date, de la fluence et de la fleur).
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -96,7 +96,7 @@ const RitOrganisation = {
     if (!zone) return;
     zone.insertAdjacentHTML(
       "afterbegin",
-      `<label>${id === "rcFormat" ? "Activité" : "Vue"} <select id="${id}">${items.map(([option, item]) => `<option value="${option}"${option === valeur ? " selected" : ""}>${item}</option>`).join("")}</select></label>`
+      html`<label>${id === "rcFormat" ? "Activité" : "Vue"} <select id="${id}">${items.map(([option, item]) => html`<option value="${option}"${option === valeur ? html` selected` : ""}>${item}</option>`)}</select></label>`
     );
     $("#" + id).onchange = evenement => changer(evenement.target.value);
   },
@@ -113,7 +113,7 @@ const ActivitesDate = {
     const bouton = $("#date");
     bouton.setAttribute("aria-expanded", "true");
     Dialogue.ouvrir(
-      `<div class="rdActivites"><h3>Autour de la date</h3><div class="rdReglages"><label>Niveau <select id="rdNiveau">${NIVEAUX.map(niveauPropose => `<option${niveauPropose === niveau ? " selected" : ""}>${niveauPropose}</option>`).join("")}</select></label><span class="small">Choisir une question à travailler à l'oral ou sur ardoise.</span></div><p class="rdDate">${esc(dateTexte(date))}</p><div id="rdCartes"></div><div class="boutonsDialogue"><button class="btn" id="rdQuestions" title="Choisir les questions de ce niveau">${svg("liste", "iconeSvg iconeDansTexte")}<span>Questions…</span></button><button class="btn" id="rdPlan" title="Imprimer le plan à plastifier : un encadré numéroté de couleur par question">${svg("grille", "iconeSvg iconeDansTexte")}<span>Plan</span></button><button class="btn" id="rituelDateCorrige" title="Afficher le corrigé du plan : les mêmes encadrés, avec seulement ce que les élèves devaient écrire">${svg("coche", "iconeSvg iconeDansTexte")}<span>Corrigé</span></button><span style="flex:1"></span><button class="btn" id="rdCalendrier">Ouvrir le calendrier</button><button class="btn actionPrincipale" data-ok>Fermer</button></div></div>`,
+      html`<div class="rdActivites"><h3>Autour de la date</h3><div class="rdReglages"><label>Niveau <select id="rdNiveau">${NIVEAUX.map(niveauPropose => html`<option${niveauPropose === niveau ? html` selected` : ""}>${niveauPropose}</option>`)}</select></label><span class="small">Choisir une question à travailler à l'oral ou sur ardoise.</span></div><p class="rdDate">${dateTexte(date)}</p><div id="rdCartes"></div><div class="boutonsDialogue"><button class="btn" id="rdQuestions" title="Choisir les questions de ce niveau">${html.brut(svg("liste", "iconeSvg iconeDansTexte"))}<span>Questions…</span></button><button class="btn" id="rdPlan" title="Imprimer le plan à plastifier : un encadré numéroté de couleur par question">${html.brut(svg("grille", "iconeSvg iconeDansTexte"))}<span>Plan</span></button><button class="btn" id="rituelDateCorrige" title="Afficher le corrigé du plan : les mêmes encadrés, avec seulement ce que les élèves devaient écrire">${html.brut(svg("coche", "iconeSvg iconeDansTexte"))}<span>Corrigé</span></button><span style="flex:1"></span><button class="btn" id="rdCalendrier">Ouvrir le calendrier</button><button class="btn actionPrincipale" data-ok>Fermer</button></div></div>`,
       (boite, fermer) => {
         boite.setAttribute("role", "dialog");
         boite.setAttribute("aria-modal", "true");
@@ -129,12 +129,10 @@ const ActivitesDate = {
         /** Dessine les cartes d'activités, celles déjà vues étant grisées. */
         const afficher = () => {
           $("#rdCartes", boite).classList.remove("corrige");
-          $("#rdCartes", boite).innerHTML = cartes()
-            .map(
-              ({ k: carte, num: numero, val: valeur }) =>
-                `<button class="rdCarte${vus.has(carte) ? " vue" : ""}" data-date="${carte}" aria-pressed="${vus.has(carte)}" style="--lg:${ritCouleurQuestion(numero)}"><i class="rituelDateNumero" aria-hidden="true">${numero}</i><span>${esc(valeur[0])}</span><b>${vus.has(carte) ? valeur[1] : "?"}</b></button>`
-            )
-            .join("");
+          $("#rdCartes", boite).innerHTML = html`${cartes().map(({ k: carte, num: numero, val: valeur }) => {
+            const reponseHtml = vus.has(carte) ? valeur[1] : "?";
+            return html`<button class="rdCarte${vus.has(carte) ? " vue" : ""}" data-date="${carte}" aria-pressed="${vus.has(carte)}" style="--lg:${ritCouleurQuestion(numero)}"><i class="rituelDateNumero" aria-hidden="true">${numero}</i><span>${valeur[0]}</span><b>${html.brut(reponseHtml)}</b></button>`;
+          })}`;
           boite.querySelectorAll("[data-date]").forEach(
             boutonCarte =>
               (boutonCarte.onclick = () => {

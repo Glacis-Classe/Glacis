@@ -26,7 +26,7 @@
   flex-wrap: wrap;
   width: min(34rem, 80vw);
   padding: 0.7rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: var(--paper);
   box-shadow: 0 0.6rem 2rem color-mix(in srgb, var(--accent) 22%, transparent);
 }
@@ -71,7 +71,7 @@
   gap: 0.5rem;
   padding: 0.7rem;
   border: 2px solid var(--line);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: var(--paper);
   color: var(--ink);
   cursor: pointer;

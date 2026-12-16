@@ -115,7 +115,13 @@ def main():
             print("  ✗ " + manque_un)
         print("\nVoir docs/GUIDE_DE_SURVIE.md § 1 (installer les outils, une fois).")
         return 1
-    etapes = ETAPES + ([SCENARIOS] if "--scenarios" in sys.argv else [])
+    # Le dépôt public n'a pas build/verifier-documentation.py (retiré à l'export) : on saute cette étape-là.
+    etapes = [
+        etape
+        for etape in ETAPES
+        if not (etape[1][-1].endswith("verifier-documentation.py") and not (RACINE / etape[1][-1]).exists())
+    ]
+    etapes = etapes + ([SCENARIOS] if "--scenarios" in sys.argv else [])
     bilan = []
     for nom, commande, conseil in etapes:
         reussie, duree, resume = lancer(nom, commande, conseil)

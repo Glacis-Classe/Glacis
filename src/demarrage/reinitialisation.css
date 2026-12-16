@@ -5,7 +5,7 @@
   gap: 0.6rem;
   padding: 0.6rem 0.7rem;
   border: 2px solid var(--line);
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   margin: 0.4rem 0;
 }
 .rsOpt input {
@@ -18,6 +18,6 @@
   font-size: 1.2rem;
   padding: 0.4rem 0.6rem;
   border: 2px solid #d23b3b;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   width: 100%;
 }

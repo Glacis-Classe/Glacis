@@ -2,145 +2,437 @@
    ÉCHECS : moteur de règles (coups légaux, échec, mat, pat, roque,
    prise en passant, promotion, nulles) · notation française
    Case : 0 = a8 … 63 = h1 · pièces « FEN » : PNBRQK blancs, pnbrqk noirs
+   État d'une partie : plateau « b » (64 cases), trait « t », droits de roque « c »,
+   case de prise en passant « ep », demi-coups « h », numéro du coup « n ».
    © 2026 Franck VARAULT — licence GNU GPL version 3 ou ultérieure
    (SPDX : GPL-3.0-or-later).
    ===================================================================== */
-function fabriqueMoteur(){
-  const coul = p => p ? (p === p.toUpperCase() ? "w" : "b") : null;
-  const typ = p => p ? p.toLowerCase() : null;
-  const F = i => i & 7, Rg = i => i >> 3;
-  const nom = i => "abcdefgh"[F(i)] + (8 - Rg(i));
-  const idx = n => (8 - +n[1]) * 8 + "abcdefgh".indexOf(n[0]);
+function fabriqueMoteur() {
+  /** La couleur d'une pièce : « w » (blancs), « b » (noirs) ou null s'il n'y a rien. */
+  function couleurDe(piece) {
+    if (!piece) return null;
+    return piece === piece.toUpperCase() ? "w" : "b";
+  }
+  const typeDe = piece => (piece ? piece.toLowerCase() : null);
+  const colonneDe = indice => indice & 7,
+    rangeeDe = indice => indice >> 3;
+  const LETTRES_COLONNES = "abcdefgh";
+  const nomDeCase = indice => LETTRES_COLONNES[colonneDe(indice)] + (8 - rangeeDe(indice));
+  const indiceDeCase = nom => (8 - +nom[1]) * 8 + LETTRES_COLONNES.indexOf(nom[0]);
   const DEPART = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-  const REGLES = {tour:true, doublePas:true, ep:true, roque:true, promo:"choix"};
-  function lireFen(fen){
-    const [pos, t = "w", c = "-", ep = "-", h = "0", n = "1"] = fen.trim().split(/\s+/);
-    const b = []; for (const ch of pos.replace(/\//g, "")) { if (/\d/.test(ch)) for (let k = 0; k < +ch; k++) b.push(null); else b.push(ch); }
-    while (b.length < 64) b.push(null);
-    return {b:b.slice(0, 64), t, c:{K:c.includes("K"), Q:c.includes("Q"), k:c.includes("k"), q:c.includes("q")}, ep:ep === "-" ? null : idx(ep), h:+h || 0, n:+n || 1};
+  const REGLES = { tour: true, doublePas: true, ep: true, roque: true, promo: "choix" };
+  /** Lit une position écrite en FEN et rend l'état de la partie. */
+  function lireFen(texteFen) {
+    const [positionTexte, trait = "w", droits = "-", priseEnPassant = "-", demiCoups = "0", numero = "1"] = texteFen
+      .trim()
+      .split(/\s+/);
+    const plateau = [];
+    for (const caractere of positionTexte.replace(/\//g, "")) {
+      if (/\d/.test(caractere)) for (let vide = 0; vide < +caractere; vide++) plateau.push(null);
+      else plateau.push(caractere);
+    }
+    while (plateau.length < 64) plateau.push(null);
+    return {
+      b: plateau.slice(0, 64),
+      t: trait,
+      c: { K: droits.includes("K"), Q: droits.includes("Q"), k: droits.includes("k"), q: droits.includes("q") },
+      ep: priseEnPassant === "-" ? null : indiceDeCase(priseEnPassant),
+      h: +demiCoups || 0,
+      n: +numero || 1,
+    };
   }
-  function fen(s, court){
-    let o = ""; for (let r = 0; r < 8; r++){ let v = 0; for (let f = 0; f < 8; f++){ const p = s.b[r * 8 + f]; if (!p) v++; else { if (v) o += v; v = 0; o += p; } } if (v) o += v; if (r < 7) o += "/"; }
-    const c = (s.c.K ? "K" : "") + (s.c.Q ? "Q" : "") + (s.c.k ? "k" : "") + (s.c.q ? "q" : "") || "-";
-    const base = `${o} ${s.t} ${c} ${s.ep == null ? "-" : nom(s.ep)}`;
-    return court ? base : `${base} ${s.h} ${s.n}`;
+  /** Écrit l'état en FEN ; « court » enlève les deux compteurs (comparaison de positions). */
+  function fen(etat, court) {
+    let positionTexte = "";
+    for (let rangee = 0; rangee < 8; rangee++) {
+      let vides = 0;
+      for (let colonne = 0; colonne < 8; colonne++) {
+        const piece = etat.b[rangee * 8 + colonne];
+        if (!piece) vides++;
+        else {
+          if (vides) positionTexte += vides;
+          vides = 0;
+          positionTexte += piece;
+        }
+      }
+      if (vides) positionTexte += vides;
+      if (rangee < 7) positionTexte += "/";
+    }
+    const droits = (etat.c.K ? "K" : "") + (etat.c.Q ? "Q" : "") + (etat.c.k ? "k" : "") + (etat.c.q ? "q" : "") || "-";
+    const base = `${positionTexte} ${etat.t} ${droits} ${etat.ep == null ? "-" : nomDeCase(etat.ep)}`;
+    return court ? base : `${base} ${etat.h} ${etat.n}`;
   }
-  const cloner = s => ({b:s.b.slice(), t:s.t, c:{...s.c}, ep:s.ep, h:s.h, n:s.n});
-  const N_OFF = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
-  const K_OFF = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-  const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], DROIT = [[1,0],[-1,0],[0,1],[0,-1]];
-  const dans = (f, r) => f >= 0 && f < 8 && r >= 0 && r < 8;
-  /* la case i est-elle attaquée par la couleur c ? */
-  function attaquee(s, i, c){
-    const f = F(i), r = Rg(i), b = s.b, up = c === "w" ? 1 : -1;   // un pion blanc attaque vers le haut (r - 1)
-    for (const df of [-1, 1]){ const ff = f + df, rr = r + up; if (dans(ff, rr)){ const p = b[rr * 8 + ff]; if (p && coul(p) === c && typ(p) === "p") return true; } }
-    for (const [df, dr] of N_OFF){ const ff = f + df, rr = r + dr; if (dans(ff, rr)){ const p = b[rr * 8 + ff]; if (p && coul(p) === c && typ(p) === "n") return true; } }
-    for (const [df, dr] of K_OFF){ const ff = f + df, rr = r + dr; if (dans(ff, rr)){ const p = b[rr * 8 + ff]; if (p && coul(p) === c && typ(p) === "k") return true; } }
-    for (const [dirs, t] of [[DIAG, "b"], [DROIT, "r"]]) for (const [df, dr] of dirs){
-      let ff = f + df, rr = r + dr;
-      while (dans(ff, rr)){ const p = b[rr * 8 + ff]; if (p){ if (coul(p) === c && (typ(p) === t || typ(p) === "q")) return true; break; } ff += df; rr += dr; }
+  const cloner = etat => ({
+    b: etat.b.slice(),
+    t: etat.t,
+    c: { ...etat.c },
+    ep: etat.ep,
+    h: etat.h,
+    n: etat.n,
+  });
+  const SAUTS_CAVALIER = [
+    [1, 2],
+    [2, 1],
+    [-1, 2],
+    [-2, 1],
+    [1, -2],
+    [2, -1],
+    [-1, -2],
+    [-2, -1],
+  ];
+  const PAS_ROI = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ];
+  const DIAGONALES = [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ],
+    DROITES = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+  const dansLePlateau = (colonne, rangee) => colonne >= 0 && colonne < 8 && rangee >= 0 && rangee < 8;
+  /** Les directions d'une pièce qui glisse : fou (diagonales), tour (droites) ou dame (les deux). */
+  function directionsDe(type) {
+    if (type === "b") return DIAGONALES;
+    if (type === "r") return DROITES;
+    return [...DIAGONALES, ...DROITES];
+  }
+  /** La case (colonne, rangée) porte-t-elle une pièce de cette couleur et d'un de ces types ? */
+  function pieceDeCouleurEtType(plateau, colonne, rangee, couleur, types) {
+    if (!dansLePlateau(colonne, rangee)) return false;
+    const piece = plateau[rangee * 8 + colonne];
+    return !!piece && couleurDe(piece) === couleur && types.includes(typeDe(piece));
+  }
+  /** En glissant depuis (colonne, rangée) dans une direction, la première pièce rencontrée attaque-t-elle ? */
+  function glisseJusqua(plateau, colonne, rangee, direction, couleur, type) {
+    const [pasColonne, pasRangee] = direction;
+    let colonneVisee = colonne + pasColonne,
+      rangeeVisee = rangee + pasRangee;
+    while (dansLePlateau(colonneVisee, rangeeVisee)) {
+      const piece = plateau[rangeeVisee * 8 + colonneVisee];
+      if (piece) return couleurDe(piece) === couleur && (typeDe(piece) === type || typeDe(piece) === "q");
+      colonneVisee += pasColonne;
+      rangeeVisee += pasRangee;
     }
     return false;
   }
-  const roi = (s, c) => s.b.indexOf(c === "w" ? "K" : "k");
-  const enEchec = (s, c) => { const k = roi(s, c); return k >= 0 && attaquee(s, k, c === "w" ? "b" : "w"); };
-  /* coups « possibles » d'une pièce, sans vérifier la mise en échec de son roi */
-  function pseudo(s, i, R = REGLES){
-    const p = s.b[i]; if (!p) return [];
-    const c = coul(p), t = typ(p), f = F(i), r = Rg(i), b = s.b, out = [], adv = c === "w" ? "b" : "w";
-    const ajoute = (a, x = {}) => out.push({de:i, a, ...x});
-    if (t === "p"){
-      const dir = c === "w" ? -1 : 1, depart = c === "w" ? 6 : 1, dern = c === "w" ? 0 : 7;
-      const promo = (a, x = {}) => { if (Rg(a) === dern && R.promo !== "victoire") for (const q of ["q","r","b","n"]) ajoute(a, {...x, promo:q}); else ajoute(a, x); };
-      const r1 = r + dir;
-      if (dans(f, r1) && !b[r1 * 8 + f]){
-        promo(r1 * 8 + f);
-        const r2 = r + 2 * dir;
-        if (R.doublePas && r === depart && !b[r2 * 8 + f]) ajoute(r2 * 8 + f, {double:true});
-      }
-      for (const df of [-1, 1]){ const ff = f + df; if (!dans(ff, r1)) continue; const a = r1 * 8 + ff;
-        if (b[a] && coul(b[a]) === adv) promo(a, {prise:b[a]});
-        else if (R.ep && s.ep === a && !b[a]) ajoute(a, {ep:true, prise:b[r * 8 + ff]}); }
-      return out;
-    }
-    if (t === "n" || t === "k"){
-      for (const [df, dr] of t === "n" ? N_OFF : K_OFF){ const ff = f + df, rr = r + dr; if (!dans(ff, rr)) continue; const a = rr * 8 + ff;
-        if (!b[a]) ajoute(a); else if (coul(b[a]) === adv) ajoute(a, {prise:b[a]}); }
-      if (t === "k" && R.roque && i === (c === "w" ? 60 : 4)){
-        const K = c === "w" ? "K" : "k", Q = c === "w" ? "Q" : "q", T = c === "w" ? "R" : "r";
-        if (s.c[K] && b[i + 3] === T && !b[i + 1] && !b[i + 2] && !attaquee(s, i, adv) && !attaquee(s, i + 1, adv) && !attaquee(s, i + 2, adv)) ajoute(i + 2, {roque:"k"});
-        if (s.c[Q] && b[i - 4] === T && !b[i - 1] && !b[i - 2] && !b[i - 3] && !attaquee(s, i, adv) && !attaquee(s, i - 1, adv) && !attaquee(s, i - 2, adv)) ajoute(i - 2, {roque:"q"});
-      }
-      return out;
-    }
-    const dirs = t === "b" ? DIAG : t === "r" ? DROIT : [...DIAG, ...DROIT];
-    for (const [df, dr] of dirs){ let ff = f + df, rr = r + dr;
-      while (dans(ff, rr)){ const a = rr * 8 + ff; if (!b[a]) ajoute(a); else { if (coul(b[a]) === adv) ajoute(a, {prise:b[a]}); break; } ff += df; rr += dr; } }
-    return out;
+  /* la case « indice » est-elle attaquée par la couleur « couleur » ? */
+  function attaquee(etat, indice, couleur) {
+    const colonne = colonneDe(indice),
+      rangee = rangeeDe(indice),
+      plateau = etat.b,
+      versLeHaut = couleur === "w" ? 1 : -1; // un pion blanc attaque vers le haut (rangée - 1)
+    for (const ecart of [-1, 1])
+      if (pieceDeCouleurEtType(plateau, colonne + ecart, rangee + versLeHaut, couleur, ["p"])) return true;
+    for (const [pasColonne, pasRangee] of SAUTS_CAVALIER)
+      if (pieceDeCouleurEtType(plateau, colonne + pasColonne, rangee + pasRangee, couleur, ["n"])) return true;
+    for (const [pasColonne, pasRangee] of PAS_ROI)
+      if (pieceDeCouleurEtType(plateau, colonne + pasColonne, rangee + pasRangee, couleur, ["k"])) return true;
+    for (const [directions, type] of [
+      [DIAGONALES, "b"],
+      [DROITES, "r"],
+    ])
+      for (const direction of directions)
+        if (glisseJusqua(plateau, colonne, rangee, direction, couleur, type)) return true;
+    return false;
   }
-  function jouer(s, m){
-    const n = cloner(s), p = n.b[m.de], c = coul(p), t = typ(p);
-    n.b[m.a] = m.promo ? (c === "w" ? m.promo.toUpperCase() : m.promo) : p; n.b[m.de] = null;
-    if (m.ep) n.b[m.a + (c === "w" ? 8 : -8)] = null;
-    if (m.roque === "k"){ n.b[m.de + 1] = n.b[m.de + 3]; n.b[m.de + 3] = null; }
-    if (m.roque === "q"){ n.b[m.de - 1] = n.b[m.de - 4]; n.b[m.de - 4] = null; }
-    if (t === "k"){ if (c === "w") n.c.K = n.c.Q = false; else n.c.k = n.c.q = false; }
-    for (const [sq, k] of [[63,"K"],[56,"Q"],[7,"k"],[0,"q"]]) if (m.de === sq || m.a === sq) n.c[k] = false;
-    n.ep = m.double ? (m.de + m.a) / 2 : null;
-    n.h = t === "p" || m.prise ? 0 : s.h + 1;
-    if (c === "b") n.n = s.n + 1;
-    n.t = c === "w" ? "b" : "w";
-    return n;
+  const roi = (etat, couleur) => etat.b.indexOf(couleur === "w" ? "K" : "k");
+  const enEchec = (etat, couleur) => {
+    const caseDuRoi = roi(etat, couleur);
+    return caseDuRoi >= 0 && attaquee(etat, caseDuRoi, couleur === "w" ? "b" : "w");
+  };
+  /** Les coups d'un pion : avance d'une ou deux cases, promotion, prises (dont la prise en passant). */
+  function coupsDePion(etat, indice, regles) {
+    const plateau = etat.b,
+      sortie = [],
+      couleur = couleurDe(plateau[indice]),
+      colonne = colonneDe(indice),
+      rangee = rangeeDe(indice);
+    const ajoute = (arrivee, supplement = {}) => sortie.push({ de: indice, a: arrivee, ...supplement });
+    const sens = couleur === "w" ? -1 : 1,
+      rangeeDepart = couleur === "w" ? 6 : 1,
+      derniereRangee = couleur === "w" ? 0 : 7;
+    /** Arriver sur la dernière rangée donne quatre coups (dame, tour, fou, cavalier) sauf au mini-jeu « victoire ». */
+    const avecPromotion = (arrivee, supplement = {}) => {
+      if (rangeeDe(arrivee) === derniereRangee && regles.promo !== "victoire")
+        for (const promotion of ["q", "r", "b", "n"]) ajoute(arrivee, { ...supplement, promo: promotion });
+      else ajoute(arrivee, supplement);
+    };
+    const rangeeSuivante = rangee + sens;
+    if (dansLePlateau(colonne, rangeeSuivante) && !plateau[rangeeSuivante * 8 + colonne]) {
+      avecPromotion(rangeeSuivante * 8 + colonne);
+      const rangeeDouble = rangee + 2 * sens;
+      if (regles.doublePas && rangee === rangeeDepart && !plateau[rangeeDouble * 8 + colonne])
+        ajoute(rangeeDouble * 8 + colonne, { double: true });
+    }
+    for (const ecart of [-1, 1]) {
+      const colonneVisee = colonne + ecart;
+      if (dansLePlateau(colonneVisee, rangeeSuivante))
+        prisesDePion(etat, indice, regles, rangeeSuivante * 8 + colonneVisee, colonneVisee, avecPromotion, ajoute);
+    }
+    return sortie;
+  }
+  /** La prise d'un pion sur la case « arrivee » : pièce adverse, ou prise en passant sur une case vide. */
+  function prisesDePion(etat, indice, regles, arrivee, colonneVisee, avecPromotion, ajoute) {
+    const plateau = etat.b,
+      adversaire = couleurDe(plateau[indice]) === "w" ? "b" : "w";
+    if (plateau[arrivee] && couleurDe(plateau[arrivee]) === adversaire)
+      avecPromotion(arrivee, { prise: plateau[arrivee] });
+    else if (regles.ep && etat.ep === arrivee && !plateau[arrivee])
+      ajoute(arrivee, { ep: true, prise: plateau[rangeeDe(indice) * 8 + colonneVisee] });
+  }
+  const DROITS_DE_ROQUE = { w: { k: "K", q: "Q" }, b: { k: "k", q: "q" } };
+  /** Le roque d'un côté est-il possible ? Droit conservé, tour en place, cases entre elles libres, roi non menacé en chemin. */
+  function roquePossible(etat, indice, couleur, cote) {
+    const droit = DROITS_DE_ROQUE[couleur][cote],
+      sens = cote === "k" ? 1 : -1,
+      distanceTour = cote === "k" ? 3 : 4,
+      tour = couleur === "w" ? "R" : "r",
+      adversaire = couleur === "w" ? "b" : "w";
+    if (!etat.c[droit] || etat.b[indice + sens * distanceTour] !== tour) return false;
+    for (let pas = 1; pas < distanceTour; pas++) if (etat.b[indice + sens * pas]) return false;
+    return [0, 1, 2].every(pas => !attaquee(etat, indice + sens * pas, adversaire));
+  }
+  /** Les deux roques possibles du roi en « indice » (cases libres, non attaquées, droits conservés). */
+  function coupsDeRoque(etat, indice, couleur) {
+    const sortie = [];
+    if (roquePossible(etat, indice, couleur, "k")) sortie.push({ de: indice, a: indice + 2, roque: "k" });
+    if (roquePossible(etat, indice, couleur, "q")) sortie.push({ de: indice, a: indice - 2, roque: "q" });
+    return sortie;
+  }
+  /** Les coups d'un cavalier ou d'un roi (et le roque du roi resté sur sa case de départ). */
+  function coupsDeSaut(etat, indice, regles) {
+    const plateau = etat.b,
+      sortie = [],
+      piece = plateau[indice],
+      couleur = couleurDe(piece),
+      type = typeDe(piece),
+      adversaire = couleur === "w" ? "b" : "w",
+      colonne = colonneDe(indice),
+      rangee = rangeeDe(indice);
+    for (const [pasColonne, pasRangee] of type === "n" ? SAUTS_CAVALIER : PAS_ROI) {
+      const colonneVisee = colonne + pasColonne,
+        rangeeVisee = rangee + pasRangee;
+      if (!dansLePlateau(colonneVisee, rangeeVisee)) continue;
+      const arrivee = rangeeVisee * 8 + colonneVisee;
+      if (!plateau[arrivee]) sortie.push({ de: indice, a: arrivee });
+      else if (couleurDe(plateau[arrivee]) === adversaire)
+        sortie.push({ de: indice, a: arrivee, prise: plateau[arrivee] });
+    }
+    if (type === "k" && regles.roque && indice === (couleur === "w" ? 60 : 4))
+      sortie.push(...coupsDeRoque(etat, indice, couleur));
+    return sortie;
+  }
+  /** Les coups d'un fou, d'une tour ou d'une dame : on glisse jusqu'à une pièce ou au bord. */
+  function coupsGlissants(etat, indice) {
+    const plateau = etat.b,
+      sortie = [],
+      piece = plateau[indice],
+      adversaire = couleurDe(piece) === "w" ? "b" : "w",
+      colonne = colonneDe(indice),
+      rangee = rangeeDe(indice);
+    for (const [pasColonne, pasRangee] of directionsDe(typeDe(piece))) {
+      let colonneVisee = colonne + pasColonne,
+        rangeeVisee = rangee + pasRangee;
+      while (dansLePlateau(colonneVisee, rangeeVisee)) {
+        const arrivee = rangeeVisee * 8 + colonneVisee;
+        if (!plateau[arrivee]) sortie.push({ de: indice, a: arrivee });
+        else {
+          if (couleurDe(plateau[arrivee]) === adversaire)
+            sortie.push({ de: indice, a: arrivee, prise: plateau[arrivee] });
+          break;
+        }
+        colonneVisee += pasColonne;
+        rangeeVisee += pasRangee;
+      }
+    }
+    return sortie;
+  }
+  /* coups « possibles » d'une pièce, sans vérifier la mise en échec de son roi */
+  function pseudo(etat, indice, regles = REGLES) {
+    const piece = etat.b[indice];
+    if (!piece) return [];
+    const type = typeDe(piece);
+    if (type === "p") return coupsDePion(etat, indice, regles);
+    if (type === "n" || type === "k") return coupsDeSaut(etat, indice, regles);
+    return coupsGlissants(etat, indice);
+  }
+  /** Retire au bon camp les droits de roque quand le roi ou une tour bouge, ou qu'une tour est prise. */
+  function retirerLesDroitsDeRoque(nouvelEtat, coup, couleur, type) {
+    if (type === "k") {
+      if (couleur === "w") nouvelEtat.c.K = nouvelEtat.c.Q = false;
+      else nouvelEtat.c.k = nouvelEtat.c.q = false;
+    }
+    for (const [caseDeTour, droit] of [
+      [63, "K"],
+      [56, "Q"],
+      [7, "k"],
+      [0, "q"],
+    ])
+      if (coup.de === caseDeTour || coup.a === caseDeTour) nouvelEtat.c[droit] = false;
+  }
+  /** Joue un coup sur une copie de l'état : déplacement, promotion, prise en passant, roque, compteurs, trait. */
+  function jouer(etat, coup) {
+    const nouvelEtat = cloner(etat),
+      piece = nouvelEtat.b[coup.de],
+      couleur = couleurDe(piece),
+      type = typeDe(piece);
+    let pieceArrivee = piece;
+    if (coup.promo) pieceArrivee = couleur === "w" ? coup.promo.toUpperCase() : coup.promo;
+    nouvelEtat.b[coup.a] = pieceArrivee;
+    nouvelEtat.b[coup.de] = null;
+    if (coup.ep) nouvelEtat.b[coup.a + (couleur === "w" ? 8 : -8)] = null;
+    if (coup.roque === "k") {
+      nouvelEtat.b[coup.de + 1] = nouvelEtat.b[coup.de + 3];
+      nouvelEtat.b[coup.de + 3] = null;
+    }
+    if (coup.roque === "q") {
+      nouvelEtat.b[coup.de - 1] = nouvelEtat.b[coup.de - 4];
+      nouvelEtat.b[coup.de - 4] = null;
+    }
+    retirerLesDroitsDeRoque(nouvelEtat, coup, couleur, type);
+    nouvelEtat.ep = coup.double ? (coup.de + coup.a) / 2 : null;
+    nouvelEtat.h = type === "p" || coup.prise ? 0 : etat.h + 1;
+    if (couleur === "b") nouvelEtat.n = etat.n + 1;
+    nouvelEtat.t = couleur === "w" ? "b" : "w";
+    return nouvelEtat;
   }
   /* coups légaux : le roi de celui qui joue ne doit pas rester en échec (s'il y a un roi) */
-  function legaux(s, R = REGLES, de = null, couleur = null){
-    const out = [];
-    for (let i = 0; i < 64; i++){
-      const p = s.b[i]; if (!p || (de != null && i !== de)) continue;
-      const c = coul(p); if (couleur ? c !== couleur : (R.tour && c !== s.t)) continue;
-      for (const m of pseudo(s, i, R)){ const n = jouer(s, m); if (!enEchec(n, c)) out.push(m); }
-    }
-    return out;
-  }
-  const LETTRE = {k:"R", q:"D", r:"T", b:"F", n:"C", p:""};
-  function san(s, m, R = REGLES){
-    const p = s.b[m.de], t = typ(p), c = coul(p);
-    let o;
-    if (m.roque) o = m.roque === "k" ? "O-O" : "O-O-O";
-    else {
-      o = LETTRE[t];
-      if (t === "p"){ if (m.prise) o += "abcdefgh"[F(m.de)] + "x"; }
-      else {
-        const autres = legaux(s, {...R, tour:false}, null, c).filter(x => x.a === m.a && x.de !== m.de && s.b[x.de] === p);
-        if (autres.length){ const memeF = autres.some(x => F(x.de) === F(m.de)), memeR = autres.some(x => Rg(x.de) === Rg(m.de));
-          o += !memeF ? "abcdefgh"[F(m.de)] : !memeR ? (8 - Rg(m.de)) : nom(m.de); }
-        if (m.prise) o += "x";
+  function legaux(etat, regles = REGLES, de = null, couleurImposee = null) {
+    const sortie = [];
+    for (let indice = 0; indice < 64; indice++) {
+      const piece = etat.b[indice];
+      if (!piece || (de != null && indice !== de)) continue;
+      const couleur = couleurDe(piece);
+      if (couleurImposee ? couleur !== couleurImposee : regles.tour && couleur !== etat.t) continue;
+      for (const coup of pseudo(etat, indice, regles)) {
+        if (!enEchec(jouer(etat, coup), couleur)) sortie.push(coup);
       }
-      o += nom(m.a);
-      if (m.promo) o += "=" + LETTRE[m.promo];
     }
-    const n = jouer(s, m), adv = c === "w" ? "b" : "w";
-    if (enEchec(n, adv)) o += legaux(n, {...R, tour:true}, null, adv).length ? "+" : "#";
-    return o;
+    return sortie;
+  }
+  const LETTRE = { k: "R", q: "D", r: "T", b: "F", n: "C", p: "" };
+  /** Ce qu'il faut ajouter à la notation quand deux pièces identiques peuvent aller sur la même case. */
+  function precisionDeDepart(coup, autres) {
+    if (!autres.some(autre => colonneDe(autre.de) === colonneDe(coup.de))) return LETTRES_COLONNES[colonneDe(coup.de)];
+    if (!autres.some(autre => rangeeDe(autre.de) === rangeeDe(coup.de))) return 8 - rangeeDe(coup.de);
+    return nomDeCase(coup.de);
+  }
+  /** La notation française d'un coup (« Cf3 », « exd5 », « O-O », avec « + » pour l'échec et « # » pour le mat). */
+  function san(etat, coup, regles = REGLES) {
+    const piece = etat.b[coup.de],
+      type = typeDe(piece),
+      couleur = couleurDe(piece);
+    let notation;
+    if (coup.roque) notation = coup.roque === "k" ? "O-O" : "O-O-O";
+    else {
+      notation = LETTRE[type];
+      if (type === "p") {
+        if (coup.prise) notation += LETTRES_COLONNES[colonneDe(coup.de)] + "x";
+      } else {
+        const autres = legaux(etat, { ...regles, tour: false }, null, couleur).filter(
+          autre => autre.a === coup.a && autre.de !== coup.de && etat.b[autre.de] === piece
+        );
+        if (autres.length) notation += precisionDeDepart(coup, autres);
+        if (coup.prise) notation += "x";
+      }
+      notation += nomDeCase(coup.a);
+      if (coup.promo) notation += "=" + LETTRE[coup.promo];
+    }
+    const apres = jouer(etat, coup),
+      adversaire = couleur === "w" ? "b" : "w";
+    if (enEchec(apres, adversaire))
+      notation += legaux(apres, { ...regles, tour: true }, null, adversaire).length ? "+" : "#";
+    return notation;
   }
   /* matériel insuffisant pour mater (avec les deux rois) */
-  function insuffisant(s){
-    const p = s.b.filter(Boolean).map(x => x.toLowerCase()).filter(x => x !== "k");
-    return p.length === 0 || (p.length === 1 && (p[0] === "b" || p[0] === "n"));
+  function insuffisant(etat) {
+    const pieces = etat.b
+      .filter(Boolean)
+      .map(piece => piece.toLowerCase())
+      .filter(piece => piece !== "k");
+    return pieces.length === 0 || (pieces.length === 1 && (pieces[0] === "b" || pieces[0] === "n"));
   }
-  /* cases contrôlées (attaquées) par la pièce en i */
-  function controle(s, i){
-    const p = s.b[i]; if (!p) return [];
-    const c = coul(p), t = typ(p), f = F(i), r = Rg(i), out = [];
-    if (t === "p"){ const rr = r + (c === "w" ? -1 : 1); for (const df of [-1, 1]) if (dans(f + df, rr)) out.push(rr * 8 + f + df); return out; }
-    if (t === "n" || t === "k"){ for (const [df, dr] of t === "n" ? N_OFF : K_OFF) if (dans(f + df, r + dr)) out.push((r + dr) * 8 + f + df); return out; }
-    for (const [df, dr] of t === "b" ? DIAG : t === "r" ? DROIT : [...DIAG, ...DROIT]){ let ff = f + df, rr = r + dr;
-      while (dans(ff, rr)){ out.push(rr * 8 + ff); if (s.b[rr * 8 + ff]) break; ff += df; rr += dr; } }
-    return out;
+  /** Les cases contrôlées (attaquées) par un pion, un cavalier ou un roi. */
+  function controleDePionOuSaut(etat, indice) {
+    const piece = etat.b[indice],
+      type = typeDe(piece),
+      colonne = colonneDe(indice),
+      rangee = rangeeDe(indice),
+      sortie = [];
+    if (type === "p") {
+      const rangeeVisee = rangee + (couleurDe(piece) === "w" ? -1 : 1);
+      for (const ecart of [-1, 1])
+        if (dansLePlateau(colonne + ecart, rangeeVisee)) sortie.push(rangeeVisee * 8 + colonne + ecart);
+      return sortie;
+    }
+    for (const [pasColonne, pasRangee] of type === "n" ? SAUTS_CAVALIER : PAS_ROI)
+      if (dansLePlateau(colonne + pasColonne, rangee + pasRangee))
+        sortie.push((rangee + pasRangee) * 8 + colonne + pasColonne);
+    return sortie;
+  }
+  /* cases contrôlées (attaquées) par la pièce en « indice » */
+  function controle(etat, indice) {
+    const piece = etat.b[indice];
+    if (!piece) return [];
+    const type = typeDe(piece);
+    if (type === "p" || type === "n" || type === "k") return controleDePionOuSaut(etat, indice);
+    const colonne = colonneDe(indice),
+      rangee = rangeeDe(indice),
+      sortie = [];
+    for (const [pasColonne, pasRangee] of directionsDe(type)) {
+      let colonneVisee = colonne + pasColonne,
+        rangeeVisee = rangee + pasRangee;
+      while (dansLePlateau(colonneVisee, rangeeVisee)) {
+        sortie.push(rangeeVisee * 8 + colonneVisee);
+        if (etat.b[rangeeVisee * 8 + colonneVisee]) break;
+        colonneVisee += pasColonne;
+        rangeeVisee += pasRangee;
+      }
+    }
+    return sortie;
   }
   /* comptage de positions (vérification du moteur) */
-  function perft(s, d, R = REGLES){ if (!d) return 1; let n = 0; for (const m of legaux(s, R)) n += perft(jouer(s, m), d - 1, R); return n; }
-  return {controle, lireFen, fen, jouer, legaux, pseudo, san, enEchec, attaquee, roi, insuffisant, perft, coul, typ, nom, idx, F, Rg, DEPART, REGLES, LETTRE};
+  function perft(etat, profondeur, regles = REGLES) {
+    if (!profondeur) return 1;
+    let total = 0;
+    for (const coup of legaux(etat, regles)) total += perft(jouer(etat, coup), profondeur - 1, regles);
+    return total;
+  }
+  return {
+    controle,
+    lireFen,
+    fen,
+    jouer,
+    legaux,
+    pseudo,
+    san,
+    enEchec,
+    attaquee,
+    roi,
+    insuffisant,
+    perft,
+    couleurDe,
+    typeDe,
+    nomDeCase,
+    indiceDeCase,
+    colonneDe,
+    rangeeDe,
+    DEPART,
+    REGLES,
+    LETTRE,
+  };
 }
 const Moteur = fabriqueMoteur();
-

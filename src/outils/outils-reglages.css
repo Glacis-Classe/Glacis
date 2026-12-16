@@ -20,7 +20,7 @@
   align-items: center;
   gap: 0.8rem;
   border: 2px solid var(--line);
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   padding: 0.45rem 0.7rem;
   background: var(--paper);
   cursor: pointer;

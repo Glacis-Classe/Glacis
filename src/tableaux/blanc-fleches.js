@@ -6,7 +6,7 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de actions.js, sans rien changer ; membres ajoutés à Tableau par
      declarerPartie. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { ICONES } from "../coeur/icones.js";
 import { Tableau } from "./tableaux.js";
 
@@ -298,21 +298,21 @@ Tableau.declarerPartie({
       haut = bornes.haut - pad,
       w = bornes.droite - bornes.gauche + 2 * pad,
       h = bornes.bas - bornes.haut + 2 * pad,
-      teinte = esc(e.couleur || "#2f6fd6");
+      teinte = e.couleur || "#2f6fd6";
     Object.assign(element.style, { width: "0", height: "0", padding: "0", border: "0" });
-    const poignees =
+    const poigneesHtml =
       selection && !element.classList.contains("apercu")
         ? `<circle class="tbFlecheBout" data-bout="debut" r="8"/><circle class="tbFlecheBout" data-bout="fin" cx="${geometrie.dx}" cy="${geometrie.dy}" r="8"/>` +
           poigneeDAjustementSvg(geometrie, e.forme)
         : "";
+    const pointesHtml = geometrie.pointes;
     const provisoire = el("div");
-    provisoire.innerHTML =
-      `<svg class="tbFleche" width="${w}" height="${h}" viewBox="${gauche} ${haut} ${w} ${h}" ` +
-      `style="left:${gauche}px;top:${haut}px" fill="none" stroke="${teinte}" stroke-width="${geometrie.epaisseur}" ` +
-      `stroke-linecap="butt" stroke-linejoin="round">` +
-      `<path class="tbFlecheZone" d="${geometrie.zone}" stroke-width="${geometrie.epaisseur + 16}"/>` +
-      `<path class="tbFlecheTrait" d="${geometrie.trait}"/>` +
-      `<g fill="${teinte}" stroke-width="1">${geometrie.pointes}</g>${poignees}</svg>`;
+    provisoire.innerHTML = html`<svg class="tbFleche" width="${w}" height="${h}" viewBox="${gauche} ${haut} ${w} ${h}"
+      style="left:${gauche}px;top:${haut}px" fill="none" stroke="${teinte}" stroke-width="${geometrie.epaisseur}"
+      stroke-linecap="butt" stroke-linejoin="round"><path class="tbFlecheZone" d="${geometrie.zone}"
+      stroke-width="${geometrie.epaisseur + 16}"/><path class="tbFlecheTrait" d="${geometrie.trait}"/><g fill="${teinte}" stroke-width="1">${html.brut(pointesHtml)}</g
+      >${html.brut(poigneesHtml)}</svg
+    >`;
     const dessin = provisoire.firstElementChild;
     const avant = element.querySelector(":scope > svg.tbFleche");
     avant ? avant.replaceWith(dessin) : element.prepend(dessin);

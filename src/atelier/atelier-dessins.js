@@ -4,7 +4,7 @@
    Données : rien ne s'enregistre ici : chaque fonction rend du HTML ou du SVG (en millimètres) d'après un élément.
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.DESSIN[type] rend l'élément d'un type, les icônes se
      calent près de leur consigne (aimant). */
-import { esc } from "../coeur/page.js";
+import { esc, html } from "../coeur/page.js";
 import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
 import { TexteRiche } from "./texte-riche.js";
 import { Imagier } from "./imagier.js";
@@ -946,19 +946,17 @@ Atelier.declarerPartie({
     );
   },
 
-  htmlPage: (page, ecran = false) => page.elements.map(element => Atelier.htmlEl(element, ecran)).join(""),
+  pageHtml: (page, ecran = false) => page.elements.map(element => Atelier.htmlEl(element, ecran)).join(""),
 
   pageNue: (page, fmt) =>
-    `<div class="atelierPage" style="width:${Atelier.FORMATS[fmt].w}mm;height:${Atelier.FORMATS[fmt].h}mm">${page ? Atelier.htmlPage(page) : ""}</div>`,
+    html`<div class="atelierPage" style="width:${Atelier.FORMATS[fmt].w}mm;height:${Atelier.FORMATS[fmt].h}mm">${page && html.brut(Atelier.pageHtml(page))}</div>`,
 
   /** Dessine la miniature d'une page. */
   mini: (page, fmt, larg) => {
     const format = Atelier.FORMATS[fmt],
       k = larg / (format.w * Atelier.PX);
-    return (
-      `<span class="atMini" style="width:${larg}px;height:${Math.round(format.h * Atelier.PX * k)}px">` +
-      `<span class="atelierPage" style="width:${format.w}mm;height:${format.h}mm;transform:scale(${k})">${Atelier.htmlPage(page)}</span></span>`
-    );
+    return html`<span class="atMini" style="width:${larg}px;height:${Math.round(format.h * Atelier.PX * k)}px">\
+<span class="atelierPage" style="width:${format.w}mm;height:${format.h}mm;transform:scale(${k})">${html.brut(Atelier.pageHtml(page))}</span></span>`;
   },
 
   /* ---------- icônes aimantées à une consigne ---------- */

@@ -1,5 +1,9 @@
 /* Tableau avec lignages : calque des outils du dock (surligneur, règle, remplir, gomme), au-dessus du modèle écrit.
    Il ne prend la souris que pendant qu'un outil est pris ; la souris a alors la forme de l'outil. */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --outils-lignes-blanc-97: rgba(255, 253, 248, 0.97);
+}
 .lgOut {
   position: absolute;
   inset: 0;
@@ -49,10 +53,10 @@
   padding: 0.4rem 0.55rem;
   border-radius: var(--rf-r-rond);
   white-space: nowrap;
-  background: rgba(255, 253, 248, 0.97);
+  background: var(--outils-lignes-blanc-97);
   box-shadow:
     0 0 0 1px rgba(32, 43, 55, 0.1),
-    0 8px 22px rgba(32, 43, 55, 0.18);
+    0 8px 22px var(--rf-trait-fort);
   animation: lgPalIn 0.18s ease-out;
 }
 .lgPal::after {
@@ -62,7 +66,7 @@
   top: 100%;
   translate: -50% 0;
   border: 7px solid transparent;
-  border-top-color: rgba(255, 253, 248, 0.97);
+  border-top-color: var(--outils-lignes-blanc-97);
 }
 .tbDock .lgPal .echantillonCouleur {
   width: 1.75rem;
@@ -86,15 +90,15 @@
   font: inherit;
   font-size: max(0.82rem, 13px);
   font-weight: 700;
-  color: #202b37;
+  color: var(--rf-texte);
   cursor: pointer;
 }
 .lgPar button.on {
   background: #fff;
-  box-shadow: 0 1px 3px rgba(32, 43, 55, 0.18);
+  box-shadow: 0 1px 3px var(--rf-trait-fort);
 }
 .lgPal button:focus-visible {
-  outline: 2px solid #2f6fd6;
+  outline: 2px solid var(--rf-sel);
   outline-offset: 2px;
 }
 @keyframes lgPalIn {

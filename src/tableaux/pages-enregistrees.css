@@ -25,7 +25,7 @@
   padding: 0.2rem;
   border: 0;
   background: transparent;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   cursor: pointer;
 }
 :is(#tbPgSauver, #tbImprimer) .outTuile {

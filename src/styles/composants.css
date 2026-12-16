@@ -6,7 +6,76 @@
    elle dit seulement, ici, quelle taille son contexte utilise (listes ci-dessous). Voir docs/CHARTE_GRAPHIQUE.md, section 13.
    ===================================================================== */
 
+/* ---------- boutons : pilules tonales ---------- */
+.btn {
+  border: 0;
+  border-radius: var(--rf-r-rond);
+  background: var(--teinte);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.08s;
+}
+.btn:hover {
+  background: var(--teinte2);
+  border-color: transparent;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, var(--rf-blanc));
+  outline-offset: 2px;
+}
+.btn.on {
+  background: var(--teinte2);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
+}
+.btn.actionPrincipale {
+  background: var(--accent);
+  color: var(--rf-blanc);
+  box-shadow:
+    0 0.35rem 0.9rem -0.3rem color-mix(in srgb, var(--accent) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.btn.actionPrincipale:hover {
+  background: color-mix(in srgb, var(--accent) 86%, #000);
+}
+.btn.danger {
+  background: #b02a2a;
+  color: var(--rf-blanc);
+  box-shadow: none;
+}
+.btn.boutonLien {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-decoration: underline dotted;
+  padding: 0.1rem 0.3rem;
+}
+.btn.mini {
+  border-radius: var(--rf-r-rond);
+}
+/* groupes de boutons (segments) : une piste unique */
+.boutonsSegmentes {
+  gap: 0;
+  border-radius: var(--rf-r-rond);
+  padding: 0.2rem;
+  width: max-content;
+}
+.boutonsSegmentes .btn {
+  background: transparent;
+  box-shadow: none;
+  font-weight: 600;
+}
+
 /* ---------- 1. BOUTON à texte (.btn) : trois tailles ---------- */
+/* L'aspect (pilule tonale, teintée par la couleur d'ambiance du thème : --teinte, --teinte2, --trait) est écrit juste au-dessus,
+   rubrique « boutons ». Variantes à poser avec .btn, une seule à la fois : .on = le choix actif ; .actionPrincipale = l'action que l'on
+   attend, en pleine couleur ; .danger = effacer, en rouge plein ; .boutonLien = lien souligné, sans gabarit de bouton.
+   Tailles : .btn (moyenne), .btn.mini, .btn.grand, ou le contexte listé ci-dessous. */
 .btn {
   min-height: var(--rf-h-m);
   padding: 0.2rem 1.1rem;
@@ -125,7 +194,7 @@ svg.iconeDansTexte {
   padding: 0.3rem 0.7rem;
   border: 1px solid var(--rf-trait-fort);
   border-radius: var(--rf-r-m);
-  background-color: #fff;
+  background-color: var(--rf-blanc);
   color: var(--rf-texte);
   font-family: inherit;
   font-size: var(--rf-t-3);
@@ -239,7 +308,7 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
   min-height: var(--rf-h-s);
   padding: 0.15rem 0.85rem 0.15rem 0.55rem;
   border-radius: var(--rf-r-rond);
-  background: #fff;
+  background: var(--rf-blanc);
   color: var(--rf-texte);
   box-shadow: inset 0 0 0 1px var(--rf-trait-fort);
   font-size: var(--rf-t-2);
@@ -257,7 +326,7 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
     :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
   ) {
   background: var(--accent);
-  color: #fff;
+  color: var(--rf-blanc);
   box-shadow: none;
   font-weight: 600;
 }
@@ -280,8 +349,8 @@ input[type="number"]:where(:not(.celluleNombre, .champBrut)) {
     :not(.ligneOutil, .elementCochableNote, .ligneRappel, .rowCk, .boutonBascule, .champBrut)
   )
   > input[type="checkbox"]:checked {
-  background: #fff;
-  border-color: #fff;
+  background: var(--rf-blanc);
+  border-color: var(--rf-blanc);
   opacity: 1;
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -368,7 +437,7 @@ input[type="checkbox"]:focus-visible {
 }
 :is(.boutonsSegmentes, .elTabs) > .btn.on,
 .ppSeg > button.on {
-  background: #fff;
+  background: var(--rf-blanc);
   color: var(--rf-texte);
   font-weight: 700;
   box-shadow:

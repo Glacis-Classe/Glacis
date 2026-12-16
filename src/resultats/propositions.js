@@ -15,7 +15,7 @@
      appreciations.js.
    Pourquoi ainsi : les limites du livret (LSU_LIM) sont lues dans resultats.js : ce module n'emploie plus
      appreciations.js, qui l'emploie (pas de boucle). */
-import { esc } from "../coeur/page.js";
+import { html } from "../coeur/page.js";
 import { LSU_LIM, Resultats } from "./resultats.js";
 
 const DISC_EN = {
@@ -236,6 +236,9 @@ const AMORCES_D = {
     conseils: ["Mettre des mots sur les émotions du quotidien aidera à les comprendre."],
   },
 };
+/** Les écarts de réussite qui font parler d'une évolution dans l'appréciation d'une discipline : un recul n'est signalé
+ *  que s'il est net, ou si les acquis sont fragiles. */
+const SEUILS_EVOLUTION_DISCIPLINE = { monte: 0.15, reculFragile: -0.15, recul: -0.25 };
 /* ---------- phrases des propositions ({N} : prénom, {en} : « en français », {L} : liste) ---------- */
 /** tranches de réussite (en %) : chaque tranche a ses phrases d'ouverture et de conclusion */
 const TRANCHES = [
@@ -405,7 +408,7 @@ Resultats.declarerPartie({
   amorcesHtml(k, e, i) {
     const groupe = (titre, phrases) =>
         phrases?.length
-          ? `<optgroup label="${esc(titre)}">${phrases.map(phrase => `<option>${esc(phrase)}</option>`).join("")}</optgroup>`
+          ? html`<optgroup label="${titre}">${phrases.map(phrase => html`<option>${phrase}</option>`)}</optgroup>`
           : "",
       positions = ["NA", "PA", "A", "D"];
     /* d'abord les phrases de la tranche de réussite de l'élève (en %) */
@@ -428,32 +431,31 @@ Resultats.declarerPartie({
     if (k === "g") {
       const position = this.posG(e, i),
         amorces = AMORCES_G;
-      return (
-        parTranche +
-        (position ? groupe(`Bilan · positionnement ${this.sig(position)}`, amorces.bilan[position]) : "") +
-        groupe("Attitude · points positifs", amorces.attitudePlus) +
-        groupe("Attitude · à améliorer", amorces.attitudeMoins) +
-        groupe("Progrès", amorces.progres) +
-        groupe("Pour la suite", amorces.conseils) +
-        positions
-          .filter(autrePosition => autrePosition !== position)
-          .map(position => groupe(`Bilan · si ${this.sig(position)} (${POS_NOM[position]})`, amorces.bilan[position]))
-          .join("")
-      );
+      const bilanDeLaPosition = position
+        ? groupe(`Bilan · positionnement ${this.sig(position)}`, amorces.bilan[position])
+        : "";
+      const autresPositions = positions
+        .filter(autrePosition => autrePosition !== position)
+        .map(position => groupe(`Bilan · si ${this.sig(position)} (${POS_NOM[position]})`, amorces.bilan[position]));
+      return html`${parTranche}${bilanDeLaPosition}${groupe("Attitude · points positifs", amorces.attitudePlus)}${groupe(
+        "Attitude · à améliorer",
+        amorces.attitudeMoins
+      )}${groupe("Progrès", amorces.progres)}${groupe("Pour la suite", amorces.conseils)}${autresPositions}`;
     }
     const position = this.posDe(e, k, i),
       amorcesDisc = AMORCES_D[k] || {},
       discEn = DISC_EN[k] || "",
       pour = x => [...(amorcesDisc[x] || []), ...AMORCES_D.commun[x].map(phrase => phrase.replace("{en}", discEn))];
-    return (
-      parTranche +
-      (positions.includes(position) ? groupe(`Positionnement ${this.sig(position)}`, pour(position)) : "") +
-      groupe(`Conseils ${discEn}`, amorcesDisc.conseils || AMORCES_D.commun.conseils) +
-      positions
-        .filter(autrePosition => autrePosition !== position)
-        .map(position => groupe(`Si ${this.sig(position)} (${POS_NOM[position]})`, pour(position)))
-        .join("")
-    );
+    const positionnement = positions.includes(position)
+      ? groupe(`Positionnement ${this.sig(position)}`, pour(position))
+      : "";
+    const autresPositions = positions
+      .filter(autrePosition => autrePosition !== position)
+      .map(position => groupe(`Si ${this.sig(position)} (${POS_NOM[position]})`, pour(position)));
+    return html`${parTranche}${positionnement}${groupe(
+      `Conseils ${discEn}`,
+      amorcesDisc.conseils || AMORCES_D.commun.conseils
+    )}${autresPositions}`;
   },
 });
 
@@ -655,17 +657,9 @@ const Propositions = {
         return this.tpl(deuxPoints, n + x, contexte, { L: this.liste(elements.map(element => element.nom)) });
       return this.tpl(avecEn, n + x, contexte, { L: this.listeEn(elements) });
     };
-    const fin = bande.finD
-      ? this.pick(bande.finD, n)
-      : this.pick(AMORCES_D[k]?.conseils || AMORCES_D.commun.conseils, n + 3);
-    const detail =
-      !analyse.forts.length && !analyse.faibles.length ? this.pick(AMORCES_D[k]?.[position] || [], n + 1) || "" : "";
+    const { fin, detail } = this.finEtDetailDiscipline(analyse, bande, k, position, n);
     /* un recul n'est signalé que s'il est net, ou si les acquis sont fragiles */
-    const evol = this.phraseEvolution(analyse.evol, numeroTranche, n, {
-      monte: 0.15,
-      reculFragile: -0.15,
-      recul: -0.25,
-    });
+    const evol = this.phraseEvolution(analyse.evol, numeroTranche, n, SEUILS_EVOLUTION_DISCIPLINE);
     let nombreForts = 2,
       nombreFaibles = 2,
       texte = "";
@@ -687,6 +681,16 @@ const Propositions = {
       if (texte.length <= LSU_LIM.discipline) break;
     }
     return { texte: texte.slice(0, LSU_LIM.discipline), raisons: this.raisonsDiscipline(analyse, bande, man, i) };
+  },
+  /** La phrase de fin d'une appréciation de discipline (conseil), et la phrase de détail quand il n'y a ni point fort
+   *  ni point à consolider à citer. */
+  finEtDetailDiscipline(analyse, bande, k, position, n) {
+    const fin = bande.finD
+      ? this.pick(bande.finD, n)
+      : this.pick(AMORCES_D[k]?.conseils || AMORCES_D.commun.conseils, n + 3);
+    const detail =
+      !analyse.forts.length && !analyse.faibles.length ? this.pick(AMORCES_D[k]?.[position] || [], n + 1) || "" : "";
+    return { fin, detail };
   },
   /** Ce sur quoi s'appuie la proposition d'une discipline : réussite, positionnement, points forts, à consolider,
    *  évolution et absences. */

@@ -6,7 +6,7 @@
    Pourquoi ainsi : un seul objet Numeration, écrit en deux fichiers (numeration.js : réglages, mode Chiffres, aides ;
    ce fichier : mode Matériel) par Numeration.declarerPartie ; Numeration.rendreZone choisit le mode. Mouvements communs :
    coeur/physique.js (chute avec rebond, accueil de la colonne, secousse de refus, retour qui se cale), rien en mode léger. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
@@ -29,30 +29,21 @@ function compteAuHasard(colonne, estLaPremiere) {
 function nombreAfficheHtml(n, range) {
   const rappel = range
     ? ""
-    : `<div class="small">Plus de 9 dans une colonne : on fait des groupes de dix pour écrire le nombre avec des chiffres.</div>`;
-  return (
-    `<div class="numerationNombreAffiche"><b>${n.toLocaleString("fr-FR")}</b> ` +
-    `<span class="nmLet">${nombreEnLettres(n)}</span>${rappel}</div>`
-  );
+    : html`<div class="small">Plus de 9 dans une colonne : on fait des groupes de dix pour écrire le nombre avec des chiffres.</div>`;
+  return html`<div class="numerationNombreAffiche"><b>${n.toLocaleString("fr-FR")}</b> <span class="nmLet">${nombreEnLettres(n)}</span>${rappel}</div>`;
 }
 
 /* le bouton « 10 font 1 » d'une colonne qui a dix blocs ou plus et une colonne à sa gauche (rien sinon) */
 function grouperDixHtml(colonne, i, nombreDeBlocs) {
   if (!(i > 0 && nombreDeBlocs >= 10)) return "";
-  return (
-    `<button class="btn${nombreDeBlocs >= 10 ? " prop" : ""}" data-groupe-dix="${i}" title="Grouper ` +
-    `dix ${NUM_RANGS[colonne.rang]} pour ` +
-    `faire ${rangAvecArticle(NUM_RANGS[colonne.rang + 1] || "")}">${svg("precedent")} 10 font 1</button>`
-  );
+  return html`<button class="btn${nombreDeBlocs >= 10 ? " prop" : ""}" data-groupe-dix="${i}" title="Grouper dix ${NUM_RANGS[colonne.rang]} pour \
+faire ${rangAvecArticle(NUM_RANGS[colonne.rang + 1] || "")}">${html.brut(svg("precedent"))} 10 font 1</button>`;
 }
 
 /* le bouton « 1 font 10 » d'une colonne qui a au moins un bloc et une colonne à sa droite (rien sinon) */
 function casserUnHtml(colonne, i, nombreDeBlocs) {
   if (!(colonne.rang > 0 && nombreDeBlocs > 0)) return "";
-  return (
-    `<button class="btn" data-k="${i}" title="Casser ${rangAvecArticle(NUM_RANGS[colonne.rang])} ` +
-    `en dix ${NUM_RANGS[colonne.rang - 1]}">1 font 10 ${svg("suivant")}</button>`
-  );
+  return html`<button class="btn" data-k="${i}" title="Casser ${rangAvecArticle(NUM_RANGS[colonne.rang])} en dix ${NUM_RANGS[colonne.rang - 1]}">1 font 10 ${html.brut(svg("suivant"))}</button>`;
 }
 
 Numeration.declarerPartie({
@@ -82,32 +73,28 @@ Numeration.declarerPartie({
   },
   /** Le HTML du matériel : les piles de blocs, les compteurs et les boutons « 10 font 1 ». */
   materielHtml(colonnes, compteurs, des, largeur, hauteur, nombreColonnes) {
-    return `<div class="nmTab nmMat"><table class="numerationTableau" style="--n:${nombreColonnes}"><thead>${this.tete(colonnes)}</thead><tbody>
-      <tr class="nmPile">${colonnes
-        .map(
-          (colonne, i) =>
-            `<td class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}" data-i="${i}">` +
-            `<svg viewBox="-4 -4 ${largeur + 8} ${hauteur + 8}" preserveAspectRatio="xMidYMin meet">${des[i].s}</svg></td>`
-        )
-        .join("")}</tr>
-      <tr class="nmCpt">${colonnes
-        .map(
-          (colonne, i) =>
-            `<td class="k-${colonne.k}${compteurs[i] > 9 ? " trop" : ""}">` +
-            `<button class="btn mini" data-m="${i},-1"${compteurs[i] ? "" : " disabled"}>${svg("moins")}</button>` +
-            `<b>${compteurs[i]}</b>` +
-            `<button class="btn mini" data-m="${i},1"${compteurs[i] >= 39 ? " disabled" : ""}>${svg("ajouter")}</button></td>`
-        )
-        .join("")}</tr>
-      <tr class="nmEch">${colonnes
-        .map(
-          (colonne, i) =>
-            `<td>${grouperDixHtml(colonne, i, compteurs[i])}${casserUnHtml(colonne, i, compteurs[i])}</td>`
-        )
-        .join("")}</tr>
+    return html`<div class="nmTab nmMat"><table class="numerationTableau" style="--n:${nombreColonnes}"><thead>${this.teteHtml(colonnes)}</thead><tbody>
+      <tr class="nmPile">${colonnes.map((colonne, i) => {
+        const pileHtml = des[i].s;
+        return html`<td class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}" data-i="${i}"><svg viewBox="-4 -4 ${largeur + 8} ${hauteur + 8}" preserveAspectRatio="xMidYMin \
+meet">${html.brut(pileHtml)}</svg></td>`;
+      })}</tr>
+      <tr class="nmCpt">${colonnes.map(
+        (colonne, i) =>
+          html`<td class="k-${colonne.k}${compteurs[i] > 9 ? " trop" : ""}"><button class="btn mini" data-m="${i},-1"${
+            compteurs[i]
+              ? ""
+              : html` \
+disabled`
+          }>${html.brut(svg("moins"))}</button><b>${compteurs[i]}</b><button class="btn mini" data-m="${i},1"${compteurs[i] >= 39 ? html` disabled` : ""}>${html.brut(svg("ajouter"))}</button></td>`
+      )}</tr>
+      <tr class="nmEch">${colonnes.map(
+        (colonne, i) =>
+          html`<td>${grouperDixHtml(colonne, i, compteurs[i])}${casserUnHtml(colonne, i, compteurs[i])}</td>`
+      )}</tr>
       </tbody></table></div>
-      ${this.reserve(colonnes)}
-      <div class="nmRes nmMatRes">${this.phraseMat()}</div>`;
+      ${this.reserveHtml(colonnes)}
+      <div class="nmRes nmMatRes">${this.phraseMatHtml()}</div>`;
   },
   /* + et − d'une colonne, blocs à saisir, réserve, groupements */
   brancherBlocs(zone, compteurs, nombreColonnes) {
@@ -152,11 +139,11 @@ Numeration.declarerPartie({
    *  tout grouper. @param {number[]} C les blocs de chaque colonne */
   capsuleMateriel(compteurs, nombreColonnes) {
     const bouton = (id, nom, icone, plus = "") =>
-      `<button type="button" class="btnIc" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}"${plus}>${svg(icone)}</button>`;
-    return `<input type="text" id="numerationChampNombre" placeholder="${nombreColonnes > 2 ? "235" : "34"}" inputmode="numeric" autocomplete="off" aria-label="Nombre à construire">
+      html`<button type="button" class="btnIc" id="${id}" title="${nom}" aria-label="${nom}"${plus}>${html.brut(svg(icone))}</button>`;
+    return html`<input type="text" id="numerationChampNombre" placeholder="${nombreColonnes > 2 ? "235" : "34"}" inputmode="numeric" autocomplete="off" aria-label="Nombre à construire">
       <button type="button" class="btn actionPrincipale" id="numerationPlacer" title="Construire ce nombre avec le matériel">Placer</button>
       ${bouton("numerationHasard", "Un nombre au hasard, bien rangé", "de")}<span class="filet"></span>${bouton("nmVr", "Une collection en vrac : plus de 9 dans certaines colonnes", "panier")}
-      ${bouton("nmTg", "Tout grouper : faire tous les groupes de dix, un par un", "paquet", compteurs.some((compteur, i) => i > 0 && compteur > 9) ? "" : " disabled")}`;
+      ${bouton("nmTg", "Tout grouper : faire tous les groupes de dix, un par un", "paquet", compteurs.some((compteur, i) => i > 0 && compteur > 9) ? "" : html` disabled`)}`;
   },
   /** Branche la saisie d'un nombre : il est posé d'un coup dans les colonnes. */
   brancherSaisie(zone, colonnes, nombreColonnes) {
@@ -226,18 +213,18 @@ Numeration.declarerPartie({
     return -1;
   },
   /** La réserve de blocs : un bloc de chaque rang à glisser vers les colonnes. */
-  reserve(colonnes) {
+  reserveHtml(colonnes) {
     const proposition = this.proposee(),
       nombreColonnes = colonnes.length,
       nom = proposition < 0 ? "" : NUM_BLOC[nombreColonnes - 1 - proposition];
-    return `<div class="nmRsv" role="group" aria-label="Réserve de blocs"><span class="nmRsvN">Réserve${
+    return html`<div class="nmRsv" role="group" aria-label="Réserve de blocs"><span class="nmRsvN">Réserve${
       proposition < 0
         ? "" // la manière de faire est dans les bulles du « ? » (charte § 14, article 7)
-        : `<small class="nmProp" role="status">10 ${esc(nom)}s font 1 ${NUM_BLOC[nombreColonnes - proposition]} : appuyez sur « 10 font 1 ».</small>`
-    }</span>${colonnes.map(colonne => this.pileDeReserve(colonne)).join("")}</div>`;
+        : html`<small class="nmProp" role="status">10 ${nom}s font 1 ${NUM_BLOC[nombreColonnes - proposition]} : appuyez sur « 10 font 1 ».</small>`
+    }</span>${colonnes.map(colonne => this.pileDeReserveHtml(colonne))}</div>`;
   },
   /* un bloc de la réserve, dessiné en pile, à glisser vers une colonne */
-  pileDeReserve(colonne) {
+  pileDeReserveHtml(colonne) {
     const dessin = this.dessin(colonne.rang, 1),
       decalages = this.OFFS[colonne.rang],
       echelles = this.ECH[colonne.rang],
@@ -247,12 +234,9 @@ Numeration.declarerPartie({
       valeur = (10 ** colonne.rang).toLocaleString("fr-FR"),
       bulleDeLaPile = `${nom[0].toUpperCase() + nom.slice(1)} (vaut ${valeur}) : la glisser dans une colonne (un clic : un de plus)`,
       taille = `width:${(largeur * echelles).toFixed(2)}rem;height:${(hauteur * echelles).toFixed(2)}rem`,
-      pile = decalages.map(([x, y]) => `<g transform="translate(${x} ${y})">${dessin.s}</g>`).join("");
-    return (
-      `<button type="button" class="nmPileR" data-rang-pile="${colonne.rang}" title="${bulleDeLaPile}" ` +
-      `aria-label="Réserve : ${esc(nom)}, vaut ${valeur}">\n        <svg viewBox="-2 -2 ${largeur} ${hauteur}" ` +
-      `style="${taille}">${pile}</svg><span>${NUM_BLOC[colonne.rang]}</span><small>vaut ${valeur}</small></button>`
-    );
+      pileHtml = decalages.map(([x, y]) => `<g transform="translate(${x} ${y})">${dessin.s}</g>`).join("");
+    return html`<button type="button" class="nmPileR" data-rang-pile="${colonne.rang}" title="${bulleDeLaPile}" aria-label="Réserve : ${nom}, vaut ${valeur}">\n        <svg viewBox="-2 \
+-2 ${largeur} ${hauteur}" style="${taille}">${html.brut(pileHtml)}</svg><span>${NUM_BLOC[colonne.rang]}</span><small>vaut ${valeur}</small></button>`;
   },
   centre(e) {
     const numero = e.getBoundingClientRect();
@@ -497,7 +481,7 @@ Numeration.declarerPartie({
     if (boutonVoir)
       boutonVoir.onclick = () => {
         this.voir = !this.voir;
-        $(".nmMatRes", this.corps).innerHTML = this.phraseMat();
+        $(".nmMatRes", this.corps).innerHTML = this.phraseMatHtml();
         this.brancherVoir();
       };
   },
@@ -684,7 +668,7 @@ Numeration.declarerPartie({
     pas();
   },
   /** La phrase sous le matériel : ce qu'il y a dans chaque colonne et, au besoin, le nombre écrit. */
-  phraseMat() {
+  phraseMatHtml() {
     const compteurs = this.cpt,
       nombreColonnes = compteurs.length;
     if (!compteurs.some(Boolean)) return ""; // la manière de faire est dans les bulles du « ? » (charte § 14, article 7)
@@ -694,7 +678,7 @@ Numeration.declarerPartie({
       .filter(Boolean);
     const n = compteurs.reduce((somme, compteur, i) => somme + compteur * 10 ** (nombreColonnes - 1 - i), 0),
       range = compteurs.every((compteur, i) => compteur < 10 || i === 0);
-    return `<div>Il y a <b>${parts.length > 1 ? parts.slice(0, -1).join(", ") + " et " + parts.at(-1) : parts[0]}</b>.
+    return html`<div>Il y a <b>${parts.length > 1 ? parts.slice(0, -1).join(", ") + " et " + parts.at(-1) : parts[0]}</b>.
       <button class="btn${this.voir ? " on" : ""}" id="nmVoir">${this.voir ? "Cacher le nombre" : "Quel nombre ?"}</button></div>
       ${this.voir ? nombreAfficheHtml(n, range) : ""}`;
   },

@@ -1,4 +1,13 @@
 /* ---------- Tableau de numération ---------- */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --numeration-blanc: #ffffff;
+  --numeration-bleu-fonce: #1d2733;
+  --numeration-bleu-fonce-2: #3a4652;
+  --numeration-orange: #e0761e;
+  --numeration-orange-pale: #fff3e3;
+  --numeration-rouge: #d23b3b;
+}
 #p-numeration > .pbody {
   container-type: size;
   display: flex;
@@ -36,7 +45,7 @@
   table-layout: fixed;
 }
 .numerationTableau th {
-  border: 2px solid #1d2733;
+  border: 2px solid var(--numeration-bleu-fonce);
   background: #f3f5f8;
   padding: 0.2rem 0.15rem;
   font-weight: 400;
@@ -52,7 +61,7 @@
 .numerationTableau th span {
   display: block;
   font-size: clamp(0.72rem, 1vw, 0.95rem);
-  color: #3a4652;
+  color: var(--numeration-bleu-fonce-2);
   overflow-wrap: anywhere;
 }
 .numerationTableau .numerationClasses th {
@@ -60,7 +69,7 @@
   font-weight: 700;
   padding: 0.25rem;
   cursor: default;
-  color: #3a4652;
+  color: var(--numeration-bleu-fonce-2);
 }
 .numerationTableau .numerationClasses th.cl1 {
   background: #e6eaef;
@@ -82,27 +91,27 @@
 }
 .nm.numerationCouleurs td.k-u .numerationChiffre,
 .nm.numerationCouleurs .nmCpt td.k-u b {
-  color: #2f6fd6;
+  color: var(--rf-sel);
 }
 .nm.numerationCouleurs td.k-d .numerationChiffre,
 .nm.numerationCouleurs .nmCpt td.k-d b {
-  color: #d23b3b;
+  color: var(--numeration-rouge);
 }
 .nm.numerationCouleurs td.k-c .numerationChiffre,
 .nm.numerationCouleurs .nmCpt td.k-c b {
   color: #1d8a4b;
 }
 .numerationTableau td {
-  border: 2px solid #1d2733;
+  border: 2px solid var(--numeration-bleu-fonce);
   border-top-width: 1px;
   position: relative;
   padding: 0;
   height: clamp(3.4rem, 11cqh, 5.2rem);
-  background: #fff;
+  background: var(--numeration-blanc);
 }
 .numerationTableau th.virg,
 .numerationTableau td.virg {
-  border-right: 4px solid #d23b3b;
+  border-right: 4px solid var(--numeration-rouge);
 }
 .numerationTableau tr.elementCourant td {
   background: #fbfcff;
@@ -111,8 +120,8 @@
   box-shadow: inset 6px 0 0 var(--accent);
 }
 .numerationTableau .numerationSurligne {
-  background: #fff3e3;
-  outline: 4px solid #e0761e;
+  background: var(--numeration-orange-pale);
+  outline: 4px solid var(--numeration-orange);
   outline-offset: -4px;
 }
 .numerationChiffre {
@@ -189,7 +198,7 @@
     background: #ffd9a3;
   }
   to {
-    background: #fff;
+    background: var(--numeration-blanc);
   }
 }
 .nmCpt td {
@@ -205,10 +214,10 @@
   vertical-align: middle;
 }
 .nmCpt td.trop {
-  background: #fff3e3;
+  background: var(--numeration-orange-pale);
 }
 .nmCpt td.trop b {
-  text-decoration: underline wavy #e0761e;
+  text-decoration: underline wavy var(--numeration-orange);
 }
 .nmEch td {
   height: auto;
@@ -233,8 +242,8 @@
   gap: 0.4rem;
   padding: 0.6rem 0.8rem;
   border: 2px solid var(--line);
-  border-radius: 0.9rem;
-  background: #fff;
+  border-radius: var(--rf-r-m);
+  background: var(--numeration-blanc);
   font-size: 1rem;
 }
 .nmRep > b {

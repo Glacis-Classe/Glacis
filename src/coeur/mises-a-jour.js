@@ -27,7 +27,7 @@ import { VERSION_APPLI, VERSION_DATE } from "./version.js";
 import { DEMO, DOSSIER_NOM, EDITION } from "./edition.js";
 import { demarre } from "./application.js";
 import { Cadence } from "./cadence.js";
-import { $, esc } from "./page.js";
+import { $, esc, html } from "./page.js";
 import { toast } from "./messages.js";
 import { svg } from "./icones.js";
 import { Empreinte } from "./empreinte.js";
@@ -109,11 +109,16 @@ const MiseAJour = {
       const ecart = (premierDecoupe.n[i] || 0) - (secondDecoupe.n[i] || 0);
       if (ecart) return Math.sign(ecart);
     }
-    if (!premierDecoupe.pre.length || !secondDecoupe.pre.length)
-      return Math.sign(Number(!premierDecoupe.pre.length) - Number(!secondDecoupe.pre.length));
-    for (let i = 0; i < Math.max(premierDecoupe.pre.length, secondDecoupe.pre.length); i++) {
-      const partiePremier = premierDecoupe.pre[i],
-        partieSecond = secondDecoupe.pre[i];
+    return this.comparerPreversions(premierDecoupe.pre, secondDecoupe.pre);
+  },
+  /** Compare deux préversions découpées (la fin du numéro après « - », coupée aux points) : rend -1, 0 ou 1 ; sans
+   *  préversion, une version passe AVANT toutes ses préversions (6.0.0 est plus récente que 6.0.0-rc.1).
+   *  @param {string[]} premiere @param {string[]} seconde */
+  comparerPreversions(premiere, seconde) {
+    if (!premiere.length || !seconde.length) return Math.sign(Number(!premiere.length) - Number(!seconde.length));
+    for (let i = 0; i < Math.max(premiere.length, seconde.length); i++) {
+      const partiePremier = premiere[i],
+        partieSecond = seconde[i];
       if (partiePremier === undefined || partieSecond === undefined) return partiePremier === undefined ? -1 : 1;
       const premierEstNombre = /^\d+$/.test(partiePremier),
         secondEstNombre = /^\d+$/.test(partieSecond);
@@ -257,17 +262,9 @@ const MiseAJour = {
         candidats = AppliBureau.actif ? await this.candidatsBureau(canaux) : await this.candidatsPage(canaux);
       this.info = this.choisir(candidats);
       this.regler(reglages => (reglages.derniere = Date.now()));
-      const neuve = this.neuve(),
-        essaiIci = /-/.test(String(VERSION_APPLI));
-      this.etat = neuve
-        ? `Version ${this.libelle(this.info.version)}${this.info.canal === "essai" ? " (version bêta)" : ""} disponible.`
-        : !this.info
-          ? `Glacis est à jour (version ${this.libelle(VERSION_APPLI)}) : aucune version stable n'est encore publiée${reglages.essais ? "" : " ; les versions bêta ne sont proposées que si la case ci-dessous est cochée"}.`
-          : `Glacis est à jour (version ${this.libelle(VERSION_APPLI)}).` +
-            (essaiIci && !reglages.essais
-              ? " Vous utilisez une version bêta : la prochaine version stable vous sera proposée."
-              : "");
-      if (neuve && silencieux && !accueil && reglages.annoncee !== this.info?.version) {
+      const neuve = this.neuve();
+      this.etat = this.etatApresRecherche(neuve, reglages.essais);
+      if (neuve && silencieux && !accueil && reglages.annoncee !== this.info.version) {
         toast(
           `Nouvelle version de Glacis : ${esc(this.libelle(this.info.version))}. Elle vous sera proposée à la prochaine ouverture, sur l'écran d'accueil (ou Réglages › Mises à jour).`
         );
@@ -284,6 +281,17 @@ const MiseAJour = {
       this.majSection();
     }
   },
+  /** Ce que dit la section après une recherche : la version trouvée, ou « à jour » (et pourquoi rien n'est proposé).
+   *  @param {boolean} neuve une version plus récente est trouvée @param {boolean} essais les versions bêta sont cherchées */
+  etatApresRecherche(neuve, essais) {
+    const beta = this.info?.canal === "essai" ? " (version bêta)" : "",
+      installee = `Glacis est à jour (version ${this.libelle(VERSION_APPLI)})`;
+    if (neuve) return `Version ${this.libelle(this.info.version)}${beta} disponible.`;
+    if (!this.info)
+      return `${installee} : aucune version stable n'est encore publiée${essais ? "" : " ; les versions bêta ne sont proposées que si la case ci-dessous est cochée"}.`;
+    const essaiIci = /-/.test(String(VERSION_APPLI)) && !essais;
+    return `${installee}.${essaiIci ? " Vous utilisez une version bêta : la prochaine version stable vous sera proposée." : ""}`;
+  },
   /* À l'ouverture (écran d'accueil, avant « Commencer ») : vérification, puis, si une version plus récente existe,
      « Installer maintenant / Plus tard » sur la feuille de l'accueil (rien ne s'installe pendant la classe).
      « Plus tard » : la proposition revient à la prochaine ouverture. */
@@ -293,7 +301,7 @@ const MiseAJour = {
     const bandeau = $("#startMaj"),
       proposee = this.info;
     if (!bandeau) return;
-    bandeau.innerHTML = `<span class="smTxt">${svg("exporter", "iconeSvg")}<span>Nouvelle version <b>${esc(this.libelle(proposee.version))}</b>${proposee.canal === "essai" ? " (version bêta)" : ""} disponible</span></span>
+    bandeau.innerHTML = html`<span class="smTxt">${html.brut(svg("exporter", "iconeSvg"))}<span>Nouvelle version <b>${this.libelle(proposee.version)}</b>${proposee.canal === "essai" ? " (version bêta)" : ""} disponible</span></span>
       <span class="boutonsBandeauMiseAJour"><button class="btn" id="smPlusTard">Plus tard</button><button class="btn actionPrincipale" id="smInst">Installer maintenant</button></span>`;
     bandeau.classList.remove("hidden");
     bandeau.title = proposee.notes.join("\n");
@@ -397,15 +405,11 @@ const MiseAJour = {
   async enregistrer(octets, version, { direct = false } = {}) {
     const nom = this.nomFichier(),
       page = new Blob([octets], { type: "text/html" });
-    let fichierPage = null;
     /* la page de Glacis n'est pas une donnée de la classe : elle se met à jour même dans un dossier ouvert en lecture
        seule (enregistré par une version plus récente, coeur/format-dossier.js), c'est justement ce qu'il demande */
-    const dossier = Store.dir?.dossierDOrigine ?? Store.dir;
-    if (dossier) {
-      try {
-        fichierPage = await dossier.getFileHandle(nom);
-      } catch {}
-    }
+    const dossier = Store.dir?.dossierDOrigine ?? Store.dir,
+      // pas de page à ce nom dans le dossier (ou pas de dossier) : null, elle sera enregistrée ailleurs
+      fichierPage = dossier ? await dossier.getFileHandle(nom).catch(() => null) : null;
     if (fichierPage) {
       if (
         !direct &&
@@ -493,29 +497,31 @@ const MiseAJour = {
     this.zone = zone;
     this.majSection();
   },
+  /** La version proposée dans la section : numéro, date, notes et bouton « Mettre à jour ». @param {*} proposee */
+  propositionHtml(proposee) {
+    const date = /^\d{4}-\d\d-\d\d$/.test(proposee.date)
+      ? new Date(proposee.date + "T12:00").toLocaleDateString("fr-FR", { dateStyle: "long" })
+      : proposee.date;
+    return html`<div class="majNeuve"><b>Version ${this.libelle(proposee.version)}</b>${date ? ` · ${date}` : ""}${proposee.notes.length ? html`<ul>${proposee.notes.map(note => html`<li>${note}</li>`)}</ul>` : ""}
+        <button class="btn actionPrincipale" id="majInst">${html.brut(svg("exporter", "iconeSvg iconeDansTexte"))}Mettre à jour</button></div>`;
+  },
   /** Redessine la section « Mises à jour » des Réglages et branche ses boutons. */
   majSection() {
     const zone = this.zone;
     if (!zone?.isConnected) return;
     const reglages = this.prefs(),
-      proposee = this.info,
       neuve = this.neuve();
-    zone.innerHTML = `<p class="small" style="margin-top:0">Version installée : <b>${esc(this.libelle(VERSION_APPLI))}</b>${this.libelle(VERSION_APPLI) !== VERSION_APPLI ? ` (n° ${esc(VERSION_APPLI)})` : ""} (${esc(VERSION_DATE)})${AppliBureau.actif ? `, application ${AppliBureau.nomSysteme()}` : ""}.${reglages.derniere ? ` Dernière vérification : ${esc(new Date(reglages.derniere).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))}.` : ""}</p>
-      ${this.etat ? `<p class="small majEtat">${esc(this.etat)}</p>` : ""}
-      ${
-        neuve
-          ? `<div class="majNeuve"><b>Version ${esc(this.libelle(proposee.version))}</b>${proposee.date ? ` · ${esc(/^\d{4}-\d\d-\d\d$/.test(proposee.date) ? new Date(proposee.date + "T12:00").toLocaleDateString("fr-FR", { dateStyle: "long" }) : proposee.date)}` : ""}${proposee.notes.length ? `<ul>${proposee.notes.map(note => `<li>${esc(note)}</li>`).join("")}</ul>` : ""}
-        <button class="btn actionPrincipale" id="majInst">${svg("exporter", "iconeSvg iconeDansTexte")}Mettre à jour</button></div>`
-          : ""
-      }
-      <div class="ligne"><button class="btn" id="majVerif"${this._enCours ? " disabled" : ""}>Vérifier maintenant</button>
-        <button class="btn" id="majImp" title="Depuis un fichier « ${esc(this.nomFichier())} » (clé USB, téléchargement)">Importer une mise à jour…</button>
+    zone.innerHTML = html`<p class="small" style="margin-top:0">Version installée : <b>${this.libelle(VERSION_APPLI)}</b>${this.libelle(VERSION_APPLI) !== VERSION_APPLI ? ` (n° ${VERSION_APPLI})` : ""} (${VERSION_DATE})${AppliBureau.actif ? `, application ${AppliBureau.nomSysteme()}` : ""}.${reglages.derniere ? ` Dernière vérification : ${new Date(reglages.derniere).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.` : ""}</p>
+      ${this.etat ? html`<p class="small majEtat">${this.etat}</p>` : ""}
+      ${neuve ? this.propositionHtml(this.info) : ""}
+      <div class="ligne"><button class="btn" id="majVerif"${this._enCours ? html` disabled` : ""}>Vérifier maintenant</button>
+        <button class="btn" id="majImp" title="Depuis un fichier « ${this.nomFichier()} » (clé USB, téléchargement)">Importer une mise à jour…</button>
         <input type="file" id="fichierMiseAJour" class="hidden" accept=".html,text/html"></div>
-      <label class="caseACocher"><input type="checkbox" id="majAuto"${reglages.auto ? " checked" : ""}> Vérifier tout seul (au démarrage, une fois par jour au plus)</label>
-      <label class="caseACocher"><input type="checkbox" id="majEssais"${reglages.essais ? " checked" : ""}> Proposer aussi les versions bêta (à tester)</label>
+      <label class="caseACocher"><input type="checkbox" id="majAuto"${reglages.auto ? html` checked` : ""}> Vérifier tout seul (au démarrage, une fois par jour au plus)</label>
+      <label class="caseACocher"><input type="checkbox" id="majEssais"${reglages.essais ? html` checked` : ""}> Proposer aussi les versions bêta (à tester)</label>
       <p class="small majNote">Sans cette case, seules les versions stables sont cherchées. Avec elle, une version stable plus récente passe toujours en premier.</p>
       <details class="majAdr"><summary class="small">Adresse de la fiche de versions</summary>
-        <div class="ligne"><input type="url" id="majAdr" value="${esc(reglages.adresse)}" placeholder="${esc(this.ADRESSE)}" style="flex:1;min-width:16rem"><button class="btn" id="majAdrOk">Enregistrer</button></div>
+        <div class="ligne"><input type="url" id="majAdr" value="${reglages.adresse}" placeholder="${this.ADRESSE}" style="flex:1;min-width:16rem"><button class="btn" id="majAdrOk">Enregistrer</button></div>
         <p class="small">Vide : adresse officielle. Une fiche d'une autre adresse doit quand même porter la signature de l'auteur.</p></details>`;
     $("#majInst", zone)?.addEventListener("click", () => this.installer());
     $("#majVerif", zone).onclick = () => this.verifier();
@@ -527,27 +533,25 @@ const MiseAJour = {
       if (fichier) this.importerFichier(fichier);
     };
     $("#majAuto", zone).onchange = evenement => this.regler(reglages => (reglages.auto = evenement.target.checked));
-    $("#majEssais", zone).onchange = evenement => {
-      this.regler(reglages => {
-        reglages.essais = evenement.target.checked;
-        reglages.annoncee = "";
-      });
-      this.info = null;
-      this.etat = "";
-      this.majSection();
-    };
+    $("#majEssais", zone).onchange = evenement =>
+      this.changerRecherche(reglages => (reglages.essais = evenement.target.checked));
     $("#majAdrOk", zone).onclick = () => {
       const adresse = $("#majAdr", zone).value.trim();
       if (adresse && !/^https:\/\//i.test(adresse)) return toast("L'adresse doit commencer par https://", "warn");
-      this.regler(reglages => {
-        reglages.adresse = adresse;
-        reglages.annoncee = "";
-      });
-      this.info = null;
-      this.etat = "";
       toast("Adresse enregistrée.");
-      this.majSection();
+      this.changerRecherche(reglages => (reglages.adresse = adresse));
     };
+  },
+  /** Change un réglage de la recherche (versions bêta, adresse de la fiche) : la version déjà trouvée et son annonce
+   *  sont oubliées, la section se redessine. @param {(reglages: *) => void} changer */
+  changerRecherche(changer) {
+    this.regler(reglages => {
+      changer(reglages);
+      reglages.annoncee = "";
+    });
+    this.info = null;
+    this.etat = "";
+    this.majSection();
   },
 };
 Cadence.chaque(30, () => {

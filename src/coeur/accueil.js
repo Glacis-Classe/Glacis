@@ -41,8 +41,9 @@ const Accueil = {
       )
     );
   },
-  /* Démarrage en douceur : l'accueil s'efface en fondu pendant que l'appli apparaît avec un léger zoom.
-     Si la fenêtre change de taille à ce moment-là, la carte glisse jusqu'à son nouveau centre au lieu de sauter. */
+  /** Démarrage en douceur : l'accueil s'efface en fondu pendant que l'appli apparaît avec un léger zoom.
+   *  Si la fenêtre change de taille à ce moment-là, la carte glisse jusqu'à son nouveau centre au lieu de sauter.
+   *  @param {Promise<*> | undefined} [pleinEcran] le passage en plein écran, s'il est demandé */
   async quitter(pleinEcran) {
     const ecranDepart = $("#start");
     if (!ecranDepart || ecranDepart.classList.contains("hidden") || ecranDepart.classList.contains("accSortie")) return;
@@ -98,11 +99,12 @@ const Accueil = {
     $("#app")?.animate([{ scale: "1.025" }, { scale: "1" }], { duration: 760, easing: Mouv.doux });
     ecranDepart.animate([{ opacity: 1 }, { opacity: 0 }], reglageAnim).onfinish = fin;
   },
-  /* attend la fin du passage en plein écran, puis que la fenêtre ne change plus de taille */
+  /** Attend la fin du passage en plein écran, puis que la fenêtre ne change plus de taille.
+   *  @param {Promise<*> | undefined} [pleinEcran] */
   async tailleStable(pleinEcran) {
     if (!pleinEcran) return;
     await Promise.race([pleinEcran, new Promise(resoudre => setTimeout(resoudre, 700))]);
-    await new Promise(resoudre => {
+    await new Promise((/** @type {(valeur?: *) => void} */ resoudre) => {
       let minuterie = 0;
       const fini = setTimeout(stop, 400);
       /** Arrête d'attendre et continue. */

@@ -3,6 +3,20 @@
    Charte « doux et arrondi » : cartes teintées de la couleur de la matière, bandes des pauses rayées,
    jour courant en pastille de la couleur du thème, panneau d'édition en verre (sans flou en mode léger).
    ===================================================================== */
+/* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
+:root {
+  --eg-blanc: #fff; /* blanc */
+  --eg-rouge: #d23b3b; /* rouge */
+  --eg-ocre-fonce: #b56a12; /* ocre fonce */
+  --eg-vert-texte: #1d7a43; /* vert texte */
+  --eg-ambre: #e8a33d; /* ambre */
+  --eg-r-075: 0.75rem;
+  --eg-r-05: 0.5rem;
+  --eg-r-04: 0.4rem;
+  --eg-r-15: 1.5rem;
+  --eg-r-06: 0.6rem;
+  --eg-r-035: 0.35rem;
+}
 .ppSemH.grilleSemaineEntete {
   align-items: center;
 }
@@ -41,7 +55,7 @@
 }
 .grilleJourEntete.auj {
   background: var(--accent);
-  color: #fff;
+  color: var(--eg-blanc);
   box-shadow: 0 0.3rem 0.9rem -0.3rem color-mix(in srgb, var(--accent) 60%, transparent);
 }
 .egVoies {
@@ -155,7 +169,7 @@
 .grilleCarte {
   position: absolute;
   box-sizing: border-box;
-  border-radius: 0.75rem;
+  border-radius: var(--eg-r-075);
   background: color-mix(in srgb, var(--c) 13%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
   border-left: 0.32rem solid var(--c);
@@ -184,11 +198,11 @@
   grid-row: 1 / span 2;
   width: 1.65rem;
   height: 1.65rem;
-  border-radius: 0.5rem;
+  border-radius: var(--eg-r-05);
   background: var(--c);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--eg-blanc);
 }
 .grilleIcone svg {
   width: 1.1rem;
@@ -282,7 +296,7 @@
   grid-row: auto;
   width: 1.25rem;
   height: 1.25rem;
-  border-radius: 0.4rem;
+  border-radius: var(--eg-r-04);
 }
 .grilleCarte.xs .grilleIcone svg {
   width: 0.85rem;
@@ -345,7 +359,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--eg-r-075);
   font-size: max(0.9rem, 13px);
   color: var(--muted);
   background: repeating-linear-gradient(
@@ -392,7 +406,7 @@
   top: -0.72rem;
   font-size: max(0.78rem, 13px);
   font-weight: 800;
-  color: #fff;
+  color: var(--eg-blanc);
   background: var(--accent);
   border-radius: var(--rf-r-rond);
   padding: 0.08rem 0.45rem;
@@ -407,7 +421,7 @@
   overflow: auto;
   z-index: var(--rf-z-barre);
   padding: 1rem 1.1rem 1.1rem;
-  border-radius: 1.5rem;
+  border-radius: var(--eg-r-15);
   background: color-mix(in srgb, var(--paper) 78%, transparent);
   backdrop-filter: blur(18px) saturate(1.8) brightness(1.06);
   -webkit-backdrop-filter: blur(18px) saturate(1.8) brightness(1.06);
@@ -446,8 +460,8 @@
   height: 1.6rem;
   border-radius: 50%;
   border: 0;
-  background: #ec6a5c;
-  color: #fff;
+  background: var(--rf-fermer);
+  color: var(--eg-blanc);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -493,7 +507,7 @@
   padding: 0.15rem;
   border-radius: 50%;
   background: var(--c);
-  color: #fff;
+  color: var(--eg-blanc);
 }
 .grilleMatiere.on {
   box-shadow: 0 0 0 2px var(--c);
@@ -560,7 +574,7 @@
 }
 .grilleJourEntete.auj .egOut .btn {
   background: rgba(255, 255, 255, 0.25);
-  color: #fff;
+  color: var(--eg-blanc);
   box-shadow: none;
 }
 .egSous {
@@ -609,9 +623,9 @@
 }
 .grilleCarte.conflit {
   box-shadow:
-    0 0 0 2px #d23b3b,
+    0 0 0 2px var(--eg-rouge),
     0 0.3rem 0.9rem -0.3rem rgba(210, 59, 59, 0.6);
-  background: color-mix(in srgb, #d23b3b 10%, var(--paper));
+  background: color-mix(in srgb, var(--eg-rouge) 10%, var(--paper));
 }
 .grilleCarte.geste {
   z-index: 6;
@@ -631,7 +645,7 @@
 }
 .grilleCarte.geste.conflit {
   box-shadow:
-    0 0 0 2.5px #d23b3b,
+    0 0 0 2.5px var(--eg-rouge),
     0 0.7rem 1.6rem -0.5rem rgba(210, 59, 59, 0.7);
 }
 /* pendant le glisser, le curseur « saisi » couvre tous les éléments (état non montré par les captures) */
@@ -781,7 +795,7 @@ body.leger .grilleCarte {
 .egNmIc {
   width: 2.3rem;
   height: 2.3rem;
-  border-radius: 0.6rem;
+  border-radius: var(--eg-r-06);
   border: 0;
   display: grid;
   place-items: center;
@@ -795,7 +809,7 @@ body.leger .grilleCarte {
 }
 .egNmIc.on {
   background: var(--egnm);
-  color: #fff;
+  color: var(--eg-blanc);
 }
 /* ---------- périodes particulières (edt-periodes.js) ---------- */
 .egPers {
@@ -950,9 +964,9 @@ body.leger .grilleCarte {
   width: 1.15rem;
   height: 1.15rem;
   padding: 0.12rem;
-  border-radius: 0.35rem;
+  border-radius: var(--eg-r-035);
   background: var(--c);
-  color: #fff;
+  color: var(--eg-blanc);
   box-sizing: border-box;
 }
 .edtHorairesMatiere b,
@@ -966,13 +980,13 @@ body.leger .grilleCarte {
 .edtHorairesEcart i {
   font-style: normal;
   font-weight: 700;
-  color: #b56a12;
+  color: var(--eg-ocre-fonce);
 }
 .edtHorairesEcart.ok {
   --c: #2a8f51;
 }
 .edtHorairesEcart.ok i {
-  color: #1d7a43;
+  color: var(--eg-vert-texte);
 }
 .edtHorairesBoutons {
   display: flex;
@@ -981,11 +995,11 @@ body.leger .grilleCarte {
   order: 2;
 }
 .edtHorairesTableau td.ok {
-  color: #1d7a43;
+  color: var(--eg-vert-texte);
   font-weight: 700;
 }
 .edtHorairesTableau td.ecart {
-  color: #b56a12;
+  color: var(--eg-ocre-fonce);
   font-weight: 700;
 }
 .edtHorairesTableau {
@@ -1008,7 +1022,7 @@ body.leger .grilleCarte {
   width: 5.2rem;
   font: inherit;
   padding: 0.1rem 0.4rem;
-  border-radius: 0.5rem;
+  border-radius: var(--eg-r-05);
   border: 1px solid var(--line);
 }
 .edtHorairesTitreNiveau {
@@ -1080,13 +1094,13 @@ body.leger .grilleCarte {
   font-size: max(0.66rem, 13px);
   font-weight: 800;
   padding: 0 0.3rem;
-  border-radius: 0.4rem;
-  background: color-mix(in srgb, var(--accent) 16%, #fff);
+  border-radius: var(--eg-r-04);
+  background: color-mix(in srgb, var(--accent) 16%, var(--eg-blanc));
   color: var(--accent);
 }
 .grilleSemaineAB.b {
   background: var(--accent);
-  color: #fff;
+  color: var(--eg-blanc);
 }
 .eiDlg {
   max-width: min(36rem, 94vw);
@@ -1122,19 +1136,19 @@ body.leger .grilleCarte {
 }
 /* fin d'activité annoncée (journee/rendu.js, finProche) : une lueur douce, fixe (pas d'animation continue : charte) */
 #nowProg.bientot .barre {
-  box-shadow: 0 0 0 3px color-mix(in srgb, #e8a33d 55%, transparent);
-  border-color: #e8a33d;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--eg-ambre) 55%, transparent);
+  border-color: var(--eg-ambre);
 }
 #nowProg.bientot .barre i {
-  background: #e8a33d;
+  background: var(--eg-ambre);
 }
 #now.bientot {
   box-shadow:
-    0 0 0 3px color-mix(in srgb, #e8a33d 45%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--eg-ambre) 45%, transparent),
     var(--ombre);
 }
 #pastilleJour.bientot {
-  box-shadow: 0 0 0 2px #e8a33d inset;
+  box-shadow: 0 0 0 2px var(--eg-ambre) inset;
 }
 .lieuActivite {
   font-size: 0.82em;

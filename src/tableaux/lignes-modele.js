@@ -9,7 +9,7 @@
      touches à toucheLigne(). Les lignes écrites sont rangées par numéro de ligne de la page : passer à la ligne fait
      descendre d'un cran les lignes écrites qui suivent, jusqu'à la première ligne vide, sans bousculer un paragraphe
      écrit plus bas (insererLigne, retirerLigne). Membres ajoutés à Tableau par declarerPartie. */
-import { $, el } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { FEUILLES, Tableau } from "./tableaux.js";
 import { MARGE_C, OutilsLignes } from "./outils-lignes.js";
@@ -134,14 +134,14 @@ Tableau.declarerPartie({
     this.editerLigne(i >= geometrie.n ? 0 : i);
   },
   /** Le dessin SVG du modèle écrit en cursive, avec la ligne en cours d'édition et son curseur. */
-  svgModele(etat, fond, edition) {
+  modeleHtml(etat, fond, edition) {
     const modele = etat.lignes.modele || {},
       geometrie = this.geoLignes(etat, fond),
       lignes = { ...this.lignesModele(modele) };
     if (edition && !edition.marge) lignes[edition.i] = edition.texte;
-    const margeSvg = this.margeDuModeleSvg(etat, modele, geometrie, edition),
-      texteSvg = this.texteDuModeleSvg(modele, geometrie, lignes, edition);
-    return `<svg width="100%" height="100%">${margeSvg}${texteSvg}</svg>`;
+    const margeHtml = this.margeDuModeleSvg(etat, modele, geometrie, edition),
+      texteHtml = this.texteDuModeleSvg(modele, geometrie, lignes, edition);
+    return html`<svg width="100%" height="100%">${html.brut(margeHtml)}${html.brut(texteHtml)}</svg>`;
   },
   /* ce qui est écrit dans la marge (date, numéro…) : sur la même ligne, entre le bord et le trait rouge */
   margeDuModeleSvg(etat, modele, geometrie, edition) {
@@ -200,7 +200,7 @@ Tableau.declarerPartie({
       remplis = OutilsLignes.htmlRemplis(etat, fond);
     if (Object.keys(couleurs).length || remplis)
       fond.append(el("div", { class: "tbBandes" }, OutilsLignes.htmlCouleurs(etat, fond) + remplis));
-    fond.append(el("div", { class: "tbModele" }, this.svgModele(etat, fond)));
+    fond.append(el("div", { class: "tbModele" }, this.modeleHtml(etat, fond)));
     OutilsLignes.rendre(etat, fond); // surlignages et traits (tableaux/outils-lignes.js)
     if (!fond.querySelector(".tbEdit"))
       this.aideLignes(
@@ -248,7 +248,7 @@ Tableau.declarerPartie({
     const redessiner = () => {
       const modeleActuel = fond.querySelector(".tbModele");
       if (modeleActuel && !fini)
-        modeleActuel.innerHTML = this.svgModele(this.prefs(), fond, {
+        modeleActuel.innerHTML = this.modeleHtml(this.prefs(), fond, {
           i,
           texte: champ.value,
           caret: champ.selectionStart,

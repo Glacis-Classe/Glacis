@@ -8,7 +8,7 @@
    Pourquoi ainsi : la fluence garde seule ses données (un seul propriétaire par donnée) ; ce module ne l'importe pas,
      sinon lecture, syllabaire et fluence s'appelleraient en boucle. Décision du 3 décembre 2026
      (le défilé et ce comptage). */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Tableau } from "./tableaux.js";
@@ -44,18 +44,14 @@ const Minute = {
   rendre(fond, syllabaire) {
     this.syllabaire = syllabaire;
     if (!this.grille.length) this.nouvelleGrille();
-    const choix = eleves()
-      .map(eleve => `<option${eleve === this.eleve ? " selected" : ""}>${esc(eleve)}</option>`)
-      .join("");
-    const cases = this.grille
-      .map((syllabe, rang) => {
-        const lettres = syllabe
-          .map(({ graphe, voyelle }) => `<span class="${voyelle ? "syVoyelle" : "syConsonne"}">${esc(graphe)}</span>`)
-          .join("");
-        return `<button type="button" class="syCase" data-rang="${rang}">${lettres}</button>`;
-      })
-      .join("");
-    fond.innerHTML = `<div class="syMinute">
+    const choix = eleves().map(eleve => html`<option${eleve === this.eleve ? html` selected` : ""}>${eleve}</option>`);
+    const cases = this.grille.map((syllabe, rang) => {
+      const lettres = syllabe.map(
+        ({ graphe, voyelle }) => html`<span class="${voyelle ? "syVoyelle" : "syConsonne"}">${graphe}</span>`
+      );
+      return html`<button type="button" class="syCase" data-rang="${rang}">${lettres}</button>`;
+    });
+    fond.innerHTML = html`<div class="syMinute">
       <div class="syBandeau"><label>Élève <select id="syEleve"><option value="">— qui lit ? —</option>${choix}</select></label>
         <b class="syChrono" id="syChrono">1:00</b><span class="syConsigne" id="syConsigne"></span></div>
       <div class="syGrille ${syllabaire.classesAffichage()}" id="syGrille">${cases}</div></div>`;

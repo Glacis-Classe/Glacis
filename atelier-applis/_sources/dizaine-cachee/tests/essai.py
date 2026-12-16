@@ -77,7 +77,7 @@ with sync_playwright() as pw:
         if largeur == 1366:
             ctx.close(); continue
         # Cachée ? oui : la dizaine cachée est entourée puis rangée en barre
-        mode(p, "cachee"); poser(p, {"nb": 0, "nv": 14, "juste": "oui"})
+        mode(p, "cachee"); poser(p, {"nombreBarres": 0, "nombreVrac": 14, "juste": "oui"})
         p.click('.choix[data-v="oui"]'); p.click("#btnVoir"); p.wait_for_timeout(700)
         verifier(p.locator(".lasso path.on").count() == 1, "Cachée ? : la dizaine cachée est entourée")
         capture(p, "dizaine-1920-lasso.png")
@@ -85,21 +85,21 @@ with sync_playwright() as pw:
         r = p.evaluate(f"() => [document.querySelector('.choix.juste')?.dataset.v, {COLLES}, document.querySelector('#msg .l1').textContent]")
         verifier(r[0] == "oui" and r[1] == 10 and "une dizaine cachée" in r[2], f"Cachée ? oui : bonne réponse, une barre de 10 formée : {r}")
         # Cachée ? non : cases manquantes en pointillé
-        poser(p, {"nb": 1, "nv": 7, "juste": "non"})
+        poser(p, {"nombreBarres": 1, "nombreVrac": 7, "juste": "non"})
         p.click('.choix[data-v="oui"]'); p.click("#btnVoir"); p.wait_for_timeout(3000)
         r = p.evaluate("() => [document.querySelector('.choix.faux')?.dataset.v, document.querySelectorAll('#scene .cube.fantome').length, document.querySelector('#msg .l1').textContent]")
         verifier(r[0] == "oui" and r[1] == 3 and "Il en manque 3" in r[2], f"Cachée ? non : erreur marquée, 3 cases manquantes : {r}")
         capture(p, "dizaine-1920-manque.png")
         # Combien ? : je vois, j'écris, le nombre
-        mode(p, "combien"); poser(p, {"nb": 2, "nv": 14})
+        mode(p, "combien"); poser(p, {"nombreBarres": 2, "nombreVrac": 14})
         p.click("#btnVoir"); p.wait_for_timeout(3600)
         r = p.evaluate(f"() => [document.querySelector('#ecr .nombre')?.textContent, {COLLES}, document.querySelector('#ecr').textContent.replace(/\\s+/g, ' ')]")
         verifier(r[0] == "34" and r[1] == 30 and "1 dizaine cachée" in r[2], f"Combien ? 2 d 14 u : 3 barres, « 34 » écrit : {r}")
         capture(p, "dizaine-1920-combien.png")
         p.keyboard.press("Enter"); p.wait_for_timeout(400)
-        verifier(p.evaluate("window.__dizaine.idx") == 1, "Entrée : question suivante")
+        verifier(p.evaluate("window.__dizaine.indiceQuestion") == 1, "Entrée : question suivante")
         # Pareil ?
-        mode(p, "pareil"); poser(p, {"g": {"nb": 1, "nv": 4}, "d": {"nb": 0, "nv": 14}, "juste": "pareil"})
+        mode(p, "pareil"); poser(p, {"gauche": {"nombreBarres": 1, "nombreVrac": 4}, "droite": {"nombreBarres": 0, "nombreVrac": 14}, "juste": "pareil"})
         p.keyboard.press("1"); p.keyboard.press(" "); p.wait_for_timeout(3300)
         r = p.evaluate("() => [document.querySelector('.choix.juste')?.dataset.v, document.querySelector('#tg').textContent, document.querySelector('#td').textContent]")
         verifier(r == ["pareil", "14", "14"], f"Pareil ? au clavier : 14 et 14 : {r}")

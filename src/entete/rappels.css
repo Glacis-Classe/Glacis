@@ -1,4 +1,10 @@
 /* ---------- Rappels ---------- */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --rappels-blanc: #fff;
+  --rappels-rouge: #d23b3b;
+  --rappels-rouge-2: #a8323a;
+}
 #chipRappel {
   position: relative;
   width: 2.75rem;
@@ -24,18 +30,18 @@
   color: #5c4600;
 }
 #chipRappel.sonne {
-  border-color: #a8323a;
+  border-color: var(--rappels-rouge-2);
   animation: rpClig 1s steps(1) infinite;
 }
 @keyframes rpClig {
   0% {
-    background: #d23b3b;
-    color: #fff;
+    background: var(--rappels-rouge);
+    color: var(--rappels-blanc);
     box-shadow: 0 0 0 0.35rem rgba(210, 59, 59, 0.3);
   }
   50% {
-    background: #fff;
-    color: #d23b3b;
+    background: var(--rappels-blanc);
+    color: var(--rappels-rouge);
     box-shadow: none;
   }
 }
@@ -45,9 +51,9 @@
   right: -0.45rem;
   min-width: 1.15rem;
   height: 1.15rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: #1d2733;
-  color: #fff;
+  color: var(--rappels-blanc);
   font-size: max(0.72rem, 13px);
   font-style: normal;
   font-weight: 700;
@@ -62,9 +68,9 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: calc(var(--rf-z-fenetre) - 40);
-  background: #fff;
-  border: 3px solid #d23b3b;
-  border-radius: 1rem;
+  background: var(--rappels-blanc);
+  border: 3px solid var(--rappels-rouge);
+  border-radius: var(--rf-r-m);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
   padding: 0.7rem 1rem;
   display: flex;
@@ -107,7 +113,7 @@
   line-height: 1.2;
 }
 .texteAlarme span {
-  color: #a8323a;
+  color: var(--rappels-rouge-2);
   font-weight: 600;
 }
 .panneauEnColonne {
@@ -132,8 +138,8 @@
   gap: 0.6rem;
   padding: 0.45rem 0.6rem;
   border: 2px solid var(--line);
-  border-radius: 0.7rem;
-  background: #fff;
+  border-radius: var(--rf-r-s);
+  background: var(--rappels-blanc);
   font-size: 1.1rem;
 }
 .ligneRappel .texteRappel {
@@ -162,7 +168,7 @@
   min-width: 4.6rem;
 }
 .ligneRappel.alarme.sonne {
-  border-color: #d23b3b;
+  border-color: var(--rappels-rouge);
   background: #fdecec;
 }
 .ligneRappel.alarme.vu {
@@ -211,7 +217,7 @@
 .formulaireRappel input[type="time"],
 .formulaireRappel select {
   width: max-content;
-  background: #fff;
+  background: var(--rappels-blanc);
 }
 .joursSemaineRappel,
 .rpHeure {

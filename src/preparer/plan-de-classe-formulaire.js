@@ -5,7 +5,7 @@
    Accroches : aucune.
    Pourquoi ainsi : le formulaire est la plus grosse partie du plan de classe ; à part, chaque fichier reste lisible. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Store } from "../coeur/stockage.js";
@@ -16,10 +16,10 @@ import { PL_MEUBLES, PL_REGLES, PL_ZONES, Plan } from "./plan-de-classe.js";
 
 /** Une règle en une phrase, selon son type (« fixe » : « garde sa place », dans Plan.texteRegle). */
 const PHRASES_DES_REGLES = {
-  separer: regle => `Séparer <b>${esc(regle.eleve)}</b> et <b>${esc(regle.autreEleve)}</b>`,
-  ensemble: regle => `<b>${esc(regle.eleve)}</b> avec <b>${esc(regle.autreEleve)}</b>`,
-  seul: regle => `<b>${esc(regle.eleve)}</b> seul à sa table`,
-  zone: regle => `<b>${esc(regle.eleve)}</b> : ${PL_ZONES[regle.zone].toLowerCase()}`,
+  separer: regle => html`Séparer <b>${regle.eleve}</b> et <b>${regle.autreEleve}</b>`,
+  ensemble: regle => html`<b>${regle.eleve}</b> avec <b>${regle.autreEleve}</b>`,
+  seul: regle => html`<b>${regle.eleve}</b> seul à sa table`,
+  zone: regle => html`<b>${regle.eleve}</b> : ${PL_ZONES[regle.zone].toLowerCase()}`,
 };
 
 Plan.declarerPartie({
@@ -39,43 +39,37 @@ Plan.declarerPartie({
   },
   /* le formulaire : le plan, la salle, les élèves, les règles, les gauchers, l'écriture */
   htmlFormulaire(donnees, plan, sansPlace, listeEleves) {
-    return [
-      this.htmlChoixDuPlan(donnees, plan),
-      this.htmlSalle(plan),
-      this.htmlEleves(plan, sansPlace, listeEleves),
-      this.htmlRegles(plan, listeEleves),
-      this.htmlGauchersEtEcriture(plan, listeEleves),
-    ].join("\n      ");
+    return html`${this.htmlChoixDuPlan(donnees, plan)}
+      ${this.htmlSalle(plan)}
+      ${this.htmlEleves(plan, sansPlace, listeEleves)}
+      ${this.htmlRegles(plan, listeEleves)}
+      ${this.htmlGauchersEtEcriture(plan, listeEleves)}`;
   },
   /** Le choix du plan et ses boutons (nouveau, dupliquer, renommer, supprimer), puis la mention d'enregistrement. */
   htmlChoixDuPlan(donnees, plan) {
-    const options = donnees.plans
-      .map(
-        autrePlan =>
-          `<option value="${autrePlan.id}"${autrePlan.id === plan.id ? " selected" : ""}>${esc(autrePlan.nom)}</option>`
-      )
-      .join("");
+    const options = donnees.plans.map(
+      autrePlan =>
+        html`<option value="${autrePlan.id}"${autrePlan.id === plan.id ? html` selected` : ""}>${autrePlan.nom}</option>`
+    );
     const bouton = (id, titre, icone, classe = "btnIc") =>
-      `<button type="button" class="${classe}" id="${id}" title="${esc(titre)}" aria-label="${esc(titre)}">${svg(icone)}</button>`;
+      html`<button type="button" class="${classe}" id="${id}" title="${titre}" aria-label="${titre}">${html.brut(svg(icone))}</button>`;
     const boutons = [
       bouton("planNouveau", "Nouveau plan", "ajouter"),
       bouton("planDupliquer", "Dupliquer ce plan", "dupliquer"),
       bouton("planRenommer", "Renommer", "crayonEdit"),
       bouton("planSupprimer", "Supprimer ce plan", "corbeille", "btnIc danger"),
-    ].join("");
-    return `<div class="editeurLigne"><select id="planChoisir" aria-label="Plan de classe" style="flex:1">${options}</select>
+    ];
+    return html`<div class="editeurLigne"><select id="planChoisir" aria-label="Plan de classe" style="flex:1">${options}</select>
         ${boutons}</div>
       <p class="small plAuto">Enregistré automatiquement${Store.dir ? " dans Glacis/preparer" : ""}.</p>`;
   },
   /** La salle : largeur et profondeur en mètres, modèle de disposition, meubles à ajouter. */
   htmlSalle(plan) {
-    // une mesure en mètres ; « debut » : les premiers attributs du champ, dans l'ordre où la page les a toujours eus
-    const mesure = (libelle, debut, id, valeur) =>
-      `<span>${esc(libelle)}</span><input ${debut} step="0.1" min="3" max="20" id="${id}" value="${valeur}" style="width:5rem"> m`;
-    const dimensions =
-      mesure("Largeur", 'aria-label="Largeur" type="number"', "planLargeur", plan.salle.largeur / 100) +
-      ' <span style="width:.5rem"></span>' +
-      mesure("Profondeur", 'type="number" aria-label="Profondeur"', "planProfondeur", plan.salle.profondeur / 100);
+    // une mesure en mètres ; « debutHtml » : les premiers attributs du champ, dans l'ordre où la page les a toujours eus
+    const mesure = (libelle, debutHtml, id, valeur) =>
+      html`<span>${libelle}</span><input ${html.brut(debutHtml)} step="0.1" min="3" max="20" id="${id}" value="${valeur}" style="width:5rem"> m`;
+    const dimensions = html`${mesure("Largeur", 'aria-label="Largeur" type="number"', "planLargeur", plan.salle.largeur / 100)} <span style="width:.5rem">\
+</span>${mesure("Profondeur", 'type="number" aria-label="Profondeur"', "planProfondeur", plan.salle.profondeur / 100)}`;
     const modeles = [
       ["", "Choisir un modèle…"],
       ["doubles", "Rangées de tables doubles"],
@@ -84,29 +78,27 @@ Plan.declarerPartie({
       ["u", "En U"],
       ["evaluation", "Évaluation (tables écartées)"],
       ["ateliers", "Ateliers"],
-    ]
-      .map(([valeur, libelle]) => `<option value="${valeur}">${esc(libelle)}</option>`)
-      .join("");
-    return `<h3>La salle</h3>
+    ].map(([valeur, libelle]) => html`<option value="${valeur}">${libelle}</option>`);
+    const meubles = Object.entries(PL_MEUBLES).map(
+      ([cle, type]) => html`<button class="btn mini" data-add="${cle}">+ ${type.nom}</button>`
+    );
+    return html`<h3>La salle</h3>
       <div class="editeurLigne">${dimensions}</div>
       <div class="editeurLigne"><span>Disposition</span><select aria-label="Disposition" id="planDisposition">${modeles}</select></div>
-      <div class="plAdd">${Object.entries(PL_MEUBLES)
-        .map(([cle, type]) => `<button class="btn mini" data-add="${cle}">+ ${esc(type.nom)}</button>`)
-        .join("")}</div>`;
+      <div class="plAdd">${meubles}</div>`;
   },
   /** Les élèves pas encore placés (à glisser sur une place), le placement automatique et « Vider les places ». */
   htmlEleves(plan, sansPlace, listeEleves) {
     const gauchers = plan.gauchers || [];
     const puce = eleve =>
-      `<span class="plChip${gauchers.includes(eleve) ? " g" : ""}" data-eleve-plan="${esc(eleve)}">${esc(eleve)}</span>`;
-    const toutLeMonde = listeEleves.length ? `<span class="small">Tout le monde est placé.</span>` : "";
-    const aucunEleve = `<p class="small">Aucun élève : ajoutez-les dans Réglages › Élèves de la classe.</p>`;
-    const boutons =
-      `<button class="btn actionPrincipale" id="plAutoB">${svg("eclair", "iconeSvg iconeDansTexte")}Placement automatique</button>` +
-      `<button class="btn" id="plVide">Vider les places</button>`;
-    return `<h3>Les élèves <span class="small">(${listeEleves.length})</span></h3>
+      html`<span class="plChip${gauchers.includes(eleve) ? " g" : ""}" data-eleve-plan="${eleve}">${eleve}</span>`;
+    const toutLeMonde = listeEleves.length ? html`<span class="small">Tout le monde est placé.</span>` : "";
+    const aucunEleve = html`<p class="small">Aucun élève : ajoutez-les dans Réglages › Élèves de la classe.</p>`;
+    const boutons = html`<button class="btn actionPrincipale" id="plAutoB">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Placement automatique</button><button class="btn" \
+id="plVide">Vider les places</button>`;
+    return html`<h3>Les élèves <span class="small">(${listeEleves.length})</span></h3>
       ${listeEleves.length ? "" : aucunEleve}
-      <div class="planListeEleves" id="planElevesNonPlaces">${sansPlace.map(puce).join("") || toutLeMonde}</div>
+      <div class="planListeEleves" id="planElevesNonPlaces">${sansPlace.length ? sansPlace.map(puce) : toutLeMonde}</div>
       <div class="editeurLigne">${boutons}</div>
       <p class="small">Le placement automatique suit les règles ci-dessous et évite de remettre côte à côte des élèves déjà voisins dans les plans précédents.</p>`;
   },
@@ -115,21 +107,20 @@ Plan.declarerPartie({
     // une règle : sa phrase, sa force, le bouton qui la retire
     const regleHtml = (regle, i) => {
       const obligatoire = regle.force === "obligatoire";
-      return (
-        `<div class="plR${obligatoire ? " ob" : ""}"><span>${this.texteRegle(regle)}</span>` +
-        `<span class="small">${obligatoire ? "obligatoire" : "souhaitée"}</span>` +
-        `<button class="btn mini" data-supprimer-regle="${i}">${svg("fermer")}</button></div>`
-      );
+      const phraseHtml = this.texteRegle(regle);
+      return html`<div class="plR${obligatoire ? " ob" : ""}"><span>${html.brut(phraseHtml)}</span><span class="small">${obligatoire ? "obligatoire" : "souhaitée"}</span><button class="btn mini" \
+data-supprimer-regle="${i}">${html.brut(svg("fermer"))}</button></div>`;
     };
     const options = table =>
-      Object.entries(table).map(([cle, texte]) => `<option value="${cle}">${esc(texte)}</option>`);
-    const prenoms = listeEleves.map(eleve => `<option>${esc(eleve)}</option>`).join("");
-    const forces = `<option value="obligatoire">Obligatoire</option><option value="souhaitee">Souhaitée</option>`;
-    return `<h3>Les règles</h3>
-      <div class="planRegles">${(plan.regles || []).map(regleHtml).join("") || `<p class="small">Aucune règle.</p>`}</div>
-      <div class="planRegleAjout"><select id="planRegleType">${options(PL_REGLES).join("")}</select>
+      Object.entries(table).map(([cle, texte]) => html`<option value="${cle}">${texte}</option>`);
+    const prenoms = listeEleves.map(eleve => html`<option>${eleve}</option>`);
+    const forces = html`<option value="obligatoire">Obligatoire</option><option value="souhaitee">Souhaitée</option>`;
+    const regles = (plan.regles || []).map(regleHtml);
+    return html`<h3>Les règles</h3>
+      <div class="planRegles">${regles.length ? regles : html`<p class="small">Aucune règle.</p>`}</div>
+      <div class="planRegleAjout"><select id="planRegleType">${options(PL_REGLES)}</select>
         <select id="planRegleEleveA">${prenoms}</select><select id="planRegleEleveB">${prenoms}</select>
-        <select id="planRegleZone">${options(PL_ZONES).join("")}</select>
+        <select id="planRegleZone">${options(PL_ZONES)}</select>
         <select id="planRegleForce">${forces}</select><button class="btn" id="plRAdd">Ajouter</button></div>`;
   },
   /** Les gauchers (placés à gauche des tables doubles) et l'écriture des étiquettes (script ou cursive). */
@@ -137,14 +128,15 @@ Plan.declarerPartie({
     const gauchers = plan.gauchers || [];
     const caseGaucher = eleve => {
       const coche = gauchers.includes(eleve);
-      return `<label class="pastilleChoix${coche ? " on" : ""}"><input type="checkbox" data-gaucher="${esc(eleve)}"${coche ? " checked" : ""}>${esc(eleve)}</label>`;
+      return html`<label class="pastilleChoix${coche ? " on" : ""}"><input type="checkbox" data-gaucher="${eleve}"${coche ? html` checked` : ""}>${eleve}</label>`;
     };
-    const sommaireHtml = `<summary>Gauchers <span class="small">(placés à gauche des tables doubles)</span></summary>`;
-    return `<details class="planGauchers">${sommaireHtml}<div class="planListeEleves">${listeEleves.map(caseGaucher).join("")}</div></details>
-      <div class="editeurLigne"><span>Écriture</span>${A4.seg("police", plan.police || "script", [
-        ["script", "Script"],
-        ["cursive", "Cursive"],
-      ])}</div>`;
+    const policeHtml = A4.seg("police", plan.police || "script", [
+      ["script", "Script"],
+      ["cursive", "Cursive"],
+    ]);
+    return html`<details class="planGauchers"><summary>Gauchers <span class="small">(placés à gauche des tables doubles)</span></summary>\
+<div class="planListeEleves">${listeEleves.map(caseGaucher)}</div></details>
+      <div class="editeurLigne"><span>Écriture</span>${html.brut(policeHtml)}</div>`;
   },
   /* choisir, créer, dupliquer, renommer, supprimer un plan */
   brancherPlans(formulaire, plan) {
@@ -182,7 +174,7 @@ Plan.declarerPartie({
     };
     // supprimer après confirmation ; le premier plan restant devient le courant
     $("#planSupprimer", formulaire).onclick = async () => {
-      if (!(await Dialogue.confirmer(`Supprimer le plan « ${esc(plan.nom)} » ?`, { ok: "Supprimer", danger: true })))
+      if (!(await Dialogue.confirmer(html`Supprimer le plan « ${plan.nom} » ?`, { ok: "Supprimer", danger: true })))
         return;
       const copieDonnees = structuredClone(this.data());
       copieDonnees.plans = copieDonnees.plans.filter(autrePlan => autrePlan.id !== plan.id);
@@ -268,7 +260,7 @@ Plan.declarerPartie({
       if (regle.type === "zone") regle.zone = $("#planRegleZone", formulaire).value;
       if (regle.type === "fixe") {
         const place = this.places(plan).find(place => place.nom === regle.eleve);
-        if (!place) return toast(`Placez d'abord ${esc(regle.eleve)} à sa place, puis ajoutez la règle.`, "warn");
+        if (!place) return toast(html`Placez d'abord ${regle.eleve} à sa place, puis ajoutez la règle.`, "warn");
         regle.meuble = place.meuble.id;
         regle.rang = place.i;
       }
@@ -280,6 +272,6 @@ Plan.declarerPartie({
   /** Écrit une règle en une phrase (du HTML : les prénoms en gras). */
   texteRegle(regle) {
     const phrase = Object.hasOwn(PHRASES_DES_REGLES, regle.type) ? PHRASES_DES_REGLES[regle.type] : null;
-    return phrase ? phrase(regle) : `<b>${esc(regle.eleve)}</b> garde sa place`;
+    return phrase ? phrase(regle) : html`<b>${regle.eleve}</b> garde sa place`;
   },
 });

@@ -21,9 +21,9 @@
 
 :root {
   --bg: #eef4fb;
-  --paper: #fffdf8;
-  --ink: #1d2733;
-  --muted: #5c6876;
+  --paper: var(--rf-papier); /* ancien nom du papier : alias de la charte (styles/charte.css) */
+  --ink: var(--rf-texte); /* ancien nom du texte : alias de la charte */
+  --muted: var(--rf-texte2); /* ancien nom du texte discret : alias de la charte */
   --accent: #2a62c4;
   --soft: #dfe8f8;
   --motif: #8fb2ea;

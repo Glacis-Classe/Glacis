@@ -17,7 +17,7 @@
 }
 .boutonsSegmentes .btn.on,
 .elTabs .btn.on {
-  background: #fff;
+  background: var(--rf-blanc);
   color: var(--ink);
   box-shadow:
     0 0.12rem 0.45rem rgba(0, 0, 0, 0.13),
@@ -30,7 +30,7 @@
   background: rgba(255, 255, 255, 0.55);
 }
 .ppOut.on {
-  background: #fff;
+  background: var(--rf-blanc);
   color: var(--ink);
   box-shadow:
     0 0.12rem 0.5rem rgba(0, 0, 0, 0.14),
@@ -140,7 +140,7 @@
 .carteOutil .dessinOutil {
   width: 5.2rem;
   height: 5.2rem;
-  border-radius: 23%;
+  border-radius: var(--rf-r-tuile);
   font-size: 2.7rem;
   box-shadow: 0 0.5rem 1.1rem -0.4rem rgba(20, 30, 50, 0.45);
   transition: transform 0.28s cubic-bezier(0.22, 1.18, 0.36, 1);
@@ -187,7 +187,7 @@
 }
 .carteOutil .dessinOutil:not(.outTuile),
 .ligneOutil .dessinOutil:not(.outTuile) {
-  background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent));
+  background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, var(--rf-blanc)), var(--accent));
 }
 .carteOutil b {
   font-size: 1.02rem;
@@ -212,12 +212,12 @@
   width: 1.9rem;
   height: 1.9rem;
   font-size: max(0.85rem, 13px);
-  background: #fff;
+  background: var(--rf-blanc);
   box-shadow: 0 0.1rem 0.35rem rgba(0, 0, 0, 0.18);
   z-index: 2;
 }
 .ligneOutil .dessinOutil {
-  border-radius: 23%;
+  border-radius: var(--rf-r-tuile);
   overflow: hidden;
 }
 .ligneOutil .dessinOutil.outTuile svg {
@@ -229,30 +229,30 @@
   display: flex;
   padding: 0.45rem 0.7rem;
   border-radius: 16px;
-  background: #fff;
-  color: #202b37;
+  background: var(--rf-blanc);
+  color: var(--rf-texte);
   box-shadow: 0 0 0 1.5px rgba(32, 43, 55, 0.12);
 }
 .panel.verre label.ligneOutil:has(> input[type="checkbox"]:checked) {
-  background: #fff;
-  color: #202b37;
-  box-shadow: 0 0 0 2px #2f6fd6;
+  background: var(--rf-blanc);
+  color: var(--rf-texte);
+  box-shadow: 0 0 0 2px var(--rf-sel);
 }
 .ligneOutil input {
-  accent-color: #2f6fd6;
+  accent-color: var(--rf-sel);
 }
 .ligneOutil .outRT .small {
-  color: #596575;
+  color: var(--rf-texte2);
 }
 
 /* Tirage au sort : la carte du résultat */
 .tslot {
-  background: #fff;
+  background: var(--rf-blanc);
   border: 0;
   box-shadow: var(--ombre);
 }
 .tirageResultats.vide .tslot {
-  background: color-mix(in srgb, var(--accent) 5%, #fff);
+  background: color-mix(in srgb, var(--accent) 5%, var(--rf-blanc));
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 

@@ -13,8 +13,9 @@ const TYPE_WORD = "application/vnd.openxmlformats-officedocument.wordprocessingm
 /** Écriture d'un zip non compressé (un .docx, un .xlsx) : `Zip.creer({ "chemin": texte ou octets }, type)` rend le
  *  fichier (Blob), du type donné (un document Word si rien n'est dit). */
 const Zip = {
+  /** @type {?Uint32Array} la table du calcul, faite au premier emploi */
   crcT: null,
-  /** Calcule la somme de contrôle (CRC-32) d'un contenu. */
+  /** Calcule la somme de contrôle (CRC-32) d'un contenu. @param {Uint8Array} octets */
   crc(octets) {
     if (!this.crcT) {
       this.crcT = new Uint32Array(256);
@@ -24,11 +25,13 @@ const Zip = {
         this.crcT[n] = valeur >>> 0;
       }
     }
+    const table = this.crcT;
     let somme = 0xffffffff;
-    for (let i = 0; i < octets.length; i++) somme = this.crcT[(somme ^ octets[i]) & 0xff] ^ (somme >>> 8);
+    for (let i = 0; i < octets.length; i++) somme = table[(somme ^ octets[i]) & 0xff] ^ (somme >>> 8);
     return (somme ^ 0xffffffff) >>> 0;
   },
-  /** Fabrique une archive zip à partir de fichiers ; `type` dit ce qu'elle est (un .docx par défaut, un .xlsx…). */
+  /** Fabrique une archive zip à partir de fichiers ; `type` dit ce qu'elle est (un .docx par défaut, un .xlsx…).
+   *  @param {Object<string, string | Uint8Array>} fichiers chemin dans l'archive → texte ou octets @param {string} [type] */
   creer(fichiers, type = TYPE_WORD) {
     // un zip = les fichiers à la suite, puis un répertoire central qui les liste (leur nom, leur taille, où ils commencent)
     const enc = new TextEncoder(),
@@ -73,7 +76,8 @@ const Zip = {
     e.setUint16(10, nombre, true);
     e.setUint32(12, tailleCentre, true);
     e.setUint32(16, position, true);
-    return new Blob([...parts, ...centre, e.buffer], { type });
+    // des octets écrits ici ou donnés par l'appelant, jamais une mémoire partagée (SharedArrayBuffer) : une part de Blob
+    return new Blob(/** @type {BlobPart[]} */ ([...parts, ...centre, e.buffer]), { type });
   },
 };
 

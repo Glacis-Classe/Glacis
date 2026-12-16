@@ -3,7 +3,7 @@
   flex: none;
   margin: 0.35rem 0.7rem;
   padding: 0.35rem 0.8rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: var(--paper);
   border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
   font-size: max(0.9rem, 13px);
@@ -57,7 +57,7 @@
 .rpAppui {
   font-size: 1rem;
   padding: 0.45rem 0.8rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: var(--soft);
   margin-top: 0.3rem;
 }

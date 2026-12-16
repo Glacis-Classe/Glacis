@@ -23,7 +23,7 @@ Les prénoms des élèves ne sont jamais dans le dépôt : ils viennent de confi
 (fichier ignoré par Git). Sans ce fichier, config/classe.exemple.json (vide) est utilisé.
 """
 
-import base64, json, os, re, sys
+import base64, gzip, json, os, re, sys
 from collections import OrderedDict
 from pathlib import Path
 
@@ -216,6 +216,37 @@ def json_dans_la_page(valeur):
     return texte.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
+def paquet(octets):
+    """Un gros bloc rangé compressé dans la page : gzip (date effacée, pour que deux constructions donnent les mêmes
+    octets et la même empreinte), écrit en base64. La page le décompresse au premier emploi (paquetDeLaPage,
+    src/coeur/page.js). Pourquoi : du texte compressé pèse 3 à 7 fois moins ; le base64 n'en reprend qu'un tiers."""
+    return base64.b64encode(gzip.compress(octets, compresslevel=9, mtime=0)).decode()
+
+
+def balise_de_paquet(identifiant, octets):
+    """La balise d'un paquet : un texte que le navigateur n'exécute pas, lu par paquetDeLaPage(identifiant)."""
+    return f'<script type="text/plain" id="{identifiant}" data-paquet="gzip">{paquet(octets)}</script>'
+
+
+def banque_cp():
+    """Le catalogue de vendor/banque-cp (nom, thème, code de chaque illustration) et, à part, le dessin SVG de chacune
+    (par code). Le catalogue entre dans le programme ; les dessins, rangés en paquet, sont lus au premier emploi."""
+    catalogue = json.loads(lire(VENDOR / "banque-cp/catalogue.json"))
+    dessins = {
+        image["code"]: (VENDOR / "banque-cp" / (image["code"] + ".svg")).read_bytes().decode() for image in catalogue
+    }
+    return catalogue, dessins
+
+
+def paquets_de_la_page():
+    """Les balises des paquets posées à la fin de la page (repère PAQUETS) : la page de chaque appli intégrée et les
+    dessins de la banque CP."""
+    balises = [balise_de_paquet(appli["paquet"], appli["html"].encode("utf-8")) for appli in applis_integrees()]
+    dessins = json.dumps(banque_cp()[1], ensure_ascii=False, separators=(",", ":"))
+    balises.append(balise_de_paquet("paquet-banque-cp", dessins.encode("utf-8")))
+    return "\n".join(balises)
+
+
 def applis_integrees():
     """Les applis livrées avec Glacis : un dossier de src/applis/integrees par appli (voir son LISEZ-MOI.md)."""
     out = []
@@ -250,7 +281,8 @@ def applis_integrees():
                     f"data:{mime};base64," + base64.b64encode((dossier / icone).read_bytes()).decode() if mime else ""
                 ),
                 "fiche": json.dumps(fiche, ensure_ascii=False, indent=1),
-                "html": texte_de_la_page(dossier.name, octets_page),
+                "html": texte_de_la_page(dossier.name, octets_page),  # rangée à part, en paquet (paquets_de_la_page)
+                "paquet": "paquet-appli-" + dossier.name,
             }
         )
     return out
@@ -315,13 +347,10 @@ def fabriquer_construction(modele, remplacant=False):
     exactement celles du modèle, dans le même ordre ; sinon la construction s'arrête."""
     configuration = config(remplacant)
     en_json = lambda valeur: json.dumps(valeur, ensure_ascii=False, separators=(",", ":"))
-    # Illustrations CP : URI embarquées pour l'usage hors ligne et les séances autonomes.
-    banque = json.loads(lire(VENDOR / "banque-cp/catalogue.json"))
-    for image in banque:
-        image["src"] = (
-            "data:image/svg+xml;base64,"
-            + base64.b64encode((VENDOR / "banque-cp" / (image["code"] + ".svg")).read_bytes()).decode()
-        )
+    # Illustrations CP : le catalogue seul ; les dessins sont dans un paquet de la page (BanqueImages.preparer)
+    banque = banque_cp()[0]
+    # applis intégrées : leur fiche seule ; la page de chacune est dans un paquet (« paquet-appli-<id> »)
+    applis = [{cle: valeur for cle, valeur in appli.items() if cle != "html"} for appli in applis_integrees()]
     # textures d'aquarelle (themes/textures) : écrites une seule fois, même si plusieurs thèmes les utilisent ; les
     # thèmes y renvoient par « glacis-texture:N » (Themes.integres les remet en place)
     integres, textures = json.dumps(themes_integres(), ensure_ascii=False, separators=(",", ":")), []
@@ -341,7 +370,7 @@ def fabriquer_construction(modele, remplacant=False):
             ("themesIntegres", integres.replace("</", "<\\/")),
             ("themesTextures", json.dumps(textures)),
             # applis intégrées (src/applis/integrees/<id>/ : appli.json, page d'un seul tenant, icône)
-            ("applisIntegrees", json_dans_la_page(applis_integrees())),
+            ("applisIntegrees", json_dans_la_page(applis)),
             ("licences", json.dumps(licences()).replace("</", "<\\/")),
             (
                 "modeleEdtXlsx",
@@ -451,7 +480,10 @@ def assembler(remplacant=False, en_ligne=False):
         "PDFJS",
         echap(lire(VENDOR / "pdfjs/pdf.min.mjs") + '\n;globalThis.dispatchEvent(new Event("pdfjs:pret"));\n'),
     )
-    page = repere(page, "PDFWORKER", echap(worker_pdf()))
+    # son fil de lecture (1,4 Mo), lui, est rangé compressé : il n'est lu que par Pdf.init, en adresse blob: (permise
+    # par la politique de contenu pour un fil), et non comme un script de la page dont l'empreinte devrait être connue
+    page = repere(page, "PDFWORKER", paquet(worker_pdf().encode("utf-8")))
+    page = repere(page, "PAQUETS", paquets_de_la_page())
     page = repere(page, "GEOJS", echap(lire(VENDOR / "geo/geo.min.js")))
     page = repere(page, "GEODATA", lire(VENDOR / "geo/cartes.json").replace("</", "<\\/"))
     # le pont des applis, rangé comme texte : dans un navigateur, Glacis le glisse dans la page de l'appli (src/applis/applis.js)

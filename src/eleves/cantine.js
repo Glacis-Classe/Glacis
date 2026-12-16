@@ -8,7 +8,7 @@
    Accroches : déclare l'action « Cantine du jour » de l'assistant (Actions.declarer : valide la liste proposée une
      fois l'appel du matin validé) ; Cantine.retirerEleve et renommerEleve suivent les changements de la classe. */
 import { DOSSIER_NOM, MC } from "../coeur/edition.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { dateTexte, heureTexte, JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -26,14 +26,15 @@ function etatDeLAppelHtml(appelCantine) {
 }
 /* le message d'état de l'appel du jour : validé, pré-rempli (inscriptions ou liste habituelle), enregistré sans être validé, pas fait */
 function statutDuJourHtml(etatDuJour, source, heure, endroit, nomDuJour) {
-  if (etatDuJour?.valide) return `<span class="cn-statut ok">✓ Appel validé à ${heure}, enregistré ${endroit}</span>`;
-  const attention = avertissement => `<span class="cn-statut cantineStatutAttention">${avertissement}</span>`;
+  if (etatDuJour?.valide)
+    return html`<span class="cn-statut ok">✓ Appel validé à ${heure}, enregistré ${endroit}</span>`;
+  const attention = avertissement => html`<span class="cn-statut cantineStatutAttention">${avertissement}</span>`;
   if (source === "inscription")
     return attention("Pré-rempli avec les inscriptions prévues pour aujourd'hui : vérifiez puis validez.");
   if (source === "habitude")
     return attention(`Pré-rempli avec la liste habituelle du ${nomDuJour} : vérifiez puis validez.`);
   if (etatDuJour) return attention(`Enregistré automatiquement à ${heure}. Pensez à valider.`);
-  return `<span class="cn-statut">Pas encore fait aujourd'hui.</span>`;
+  return html`<span class="cn-statut">Pas encore fait aujourd'hui.</span>`;
 }
 /* « · 2 absents » après le bilan du jour, ou rien quand personne n'est absent */
 function absentsTexte(nombre) {
@@ -41,7 +42,7 @@ function absentsTexte(nombre) {
   return ` · ${nombre} absent${nombre > 1 ? "s" : ""}`;
 }
 /* l'alerte de l'écran des inscriptions quand le jour choisi n'est pas un jour de classe */
-const SANS_CLASSE_CE_JOUR = `<p class="cn-statut cantineStatutAttention" style="margin:0">Attention : pas de classe prévue ce jour-là dans le calendrier.</p>`;
+const SANS_CLASSE_CE_JOUR = html`<p class="cn-statut cantineStatutAttention" style="margin:0">Attention : pas de classe prévue ce jour-là dans le calendrier.</p>`;
 /* écran des inscriptions : d'où vient la liste du jour choisi */
 function origineDesInscriptions(source, nomDuJour) {
   if (source === "inscription") return "Inscriptions enregistrées pour ce jour.";
@@ -57,15 +58,14 @@ const cnListeJours = (jours, jourChoisi) =>
       const n = (donneesJour.can?.liste || []).filter(eleve => !donneesJour.abs.includes(eleve)).length,
         date = texteDeLaDate(donneesJour.date);
       const nomDuJour = `${majuscule(JOURS[donneesJour.date.getDay()])} ${donneesJour.date.getDate()}`;
-      const contenuHtml = `<span>${nomDuJour}</span><b>${donneesJour.can ? n : "—"}</b><i>${etatDeLAppelHtml(donneesJour.can)}</i>`;
-      return `<button class="jourHistoriqueCantine${jourChoisi === date ? " on" : ""}" data-jour-cantine="${date}">${contenuHtml}</button>`;
-    })
-    .join("");
+      const contenuHtml = html`<span>${nomDuJour}</span><b>${donneesJour.can ? n : "—"}</b><i>${etatDeLAppelHtml(donneesJour.can)}</i>`;
+      return html`<button class="jourHistoriqueCantine${jourChoisi === date ? " on" : ""}" data-jour-cantine="${date}">${contenuHtml}</button>`;
+    });
 /* le récapitulatif du mois : repas de chaque élève (affiché tant qu'aucun jour n'est choisi) */
 const cnRepasDuMois = compte =>
-  `<h4>Repas du mois par élève</h4><div class="cnCpt">${eleves()
-    .map(eleve => `<span class="tag">${esc(eleve)} <b>${compte[eleve] || 0}</b></span>`)
-    .join("")}</div>`;
+  html`<h4>Repas du mois par élève</h4><div class="cnCpt">${eleves().map(
+    eleve => html`<span class="tag">${eleve} <b>${compte[eleve] || 0}</b></span>`
+  )}</div>`;
 /** La cantine : appel du jour, listes habituelles, inscriptions à l'avance, historique du mois. `Cantine.rendre`
  *  redessine l'écran ; `retirerEleve` et `renommerEleve` suivent les changements de la classe. */
 const Cantine = {
@@ -172,7 +172,7 @@ const Cantine = {
     puce.classList.toggle("off", !ecole);
     if (!ecole) {
       puce.classList.remove("todo");
-      puce.innerHTML = `${svg("repas")}<span class="bmTxt">Cantine</span>`;
+      puce.innerHTML = html`${html.brut(svg("repas"))}<span class="bmTxt">Cantine</span>`;
       puce.title = "Appel de la cantine (pas d'école aujourd'hui)";
       puce.setAttribute("aria-label", "Cantine");
       return;
@@ -181,8 +181,10 @@ const Cantine = {
       etatDuJour = this.etat();
     puce.classList.toggle("todo", !etatDuJour?.valide);
     const nombreHtml =
-      n == null ? `<b>?</b><span class="bmTxt"> Cantine</span>` : `<b>${n}</b><span class="bmTxt"> à la cantine</span>`;
-    puce.innerHTML = `${svg("repas")}${nombreHtml}${etatDuJour?.valide ? "" : '<span class="pt"></span>'}`;
+      n == null
+        ? html`<b>?</b><span class="bmTxt"> Cantine</span>`
+        : html`<b>${n}</b><span class="bmTxt"> à la cantine</span>`;
+    puce.innerHTML = html`${html.brut(svg("repas"))}${nombreHtml}${etatDuJour?.valide ? "" : html`<span class="pt"></span>`}`;
     let etatDeLAppel = "pas encore fait";
     if (n != null) etatDeLAppel = `${n} à la cantine${etatDuJour?.valide ? "" : " · pas encore validé"}`;
     puce.title = `Appel de la cantine : ${etatDeLAppel}`;
@@ -239,16 +241,14 @@ const Cantine = {
   rendre() {
     const conteneur = this.corps;
     if (!conteneur || !conteneur.isConnected) return;
-    conteneur.innerHTML = `<div class="cantineEcran"><div class="elTabs">${[
+    conteneur.innerHTML = html`<div class="cantineEcran"><div class="elTabs">${[
       ["appel", "Appel du jour"],
       ["inscrire", "Inscrire à l'avance"],
       ["historique", "Historique"],
-    ]
-      .map(
-        ([cle, libelle]) =>
-          `<button class="btn${this.onglet === cle ? " on" : ""}" data-o="${cle}">${esc(libelle)}</button>`
-      )
-      .join("")}</div><div class="cantineContenu" id="cantineZone"></div></div>`;
+    ].map(
+      ([cle, libelle]) =>
+        html`<button class="btn${this.onglet === cle ? " on" : ""}" data-o="${cle}">${libelle}</button>`
+    )}</div><div class="cantineContenu" id="cantineZone"></div></div>`;
     conteneur.querySelectorAll("[data-o]").forEach(
       element =>
         (element.onclick = () => {
@@ -269,7 +269,7 @@ const Cantine = {
       const bouton = el(
         "button",
         { class: `tag${liste.includes(nom) ? " mange" : ""}${abs.includes(nom) ? " absent" : ""}` },
-        esc(nom)
+        html`${nom}`
       );
       bouton.onclick = () => clic(nom);
       cont.append(bouton);
@@ -280,7 +280,7 @@ const Cantine = {
     const date = maintenant();
     // pas de classe aujourd'hui : il n'y a rien à appeler
     if (!Calendrier.estEcole(date)) {
-      zone.innerHTML = `<p class="cnVide">Pas de classe aujourd'hui. Utilisez « Inscrire à l'avance » ou « Historique ».</p>`;
+      zone.innerHTML = html`<p class="cnVide">Pas de classe aujourd'hui. Utilisez « Inscrire à l'avance » ou « Historique ».</p>`;
       return;
     }
     // d'où vient la liste du jour (source) : l'appel déjà enregistré, sinon les inscriptions à l'avance, sinon la liste habituelle de ce jour de la semaine
@@ -300,16 +300,16 @@ const Cantine = {
     const mangent = liste.filter(eleve => !abs.includes(eleve)),
       pas = eleves().filter(eleve => !liste.includes(eleve) && !abs.includes(eleve));
     // la fenêtre : date et état, prénoms à cliquer, bilan, boutons d'action
-    zone.innerHTML = `<div class="colonnePleineHauteur">
+    zone.innerHTML = html`<div class="colonnePleineHauteur">
       <div class="cn-head"><b>${majuscule(dateTexte(date))}</b>${statut}</div>
       <div class="tags" id="cnTags"></div>
       <div class="cn-res"><b class="n">${mangent.length}</b> mangent à la cantine · ${pas.length} ne mangent pas${absentsTexte(abs.length)}
-        ${pas.length && pas.length <= 12 ? `<br><span class="small">Ne mangent pas : ${pas.map(esc).join(", ")}</span>` : ""}</div>
+        ${pas.length && pas.length <= 12 ? html`<br><span class="small">Ne mangent pas : ${pas.join(", ")}</span>` : ""}</div>
       <div class="cn-act">
         <button class="btn" id="cnTous">Tout le monde</button><button class="btn" id="cnAucun">Personne</button>
-        ${hab ? `<button class="btn" id="cantineListeHabituelle">Liste habituelle du ${nomDuJour}</button>` : ""}
+        ${hab ? html`<button class="btn" id="cantineListeHabituelle">Liste habituelle du ${nomDuJour}</button>` : ""}
         <button class="btn" id="cantineListeMemoriser" title="Servira à pré-remplir chaque ${nomDuJour}">Mémoriser comme liste du ${nomDuJour}</button>
-        <button class="btn actionPrincipale" id="cantineValider">${svg("coche")} Valider et enregistrer</button></div></div>`;
+        <button class="btn actionPrincipale" id="cantineValider">${html.brut(svg("coche"))} Valider et enregistrer</button></div></div>`;
     // un clic sur un prénom l'ajoute ou le retire de la liste, enregistrée sans être validée
     this.puces($("#cnTags", zone), liste, abs, nom => {
       const listeActuelle = this.liste() || [];
@@ -370,9 +370,9 @@ const Cantine = {
     if (!prevues.length) return "";
     const jourPrepare = prevue => {
       const dateCourte = majuscule(dateTexte(dateDuTexte(prevue)).split(" ").slice(0, 3).join(" "));
-      return `<button class="tag${prevue === texteDeLaDate(date) ? " elementChoisi" : ""}" data-d="${prevue}">${dateCourte} · ${this.inscriptions()[prevue].length}</button>`;
+      return html`<button class="tag${prevue === texteDeLaDate(date) ? " elementChoisi" : ""}" data-d="${prevue}">${dateCourte} · ${this.inscriptions()[prevue].length}</button>`;
     };
-    return `<div class="cnPrev"><span class="small">Jours déjà préparés :</span> ${prevues.map(jourPrepare).join("")}</div>`;
+    return html`<div class="cnPrev"><span class="small">Jours déjà préparés :</span> ${prevues.map(jourPrepare)}</div>`;
   },
   /** Dessine la fenêtre des inscriptions à l'avance : un jour à venir, ses inscrits, les boutons et les jours déjà
    *  préparés. */
@@ -390,7 +390,7 @@ const Cantine = {
       .filter(cle => cle > texteDeLaDate(auj))
       .sort();
     // la fenêtre : choix de la date, prénoms à cliquer, boutons d'action, jours déjà préparés
-    zone.innerHTML = `<div class="colonnePleineHauteur">
+    zone.innerHTML = html`<div class="colonnePleineHauteur">
       <div class="enTeteNavigation"><button class="btn" data-j="-1">‹</button><b>${majuscule(dateTexte(date))}</b><button class="btn" data-j="1">›</button>
         <input type="date" id="cnDate" value="${texteDeLaDate(date)}" min="${texteDeLaDate(ajouterJours(auj, 1))}">
         <span class="small">${origineDesInscriptions(src, nomDuJour)}</span></div>
@@ -398,8 +398,8 @@ const Cantine = {
       <div class="tags" id="cnTagsI"></div>
       <div class="cn-res"><b class="n">${liste.length}</b> inscrit${liste.length > 1 ? "s" : ""} à la cantine</div>
       <div class="cn-act"><button class="btn" id="ciTous">Tout le monde</button><button class="btn" id="ciAucun">Personne</button>
-        ${hab ? `<button class="btn" id="cantineInscriptionsHabituelle">Liste habituelle du ${nomDuJour}</button>` : ""}
-        ${src === "inscription" ? `<button class="btn" id="cantineInscriptionsEffacer">Effacer ces inscriptions</button>` : ""}
+        ${hab ? html`<button class="btn" id="cantineInscriptionsHabituelle">Liste habituelle du ${nomDuJour}</button>` : ""}
+        ${src === "inscription" ? html`<button class="btn" id="cantineInscriptionsEffacer">Effacer ces inscriptions</button>` : ""}
         <button class="btn" id="cantineInscriptionsMemoriser">Mémoriser comme liste du ${nomDuJour}</button></div>
       ${this.joursPreparesHtml(prevues, date)}</div>`;
     const aller = x => {
@@ -455,8 +455,8 @@ const Cantine = {
     const y = this.moisH.getFullYear(),
       mois = this.moisH.getMonth();
     // « Chargement… » s'affiche d'abord : la lecture des fichiers des jours prend un instant
-    const navigation = `<button class="btn" data-m="-1">‹</button><b>${majuscule(MOIS[mois])} ${y}</b><button class="btn" data-m="1">›</button>`;
-    zone.innerHTML = `<div class="enTeteNavigation">${navigation}<span class="small">Chargement…</span></div>`;
+    const navigation = html`<button class="btn" data-m="-1">‹</button><b>${majuscule(MOIS[mois])} ${y}</b><button class="btn" data-m="1">›</button>`;
+    zone.innerHTML = html`<div class="enTeteNavigation">${navigation}<span class="small">Chargement…</span></div>`;
     this.lierMois(zone, y, mois);
     // un fichier à lire par jour de classe du mois, jusqu'à aujourd'hui compris
     const jours = [];
@@ -480,12 +480,12 @@ const Cantine = {
     );
     // le jour cliqué montre son détail, sinon on voit le total des repas du mois
     const selection = jours.find(donneesJour => this.selH && texteDeLaDate(donneesJour.date) === this.selH);
-    zone.innerHTML = `<div class="cantineHistorique">
+    zone.innerHTML = html`<div class="cantineHistorique">
       <div class="enTeteNavigation"><button class="btn" data-m="-1">‹</button><b>${majuscule(MOIS[mois])} ${y}</b><button class="btn" data-m="1">›</button>
         <span class="small">${jours.length} jour${jours.length > 1 ? "s" : ""} de classe · ${Object.values(compte).reduce((somme, nombre) => somme + nombre, 0)} repas</span>
         <button class="btn" id="cantineTelechargerMois" title="Tableau à ouvrir dans un tableur">Télécharger le mois (.csv)</button></div>
       <div class="cantineHistoriqueGrille">
-        <div class="cantineHistoriqueListeJours">${jours.length ? cnListeJours(jours, this.selH) : '<p class="small">Aucun jour de classe passé ce mois-ci.</p>'}</div>
+        <div class="cantineHistoriqueListeJours">${jours.length ? cnListeJours(jours, this.selH) : html`<p class="small">Aucun jour de classe passé ce mois-ci.</p>`}</div>
         <div class="cantineHistoriqueDetail">${selection ? this.detailHtml(selection) : cnRepasDuMois(compte)}</div></div></div>`;
     this.lierMois(zone, y, mois);
     // un clic sur un jour le sélectionne, un second clic le désélectionne
@@ -552,13 +552,11 @@ const Cantine = {
     const liste = x.can?.liste || [],
       mangent = liste.filter(eleve => !x.abs.includes(eleve)),
       pas = eleves().filter(eleve => !liste.includes(eleve) && !x.abs.includes(eleve));
-    return `<h4>${majuscule(dateTexte(x.date))}</h4>
-      <div class="tags" id="chTags">${eleves()
-        .map(
-          eleve =>
-            `<button class="tag${liste.includes(eleve) ? " mange" : ""}${x.abs.includes(eleve) ? " absent" : ""}" data-n="${esc(eleve)}">${esc(eleve)}</button>`
-        )
-        .join("")}</div>
+    return html`<h4>${majuscule(dateTexte(x.date))}</h4>
+      <div class="tags" id="chTags">${eleves().map(
+        eleve =>
+          html`<button class="tag${liste.includes(eleve) ? " mange" : ""}${x.abs.includes(eleve) ? " absent" : ""}" data-n="${eleve}">${eleve}</button>`
+      )}</div>
       <p><b>${mangent.length}</b> ont mangé · ${pas.length} n'ont pas mangé${absentsTexte(x.abs.length)}</p>`;
   },
 };

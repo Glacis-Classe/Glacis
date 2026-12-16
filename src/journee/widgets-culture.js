@@ -20,7 +20,7 @@
      choisies dans documents/accueil/oeuvres/.
    Accroches : se déclare auprès du moteur (Widgets.declarer, declarerGroupesWidgets). */
 import { DOSSIER_NOM } from "../coeur/edition.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { maintenant, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -52,10 +52,10 @@ const wgCultCycle = () => {
 }; // GS-CP, CE1-CE2, CM1-CM2
 /* typographie française : pas de retour à la ligne après « ni avant », :, ?, ! */
 const wgCultTypo = texte =>
-  esc(texte)
+  String(texte)
     .replace(/« /g, "«\u00a0")
     .replace(/ (»|:|\?|!|;)/g, "\u00a0$1");
-const wgCultBadge = () => `<span class="wgNiv" title="Niveau de la classe (onglet Rituels)">${esc(ritNiveau())}</span>`;
+const wgCultBadge = () => html`<span class="wgNiv" title="Niveau de la classe (onglet Rituels)">${ritNiveau()}</span>`;
 /** Écrit un nombre en chiffres romains. */
 const wgCultRomain = n =>
   [
@@ -115,23 +115,23 @@ const WgCulture = {
 function ilYaCombienHtml(fait, n) {
   if (!fait?.annee) return "";
   if (n === 0) return "C'était cette année !";
-  return `Il y a <b>${nombreALaFrancaise(n)}</b> an${n > 1 ? "s" : ""}`;
+  return html`Il y a <b>${nombreALaFrancaise(n)}</b> an${n > 1 ? "s" : ""}`;
 }
 
 /* le calcul des années (et le siècle, en chiffres romains, au cycle 3) */
 function calculDesAnsHtml(annee, fait, n, cycle, siecle) {
-  const siecleHtml = cycle === 2 ? ` · ${wgCultRomain(siecle)}<sup>e</sup> siècle` : "";
-  return `<span class="wgCjCalc">${annee} − ${fait.annee} = ${n}${siecleHtml}</span>`;
+  const siecleHtml = cycle === 2 ? html` · ${wgCultRomain(siecle)}<sup>e</sup> siècle` : "";
+  return html`<span class="wgCjCalc">${annee} − ${fait.annee} = ${n}${siecleHtml}</span>`;
 }
 
 /* le domaine du fait, ou « Votre fait » pour un fait écrit par l'enseignant */
 function domaineDuFait(fait) {
-  return fait.perso ? "Votre fait" : esc(CULTURE_DOMAINES[fait.dom] || "");
+  return fait.perso ? "Votre fait" : CULTURE_DOMAINES[fait.dom] || "";
 }
 
 /* « 2 / 3 » quand la date a plusieurs faits */
 function rangDuFaitHtml(i, liste) {
-  return liste.length > 1 ? `<span class="wgCjN">${i + 1} / ${liste.length}</span>` : "";
+  return liste.length > 1 ? html`<span class="wgCjN">${i + 1} / ${liste.length}</span>` : "";
 }
 
 /** Le widget « Ce jour-là » de l'Accueil. */
@@ -198,14 +198,15 @@ const WidgetCeJour = {
   },
   /* le fait du jour : sa date, son texte, depuis combien d'années (et le calcul), son domaine, son rang */
   faitHtml(fait, date, i, liste, cycle, ilya, calc) {
-    return `<div class="wgCjFait">
+    return html`<div class="wgCjFait">
           <p class="wgCjTx"><span class="wgCjDate">${this.jourTexte(date, fait.annee)},</span> ${wgCultTypo(fait.texte)}</p>
           <div class="wgCjPied">${fait.annee ? this.boutonDesAnsHtml(cycle, ilya, calc) : ""}
             <span class="wgCjDom${fait.perso ? " perso" : ""}">${domaineDuFait(fait)}</span>${rangDuFaitHtml(i, liste)}</div></div>`;
   },
   /* le bouton « Il y a … ans » : un clic montre le calcul (pas avant le CE1) */
   boutonDesAnsHtml(cycle, ilya, calc) {
-    return `<button type="button" class="wgCjAns${this.calc ? " vu" : ""}"${cycle > 0 ? ` title="Un clic : le calcul"` : " disabled"}>${svg("horloge")}<span>${ilya}</span>${calc}</button>`;
+    const attribut = cycle > 0 ? html` title="Un clic : le calcul"` : html` disabled`;
+    return html`<button type="button" class="wgCjAns${this.calc ? " vu" : ""}"${attribut}>${html.brut(svg("horloge"))}<span>${ilya}</span>${calc}</button>`;
   },
   /** Met à jour la carte du widget. */
   maj(force) {
@@ -217,29 +218,27 @@ const WidgetCeJour = {
       fait = liste[i],
       cycle = wgCultCycle(),
       restreint = Widgets.restreint();
-    const journee = CULTURE_JOURNEES[texteDeLaDate(date).slice(5)],
-      cle = JSON.stringify([texteDeLaDate(date), ritNiveau(), i, fait?.texte, this.calc, restreint, liste.length]);
+    const cle = JSON.stringify([texteDeLaDate(date), ritNiveau(), i, fait?.texte, this.calc, restreint, liste.length]);
     if (!force && cle === this.cle) return;
     this.cle = cle;
+    carte.innerHTML = this.contenu(date, { fait, i, liste, cycle, restreint });
+  },
+  /* la carte : l'en-tête (autre fait, mon fait), le fait et son calcul, la journée mondiale ou nationale */
+  contenu(date, { fait, i, liste, cycle, restreint }) {
     const annee = date.getFullYear(),
       n = fait?.annee ? annee - fait.annee : 0,
-      siecle = fait?.annee ? Math.floor((fait.annee - 1) / 100) + 1 : 0;
+      siecle = fait?.annee ? Math.floor((fait.annee - 1) / 100) + 1 : 0,
+      journee = CULTURE_JOURNEES[texteDeLaDate(date).slice(5)];
     const ilya = ilYaCombienHtml(fait, n);
     const calc = this.calc && fait?.annee ? calculDesAnsHtml(annee, fait, n, cycle, siecle) : "";
-    carte.innerHTML = `<div class="wgLTete">${svg("calendrier")}<b>Ce jour-là</b>${wgCultBadge()}
-        ${liste.length > 1 ? `<button type="button" class="wgPetitB wgCjAutre" title="Un autre fait de cette date">${svg("de")}<span>Autre</span></button>` : ""}
-        ${
-          restreint
-            ? ""
-            : `<button type="button" class="wgPetitB wgLEcrire" title="Écrire votre propre fait ` +
-              `pour cette date (commencez par l'année : « 1907 : … »)">${svg("crayon")}<span>Mon fait</span></button>`
-        }</div>
-      <div class="wgLCorps">${
-        fait
-          ? this.faitHtml(fait, date, i, liste, cycle, ilya, calc)
-          : `<div class="wgVide"><span>Rien de noté pour cette date : ✎ pour écrire votre fait.</span></div>`
-      }
-        ${journee ? `<div class="wgCjJour">${svg("globe")}<span>Aujourd'hui : ${esc(journee)}</span></div>` : ""}</div>`;
+    const autre = html`<button type="button" class="wgPetitB wgCjAutre" title="Un autre fait de cette date">${html.brut(svg("de"))}<span>Autre</span></button>`;
+    const monFait = html`<button type="button" class="wgPetitB wgLEcrire" title="Écrire votre propre fait pour cette date (commencez par l'année : « 1907 : … »)">${html.brut(svg("crayon"))}<span>Mon fait</span></button>`;
+    const rien = html`<div class="wgVide"><span>Rien de noté pour cette date : ✎ pour écrire votre fait.</span></div>`;
+    return html`<div class="wgLTete">${html.brut(svg("calendrier"))}<b>Ce jour-là</b>${wgCultBadge()}
+        ${liste.length > 1 ? autre : ""}
+        ${restreint ? "" : monFait}</div>
+      <div class="wgLCorps">${fait ? this.faitHtml(fait, date, i, liste, cycle, ilya, calc) : rien}
+        ${journee ? html`<div class="wgCjJour">${html.brut(svg("globe"))}<span>Aujourd'hui : ${journee}</span></div>` : ""}</div>`;
   },
 };
 Widgets.declarer("cejour", {
@@ -664,14 +663,14 @@ const WgCarte = {
 };
 /* la précision sous le nom du lieu : le pays d'une capitale, le numéro d'un département */
 function detailDuLieu(cible) {
-  if (cible.type === "capitale") return `capitale : ${esc(cible.pays)}`;
-  if (cible.type === "dep") return `département ${esc(cible.code)}`;
+  if (cible.type === "capitale") return `capitale : ${cible.pays}`;
+  if (cible.type === "dep") return `département ${cible.code}`;
   return "";
 }
 
 /* la réponse : le nom du lieu et sa précision */
 function nomDuLieuHtml(cible, detail) {
-  return `${esc(cible.n)}${detail ? `<small>${detail}</small>` : ""}`;
+  return html`${cible.n}${detail ? html`<small>${detail}</small>` : ""}`;
 }
 
 /* où écrire le nom du lieu : près de sa marque sans sortir de la carte, sinon au milieu */
@@ -721,9 +720,9 @@ const WidgetCarte = {
   /* la question, la réponse (cachée ou montrée) et le bouton « Montrer » ou « Cacher » */
   ecrireLaQuestion(carte, cib) {
     const detail = detailDuLieu(cib);
-    $(".wgCaTexte", carte).innerHTML = `<span class="wgCaQ">${esc(cib.q)}…</span>
+    $(".wgCaTexte", carte).innerHTML = html`<span class="wgCaQ">${cib.q}…</span>
       <span class="wgCaRep${this.estReponseMontree ? " vu" : ""}" aria-live="polite">${this.estReponseMontree ? nomDuLieuHtml(cib, detail) : "?"}</span>
-      <button type="button" class="wgPetitB wgCaMontrer">${svg(this.estReponseMontree ? "masque" : "oeil")}<span>${this.estReponseMontree ? "Cacher" : "Montrer"}</span></button>`;
+      <button type="button" class="wgPetitB wgCaMontrer">${html.brut(svg(this.estReponseMontree ? "masque" : "oeil"))}<span>${this.estReponseMontree ? "Cacher" : "Montrer"}</span></button>`;
   },
   /** Met à jour la carte du widget. */
   maj(force) {
@@ -733,7 +732,7 @@ const WidgetCarte = {
     try {
       liste = this.liste();
     } catch (e) {
-      carte.innerHTML = `<div class="wgVide"><span>Carte indisponible.</span></div>`;
+      carte.innerHTML = html`<div class="wgVide"><span>Carte indisponible.</span></div>`;
       return;
     }
     const i = WgCulture.choisir("carte", liste.length, ritNiveau()),
@@ -751,8 +750,8 @@ const WidgetCarte = {
     this.cle = cle;
     /* d'abord la mise en page, puis la carte à la taille de sa boîte */
     if (!boite)
-      carte.innerHTML = `<div class="wgLTete">${svg("carteGeo")}<b>Où est-ce ?</b>${wgCultBadge()}
-        <button type="button" class="wgPetitB wgCaAutre" title="Un autre lieu">${svg("de")}<span>Autre</span></button></div>
+      carte.innerHTML = html`<div class="wgLTete">${html.brut(svg("carteGeo"))}<b>Où est-ce ?</b>${wgCultBadge()}
+        <button type="button" class="wgPetitB wgCaAutre" title="Un autre lieu">${html.brut(svg("de"))}<span>Autre</span></button></div>
       <div class="wgCaCorps"><div class="wgCaBoite" role="button" tabindex="0" title="Un clic : le nom du lieu"></div><div class="wgCaTexte"></div></div>`;
     else $(".wgNiv", carte).textContent = ritNiveau();
     this.ecrireLaQuestion(carte, cib);
@@ -765,9 +764,12 @@ const WidgetCarte = {
       marque = WgCarte.marque(cib, largeurCarte, hauteurCarte, fond),
       taillePolice = Math.max(13, Math.min(largeurCarte, hauteurCarte * 1.6) / 22);
     const [positionX, positionY] = placeDuNom(marque, largeurCarte, hauteurCarte, taillePolice);
-    zoneBoite.innerHTML = `<svg viewBox="0 0 ${largeurCarte} ${hauteurCarte}" width="${largeurCarte}" height="${hauteurCarte}" role="img" aria-label="Carte : ${esc(cib.q.toLowerCase())}">
-      <g>${fond.svg}${marque?.svg || ""}
-      ${this.estReponseMontree ? `<text class="wgCaNom" x="${positionX}" y="${positionY}" font-size="${taillePolice}" text-anchor="middle">${esc(cib.n)}</text>` : ""}</g></svg>`;
+    const fondSvgHtml = fond.svg,
+      marqueSvgHtml = marque?.svg || "";
+    const nom = html`<text class="wgCaNom" x="${positionX}" y="${positionY}" font-size="${taillePolice}" text-anchor="middle">${cib.n}</text>`;
+    zoneBoite.innerHTML = html`<svg viewBox="0 0 ${largeurCarte} ${hauteurCarte}" width="${largeurCarte}" height="${hauteurCarte}" role="img" aria-label="Carte : ${cib.q.toLowerCase()}">
+      <g>${html.brut(fondSvgHtml)}${html.brut(marqueSvgHtml)}
+      ${this.estReponseMontree ? nom : ""}</g></svg>`;
     zoneBoite.setAttribute("aria-pressed", String(this.estReponseMontree));
   },
 };
@@ -796,14 +798,12 @@ const WG_OE_IC = {
 };
 /* les boutons d'image d'une œuvre visuelle : voir et retirer son image, ou en associer une */
 function boutonsDImageHtml(image, restreint) {
+  const retirer = html`<button type="button" class="wgPetitB wgOeRetirer" title="Ne plus associer cette image à l'œuvre" aria-label="Retirer l'image">${html.brut(svg("fermer"))}</button>`;
   if (image)
-    return `<button type="button" class="wgPetitB wgOeVoir" title="Afficher votre image en grand">${svg("loupe")}<span>Voir l'image</span></button>
-        ${restreint ? "" : `<button type="button" class="wgPetitB wgOeRetirer" title="Ne plus associer cette image à l'œuvre" aria-label="Retirer l'image">${svg("fermer")}</button>`}`;
+    return html`<button type="button" class="wgPetitB wgOeVoir" title="Afficher votre image en grand">${html.brut(svg("loupe"))}<span>Voir l'image</span></button>
+        ${restreint ? "" : retirer}`;
   if (restreint) return "";
-  return (
-    `<button type="button" class="wgPetitB wgOeJoindre" title="Associer à cette œuvre une image de ` +
-    `votre choix (rangée dans le dossier de la classe)">${svg("image")}<span>Mon image</span></button>`
-  );
+  return html`<button type="button" class="wgPetitB wgOeJoindre" title="Associer à cette œuvre une image de votre choix (rangée dans le dossier de la classe)">${html.brut(svg("image"))}<span>Mon image</span></button>`;
 }
 
 /** Le widget Œuvre de l'Accueil. */
@@ -895,7 +895,7 @@ const WidgetOeuvre = {
     if (!chemin || !visuel) return;
     try {
       this.urls[objet.id] ||= URL.createObjectURL(await Visu.fichier(chemin));
-      if (visuel.isConnected) visuel.innerHTML = `<img src="${this.urls[objet.id]}" alt="${esc(objet.titre)}">`;
+      if (visuel.isConnected) visuel.innerHTML = html`<img src="${this.urls[objet.id]}" alt="${objet.titre}">`;
     } catch {
       if (visuel.isConnected) visuel.title = "Image introuvable dans le dossier de la classe";
     }
@@ -912,25 +912,26 @@ const WidgetOeuvre = {
     if (!force && cle === this.cle) return;
     this.cle = cle;
     if (!objet) {
-      carte.innerHTML = `<div class="wgVide"><span>Aucune œuvre pour ce niveau.</span></div>`;
+      carte.innerHTML = html`<div class="wgVide"><span>Aucune œuvre pour ce niveau.</span></div>`;
       return;
     }
-    const questions = [objet.questions[cycle], CULTURE_QTYPES[objet.k]?.[cycle]].filter(Boolean),
-      vis = this.visuelle(objet);
-    const bImg = vis ? boutonsDImageHtml(image, restreint) : "";
-    carte.innerHTML = `<div class="wgLTete">${svg("palette")}<b>Œuvre du jour</b>${wgCultBadge()}
-        <button type="button" class="wgPetitB wgOeAutre" title="Une autre œuvre">${svg("de")}<span>Autre</span></button>${bImg}</div>
-      <div class="wgOeCorps">
-        <div class="wgOeVis${image ? " img" : ""}" data-genre-oeuvre="${objet.k}">${svg(WG_OE_IC[objet.k] || "palette")}<span>${esc(CULTURE_TYPES[objet.k] || "")}</span></div>
-        <div class="wgOeTx"><div class="wgOeTitre">${wgCultTypo(objet.titre)}</div>
-          <div class="wgOeAut">${esc(objet.artiste)}<span class="wgOeDate">${esc(objet.date)}</span>${objet.lieu ? `<span class="wgOeLieuC">${esc(objet.lieu)}</span>` : ""}</div>
-          ${
-            objet.lieu
-              ? `<div class="wgOeLieu" title="${esc(objet.lieu)}">${svg("globe")}<span>${esc(objet.lieu)}</span></div>`
-              : `<div class="wgOeLieu">${svg("son")}<span>À ` + `écouter avec votre lecteur de musique</span></div>`
-          }
-          <ol class="wgOeQ">${questions.map(question => `<li>${wgCultTypo(question)}</li>`).join("")}</ol></div></div>`;
+    carte.innerHTML = this.contenu(objet, image, restreint, cycle);
     if (image) this.vignette(objet, carte);
+  },
+  /* la carte : l'en-tête (autre œuvre, image), le genre, le titre, l'artiste, le lieu et les questions du cycle */
+  contenu(objet, image, restreint, cycle) {
+    const questions = [objet.questions[cycle], CULTURE_QTYPES[objet.k]?.[cycle]].filter(Boolean);
+    const boutonsImage = this.visuelle(objet) ? boutonsDImageHtml(image, restreint) : "";
+    const lieu = html`<div class="wgOeLieu"${objet.lieu && html` title="${objet.lieu}"`}>${html.brut(svg(objet.lieu ? "globe" : "son"))}<span>${objet.lieu || "À écouter avec votre lecteur de musique"}</span></div>`;
+    const lieuCourt = objet.lieu ? html`<span class="wgOeLieuC">${objet.lieu}</span>` : "";
+    return html`<div class="wgLTete">${html.brut(svg("palette"))}<b>Œuvre du jour</b>${wgCultBadge()}
+        <button type="button" class="wgPetitB wgOeAutre" title="Une autre œuvre">${html.brut(svg("de"))}<span>Autre</span></button>${boutonsImage}</div>
+      <div class="wgOeCorps">
+        <div class="wgOeVis${image ? " img" : ""}" data-genre-oeuvre="${objet.k}">${html.brut(svg(WG_OE_IC[objet.k] || "palette"))}<span>${CULTURE_TYPES[objet.k] || ""}</span></div>
+        <div class="wgOeTx"><div class="wgOeTitre">${wgCultTypo(objet.titre)}</div>
+          <div class="wgOeAut">${objet.artiste}<span class="wgOeDate">${objet.date}</span>${lieuCourt}</div>
+          ${lieu}
+          <ol class="wgOeQ">${questions.map(question => html`<li>${wgCultTypo(question)}</li>`)}</ol></div></div>`;
   },
 };
 Widgets.declarer("oeuvre", {

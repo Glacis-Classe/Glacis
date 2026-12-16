@@ -3,7 +3,7 @@
    Données : lit et écrit la section « chrono » des préférences (dixièmes affichés ou non).
    Accroches : s'inscrit dans OUTILS (id « chrono », inséré en 2ᵉ position) ; la touche Espace est lue par
      demarrage/demarrage.js, qui interroge espaceDessus (table-multiplication.js). */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -36,7 +36,7 @@ const Chrono = {
   },
   /** Une durée (en millisecondes) écrite « mm:ss », ou « h:mm:ss » au-delà d'une heure, suivie du chiffre des
    *  dixièmes si on les affiche. */
-  fmt(duree, avecDixiemes = this.prefs().dixiemes) {
+  dureeHtml(duree, avecDixiemes = this.prefs().dixiemes) {
     const totalDixiemes = Math.floor(duree / 100),
       chiffreDixieme = totalDixiemes % 10,
       totalSecondes = Math.floor(totalDixiemes / 10),
@@ -44,12 +44,8 @@ const Chrono = {
       minutes = Math.floor(totalSecondes / 60) % 60,
       secondes = totalSecondes % 60,
       deuxChiffres = n => String(n).padStart(2, "0");
-    return (
-      (heures ? heures + ":" + deuxChiffres(minutes) : deuxChiffres(minutes)) +
-      ":" +
-      deuxChiffres(secondes) +
-      (avecDixiemes ? `<small>,${chiffreDixieme}</small>` : "")
-    );
+    const heuresEtMinutes = heures ? heures + ":" + deuxChiffres(minutes) : deuxChiffres(minutes);
+    return html`${heuresEtMinutes}:${deuxChiffres(secondes)}${avecDixiemes && html`<small>,${chiffreDixieme}</small>`}`;
   },
   /** Ouvre la fenêtre du chronomètre (ou la referme si elle est ouverte) et y dessine son contenu. */
   ouvrir() {
@@ -75,7 +71,7 @@ const Chrono = {
   },
   /** Le tiroir des réglages : la case « dixièmes de seconde », qui s'applique aussitôt à l'affichage. */
   dessinerTiroir(tiroir) {
-    tiroir.innerHTML = `<label class="caseACocher"><input type="checkbox" id="chronometreCaseDixiemes"${this.prefs().dixiemes ? " checked" : ""}> dixièmes de seconde</label>`;
+    tiroir.innerHTML = html`<label class="caseACocher"><input type="checkbox" id="chronometreCaseDixiemes"${this.prefs().dixiemes ? html` checked` : ""}> dixièmes de seconde</label>`;
     $("#chronometreCaseDixiemes", tiroir).onchange = evenement => {
       this.regler(reglages => (reglages.dixiemes = evenement.target.checked));
       this.majNum();
@@ -98,14 +94,14 @@ const Chrono = {
     const corps = this.corps;
     if (!corps?.isConnected) return;
     this.aff = null;
-    corps.innerHTML = `<div class="chronometreCarte${this.marche ? " chronometreEnMarche" : ""}">
-      <input class="chLab" id="chronometreEtiquette" maxlength="60" placeholder="Ce qu'on chronomètre (facultatif)" value="${esc(this.lab)}">
-      <div class="chNum" id="chronometreChiffres">${this.fmt(this.ecoule())}</div>
+    corps.innerHTML = html`<div class="chronometreCarte${this.marche ? " chronometreEnMarche" : ""}">
+      <input class="chLab" id="chronometreEtiquette" maxlength="60" placeholder="Ce qu'on chronomètre (facultatif)" value="${this.lab}">
+      <div class="chNum" id="chronometreChiffres">${this.dureeHtml(this.ecoule())}</div>
       <ol class="chTours" id="chTours"></ol></div>`;
     Panneaux.capsule(
       this.fenetre,
-      `<button class="btn actionPrincipale chronometreBoutonDepart" id="chronometreDepart"></button>
-       <button type="button" class="btnIc" id="chTour" title="Noter le temps sans arrêter : tours de piste, arrivées…" aria-label="Noter un tour">${svg("drapeau")}</button>`
+      html`<button class="btn actionPrincipale chronometreBoutonDepart" id="chronometreDepart"></button>
+       <button type="button" class="btnIc" id="chTour" title="Noter le temps sans arrêter : tours de piste, arrivées…" aria-label="Noter un tour">${html.brut(svg("drapeau"))}</button>`
     );
     $("#chronometreEtiquette", corps).oninput = evenement => {
       this.lab = evenement.target.value;
@@ -158,10 +154,11 @@ const Chrono = {
   majNum() {
     const zone = this.corps?.isConnected && $("#chronometreChiffres", this.corps);
     if (!zone) return;
-    const texte = this.fmt(this.ecoule());
+    const duree = this.dureeHtml(this.ecoule()),
+      texte = String(duree);
     if (texte !== this.aff) {
       this.aff = texte;
-      zone.innerHTML = texte;
+      zone.innerHTML = duree;
     }
   },
   /* le mot du bouton principal : on arrête ce qui tourne, on reprend ce qui a commencé */
@@ -177,8 +174,7 @@ const Chrono = {
     if (!corps?.isConnected || !fenetre) return;
     const bouton = $("#chronometreDepart", fenetre),
       tempsEcoule = this.ecoule();
-    bouton.innerHTML =
-      svg(this.marche ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte") + this.motDuBouton(tempsEcoule);
+    bouton.innerHTML = html`${html.brut(svg(this.marche ? "pauseMedia" : "lectureMedia", "iconeSvg iconeDansTexte"))}${this.motDuBouton(tempsEcoule)}`;
     $(".chronometreCarte", corps).classList.toggle("chronometreEnMarche", this.marche);
     $(".chronometreCarte", corps).classList.toggle("pause", !this.marche && tempsEcoule > 0);
     $("#chTour", fenetre).disabled = !this.marche;
@@ -197,15 +193,17 @@ const Chrono = {
     const liste = this.corps?.isConnected && $("#chTours", this.corps);
     if (!liste) return;
     const meilleur = this.tours.length > 1 ? Math.min(...this.tours.map(tour => tour.duree)) : -1;
-    liste.innerHTML = this.tours
+    liste.innerHTML = html`${this.tours
       .map(
         (tour, rang) =>
-          `<li class="${tour.duree === meilleur ? "best" : ""}">` +
-          `<b>${this.tours.length > 1 ? `Tour ${rang + 1}` : "Temps"}</b>` +
-          `<span>${this.fmt(tour.duree)}</span>${rang ? `<span class="small">total ${this.fmt(tour.tot)}</span>` : ""}</li>`
+          html`<li class="${tour.duree === meilleur ? "best" : ""}"><b>${this.tours.length > 1 ? `Tour ${rang + 1}` : "Temps"}</b><span>${this.dureeHtml(tour.duree)}</span>${
+            rang
+              ? html`<span
+            class="small">total ${this.dureeHtml(tour.tot)}</span>`
+              : ""
+          }</li>`
       )
-      .reverse()
-      .join("");
+      .reverse()}`;
   },
   /** Remet tout à zéro : chronomètre arrêté, temps et tours effacés. */
   raz() {

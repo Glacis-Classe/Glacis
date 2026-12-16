@@ -21,7 +21,7 @@ coeur/fenetres.css bouton 8
 coeur/icones-outils.js pictogramme 1
 coeur/icones.js console-sans-journal 1
 coeur/liens-barre.js pictogramme 2
-coeur/liens-icones.css bouton 3
+coeur/liens-icones.css bouton 2
 coeur/navigation.css bouton 3
 coeur/onglets.js pictogramme 1
 coeur/panneaux.css bouton 1
@@ -70,10 +70,10 @@ styles/charte.css bouton 5
 styles/design-ecrans.css bouton 1
 styles/design-fenetres.css bouton 8
 styles/design-fenetres.css important 4
-styles/design.css bouton 18
+styles/design.css bouton 9
 styles/leger.css important 10
 styles/verre.css bouton 6
-styles/verre.css important 3
+styles/verre.css important 1
 tableaux/actions.js pictogramme 2
 tableaux/blanc-bulles.js emoji 1
 tableaux/blanc-enrichi.css bouton 4
@@ -84,7 +84,6 @@ tableaux/dock.css important 1
 tableaux/historique.css bouton 3
 tableaux/lignes-ecriture.css bouton 1
 tableaux/manipulation.css bouton 5
-tableaux/manipulation.js pictogramme 1
 tableaux/operations.css important 3
 tableaux/outils-lignes.css bouton 2
 tableaux/pages-enregistrees.js pictogramme 1

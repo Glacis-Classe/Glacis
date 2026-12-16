@@ -93,7 +93,7 @@ function iconeLien(lien, cls = "iconeSvg") {
     fond = teinte ? html`<rect x=".5" y=".5" width="23" height="23" rx="6" fill="${teinte}" stroke="none"/>` : "";
   if (lien.lettres) {
     const lettres = lien.lettres.slice(0, 3),
-      taillePolice = lettres.length > 2 ? 8.2 : lettres.length > 1 ? 10 : 13;
+      taillePolice = [13, 10, 8.2][lettres.length - 1]; // 1 à 3 lettres : plus il y en a, plus elles sont petites
     return html`<svg class="${cls} iconeLienSite" viewBox="0 0 24 24">${fond || html`<rect x="1.5" y="1.5" width="21" height="21" rx="5.5"/>`}<text x="12" y="${12 + taillePolice * 0.36}" text-anchor="middle" font-size="${taillePolice}" font-weight="800" font-family="Glacis Lecture, sans-serif" stroke="none" fill="${teinte ? "#fff" : "currentColor"}">${lettres}</text></svg>`;
   }
   const nomIcone = ICONES[lien.icone] ? lien.icone : "globe";
@@ -162,7 +162,9 @@ function urlCadre(adresse) {
       x.searchParams.set("igu", "1");
       return x.href;
     }
-  } catch {}
+  } catch {
+    // adresse illisible : on la rend telle quelle
+  }
   return adresse;
 }
 /** Sites affichés DANS Glacis (la barre latérale reste visible).
@@ -277,7 +279,7 @@ const OUVERTURES_LIEN = {
   },
 };
 /** La façon dont un site s'ouvre : « navigateur », « ici » ou « fenetre » (anciens sites : d'après lien.fenetre). @param {object} lien @returns {string} */
-const modeLien = lien => (OUVERTURES_LIEN[lien?.ouverture] ? lien.ouverture : lien?.fenetre ? "fenetre" : "ici");
+const modeLien = lien => (OUVERTURES_LIEN[lien?.ouverture] && lien.ouverture) || (lien?.fenetre ? "fenetre" : "ici");
 /** Ouvre un site selon sa façon (navigateur, dans Glacis ou dans sa fenêtre). @param {object} lien */
 function ouvrirLien(lien) {
   if (!siteWebPermis(lien?.url))
@@ -385,23 +387,25 @@ function ouvrirFenetre(lien) {
       );
       return;
     }
-    let vierge = false;
-    try {
-      vierge = !w.location.href || w.location.href === "about:blank";
-    } catch {
-      vierge = false;
-    }
+    // une fenêtre d'un autre site refuse qu'on lise son adresse : elle n'est donc pas vierge
+    const vierge = sansRefus(() => !w.location.href || w.location.href === "about:blank");
     if (vierge) {
-      try {
-        w.opener = null;
-      } catch {}
+      sansRefus(() => (w.opener = null));
       w.location.href = lien.url;
     }
     fenetresLiens[nom] = w;
   }
+  sansRefus(() => w.focus());
+}
+/** Fait un geste sur une fenêtre de site, que le navigateur peut refuser sans conséquence (fenêtre déjà fermée, ou
+ *  d'un autre site) : rend le résultat du geste, ou false s'il est refusé. @param {() => *} geste */
+function sansRefus(geste) {
   try {
-    w.focus();
-  } catch {}
+    return geste();
+  } catch {
+    // refus du navigateur : il n'y a rien d'autre à faire pour cette fenêtre
+    return false;
+  }
 }
 /** Redessine les sites épinglés de la barre (menu « Sites », dock). */
 function rendreLiensBarre() {
@@ -413,7 +417,7 @@ function rendreLiensBarre() {
   const vide = !liens.length && !!modeRestreint();
   $("#chipSites")?.classList.toggle("hidden", vide);
   if (vide) SitesBarre.fermer();
-  zone.innerHTML = `<div class="titreSites">Sites internet</div><div class="grilleSites"></div>`;
+  zone.innerHTML = html`<div class="titreSites">Sites internet</div><div class="grilleSites"></div>`;
   liens.forEach(lien => {
     const bouton = el(
       "button",

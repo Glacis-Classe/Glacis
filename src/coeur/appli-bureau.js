@@ -52,7 +52,9 @@ const AppliBureau = {
   retenir(chemin) {
     try {
       chemin ? localStorage.setItem(this.CLE, chemin) : localStorage.removeItem(this.CLE);
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : le dossier sera redemandé au prochain lancement
+    }
   },
   /** Fait choisir un dossier par l'application, le retient et le rend prêt à lire. */
   async choisirDossier() {

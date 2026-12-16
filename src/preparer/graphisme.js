@@ -4,7 +4,7 @@
      (compteurs.js).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « graphisme » (par A4).
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
@@ -160,36 +160,30 @@ function hauteursPossibles(lignage) {
 
 /* la case « Interlignes colorés » (lignage Seyès seulement) */
 function caseDesZonesHtml(modele) {
-  return (
-    `<label class="caseACocher"><input type="checkbox" id="graphismeZones"${modele.zones ? " checked" : ""}> ` +
-    `Interlignes colorés</label>`
-  );
+  return html`<label class="caseACocher"><input type="checkbox" id="graphismeZones"${modele.zones ? html` checked` : ""}> Interlignes colorés</label>`;
 }
 
 /* la liste des hauteurs d'une frise, en interlignes ou en carreaux */
 function choixDeLaHauteurHtml(hauteurs, frise, lignage) {
   const unite = lignage.type === "seyes" || lignage.type === "mat" ? "interligne" : "carreau";
-  return hauteurs
-    .map(
-      hauteur =>
-        `<option value="${hauteur}"${+frise.h === hauteur ? " selected" : ""}>` +
-        `${hauteur} ${unite}${hauteur > 1 ? "s" : ""}</option>`
-    )
-    .join("");
+  return hauteurs.map(
+    hauteur =>
+      html`<option value="${hauteur}"${+frise.h === hauteur ? html` selected` : ""}>${hauteur} ${unite}${hauteur > 1 ? "s" : ""}</option>`
+  );
 }
 
 /* le nombre de motifs déjà tracés au début d'une frise */
 function choixDuDepartHtml(frise) {
   const options = [1, 2, 3, 4].map(
     numero =>
-      `<option value="${numero}"${+frise.depart === numero ? " selected" : ""}>${numero} motif${numero > 1 ? "s" : ""}</option>`
+      html`<option value="${numero}"${+frise.depart === numero ? html` selected` : ""}>${numero} motif${numero > 1 ? "s" : ""}</option>`
   );
-  return `<label>Départ <select data-champ="depart">${options.join("")}</select></label>`;
+  return html`<label>Départ <select data-champ="depart">${options}</select></label>`;
 }
 
 /* la case « Plein » des motifs qui ont une forme à remplir */
 function casePleinHtml(frise) {
-  return `<label class="caseACocher"><input type="checkbox" data-plein${frise.plein ? " checked" : ""}> Plein</label>`;
+  return html`<label class="caseACocher"><input type="checkbox" data-plein${frise.plein ? html` checked` : ""}> Plein</label>`;
 }
 
 /** Préparer › Graphisme : les fiches de tracés à repasser. */
@@ -350,12 +344,11 @@ const GenGraphisme = {
   /** Dessine l'écran dans la zone donnée. */
   rendre(zone) {
     this.zone = zone;
-    zone.innerHTML =
-      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="grForm"></div>` +
-      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="grInfo">` +
-      `</b><span style="flex:1"></span>
-      ${BarreSortie.de("grHas", "Frises au hasard : remplacer les frises par une série tirée au hasard")}${BarreSortie.imprimer("grImp", "Imprimer", "Graphisme")}</div>` +
-      `<div class="meZone a4Zone" id="grZone"></div></div></div>`;
+    const hasardHtml = BarreSortie.de("grHas", "Frises au hasard : remplacer les frises par une série tirée au hasard");
+    const imprimerHtml = BarreSortie.imprimer("grImp", "Imprimer", "Graphisme");
+    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" id="grForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="grInfo">\
+</b><span style="flex:1"></span>
+      ${html.brut(hasardHtml)}${html.brut(imprimerHtml)}</div><div class="meZone a4Zone" id="grZone"></div></div></div>`;
     $("#grImp", zone).onclick = () => A4.imprimer("Graphisme", this.pages(this.modele()), { css: this.CSS });
     $("#grHas", zone).onclick = () =>
       this.regler(x => {
@@ -388,63 +381,53 @@ const GenGraphisme = {
   htmlFormulaire(modele, lignage) {
     const hauteurs = hauteursPossibles(lignage);
     /** Dessine l'icône d'un motif. */
-    const icone = k => {
+    const iconeDuMotif = k => {
       const motif = GR_MOTIFS[k];
-      let html = "";
-      for (let i = 0; i < 3; i++) {
+      const traces = [0, 1, 2].map(i => {
         const w = motif.k * 10;
-        html += `<path d="${motif.trace(2 + i * w, 10, w)}" transform="translate(0 13)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-      }
-      return `<svg viewBox="0 0 ${4 + 3 * motif.k * 10} 16" class="graphismeIconeMotif">${html}</svg>`;
+        return html`<path d="${motif.trace(2 + i * w, 10, w)}" transform="translate(0 13)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+      });
+      return html`<svg viewBox="0 0 ${4 + 3 * motif.k * 10} 16" class="graphismeIconeMotif">${traces}</svg>`;
     };
-    return `<h3>1. Le lignage et la feuille</h3>
-      <div class="editeurLigne"><span>Lignage</span><select aria-label="Lignage" data-reglage="lignage">${Object.entries(
-        GR_LIGNAGES
-      )
-        .map(
-          ([cle, libelle]) =>
-            `<option value="${cle}"${modele.lignage === cle ? " selected" : ""}>${esc(libelle.nom)}</option>`
-        )
-        .join("")}</select>
-        ${lignage.type === "seyes" ? caseDesZonesHtml(modele) : ""}</div>
-      <div class="editeurLigne"><span>Format</span>${A4.seg(
-        "format",
-        modele.format,
-        Object.entries(GR_FORMATS).map(([cle, x]) => [cle, x.nom])
-      )}</div>
-      <div class="editeurLigne"><span>Titre</span><input aria-label="Titre" type="text" id="graphismeTitre" aria-label="Titre" value="${esc(modele.titre || "")}" style="flex:1"></div>
-      <h3>2. Les frises</h3>
-      <div class="graphismeFormulaireFrises">${modele.frises
-        .map(
-          (frise, i) =>
-            `<div class="graphismeFormulaireFrise" data-frise="${i}">
-        <div class="grFrH"><b>${i + 1}</b><span class="grIcW" style="color:${frise.couleur}">${icone(frise.motif)}</span>
-          <select data-champ="motif" aria-label="Motif">${Object.entries(GR_MOTIFS)
-            .map(([cle, x]) => `<option value="${cle}"${frise.motif === cle ? " selected" : ""}>${esc(x.nom)}</option>`)
-            .join("")}</select>
-          <select data-champ="motif2" title="Alterner avec un second motif"><option value="">— seul —</option>${Object.entries(
-            GR_MOTIFS
-          )
-            .map(
-              ([cle, x]) =>
-                `<option value="${cle}"${frise.motif2 === cle ? " selected" : ""}>en alternance : ${x.nom.toLowerCase()}</option>`
-            )
-            .join("")}</select>
-          <span style="flex:1"></span><button class="btn mini" data-deplacement="-1" title="Monter">${svg("haut")}</button>` +
-            `<button class="btn mini" data-deplacement="1" title="Descendre">${svg("bas")}</button>` +
-            `<button class="btn mini" data-x title="Supprimer">${svg("fermer")}</button></div>
-        <div class="grFrB"><select data-champ="mode" aria-label="Mode de tracé">${Object.entries(GR_MODES)
-          .map(
-            ([cle, libelle]) =>
-              `<option value="${cle}"${frise.mode === cle ? " selected" : ""}>${esc(libelle)}</option>`
-          )
-          .join("")}</select>
+    const lignages = Object.entries(GR_LIGNAGES).map(
+      ([cle, libelle]) =>
+        html`<option value="${cle}"${modele.lignage === cle ? html` selected` : ""}>${libelle.nom}</option>`
+    );
+    const formatHtml = A4.seg(
+      "format",
+      modele.format,
+      Object.entries(GR_FORMATS).map(([cle, x]) => [cle, x.nom])
+    );
+    const modes = frise =>
+      Object.entries(GR_MODES).map(
+        ([cle, libelle]) => html`<option value="${cle}"${frise.mode === cle ? html` selected` : ""}>${libelle}</option>`
+      );
+    /* les motifs en options ; cle2 : « motif » (le premier) ou « motif2 » (en alternance) */
+    const motifs = (frise, cle2) =>
+      Object.entries(GR_MOTIFS).map(
+        ([cle, x]) =>
+          html`<option value="${cle}"${frise[cle2] === cle ? html` selected` : ""}>${cle2 === "motif2" ? "en alternance : " + x.nom.toLowerCase() : x.nom}</option>`
+      );
+    const frises = modele.frises.map(
+      (frise, i) => html`<div class="graphismeFormulaireFrise" data-frise="${i}">
+        <div class="grFrH"><b>${i + 1}</b><span class="grIcW" style="color:${frise.couleur}">${iconeDuMotif(frise.motif)}</span>
+          <select data-champ="motif" aria-label="Motif">${motifs(frise, "motif")}</select>
+          <select data-champ="motif2" title="Alterner avec un second motif"><option value="">— seul —</option>${motifs(frise, "motif2")}</select>
+          <span style="flex:1"></span><button class="btn mini" data-deplacement="-1" title="Monter">${html.brut(svg("haut"))}</button><button class="btn mini" data-deplacement="1" \
+title="Descendre">${html.brut(svg("bas"))}</button><button class="btn mini" data-x title="Supprimer">${html.brut(svg("fermer"))}</button></div>
+        <div class="grFrB"><select data-champ="mode" aria-label="Mode de tracé">${modes(frise)}</select>
           <label>Hauteur <select data-champ="h">${choixDeLaHauteurHtml(hauteurs, frise, lignage)}</select></label>
-          ${frise.mode !== "modele" ? choixDuDepartHtml(frise) : ""}
-          <span class="pastillesTeintes">${GR_COUL.map(teinte => pastilleCouleur(teinte, frise.couleur === teinte)).join("")}</span>
-          ${GR_MOTIFS[frise.motif].forme ? casePleinHtml(frise) : ""}</div></div>`
-        )
-        .join("")}</div>
+          ${frise.mode !== "modele" && choixDuDepartHtml(frise)}
+          <span class="pastillesTeintes">${GR_COUL.map(teinte => pastilleCouleur(teinte, frise.couleur === teinte))}</span>
+          ${!!GR_MOTIFS[frise.motif].forme && casePleinHtml(frise)}</div></div>`
+    );
+    return html`<h3>1. Le lignage et la feuille</h3>
+      <div class="editeurLigne"><span>Lignage</span><select aria-label="Lignage" data-reglage="lignage">${lignages}</select>
+        ${lignage.type === "seyes" && caseDesZonesHtml(modele)}</div>
+      <div class="editeurLigne"><span>Format</span>${html.brut(formatHtml)}</div>
+      <div class="editeurLigne"><span>Titre</span><input aria-label="Titre" type="text" id="graphismeTitre" aria-label="Titre" value="${modele.titre || ""}" style="flex:1"></div>
+      <h3>2. Les frises</h3>
+      <div class="graphismeFormulaireFrises">${frises}</div>
       <button class="btn" id="graphismeAjouterFrise">+ Ajouter une frise</button>`;
   },
   /* le lignage, la taille, les réglages, le titre */

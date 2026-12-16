@@ -5,8 +5,8 @@
    - « date » : la date de l'en-tête (rituels/organisation.js en fait un bouton) ;
    - « toasts » : la zone des messages (coeur/messages.js y pose les avertissements, toast(…, "warn")).
    Chacun doit exister dans le squelette de la page (src/index.html), sinon le test s'arrête : rien n'est inventé.
-   Tout autre identifiant reste introuvable (null), comme dans une page vide. Ces modules sont notés dans
-   docs/DETTES_ET_PISTES.md (effet au chargement). */
+   Tout autre identifiant reste introuvable (null), comme dans une page vide. Ces modules ont un effet au
+   chargement. */
 import fs from "node:fs";
 import { fabriquerElement } from "./page-vide.mjs";
 

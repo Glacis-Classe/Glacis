@@ -14,7 +14,7 @@
      options() sont coupés en une fonction par tableau ; les profils du cours double s'inscrivent (declarerProfils) au
      lieu d'être importés de journee/. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, imageIntegree } from "../coeur/page.js";
+import { $, el, esc, html, imageIntegree } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
@@ -374,23 +374,21 @@ const Tableau = {
     const boutonVue = $("#vueDesTableaux");
     if (boutonVue.classList.contains("hidden")) return;
     const reglages = this.prefs();
-    boutonVue.innerHTML =
-      `<div class="tbBar">
-        <div class="tbTabs">${Object.entries(TYPES_TAB)
-          .filter(([cle]) => cle === reglages.type || !(Prefs.lire().tableauxMasques || []).includes(cle))
-          .map(
-            ([cle, valeur]) =>
-              `<button class="btn${reglages.type === cle ? " on" : ""}" data-tt="${cle}">${valeur}</button>`
-          )
-          .join(
-            ""
-          )}<button class="btn tbGear" id="tbGear" title="Choisir les tableaux affichés">${svg("rouage")}</button>` +
-      `<button type="button" class="btn tbAide" id="tbAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false"></button></div>
+    const onglets = Object.entries(TYPES_TAB)
+      .filter(([cle]) => cle === reglages.type || !(Prefs.lire().tableauxMasques || []).includes(cle))
+      .map(
+        ([cle, valeur]) =>
+          html`<button class="btn${reglages.type === cle ? " on" : ""}" data-tt="${cle}">${valeur}</button>`
+      );
+    boutonVue.innerHTML = html`<div class="tbBar">
+        <div class="tbTabs">${onglets}<button class="btn tbGear"
+          id="tbGear" title="Choisir les tableaux affichés">${html.brut(svg("rouage"))}</button><button type="button" class="btn tbAide" id="tbAide" title="Aide : une bulle par commande"
+          aria-label="Aide" aria-pressed="false"></button></div>
         <div class="tbOpts" id="tbOpts"></div>
       </div>
       <div class="tbZone" id="tbZone"><div class="tbFond" id="tbFond"></div></div>
-      <div class="tbOutils tbDock" id="tbOutils" role="toolbar" aria-label="Outils du tableau"></div>` +
-      `<button type="button" class="tbLevre" id="tbLevre" aria-controls="tbOutils" aria-expanded="false" aria-label="Afficher les outils du tableau" title="Les outils de ce tableau"></button>`;
+      <div class="tbOutils tbDock" id="tbOutils" role="toolbar" aria-label="Outils du tableau"></div><button type="button" class="tbLevre" id="tbLevre" aria-controls="tbOutils" aria-expanded="false"
+        aria-label="Afficher les outils du tableau" title="Les outils de ce tableau"></button>`;
     /* le dock et sa lèvre vivent hors de la vue (directement dans la page) : ils restent collés au bas de l'écran,
        même pendant l'animation d'apparition de la vue */
     document.querySelectorAll("body > #tbOutils, body > #tbLevre").forEach(element => element.remove());
@@ -487,16 +485,19 @@ const Tableau = {
     const k = Math.min((zone.clientHeight - 32) / feuille.h, (zone.clientWidth - 32) / feuille.w);
     return (lignage.interligneEnMillimetres * k) / rem;
   },
-  /* ----- fonds ----- */
-  fond(reglages) {
-    /* la barre de lecture (page, sommaire) n'appartient qu'au tableau Lecture : son type la remet */
+  /* la barre de lecture (page, sommaire) n'appartient qu'au tableau Lecture : son type la remet */
+  retirerBarreLecture() {
     const zone = $("#tbZone");
     zone?.querySelector(".lcNav")?.remove();
     zone?.querySelector(".lcSom")?.remove();
     zone?.classList.remove("somOn");
+  },
+  /* ----- fonds ----- */
+  fond(reglages) {
+    this.retirerBarreLecture();
     const fond = $("#tbFond");
     fond.className = "tbFond f-" + reglages.type;
-    fond.innerHTML = "";
+    fond.replaceChildren();
     if (reglages.type !== "lignes") {
       fond.removeAttribute("style");
       $("#tbZone")?.classList.remove("avecFeuille");
@@ -504,10 +505,7 @@ const Tableau = {
     /* couleurs des rangs (en-têtes et chiffres du tableau de numération) : posées APRÈS le nettoyage du style,
        sinon le tableau s'affiche en noir et blanc, sans titres de colonnes */
     const couleurs = COULEURS_NUM[reglages.couleursNum] || COULEURS_NUM.classique;
-    fond.style.setProperty("--cu", couleurs.u);
-    fond.style.setProperty("--cd", couleurs.d);
-    fond.style.setProperty("--cc", couleurs.c);
-    fond.style.setProperty("--cm", couleurs.m);
+    for (const rang of ["u", "d", "c", "m"]) fond.style.setProperty("--c" + rang, couleurs[rang]);
     if (reglages.type === "lignes") this.fondLignes(reglages, fond);
     if (reglages.type === "maths") this.fondMaths(reglages, fond);
     if (reglages.type === "ops") this.fondOps(reglages, fond);
@@ -553,20 +551,15 @@ const Tableau = {
     const couleurDeColonne = colonne => COULEURS_DES_COLONNES.get(colonne) || "#7a838e";
     /* une rangée de l'opération : son signe, puis une case par colonne, à la couleur de la colonne */
     const ligne = (cls, signe) =>
-      `<div class="operationPoseeRangee ${cls}">` +
-      `<div class="operationPoseeSigne">${signe || ""}</div>${colonnes
-        .map(
-          colonne =>
-            `<input class="celluleNombre" maxlength="1" ` +
-            `inputmode="numeric" style="color:${couleurDeColonne(colonne)}">`
-        )
-        .join("")}</div>`;
+      html`<div class="operationPoseeRangee ${cls}"><div class="operationPoseeSigne">${signe || ""}</div>${colonnes.map(
+        colonne =>
+          html`<input class="celluleNombre" maxlength="1" inputmode="numeric" style="color:${couleurDeColonne(colonne)}">`
+      )}</div>`;
     const operation = el("div", { class: "operationPoseeTableau" });
-    operation.innerHTML =
-      `<div class="operationPoseeRangee operationPoseeRangeeEntete">` +
-      `<div class="operationPoseeSigne">` +
-      `</div>${colonnes.map(colonne => `<div style="color:${couleurDeColonne(colonne)}">${nom[colonne]}</div>`).join("")}</div>
-        ${ligne("ret", "")}${ligne("", "")}${ligne("", esc(reglages.ops.signe))}<div class="opbar"></div>${ligne("res", "")}`;
+    operation.innerHTML = html`<div class="operationPoseeRangee operationPoseeRangeeEntete"><div class="operationPoseeSigne"></div>${colonnes.map(
+      colonne => html`<div style="color:${couleurDeColonne(colonne)}">${nom[colonne]}</div>`
+    )}</div>
+        ${ligne("ret", "")}${ligne("", "")}${ligne("", reglages.ops.signe)}<div class="opbar"></div>${ligne("res", "")}`;
     const nombre = Math.min(4, Math.max(1, reglages.ops.nombre || 2));
     for (let indice = 0; indice < nombre; indice++) fond.append(indice ? operation.cloneNode(true) : operation);
     /* si les opérations ne tiennent pas en largeur, on réduit la taille des cases */
@@ -594,35 +587,27 @@ const Tableau = {
   /* tableau avec lignages : support (tableau, cahier A5, feuille A4), réglure, taille des lignes, page, marge, niveau */
   optionsLignes(conteneur, reglages) {
     // la barre : support (tableau ou feuille), réglure, taille des lignes (sans feuille), côté de la page (avec feuille), marge, niveau d'écriture
-    conteneur.innerHTML =
-      `<span class="numerationGroupeReglage"><span class="libelleReglage">Support</span>` +
-      `<span class="boutonsSegmentes">${[
-        ["", "Tableau"],
-        ...Object.entries(FEUILLES).map(([cle, feuille]) => [cle, feuille.nom]),
-      ]
-        .map(
-          ([cle, libelle]) =>
-            `<button class="btn${(reglages.lignes.feuille || "") === cle ? " on" : ""}" ` +
-            `data-support-format="${cle}">${esc(libelle)}</button>`
-        )
-        .join("")}</span></span>
-        <label>Réglure <select id="tableauxReglure">${Object.entries(LIGNAGES)
-          .map(
-            ([cle, libelle]) =>
-              `<option value="${cle}"${(reglages.lignes.lignage || "seyes2") === cle ? " selected" : ""}>${esc(libelle.nom)}</option>`
-          )
-          .join("")}</select></label>
-        ${reglages.lignes.feuille ? "" : `<label>Taille des lignes <input type="range" id="tableauxTailleLignes" min="2.5" max="14" step="0.25" value="${reglages.lignes.taille}"></label>`}
-        ${pageDuCahierHtml(reglages)}
-        <label class="caseACocher"><input type="checkbox" id="tableauxMarge" ${reglages.lignes.marge ? "checked" : ""}> marge</label>
-        <label title="Au CP, les majuscules s'écrivent en bâtons ; les majuscules cursives viennent ensuite">Niveau <select id="tableauxNiveauEcriture">${Object.entries(
-          Ecriture.NIVEAUX
-        )
-          .map(
-            ([cle, valeur]) =>
-              `<option value="${cle}"${Ecriture.niveau() === cle ? " selected" : ""}>${valeur}</option>`
-          )
-          .join("")}</select></label>`;
+    const supports = [["", "Tableau"], ...Object.entries(FEUILLES).map(([cle, feuille]) => [cle, feuille.nom])].map(
+      ([cle, libelle]) =>
+        html`<button class="btn${(reglages.lignes.feuille || "") === cle ? " on" : ""}" data-support-format="${cle}">${libelle}</button>`
+    );
+    const reglures = Object.entries(LIGNAGES).map(
+      ([cle, libelle]) =>
+        html`<option value="${cle}"${(reglages.lignes.lignage || "seyes2") === cle ? html` selected` : ""}>${libelle.nom}</option>`
+    );
+    const niveaux = Object.entries(Ecriture.NIVEAUX).map(
+      ([cle, valeur]) =>
+        html`<option value="${cle}"${Ecriture.niveau() === cle ? html` selected` : ""}>${valeur}</option>`
+    );
+    const taille = reglages.lignes.feuille
+      ? ""
+      : html`<label>Taille des lignes <input type="range" id="tableauxTailleLignes" min="2.5" max="14" step="0.25" value="${reglages.lignes.taille}"></label>`;
+    conteneur.innerHTML = html`<span class="numerationGroupeReglage"><span class="libelleReglage">Support</span><span class="boutonsSegmentes">${supports}</span></span>
+        <label>Réglure <select id="tableauxReglure">${reglures}</select></label>
+        ${taille}
+        ${html.brut(pageDuCahierHtml(reglages))}
+        <label class="caseACocher"><input type="checkbox" id="tableauxMarge" ${reglages.lignes.marge ? html`checked` : ""}> marge</label>
+        <label title="Au CP, les majuscules s'écrivent en bâtons ; les majuscules cursives viennent ensuite">Niveau <select id="tableauxNiveauEcriture">${niveaux}</select></label>`;
     // choisir le support (tableau, cahier A5, feuille A4) redessine tout, car les autres options en dépendent
     conteneur.querySelectorAll("[data-support-format]").forEach(
       bouton =>
@@ -664,9 +649,12 @@ const Tableau = {
   },
   /** Les options des opérations posées (niveau, nombre, taille). */
   optionsOps(conteneur, reglages) {
-    conteneur.innerHTML = `<label>Opérations <select id="tableauxNiveauEcriture">${optionsSimples([1, 2, 3, 4], reglages.ops.nombre || 2)}</select></label>
-        <label>Colonnes <select id="tableauxColonnes">${optionsSimples([2, 3, 4], reglages.ops.colonnes)}</select></label>
-        <label>Signe <select id="tableauxSigne">${optionsSimples(["+", "−", "×"], reglages.ops.signe)}</select></label>
+    const nombreHtml = optionsSimples([1, 2, 3, 4], reglages.ops.nombre || 2),
+      colonnesHtml = optionsSimples([2, 3, 4], reglages.ops.colonnes),
+      signesHtml = optionsSimples(["+", "−", "×"], reglages.ops.signe);
+    conteneur.innerHTML = html`<label>Opérations <select id="tableauxNiveauEcriture">${html.brut(nombreHtml)}</select></label>
+        <label>Colonnes <select id="tableauxColonnes">${html.brut(colonnesHtml)}</select></label>
+        <label>Signe <select id="tableauxSigne">${html.brut(signesHtml)}</select></label>
         <label>Taille <input type="range" id="tableauxTaille" min="3.5" max="9" step="0.25" value="${reglages.ops.taille}"></label>
         <button class="btn" id="tableauxVider">Vider les cases</button>`;
     $("#tableauxColonnes", conteneur).onchange = evenement => {

@@ -92,10 +92,14 @@ const Reinit = {
     }
     try {
       for (const cle of Object.keys(localStorage)) if (cle.startsWith(MC + "")) localStorage.removeItem(cle);
-    } catch {}
+    } catch {
+      // stockage inaccessible : rien à effacer
+    }
     try {
       sessionStorage.clear();
-    } catch {}
+    } catch {
+      // stockage de session inaccessible : rien à vider
+    }
     try {
       if (dossier) {
         const base = await DossierRetenu.ouvrir();

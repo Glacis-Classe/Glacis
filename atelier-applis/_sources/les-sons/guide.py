@@ -105,7 +105,7 @@ def ligne_ecoute(etape, vignettes):
     morceaux = []
     for rang, carte in enumerate(etape["ecoute"], 1):
         marque = OUI if carte["oui"] else NON
-        morceaux.append(f'{rang}. {vignettes.balise(carte["img"])} {riche(carte["mot"], etape["couleur"])} {marque}')
+        morceaux.append(f'{rang}. {vignettes.balise(carte["image"])} {riche(carte["mot"], etape["couleur"])} {marque}')
     return " &nbsp; ".join(morceaux)
 
 
@@ -121,7 +121,7 @@ def ligne_ou(etape, vignettes):
             )
             for position, syllabe in enumerate(mot["syl"])
         ]
-        morceaux.append(f'{vignettes.balise(mot["img"])} {echapper(mot["mot"])} : {"·".join(syllabes)}')
+        morceaux.append(f'{vignettes.balise(mot["image"])} {echapper(mot["mot"])} : {"·".join(syllabes)}')
     return " &nbsp;&nbsp; ".join(morceaux)
 
 
@@ -147,20 +147,20 @@ def contenu_activite(nom, etape, vignettes):
         return Paragraph(ligne_ou(etape, vignettes), STYLE_TEXTE)
     if nom == "tri":
         cartes = [
-            f'{rang}. {vignettes.balise(carte["img"])} {echapper(carte["mot"])} → <b>{echapper(carte["son"])}</b>'
+            f'{rang}. {vignettes.balise(carte["image"])} {echapper(carte["mot"])} → <b>{echapper(carte["son"])}</b>'
             for rang, carte in enumerate(etape["tri"]["liste"], 1)
         ]
         return Paragraph(" &nbsp; ".join(cartes), STYLE_TEXTE)
     if nom == "paires":
         paires = [
-            f'{vignettes.balise(gauche["img"])} {riche(gauche["mot"], FAUX)} / {riche(droite["mot"], FAUX)} {vignettes.balise(droite["img"])}'
+            f'{vignettes.balise(gauche["image"])} {riche(gauche["mot"], FAUX)} / {riche(droite["mot"], FAUX)} {vignettes.balise(droite["image"])}'
             for gauche, droite in etape["paires"]
         ]
         return Paragraph(" &nbsp;&nbsp; ".join(paires), STYLE_TEXTE)
     if nom == "fusion":
         return Paragraph(
             " &nbsp; ".join(
-                " + ".join(echapper(part) for part, _ in ligne["parts"]) + " → " + riche(ligne["res"], couleur)
+                " + ".join(echapper(part) for part, _ in ligne["parts"]) + " → " + riche(ligne["resultat"], couleur)
                 for ligne in etape["fusion"]
             ),
             STYLE_TEXTE,
@@ -174,7 +174,7 @@ def contenu_activite(nom, etape, vignettes):
         return Paragraph(" · ".join(riche(mot, couleur) for mot in etape["mots"]), STYLE_TEXTE)
     return Paragraph(
         " &nbsp; ".join(
-            f'{rang}. {vignettes.balise(carte["img"])} {riche(carte["mot"], couleur)}'
+            f'{rang}. {vignettes.balise(carte["image"])} {riche(carte["mot"], couleur)}'
             for rang, carte in enumerate(etape["code"], 1)
         ),
         STYLE_TEXTE,
@@ -195,7 +195,7 @@ def entete(etape, numero, vignettes):
         )
     )
     repere = (
-        f'{vignettes.balise(etape["repere"]["img"], 20)} <font name="AndikaGras">{"".join(texte for texte, _ in etape["repere"]["mot"])}</font>'
+        f'{vignettes.balise(etape["repere"]["image"], 20)} <font name="AndikaGras">{"".join(texte for texte, _ in etape["repere"]["mot"])}</font>'
         if etape.get("repere")
         else ""
     )

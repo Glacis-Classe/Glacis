@@ -17,7 +17,7 @@
 .rgAlerte {
   background: #fdf1e4;
   border: 1px solid #e9b77a;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   padding: 0.5rem 0.8rem;
   font-size: 0.95rem;
   color: #7a4410;
@@ -51,7 +51,7 @@
   font-size: 1.05rem;
   padding: 0.25rem 0.5rem;
   border: 2px solid transparent;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   background: transparent;
   width: 100%;
 }
@@ -80,7 +80,7 @@
   display: inline-block;
   font-size: 0.72em;
   font-weight: 700;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   padding: 0 0.35rem;
   margin-left: 0.3rem;
   vertical-align: middle;
@@ -94,6 +94,6 @@
 .pastilleNiveau.grand {
   font-size: 2rem;
   padding: 0.2rem 0.9rem;
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   margin: 0;
 }

@@ -12,7 +12,7 @@
    Pourquoi ainsi : dans l'application de bureau, la fenêtre passe aussi en plein écran (AppliBureau.pleinEcran) et en
      ressort à la fermeture, sauf si elle y était déjà.
    Boucle admise avec documents.js et fenetre-document.js : voir documents.js. */
-import { $, el } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
@@ -48,18 +48,18 @@ const Presentation = {
       "aria-modal": "true",
       "aria-label": "Présentation : " + libelleDocument(fenetre.d),
     }));
-    ecran.innerHTML = `<canvas class="presentationToile" aria-hidden="true"></canvas><div class="prNoir" aria-hidden="true"></div><div class="prPtr" aria-hidden="true"></div>
+    ecran.innerHTML = html`<canvas class="presentationToile" aria-hidden="true"></canvas><div class="prNoir" aria-hidden="true"></div><div class="prPtr" aria-hidden="true"></div>
       <div class="prNum" aria-live="polite"></div><div class="prMini" hidden></div>
       <div class="prBar" role="toolbar" aria-label="Commandes de la présentation">
-        <button data-action-presentation="prec" title="Page précédente (flèche gauche)" aria-label="Page précédente">${svg("precedent")}</button>
+        <button data-action-presentation="prec" title="Page précédente (flèche gauche)" aria-label="Page précédente">${html.brut(svg("precedent"))}</button>
         <span class="presentationPageNumero"></span>
-        <button data-action-presentation="suiv" title="Page suivante (flèche droite)" aria-label="Page suivante">${svg("suivant")}</button>
+        <button data-action-presentation="suiv" title="Page suivante (flèche droite)" aria-label="Page suivante">${html.brut(svg("suivant"))}</button>
         <span class="prSep"></span>
-        <button data-action-presentation="mini" title="Miniatures (M)" aria-label="Miniatures" aria-pressed="false">${svg("grille")}</button>
-        <button data-action-presentation="noir" title="Écran noir (N)" aria-label="Écran noir" aria-pressed="false">${svg("ecranNoir")}</button>
-        <button data-action-presentation="ptr" title="Pointeur (L)" aria-label="Pointeur" aria-pressed="false">${svg("pointeur")}</button>
+        <button data-action-presentation="mini" title="Miniatures (M)" aria-label="Miniatures" aria-pressed="false">${html.brut(svg("grille"))}</button>
+        <button data-action-presentation="noir" title="Écran noir (N)" aria-label="Écran noir" aria-pressed="false">${html.brut(svg("ecranNoir"))}</button>
+        <button data-action-presentation="ptr" title="Pointeur (L)" aria-label="Pointeur" aria-pressed="false">${html.brut(svg("pointeur"))}</button>
         <span class="prSep"></span>
-        <button data-action-presentation="fin" title="Quitter la présentation (Échap)" aria-label="Quitter la présentation">${svg("fermer")}</button>
+        <button data-action-presentation="fin" title="Quitter la présentation (Échap)" aria-label="Quitter la présentation">${html.brut(svg("fermer"))}</button>
       </div>`;
     document.body.append(ecran);
     ecran.querySelectorAll("[data-action-presentation]").forEach(
@@ -307,10 +307,11 @@ const Presentation = {
     // première ouverture seulement : un bouton par page, remplis ensuite (le bandeau garde ses miniatures)
     if (!zoneMiniatures.childElementCount) {
       const total = this.pdf.numPages;
-      zoneMiniatures.innerHTML = Array.from(
+      zoneMiniatures.innerHTML = html`${Array.from(
         { length: total },
-        (_, i) => `<button data-n="${i + 1}" aria-label="Page ${i + 1}"><canvas></canvas><span>${i + 1}</span></button>`
-      ).join("");
+        (_, i) =>
+          html`<button data-n="${i + 1}" aria-label="Page ${i + 1}"><canvas></canvas><span>${i + 1}</span></button>`
+      )}`;
       zoneMiniatures.querySelectorAll("[data-n]").forEach(
         element =>
           (element.onclick = evenement => {

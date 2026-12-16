@@ -8,7 +8,7 @@
    Accroches : aucune ; écoute l'événement « securitypolicyviolation » du navigateur (repli des images de la monnaie).
    Pourquoi ainsi : un dessin par représentation (DESSINS_DIZ), pour qu'une nouvelle représentation s'ajoute sans
      toucher aux autres (dessinDiz() de 115 lignes coupé ainsi, au texte SVG identique). */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Prefs } from "../coeur/preferences.js";
 import { vue } from "../coeur/vues.js";
@@ -623,33 +623,29 @@ function decompositionHtml(nombreDiz, nombreUnites) {
 }
 /* une pastille de couleur d'une rangée (marquée si c'est la couleur actuelle) */
 const pastilleHtml = (nom, cle, teinte, actuelle) =>
-  `<button class="echantillonCouleur${actuelle === teinte ? " on" : ""}" data-${cle}="${teinte}" style="background:${teinte}" ` +
-  `title="${esc(nom)}" aria-label="${esc(nom)} : ${teinte}" aria-pressed="${actuelle === teinte}"></button>`;
+  html`<button class="echantillonCouleur${actuelle === teinte ? " on" : ""}" ${html`data-${cle}`}="${teinte}" style="background:${teinte}" title="${nom}" aria-label="${nom} : ${teinte}"
+    aria-pressed="${actuelle === teinte}"></button>`;
 /* la petite image d'une représentation, pour le bouton qui la choisit */
-function apercuDeRepresentation(style, niveauRang) {
+function apercuDeRepresentationHtml(style, niveauRang) {
   const piece = dessinDiz({ ...style, repr: niveauRang, sens: SENS_REPR[niveauRang] || "h" }, 10, false);
-  return `<span class="dizainesAspectApercu" style="aspect-ratio:${piece.w}/${piece.h}">${piece.svg}</span>`;
+  const dessinHtml = piece.svg;
+  return html`<span class="dizainesAspectApercu" style="aspect-ratio:${piece.w}/${piece.h}">${html.brut(dessinHtml)}</span>`;
 }
 /* un bouton par représentation de la dizaine, avec son aperçu */
-const boutonsDeRepresentation = style =>
-  Object.entries(REPRES_DIZ)
-    .map(
-      ([cle, valeur]) =>
-        `<button class="btn${style.repr === cle ? " on" : ""}" data-representation="${cle}">` +
-        `${apercuDeRepresentation(style, cle)}<span>${valeur}</span></button>`
-    )
-    .join("");
+const boutonsDeRepresentationHtml = style =>
+  html`${Object.entries(REPRES_DIZ).map(
+    ([cle, valeur]) =>
+      html`<button class="btn${style.repr === cle ? " on" : ""}" data-representation="${cle}">${apercuDeRepresentationHtml(style, cle)}<span>${valeur}</span></button>`
+  )}`;
 /* jetons et perles : le choix de leur forme */
 function formesDesJetonsHtml(style) {
   if (!["boite", "constellation", "perles"].includes(style.repr)) return "";
-  return `<h4>${style.repr === "perles" ? "Perles" : "Jetons"}</h4><div class="dizainesAspectFormes">${Object.entries(
+  return html`<h4>${style.repr === "perles" ? "Perles" : "Jetons"}</h4><div class="dizainesAspectFormes">${Object.entries(
     FORMES_BOITES
-  )
-    .map(
-      ([cle, forme]) =>
-        `<button class="btn${style.forme === cle ? " on" : ""}" data-forme-jeton="${cle}"><svg viewBox="0 0 10 10">${forme.svg(couleurDuRang(style, "d"))}</svg>${esc(forme.nom)}</button>`
-    )
-    .join("")}</div>`;
+  ).map(([cle, forme]) => {
+    const formeHtml = forme.svg(couleurDuRang(style, "d"));
+    return html`<button class="btn${style.forme === cle ? " on" : ""}" data-forme-jeton="${cle}"><svg viewBox="0 0 10 10">${html.brut(formeHtml)}</svg>${forme.nom}</button>`;
+  })}</div>`;
 }
 /* les noms des deux sens (couché, debout) selon la représentation */
 const SENS_DES_REPRESENTATIONS = new Map([
@@ -661,11 +657,8 @@ const SENS_DES_REPRESENTATIONS = new Map([
 function sensDesElementsHtml(style) {
   if (style.repr === "monnaie") return "";
   const sens = SENS_DES_REPRESENTATIONS.get(style.repr) || ["Couchée", "Debout"];
-  return (
-    `<div class="groupeTroisBoutons">` +
-    `<button class="btn${style.sens !== "v" ? " on" : ""}" data-s="h">${sens[0]}</button>` +
-    `<button class="btn${style.sens === "v" ? " on" : ""}" data-s="v">${sens[1]}</button></div>`
-  );
+  return html`<div class="groupeTroisBoutons"><button class="btn${style.sens !== "v" ? " on" : ""}" data-s="h">${sens[0]}</button><button class="btn${style.sens === "v" ? " on" : ""}"
+    data-s="v">${sens[1]}</button></div>`;
 }
 /** panneau « Aspect des éléments » : représentation de la dizaine, jetons, couleur de chaque rang, 2ᵉ couleur du 5 + 5,
    fond des boîtes ; chaque couleur se choisit dans la palette ou avec « Autre » (sélecteur de couleur du système) */
@@ -694,17 +687,12 @@ const AspectBoites = {
     this.apres?.();
   },
   /* une rangée de couleurs : pastilles, puis « Autre » ; cle = attribut data- de la rangée */
-  rangee(nom, cle, liste, actuelle) {
+  rangeeHtml(nom, cle, liste, actuelle) {
     const hex = /^#[0-9a-f]{6}$/i.test(actuelle) ? actuelle : "#d23b3b",
       perso = !liste.includes(actuelle);
-    return (
-      `<div class="dizainesAspectLigne" data-ligne="${cle}">` +
-      `<span class="dizainesAspectNom">${esc(nom)}</span>` +
-      (`<span class="dizainesAspectCouleurs">${liste.map(teinte => pastilleHtml(nom, cle, teinte, actuelle)).join("")}<label ` +
-        `class="dizainesAspectPerso${perso ? " on" : ""}" title="Autre `) +
-      `couleur"><input type="color" data-${cle}-p value="${hex}" aria-label="${esc(nom)} : autre couleur">` +
-      `<span>Autre</span></label></span></div>`
-    );
+    return html`<div class="dizainesAspectLigne" data-ligne="${cle}"><span class="dizainesAspectNom">${nom}</span><span
+      class="dizainesAspectCouleurs">${liste.map(teinte => pastilleHtml(nom, cle, teinte, actuelle))}<label class="dizainesAspectPerso${perso ? " on" : ""}" title="Autre couleur"><input
+        type="color" ${html`data-${cle}-p`} value="${hex}" aria-label="${nom} : autre couleur"><span>Autre</span></label></span></div>`;
   },
   /** Dessine la fenêtre des réglages d'aspect. */
   rendre() {
@@ -712,34 +700,32 @@ const AspectBoites = {
     if (!corps?.isConnected) return;
     const style = styleBoites();
     const couleurs = COULEURS_NUM[Tableau.prefs().couleursNum || "classique"];
-    corps.innerHTML = this.html(style, couleurs);
+    corps.innerHTML = this.panneauHtml(style, couleurs);
     this.brancher(corps, couleurs);
   },
   /* le panneau : représentations (avec leur aperçu), jetons, couleurs de chaque rang, sens, total */
-  html(style, couleurs) {
-    return `<div class="dizainesAspect">
-      <h4>Représentation</h4><div class="dizainesAspectRepresentations">${boutonsDeRepresentation(style)}</div>
+  panneauHtml(style, couleurs) {
+    return html`<div class="dizainesAspect">
+      <h4>Représentation</h4><div class="dizainesAspectRepresentations">${boutonsDeRepresentationHtml(style)}</div>
       ${formesDesJetonsHtml(style)}
       <h4>Couleurs des éléments</h4>
       ${this.couleursDesElementsHtml(style, couleurs)}
       ${sensDesElementsHtml(style)}
-      <label class="boutonBascule"><input type="checkbox" id="dizainesAspectTotal" ${style.total ? "checked" : ""}> Afficher le nombre sous les dizaines</label></div>`;
+      <label class="boutonBascule"><input type="checkbox" id="dizainesAspectTotal" ${style.total ? html`checked` : ""}> Afficher le nombre sous les dizaines</label></div>`;
   },
   /* les couleurs de chaque rang, de la 2ᵉ couleur (5 + 5) et du fond des boîtes ; la monnaie garde ses couleurs */
   couleursDesElementsHtml(style, couleurs) {
     if (style.repr === "monnaie")
-      return `<p class="small">La monnaie garde les vraies couleurs des pièces et des billets.</p>`;
+      return html`<p class="small">La monnaie garde les vraies couleurs des pièces et des billets.</p>`;
     // ce qui change selon la représentation : 2ᵉ couleur des bûchettes (l'élastique), fond des boîtes
     const nomDesCinq = style.repr === "buchettes" ? "Élastique" : "5 suivantes",
       boites = ["boite", "constellation"].includes(style.repr);
-    return (
-      `<div class="aspCR">${this.RANGS_C.map(([niveauRang, valeur]) => this.rangee(valeur, "cr-" + niveauRang, COULEURS_BOITES, couleurDuRang(style, niveauRang))).join("")}
-        ${style.cinq ? this.rangee(nomDesCinq, "aspect-couleur-deux", COULEURS_BOITES, style.couleur2) : ""}
-        ${boites ? this.rangee("Fond des boîtes", "aspect-fond", FONDS_BOITES, style.fond || "#ffffff") : ""}</div>
-      <div class="aspRap"><button class="btn" id="asColonnes" title="${esc(couleurs.nom)}">Comme les colonnes du tableau</button>` +
-      `<button class="btn" id="dizainesAspectUneCouleur" title="Toutes les couleurs comme celle des dizaines">Une seule couleur</button></div>
-      <label class="boutonBascule"><input type="checkbox" id="asCinq" ${style.cinq ? "checked" : ""}> ${style.repr === "buchettes" ? "Élastique de couleur" : "Deux couleurs : 5 + 5"}</label>`
-    );
+    return html`<div class="aspCR">${this.RANGS_C.map(([niveauRang, valeur]) => this.rangeeHtml(valeur, "cr-" + niveauRang, COULEURS_BOITES, couleurDuRang(style, niveauRang)))}
+        ${style.cinq ? this.rangeeHtml(nomDesCinq, "aspect-couleur-deux", COULEURS_BOITES, style.couleur2) : ""}
+        ${boites ? this.rangeeHtml("Fond des boîtes", "aspect-fond", FONDS_BOITES, style.fond || "#ffffff") : ""}</div>
+      <div class="aspRap"><button class="btn" id="asColonnes" title="${couleurs.nom}">Comme les colonnes du tableau</button><button class="btn" id="dizainesAspectUneCouleur" title="Toutes les \
+couleurs comme celle des dizaines">Une seule couleur</button></div>
+      <label class="boutonBascule"><input type="checkbox" id="asCinq" ${style.cinq ? html`checked` : ""}> ${style.repr === "buchettes" ? "Élastique de couleur" : "Deux couleurs : 5 + 5"}</label>`;
   },
   /** Branche les boutons de la fenêtre d'aspect. */
   brancher(conteneur, couleurs) {

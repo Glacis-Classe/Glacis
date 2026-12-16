@@ -52,6 +52,23 @@ const CONSONNE_FINALE_MUETTE = new Map([
   ["f", ({ mot }) => SYL_F_MUET.has(mot)],
   ["b", ({ racine }) => racine === "plomb"],
 ]);
+/** Un mot élidé (l'école, c'est, qu'il, jusqu'à) : null s'il ne l'est pas ; sinon { pre, corps } (les unités avant
+ *  l'apostrophe, apostrophe comprise, et le reste du mot), avec « syllabes » déjà faites si le reste est au dictionnaire
+ *  ou dans les corrections. Les paramètres sont ceux de Syllabes.mot (mot : déjà passé par Syllabes.normal). */
+function elision(mot, original, oral, corrections) {
+  const apostrophe = mot.lastIndexOf("'");
+  if (!(apostrophe > 0 && /^(l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu|quoiqu|presqu)$/.test(mot.slice(0, apostrophe))))
+    return null;
+  const pre = Syllabes.unites(mot.slice(0, apostrophe) + "e", {}).slice(0, -1);
+  pre.push({ t: "'", k: "P" }); // « qu » devant e : une consonne
+  const corps = mot.slice(apostrophe + 1);
+  const notationCorrigee = corrections[corps] ?? SYL_DICO[corps];
+  if (!notationCorrigee || notationCorrigee.replace(/[-/·()]/g, "").length !== corps.length) return { pre, corps };
+  let syllabes = Syllabes.depuisNotation(notationCorrigee, original.slice(apostrophe + 1));
+  if (oral) syllabes = Syllabes.oraliser(syllabes);
+  syllabes[0] = pre.map((unite, indice) => ({ ...unite, t: original[indice] ?? unite.t })).concat(syllabes[0]);
+  return { pre, corps, syllabes };
+}
 /** Découpage en syllabes écrites ou orales et lettres muettes : `Syllabes.texte(texte, { oral, corrections })`
  *  découpe un texte, `Syllabes.mot(mot, précédents, oral, corrections)` un mot, `Syllabes.versNotation(syllabes)` en
  *  donne la notation (« to-ma-te »). */
@@ -382,24 +399,10 @@ const Syllabes = {
       const syllabes = Syllabes.depuisNotation(notation, original);
       return oral ? Syllabes.oraliser(syllabes) : syllabes;
     }
-    /* élision : l'école, c'est, qu'il, jusqu'à */
-    const apostrophe = mot.lastIndexOf("'");
-    let pre = [],
-      corps = mot,
-      dec = 0;
-    if (apostrophe > 0 && /^(l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu|quoiqu|presqu)$/.test(mot.slice(0, apostrophe))) {
-      pre = Syllabes.unites(mot.slice(0, apostrophe) + "e", {}).slice(0, -1);
-      pre.push({ t: "'", k: "P" }); // « qu » devant e : une consonne
-      corps = mot.slice(apostrophe + 1);
-      dec = apostrophe + 1;
-      const notationCorrigee = corrections[corps] ?? SYL_DICO[corps];
-      if (notationCorrigee && notationCorrigee.replace(/[-/·()]/g, "").length === corps.length) {
-        let syllabes = Syllabes.depuisNotation(notationCorrigee, original.slice(dec));
-        if (oral) syllabes = Syllabes.oraliser(syllabes);
-        syllabes[0] = pre.map((unite, indice) => ({ ...unite, t: original[indice] ?? unite.t })).concat(syllabes[0]);
-        return syllabes;
-      }
-    }
+    const elide = elision(mot, original, oral, corrections);
+    if (elide?.syllabes) return elide.syllabes;
+    const pre = elide?.pre ?? [],
+      corps = elide?.corps ?? mot;
     const unites = pre.concat(Syllabes.unites(corps, Syllabes.finales(corps, prev)));
     let depart = 0;
     for (const x of unites) {

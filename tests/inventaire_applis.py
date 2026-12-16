@@ -516,7 +516,7 @@ F_LABO = [
 # ------------------------------------------------------------------------------------------------ La dizaine cachée
 ETAT_DIZAINE = """(() => { const S = window.__dizaine, q = x => document.querySelector(x), t = x => (q(x)?.textContent || '').trim().replace(/\\s+/g, ' ');
  return { mode: S.mode, max: S.max, rangement: S.rangement, materiel: S.materiel, ecrire: !!S.ecrire, flash: !!S.flash, serie: S.serie,
-  idx: S.idx, revele: !!S.revele, choisi: S.choix || null, question: t('#q'), message: t('#msg .l1').slice(0, 90),
+  idx: S.indiceQuestion, revele: !!S.revele, choisi: S.choix || null, question: t('#q'), message: t('#msg .l1').slice(0, 90),
   choix: [...document.querySelectorAll('#choix .choix')].map(b => b.dataset.v + (b.classList.contains('choisi') ? '*' : '') + (b.classList.contains('juste') ? '+' : '')).join(','),
   points: [...document.querySelectorAll('#serie i')].map(i => i.className.replace(' cur', '') || '-').join(','),
   cubes: document.querySelectorAll('#scene .cube').length, colles: document.querySelectorAll('#scene .cube.colle').length,

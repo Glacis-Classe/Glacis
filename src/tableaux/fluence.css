@@ -1,6 +1,12 @@
 /* Fluence (lecture chronométrée au tableau) : zone, chronomètre, mots, résultats.
    Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt. La déplacer dans cette liste change la
    cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --fluence-blanc: #ffffff;
+  --fluence-vert: #1d7a43;
+  --fluence-rayon-s: var(--rf-r-s);
+}
 /* ---------- Fluence ---------- */
 .fluenceZone {
   position: absolute;
@@ -10,7 +16,7 @@
   width: 22rem;
   background: var(--paper);
   border: 2px solid var(--accent);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   box-shadow: 0 0.6rem 1.8rem rgba(0, 0, 0, 0.25);
   padding: 0.7rem 0.9rem;
   display: flex;
@@ -36,7 +42,7 @@
 }
 .fluenceEtiquetteEleve select,
 .fluenceReglages select {
-  background: #fff;
+  background: var(--fluence-blanc);
 }
 .fluenceEtiquetteEleve {
   display: flex;
@@ -80,7 +86,7 @@
   font-size: 1.25rem;
   text-align: center;
   background: #fff4e0;
-  border-radius: 0.6rem;
+  border-radius: var(--fluence-rayon-s);
   padding: 0.4rem;
 }
 .fluSt {
@@ -90,9 +96,9 @@
   text-align: center;
 }
 .fluSt div {
-  background: #fff;
+  background: var(--fluence-blanc);
   border: 2px solid var(--line);
-  border-radius: 0.6rem;
+  border-radius: var(--fluence-rayon-s);
   padding: 0.3rem;
 }
 .fluSt span {
@@ -111,11 +117,11 @@
   display: block;
   font-size: 3.4rem;
   line-height: 1.05;
-  color: #1d7a43;
+  color: var(--fluence-vert);
 }
 .fluRep {
   background: #eef4fd;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   padding: 0.35rem 0.5rem;
 }
 .fluB2 {
@@ -176,8 +182,8 @@
 }
 .fluenceSupprimerMesure {
   border: 1px solid var(--line);
-  background: #fff;
-  border-radius: 0.4rem;
+  background: var(--fluence-blanc);
+  border-radius: var(--rf-r-s);
   padding: 0.1rem 0.45rem;
   font-size: 0.95rem;
 }
@@ -196,7 +202,7 @@
   stroke-width: 2;
 }
 .fluUp {
-  color: #1d7a43;
+  color: var(--fluence-vert);
   font-weight: 700;
 }
 .fluDn {

@@ -54,6 +54,7 @@
 | **Repère** (mode d'emploi) | pastille numérotée et cadre pointillé posés sur une capture ; le texte du chapitre reprend les mêmes numéros |
 | **Scène** (mode d'emploi) | la description d'une capture dans `docs/manuel/scenes.json` : quoi ouvrir, quelle zone garder, où poser les repères |
 | **Navigation** | le dock de verre de droite (Accueil, Rituels, Tableau…), repliable et épinglable ; « barre de droite » jusqu'au 11 novembre 2026 |
+| **Paquet** | un gros bloc rangé compressé dans la page (gzip en base64 : pages des applis intégrées, dessins de la banque CP, fil de pdf.js), décompressé au premier emploi par `paquetDeLaPage` (`coeur/page.js`) |
 | **Palier** | niveau de différenciation d'un rituel : étayé, attendu, expert |
 | **Panneau** | fenêtre flottante (`Panneaux`, élément `#p-<id>`) |
 | **Période** | une des cinq périodes de l'année scolaire (entre deux vacances) ; sert de **conseil** dans les rituels |

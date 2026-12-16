@@ -52,7 +52,7 @@ body.thCadre #carteSuivante::before {
   position: absolute;
   inset: -0.25rem;
   border: 0.6rem solid var(--thCadre);
-  border-radius: 1.5rem;
+  border-radius: var(--rf-r-l);
   filter: url(#thAquaF);
   opacity: 0.85;
   pointer-events: none;
@@ -67,7 +67,7 @@ body.thAqua .bigic::before {
   content: "";
   position: absolute;
   inset: -0.5rem;
-  border-radius: 2.1rem;
+  border-radius: var(--rf-r-xl);
   background: rgba(95, 125, 140, 0.32);
   filter: url(#thAquaF);
   z-index: -1;
@@ -144,7 +144,7 @@ body.thStyle #start > .credit {
   background: rgba(255, 253, 248, 0.85);
   color: #3a4652;
   padding: 0.2rem 0.8rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
 }
 /* replis (20 novembre 2026) : à l'impression, ni fond ni décor du thème ; en projection contrastée, rien sous le texte
    des cartes ; en mode léger et en mouvement réduit, pas de zoom lent sur la scène ni de filtre de turbulence */

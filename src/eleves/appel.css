@@ -3,6 +3,12 @@
    avec l'en-tête.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs de l'appel employées à plusieurs endroits : écrites une seule fois, ici */
+:root {
+  --ap-blanc: #fff; /* blanc : fond d'un champ et rayures d'une absence prévue */
+  --ap-absent: #d23b3b; /* rouge d'une absence */
+  --ap-retard: #e9a23b; /* orange d'un retard */
+}
 .appelOnglet {
   display: flex;
   flex-direction: column;
@@ -22,7 +28,7 @@
   margin: 0;
   background: #fff6e5;
   border: 1px solid #e9b77a;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   padding: 0.4rem 0.8rem;
   color: #7a4410;
 }
@@ -41,7 +47,7 @@
 }
 .apAbs {
   background: var(--soft);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   padding: 0.6rem 0.8rem;
   min-height: 6rem;
 }
@@ -62,7 +68,7 @@
 .appelLigneEleve select,
 .appelEditionJour select {
   font: inherit;
-  background: #fff;
+  background: var(--ap-blanc);
 }
 .appelEditionJour input[type="text"] {
   font: inherit;
@@ -149,7 +155,7 @@
   border: 0;
   background: none;
   padding: 0.15rem;
-  border-radius: 0.3rem;
+  border-radius: var(--rf-r-s);
   cursor: pointer;
 }
 .appelHistoriqueCase:hover {
@@ -160,23 +166,23 @@
   display: inline-block;
   width: 0.75rem;
   height: 1.1rem;
-  border-radius: 0.2rem;
+  border-radius: var(--rf-r-s);
   background: #e7f2ea;
   border: 1px solid #cfe3d5;
 }
 .appelHistoriqueCase i.abs,
 .aphLeg i.abs {
-  background: #d23b3b;
-  border-color: #d23b3b;
+  background: var(--ap-absent);
+  border-color: var(--ap-absent);
 }
 .appelHistoriqueCase i.ret,
 .aphLeg i.ret {
-  background: #e9a23b;
-  border-color: #e9a23b;
+  background: var(--ap-retard);
+  border-color: var(--ap-retard);
 }
 .appelHistoriqueCase i.appelSansAppel,
 .aphLeg i.appelSansAppel {
-  background: repeating-linear-gradient(45deg, #eef0f2 0 3px, #fff 3px 6px);
+  background: repeating-linear-gradient(45deg, #eef0f2 0 3px, var(--ap-blanc) 3px 6px);
   border-color: #dde1e5;
 }
 .aphLeg {
@@ -219,7 +225,7 @@ span.appelHistoriqueCase.appelNonInscrit {
 }
 .appelStatistiquesChiffres span {
   background: var(--soft);
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   padding: 0.6rem 0.8rem;
   display: flex;
   flex-direction: column;

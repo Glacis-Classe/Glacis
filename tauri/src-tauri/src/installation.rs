@@ -77,7 +77,11 @@ fn relancer(programme: &Path) -> Result<(), String> {
 
 /// Windows : comme le module de mise à jour de Tauri (/P /UPDATE /R : barre de progression, pas de questions, relance).
 fn windows(app: &AppHandle, version: &str, octets: &[u8]) -> Result<(), String> {
-    let p = std::env::temp_dir().join(format!("Glacis_{version}_x64-setup.exe"));
+    // dossier privé neuf, comme pour le .deb : jamais de fichier à nom prévisible dans le dossier temporaire partagé.
+    // Il n'est pas supprimé ici : l'installateur s'exécute après la fermeture de Glacis (le dossier temporaire du
+    // compte Windows est de toute façon propre à l'utilisateur).
+    let dossier = dossier_prive()?;
+    let p = dossier.join(format!("Glacis_{version}_x64-setup.exe"));
     fs::write(&p, octets).map_err(texte)?;
     Command::new(&p).args(["/P", "/UPDATE", "/R"]).spawn().map_err(texte)?;
     app.exit(0);

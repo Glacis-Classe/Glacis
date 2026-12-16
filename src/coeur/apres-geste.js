@@ -30,8 +30,10 @@ const DELAIS = [80, 200, 450];
 
 /** Le registre des travaux à refaire après un geste : sur(f) inscrit f ; regarder() la fait refaire (au prochain dessin, puis plus tard). */
 const ApresGeste = {
+  /** @type {Function[]} */
   travaux: [],
   _image: 0,
+  /** @type {number[]} */
   _minuteries: [],
   /** Inscrit un travail, refait après chaque geste et chaque nouveau dessin. @param {Function} travail le travail (idempotent) */
   sur(travail) {

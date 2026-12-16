@@ -2,6 +2,13 @@
    Une seule feuille pour le calendrier : la grille du mois et ses jours, puis, plus bas, le calendrier en fenêtre.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --cal-blanc: #fff;
+  --cal-gris: #8f99a4;
+  --cal-gris-clair: #9aa3ad;
+  --cal-jaune: #e9c45a;
+}
 /* ---------- Calendrier ---------- */
 #calendrierVue {
   display: grid;
@@ -26,7 +33,7 @@
   width: 5.4rem;
   height: 5.4rem;
   flex: none;
-  border-radius: 1.1rem;
+  border-radius: var(--rf-r-l);
   background: var(--soft);
   display: grid;
   place-items: center;
@@ -40,7 +47,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #fff;
+  color: var(--cal-blanc);
   line-height: 1;
   -webkit-text-stroke: 0.17rem var(--ink);
   paint-order: stroke fill;
@@ -76,8 +83,8 @@
 }
 .calBandeau {
   background: #fff3cd;
-  border: 2px solid #e9c45a;
-  border-radius: 0.7rem;
+  border: 2px solid var(--cal-jaune);
+  border-radius: var(--rf-r-s);
   padding: 0.35rem 0.9rem;
   margin-bottom: 0.6rem;
   font-size: 1rem;
@@ -92,23 +99,23 @@
     );
   grid-template-rows: 3.1rem;
   grid-auto-rows: minmax(0, 1fr);
-  border-top: 1px solid #8f99a4;
-  border-left: 1px solid #8f99a4;
-  background: #fff;
+  border-top: 1px solid var(--cal-gris);
+  border-left: 1px solid var(--cal-gris);
+  background: var(--cal-blanc);
 }
 .cgrid .calendrierJourSemaine {
   background: #dcdfe3;
   display: grid;
   place-items: center;
   font-size: 1.75rem;
-  border-right: 1px solid #8f99a4;
-  border-bottom: 1px solid #8f99a4;
+  border-right: 1px solid var(--cal-gris);
+  border-bottom: 1px solid var(--cal-gris);
 }
 .calendrierJour {
   position: relative;
-  border-right: 1px solid #8f99a4;
-  border-bottom: 1px solid #8f99a4;
-  background: #fff;
+  border-right: 1px solid var(--cal-gris);
+  border-bottom: 1px solid var(--cal-gris);
+  background: var(--cal-blanc);
   padding: 0.35rem 0.4rem;
   display: flex;
   flex-direction: column;
@@ -127,12 +134,12 @@
 }
 .calendrierJour.vide {
   cursor: default;
-  background: #fff
+  background: var(--cal-blanc)
     linear-gradient(
       to bottom right,
       transparent calc(50% - 0.5px),
-      #9aa3ad calc(50% - 0.5px),
-      #9aa3ad calc(50% + 0.5px),
+      var(--cal-gris-clair) calc(50% - 0.5px),
+      var(--cal-gris-clair) calc(50% + 0.5px),
       transparent calc(50% + 0.5px)
     );
 }
@@ -169,7 +176,7 @@
   left: 0.45rem;
   bottom: 0.3rem;
   font-size: max(0.78rem, 13px);
-  color: #9aa3ad;
+  color: var(--cal-gris-clair);
 }
 .calendrierJour .calendrierPlusEtiquettes {
   font-size: max(0.8rem, 13px);
@@ -184,10 +191,10 @@
 .calendrierEtiquetteIcone {
   width: 1.9rem;
   height: 1.9rem;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--cal-blanc);
   font-size: 1.25rem;
   flex: none;
 }
@@ -205,7 +212,7 @@
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: #e9c45a;
+  background: var(--cal-jaune);
 }
 .cgrid.calendrierEnEdition .calendrierJour:not(.vide):hover {
   outline: 3px dashed var(--accent);
@@ -314,7 +321,7 @@
 .calendrierEdition .liste .calendrierEtiquetteLigne button {
   border: 0;
   background: #eee;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   padding: 0.15rem 0.5rem;
 }
 .types {
@@ -325,7 +332,7 @@
 }
 .boutonTypeEvenement {
   border: 2px solid var(--line);
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   padding: 0.35rem 0.2rem;
   font-size: max(0.78rem, 13px);
@@ -337,10 +344,10 @@
 .boutonTypeEvenement span.calendrierPastille {
   width: 2rem;
   height: 2rem;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--cal-blanc);
   font-size: 1.3rem;
 }
 .boutonTypeEvenement.on {
@@ -350,7 +357,7 @@
 .calendrierEdition input[type="text"],
 .calendrierEdition textarea {
   width: 100%;
-  background: #fff;
+  background: var(--cal-blanc);
 }
 .calendrierEdition textarea {
   min-height: 4rem;

@@ -12,8 +12,8 @@
   --r-l: 1.5rem;
   --r-m: 1rem;
   --r-s: 0.7rem;
-  --teinte: color-mix(in srgb, var(--accent) 9%, #fff); /* fond tonal des boutons */
-  --teinte2: color-mix(in srgb, var(--accent) 16%, #fff); /* survol, bouton allumé */
+  --teinte: color-mix(in srgb, var(--accent) 9%, var(--rf-blanc)); /* fond tonal des boutons */
+  --teinte2: color-mix(in srgb, var(--accent) 16%, var(--rf-blanc)); /* survol, bouton allumé */
   --trait: color-mix(in srgb, var(--accent) 14%, rgba(29, 39, 51, 0.1));
   --ombre:
     0 0.08rem 0.15rem color-mix(in srgb, var(--accent) 12%, transparent),
@@ -64,71 +64,9 @@ body.projectionContrastee .panel.mini > .phead button {
   accent-color: var(--accent);
 }
 
-/* ---------- boutons : pilules tonales ---------- */
-.btn {
-  border: 0;
-  border-radius: var(--rf-r-rond);
-  background: var(--teinte);
-  box-shadow: inset 0 0 0 1px var(--trait);
-  transition:
-    background 0.15s,
-    box-shadow 0.15s,
-    transform 0.08s;
-}
-.btn:hover {
-  background: var(--teinte2);
-  border-color: transparent;
-}
-.btn:active {
-  transform: translateY(1px);
-}
-.btn:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 55%, #fff);
-  outline-offset: 2px;
-}
-.btn.on {
-  background: var(--teinte2);
-  box-shadow: inset 0 0 0 2px var(--accent);
-  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
-}
-.btn.actionPrincipale {
-  background: var(--accent);
-  color: #fff;
-  box-shadow:
-    0 0.35rem 0.9rem -0.3rem color-mix(in srgb, var(--accent) 70%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-.btn.actionPrincipale:hover {
-  background: color-mix(in srgb, var(--accent) 86%, #000);
-}
-.btn.danger {
-  background: #b02a2a;
-  color: #fff;
-  box-shadow: none;
-}
-.btn.boutonLien {
-  background: transparent;
-  box-shadow: none;
-}
-.btn.mini {
-  border-radius: var(--rf-r-rond);
-}
-/* groupes de boutons (segments) : une piste unique */
-.boutonsSegmentes {
-  gap: 0;
-  border-radius: var(--rf-r-rond);
-  padding: 0.2rem;
-  width: max-content;
-}
-.boutonsSegmentes .btn {
-  background: transparent;
-  box-shadow: none;
-  font-weight: 600;
-}
-
 select,
 input[type="number"] {
-  background: #fff;
+  background: var(--rf-blanc);
 }
 /* champs : composant commun, styles/composants.css */
 
@@ -167,7 +105,7 @@ input[type="number"] {
 #chipDocs,
 #chipSites {
   border: 0;
-  background: #fff;
+  background: var(--rf-blanc);
   box-shadow: var(--ombre);
 }
 #chipPresents.todo,
@@ -227,7 +165,7 @@ input[type="number"] {
   gap: 0.5rem;
   align-self: flex-start;
   background: var(--accent);
-  color: #fff;
+  color: var(--rf-blanc);
   padding: 0.15rem 0.8rem 0.2rem;
   border-radius: var(--rf-r-rond);
   font-size: 1.05rem;
@@ -237,7 +175,7 @@ input[type="number"] {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: #fff;
+  background: var(--rf-blanc);
   animation: pouls 2.4s ease-in-out infinite;
 }
 @keyframes pouls {
@@ -266,17 +204,17 @@ input[type="number"] {
 .progressionActivite .barre {
   height: 1.1rem;
   border: 0;
-  background: color-mix(in srgb, var(--accent) 12%, #fff);
+  background: color-mix(in srgb, var(--accent) 12%, var(--rf-blanc));
   box-shadow: inset 0 0.1rem 0.2rem color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .progressionActivite .barre i {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, #fff), var(--accent));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, var(--rf-blanc)), var(--accent));
 }
 .nowBtns .btn {
   border-radius: var(--rf-r-rond);
 }
 #carteSuivante {
-  background: color-mix(in srgb, var(--soft) 55%, #fff);
+  background: color-mix(in srgb, var(--soft) 55%, var(--rf-blanc));
 }
 #carteSuivante .etiquetteTitre {
   color: var(--muted);
@@ -368,7 +306,7 @@ input[type="number"] {
 /* ---------- barre latérale : la vue courante en pastille blanche, les panneaux ouverts en anneau ---------- */
 .boutonLateral.on {
   background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  color: var(--rf-blanc);
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
 }
 .boutonLateral.on:is(
@@ -378,7 +316,7 @@ input[type="number"] {
     [data-act="preparer"],
     [data-act="resultats"]
   ) {
-  background: #fff;
+  background: var(--rf-blanc);
   color: var(--accent);
   font-weight: 700;
   box-shadow: 0 0.3rem 0.8rem -0.2rem rgba(0, 0, 0, 0.25);
@@ -396,7 +334,7 @@ input[type="number"] {
   border-radius: var(--rf-r-rond);
 }
 .phead button:hover {
-  background: color-mix(in srgb, var(--accent) 24%, #fff);
+  background: color-mix(in srgb, var(--accent) 24%, var(--rf-blanc));
 }
 /* rouage « Choisir les outils » : un vrai pictogramme, lisible ; bleu de sélection quand le choix est ouvert */
 .phead button.outGear {
@@ -405,8 +343,8 @@ input[type="number"] {
   width: 2.4rem;
   height: 2.4rem;
   padding: 0;
-  background: #fff;
-  color: #202b37;
+  background: var(--rf-blanc);
+  color: var(--rf-texte);
   box-shadow: 0 0 0 1px rgba(32, 43, 55, 0.12);
 }
 .phead button.outGear svg {
@@ -418,8 +356,8 @@ input[type="number"] {
   background: #f4f1ea;
 }
 .phead button.outGear.on {
-  background: #2f6fd6;
-  color: #fff;
+  background: var(--rf-sel);
+  color: var(--rf-blanc);
   box-shadow: none;
 }
 
@@ -450,13 +388,13 @@ input[type="number"] {
   background: var(--accent);
 }
 .ppOuts {
-  border-radius: 1.4rem;
+  border-radius: var(--rf-r-l);
 }
 /* lignes du bilan et de la préparation */
 .ligneJour {
   border-width: 1.5px;
   border-color: var(--trait);
-  background: #fff;
+  background: var(--rf-blanc);
   border-radius: var(--r-m);
 }
 .ligneJour.journeePause {

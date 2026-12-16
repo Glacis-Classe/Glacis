@@ -26,11 +26,14 @@ function marquerDemarre() {
 }
 
 /** Les gestes communs déclarés par le haut (Application.declarer) : tout redessiner, démarrer la classe, ouvrir les Réglages. */
+/** @typedef {{rafraichir?: Function, demarrer?: () => (Promise<*> | undefined), reglages?: Function,
+ *    entete?: Function, activite?: Function}} GestesCommuns */
 const Application = {
+  /** @type {GestesCommuns} */
   gestes: {},
   /** Déclare un ou plusieurs gestes (le démarrage : rafraichir, demarrer ; la recherche : reglages ; la journée : entete,
    *  activite).
-   *  @param {{rafraichir?: Function, demarrer?: Function, reglages?: Function, entete?: Function, activite?: Function}} gestes */
+   *  @param {GestesCommuns} gestes */
   declarer(gestes) {
     Object.assign(this.gestes, gestes);
   },
@@ -41,7 +44,7 @@ function toutRafraichir() {
   return Application.gestes.rafraichir?.();
 }
 /** Démarre la classe (geste déclaré par demarrage/demarrage.js).
- *  @returns {Promise|undefined} */
+ *  @returns {Promise<*>|undefined} */
 function demarrer() {
   return Application.gestes.demarrer?.();
 }

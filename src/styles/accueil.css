@@ -83,7 +83,7 @@ body.thSeyes:not(.modeImpression) #start::before {
   place-items: center;
   width: 5rem;
   height: 5rem;
-  border-radius: 23%;
+  border-radius: var(--rf-r-tuile);
   margin-bottom: 0.2rem;
   overflow: hidden;
   box-shadow:
@@ -148,9 +148,9 @@ body.thAccueil #start .accCarte .dateAccueil {
   font-weight: 700;
   padding: 0.7rem 3.4rem;
   border-radius: var(--rf-r-rond);
-  color: #fff;
+  color: var(--rf-blanc);
   text-shadow: 0 1px 0.15rem color-mix(in srgb, var(--accent) 70%, #000 30%);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, var(--rf-blanc)), var(--accent));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
     0 0.9rem 1.6rem -0.8rem color-mix(in srgb, var(--accent) 70%, transparent);
@@ -286,7 +286,11 @@ body.thDoux #start > .credit {
 body.thBoutonA #start .accBoutons .btn.actionPrincipale {
   color: var(--thTexteBouton, #1d2733);
   text-shadow: none;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--thBoutonAccueil) 72%, #fff), var(--thBoutonAccueil));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--thBoutonAccueil) 72%, var(--rf-blanc)),
+    var(--thBoutonAccueil)
+  );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 0.9rem 1.6rem -0.8rem color-mix(in srgb, var(--thBoutonAccueil) 70%, rgba(0, 0, 0, 0.3));

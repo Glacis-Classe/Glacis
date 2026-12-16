@@ -7,7 +7,7 @@
      données géographiques par coeur/geo-donnees.js (le widget Carte de l'Accueil les emploie aussi).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « cartes » (par A4.lire et A4.ecrire).
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { GeoDonnees } from "../coeur/geo-donnees.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -167,13 +167,10 @@ function numeroDeLaLegendeHtml(zone, departements) {
 function caseDeCoucheHtml(couches, cle, nom, cleNom) {
   let nommer = "";
   if (cleNom) {
-    const etat = `${couches[cleNom] ? " checked" : ""}${couches[cle] ? "" : " disabled"}`;
-    nommer = `<label class="caseACocher small"><input type="checkbox" data-couche="${cleNom}"${etat}> nommer</label>`;
+    const etat = html`${couches[cleNom] ? html` checked` : ""}${couches[cle] ? "" : html` disabled`}`;
+    nommer = html`<label class="caseACocher small"><input type="checkbox" data-couche="${cleNom}"${etat}> nommer</label>`;
   }
-  return (
-    `<div class="carteCouche"><label class="caseACocher">` +
-    `<input type="checkbox" data-couche="${cle}"${couches[cle] ? " checked" : ""}> ${esc(nom)}</label>${nommer}</div>`
-  );
+  return html`<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="${cle}"${couches[cle] ? html` checked` : ""}> ${nom}</label>${nommer}</div>`;
 }
 
 /* le nom de la couche des zones selon le fond de carte */
@@ -185,24 +182,16 @@ function nomDesZones(fond, france) {
 
 /* la couche des villes (France) : la case, le niveau des villes et la case « nommer » */
 function coucheDesVillesHtml(couches) {
-  const inactif = couches.villes ? "" : " disabled";
-  return (
-    `<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="villes"` +
-    `${couches.villes ? " checked" : ""}> Villes</label>` +
-    `<select id="carteNiveauVilles" aria-label="Niveau des villes"${inactif}>` +
-    `<option value="1"${couches.villesNiv == 1 ? " selected" : ""}>Chefs-lieux de région</option>` +
-    `<option value="2"${couches.villesNiv == 2 ? " selected" : ""}>Grandes villes</option></select>` +
-    `<label class="caseACocher small"><input type="checkbox" data-couche="nomsVilles"` +
-    `${couches.nomsVilles ? " checked" : ""}${inactif}> nommer</label></div>`
-  );
+  const inactif = couches.villes ? "" : html` disabled`;
+  return html`<div class="carteCouche"><label class="caseACocher"><input type="checkbox" data-couche="villes"${couches.villes ? html` checked` : ""}> Villes</label><select id="carteNiveauVilles" \
+aria-label="Niveau des villes"${inactif}><option value="1"${couches.villesNiv == 1 ? html` selected` : ""}>Chefs-lieux de région</option>\
+<option value="2"${couches.villesNiv == 2 ? html` selected` : ""}>Grandes villes</option></select><label class="caseACocher small"><input type="checkbox" \
+data-couche="nomsVilles"${couches.nomsVilles ? html` checked` : ""}${inactif}> nommer</label></div>`;
 }
 
 /* la case « Zones numérotées » (cartes muettes et à étiquettes) */
 function caseDesNumerosHtml(modele) {
-  return (
-    `<div class="editeurLigne"><span></span><label class="caseACocher">` +
-    `<input type="checkbox" id="carteNumeros"${modele.numeros ? " checked" : ""}> Zones numérotées</label></div>`
-  );
+  return html`<div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="carteNumeros"${modele.numeros ? html` checked` : ""}> Zones numérotées</label></div>`;
 }
 
 /* la valeur d'un bouton de réglage : « true » et « false » deviennent des booléens */
@@ -731,11 +720,11 @@ const Cartes = {
   /** ----- écran ----- */
   rendre(zone) {
     this.zone = zone;
-    zone.innerHTML =
-      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="caForm"></div>` +
-      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="caInfo">` +
-      `</b><span style="flex:1"></span>
-      ${BarreSortie.corrige({ voir: "caVoirC", imprimer: "caImpC" }, "Cartes")}${BarreSortie.imprimer("caImp", "Imprimer", "Cartes")}</div><div class="meZone a4Zone" id="caZone"></div></div></div>`;
+    const corrigeHtml = BarreSortie.corrige({ voir: "caVoirC", imprimer: "caImpC" }, "Cartes");
+    const imprimerHtml = BarreSortie.imprimer("caImp", "Imprimer", "Cartes");
+    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" id="caForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="caInfo">\
+</b><span style="flex:1"></span>
+      ${html.brut(corrigeHtml)}${html.brut(imprimerHtml)}</div><div class="meZone a4Zone" id="caZone"></div></div></div>`;
     $("#caImp", zone).onclick = () => {
       const modele = this.modele();
       A4.imprimer("Carte - " + this.titre(modele), this.pages(modele, false), {
@@ -769,70 +758,61 @@ const Cartes = {
   },
   /* le formulaire : le fond de carte, les couches, la page */
   htmlFormulaire(modele, k, france, base) {
-    const couche = (cle, nom, cleNom, dispo = true) => (dispo ? caseDeCoucheHtml(k, cle, nom, cleNom) : "");
+    const couche = (cle, nom, cleNom, dispo = true) => dispo && caseDeCoucheHtml(k, cle, nom, cleNom);
     // le formulaire en quatre étapes : fond de carte, ce qu'on voit, l'exercice, la feuille
-    return (
-      `<h3>1. Le fond de carte</h3>
-      <div class="caFonds">${Object.entries(CA_FONDS)
-        .map(
-          ([valeur, texte]) =>
-            `<button class="btn${modele.fond === valeur ? " on" : ""}" data-k="fond" data-v="${valeur}">${esc(texte)}</button>`
-        )
-        .join("")}</div>
-      ${
-        modele.fond === "continent"
-          ? `<div class="editeurLigne"><span>Continent</span><select aria-label="Continent" id="caCont">${Object.entries(
-              base.continents
-            )
-              .filter(([continent]) => CA_CONT_BOITE[continent])
-              .map(
-                ([continent, valeur]) =>
-                  `<option value="${continent}"${modele.continent === continent ? " selected" : ""}>${valeur}</option>`
-              )
-              .join("")}</select></div>`
-          : ""
-      }
-      ${
-        modele.fond === "france-dep"
-          ? `<div class="editeurLigne"><span>Départements</span>${A4.seg("nomsDep", modele.nomsDep, [
-              ["codes", "Numéros (57…)"],
-              ["noms", "Noms"],
-            ])}</div>`
-          : ""
-      }
+    const fonds = Object.entries(CA_FONDS).map(
+      ([valeur, texte]) =>
+        html`<button class="btn${modele.fond === valeur ? " on" : ""}" data-k="fond" data-v="${valeur}">${texte}</button>`
+    );
+    const continents = Object.entries(base.continents)
+      .filter(([continent]) => CA_CONT_BOITE[continent])
+      .map(
+        ([continent, valeur]) =>
+          html`<option value="${continent}"${modele.continent === continent ? html` selected` : ""}>${valeur}</option>`
+      );
+    const nomsDepHtml = A4.seg("nomsDep", modele.nomsDep, [
+      ["codes", "Numéros (57…)"],
+      ["noms", "Noms"],
+    ]);
+    const modeHtml = A4.seg("mode", modele.mode, [
+      ["legendee", "Légendée"],
+      ["muette", "Muette"],
+      ["etiquettes", "À étiquettes"],
+    ]);
+    const feuilleHtml =
+      A4.seg("taille", modele.taille, [
+        ["A4", "A4"],
+        ["A3", "A3"],
+      ]) +
+      A4.seg("orient", modele.orient, [
+        ["portrait", "Portrait"],
+        ["paysage", "Paysage"],
+      ]);
+    const couleurHtml = A4.seg("couleur", modele.couleur, [
+      [true, "Couleur"],
+      [false, "Noir et blanc (trames)"],
+    ]);
+    const reperes = (modele.reperes || []).length;
+    return html`<h3>1. Le fond de carte</h3>
+      <div class="caFonds">${fonds}</div>
+      ${modele.fond === "continent" && html`<div class="editeurLigne"><span>Continent</span><select aria-label="Continent" id="caCont">${continents}</select></div>`}
+      ${modele.fond === "france-dep" && html`<div class="editeurLigne"><span>Départements</span>${html.brut(nomsDepHtml)}</div>`}
       <h3>2. Ce qu'on voit</h3>
       ${couche("zones", nomDesZones(modele.fond, france), "nomsZones")}
       ${couche("relief", "Relief (massifs)", "nomsRelief", france)}${couche("fleuves", "Fleuves", "nomsFleuves", france)}
-      ${france ? coucheDesVillesHtml(k) : ""}
-      ${couche("capitales", "Capitales", "nomsCapitales", !france && modele.fond !== "monde")}` +
-      `${couche("mers", "Mers et océans", "nomsMers")}${couche("drom", "Outre-mer en cartouches", "", france)}
-      <div class="editeurLigne"><span>Repères</span>` +
-      `<span class="small">${(modele.reperes || []).length} / 12</span>${(modele.reperes || []).length ? `<button class="btn mini" id="carteEffacerReperes">Effacer les repères</button>` : ""}</div>
+      ${france && coucheDesVillesHtml(k)}
+      ${couche("capitales", "Capitales", "nomsCapitales", !france && modele.fond !== "monde")}${couche("mers", "Mers et océans", "nomsMers")}${couche("drom", "Outre-mer en cartouches", "", france)}
+      <div class="editeurLigne"><span>Repères</span><span class="small">${reperes} / \
+12</span>${reperes > 0 && html`<button class="btn mini" id="carteEffacerReperes">Effacer les repères</button>`}</div>
       <h3>3. L'exercice</h3>
-      <div class="editeurLigne"><span>Carte</span>${A4.seg("mode", modele.mode, [
-        ["legendee", "Légendée"],
-        ["muette", "Muette"],
-        ["etiquettes", "À étiquettes"],
-      ])}</div>
-      ${modele.mode !== "legendee" ? caseDesNumerosHtml(modele) : ""}
+      <div class="editeurLigne"><span>Carte</span>${html.brut(modeHtml)}</div>
+      ${modele.mode !== "legendee" && caseDesNumerosHtml(modele)}
       <h3>4. La feuille</h3>
-      <div class="editeurLigne"><span>Format</span>${A4.seg("taille", modele.taille, [
-        ["A4", "A4"],
-        ["A3", "A3"],
-      ])}${A4.seg("orient", modele.orient, [
-        ["portrait", "Portrait"],
-        ["paysage", "Paysage"],
-      ])}</div>
-      <div class="editeurLigne"><span>Couleur</span>${A4.seg("couleur", modele.couleur, [
-        [true, "Couleur"],
-        [false, "Noir et blanc (trames)"],
-      ])}</div>
-      <div class="editeurLigne"><span></span><label class="caseACocher">` +
-      `<input type="checkbox" id="carteTitre"${modele.titre ? " checked" : ""}> Titre</label>` +
-      `<label class="caseACocher">` +
-      `<input type="checkbox" id="cartePrenom"${modele.prenom ? " checked" : ""}> Prénom et date</label></div>
-      <p class="small">Sources : Natural Earth (domaine public) ; fleuves et massifs : tracés simplifiés.</p>`
-    );
+      <div class="editeurLigne"><span>Format</span>${html.brut(feuilleHtml)}</div>
+      <div class="editeurLigne"><span>Couleur</span>${html.brut(couleurHtml)}</div>
+      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" id="carteTitre"${modele.titre ? html` checked` : ""}> Titre</label><label class="caseACocher">\
+<input type="checkbox" id="cartePrenom"${modele.prenom ? html` checked` : ""}> Prénom et date</label></div>
+      <p class="small">Sources : Natural Earth (domaine public) ; fleuves et massifs : tracés simplifiés.</p>`;
   },
   /* les réglages de la carte */
   brancherFormulaire(formulaire) {

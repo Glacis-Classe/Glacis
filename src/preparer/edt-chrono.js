@@ -15,7 +15,7 @@
      la bande des horaires, Ma journée et « Le jour » (apres-classe.js) l'emploient.
    Données : lit les élèves (Store « eleves ») ; lit et écrit reglages/preferences.json, section « edtChrono » (par Prefs).
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { heureTexte, JOURS, maintenant, minutesDepuisMinuit } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { Store } from "../coeur/stockage.js";
@@ -240,20 +240,18 @@ const EdtChrono = {
         dern.titres.push(this.titre(debutTranche, jour));
       } else morceaux.push({ debut: debutTranche, fin: finTranche, n, titres: [this.titre(debutTranche, jour)] });
     }
-    return `<div class="egChr" aria-hidden="true">${morceaux
-      .map(
-        morceau =>
-          `<i class="edtChronoDegre${morceau.n}" style="top:${mise.y(morceau.debut) + 1}px;` +
-          `height:${Math.max(2, mise.y(morceau.fin) - mise.y(morceau.debut) - 2)}px" title="${esc(morceau.titres.join("\n"))}"></i>`
-      )
-      .join("")}</div>`;
+    return html`<div class="egChr" aria-hidden="true">${morceaux.map(
+      morceau =>
+        html`<i class="edtChronoDegre${morceau.n}" style="top:${mise.y(morceau.debut) + 1}px;\
+height:${Math.max(2, mise.y(morceau.fin) - mise.y(morceau.debut) - 2)}px" title="${morceau.titres.join("\n")}"></i>`
+    )}</div>`;
   },
   /** la pastille d'une activité dans « Le jour » (apres-classe.js) : la vigilance à son début */
   pastille(creneau, dateJour) {
     if (!this.actif() || !creneau?.debut || creneau.type === "pause") return "";
     const minutes = minutesDepuisMinuit(creneau.debut),
       j = dateJour instanceof Date ? dateJour.getDay() : this.jourDe(dateJour);
-    return `<i class="edtChronoPastille edtChronoDegre${this.niveau(minutes, j)}" title="${esc(this.titre(minutes, j))}"></i>`;
+    return html`<i class="edtChronoPastille edtChronoDegre${this.niveau(minutes, j)}" title="${this.titre(minutes, j)}"></i>`;
   },
   /* périodes de l'année plus fatigantes (formation, Académie de médecine) : l'automne, la fin de l'hiver */
   periodeDifficile(date = maintenant()) {
@@ -266,57 +264,51 @@ const EdtChrono = {
     const aideHtml = actif
       ? "Masquer la vigilance des élèves"
       : "Afficher la vigilance des élèves au fil de la journée (chronobiologie), selon l'âge moyen de la classe";
-    return `<button class="btn mini${actif ? " on" : ""}" data-chr aria-pressed="${actif}" title="${aideHtml}">${svg("soleil")} Chronobiologie</button>`;
+    return html`<button class="btn mini${actif ? " on" : ""}" data-chr aria-pressed="${actif}" title="${aideHtml}">${html.brut(svg("soleil"))} Chronobiologie</button>`;
   },
   /* un degré de vigilance dans la légende : pastille, nom, conseil */
   degreDeLaLegendeHtml(degre) {
-    return (
-      `<span class="ehChrN" title="${esc(this.NIVEAUX[degre].conseil)}"><i class="edtChronoPastille edtChronoDegre${degre}"></i>` +
-      `<b>${esc(this.NIVEAUX[degre].nom)}</b> <span class="small">${esc(this.NIVEAUX[degre].conseil.split(",")[0])}</span></span>`
-    );
+    return html`<span class="ehChrN" title="${this.NIVEAUX[degre].conseil}"><i class="edtChronoPastille edtChronoDegre${degre}"></i>\
+<b>${this.NIVEAUX[degre].nom}</b> <span class="small">${this.NIVEAUX[degre].conseil.split(",")[0]}</span></span>`;
   },
   /* l'avertissement des périodes fatigantes de l'année (rien le reste du temps) */
   periodeFatiganteHtml() {
     if (!this.periodeDifficile()) return "";
-    return (
-      `<span class="small ehChrA" title="L'automne et la fin de l'hiver (fin février, début mars) sont les périodes les plus ` +
-      `fatigantes de l'année">Période fatigante de l'année : alléger les nouveautés</span>`
-    );
+    return html`<span class="small ehChrA" title="L'automne et la fin de l'hiver (fin février, début mars) sont les périodes les plus \
+fatigantes de l'année">Période fatigante de l'année : alléger les nouveautés</span>`;
   },
   /** La légende du calque (ce qu'il vaut mieux placer à chaque moment), vide s'il est éteint. @returns {string} */
   legende() {
     if (!this.actif()) return "";
     const profil = this.profil();
-    return (
-      `<div class="ehChr" id="edtChronoBande">` +
-      `<span class="ehChrT">Vigilance des élèves <span class="small">· repères ${esc(profil.nom)}${profil.sur ? "" : ", profil encore en place à cet âge"}</span></span>
-      ${[3, 2, 1].map(degre => this.degreDeLaLegendeHtml(degre)).join("")}
+    return html`<div class="ehChr" id="edtChronoBande">\
+<span class="ehChrT">Vigilance des élèves <span class="small">· repères ${profil.nom}${profil.sur ? "" : ", profil encore en place à cet âge"}</span></span>
+      ${[3, 2, 1].map(degre => this.degreDeLaLegendeHtml(degre))}
       ${this.periodeFatiganteHtml()}
-      <button class="btn mini" data-chr-aide title="D'où viennent ces repères ?">${svg("aide")}</button></div>`
-    );
+      <button class="btn mini" data-chr-aide title="D'où viennent ces repères ?">${html.brut(svg("aide"))}</button></div>`;
   },
   /** Le texte d'aide sur la fatigue de la journée. */
   aide() {
     const profilJour = this.profil(),
       age = this.ageMoyen();
     Dialogue.ouvrir(
-      `<h3>Chronobiologie : la vigilance des élèves</h3>
-      <p>La jauge le long de chaque jour montre la vigilance moyenne des élèves, par demi-heure, pour des ` +
-        `enfants de ${esc(profilJour.nom)} (âge moyen de la classe ` +
-        `: ${String(Math.round(age * 10) / 10).replace(".", ",")} ans). Survoler ` +
-        `la jauge donne le conseil du moment.</p>
-      <ul><li><b>Forte</b> (fin de matinée, milieu d'après-midi) : ${esc(this.NIVEAUX[3].conseil)}.</li><li>` +
-        `<b>Moyenne</b> : ${esc(this.NIVEAUX[2].conseil)}.</li><li>` +
-        `<b>Faible</b> (arrivée, avant le repas, début d'après-midi) : ${esc(this.NIVEAUX[1].conseil)}.</li></ul>
-      <p><b>Sur la semaine</b> : le lundi est le moins bon jour (coupure du week-end), le jeudi après-midi et ` +
-        `le vendredi matin les meilleurs. <b>Sur l'année</b> : l'automne et la ` +
-        `fin de l'hiver sont les plus fatigants.</p>
-      <p class="small">Repères : formation de la DSDEN de la Moselle (16 novembre 2026) ; Académie nationale ` +
-        `de médecine, <i>Aménagement du temps scolaire et santé de l'enfant</i> (Touitou et Bégué, 2010) ; travaux de ` +
-        `F. Testu sur les rythmes de l'enfant. Le profil change avec l'âge : il se met en place en grande section et ` +
-        `au CP, le creux du début d'après-midi s'atténue vers 8-10 ans, la remontée de fin d'après-midi est plus forte ` +
-        `en CM2. Ce sont des moyennes : chaque classe, chaque élève a son rythme, et aucune directive ` +
-        `officielle n'impose d'horaire par discipline.</p>
+      html`<h3>Chronobiologie : la vigilance des élèves</h3>
+      <p>La jauge le long de chaque jour montre la vigilance moyenne des élèves, par demi-heure, pour des \
+enfants de ${profilJour.nom} (âge moyen de la classe \
+: ${String(Math.round(age * 10) / 10).replace(".", ",")} ans). Survoler \
+la jauge donne le conseil du moment.</p>
+      <ul><li><b>Forte</b> (fin de matinée, milieu d'après-midi) : ${this.NIVEAUX[3].conseil}.</li><li>\
+<b>Moyenne</b> : ${this.NIVEAUX[2].conseil}.</li><li>\
+<b>Faible</b> (arrivée, avant le repas, début d'après-midi) : ${this.NIVEAUX[1].conseil}.</li></ul>
+      <p><b>Sur la semaine</b> : le lundi est le moins bon jour (coupure du week-end), le jeudi après-midi et \
+le vendredi matin les meilleurs. <b>Sur l'année</b> : l'automne et la \
+fin de l'hiver sont les plus fatigants.</p>
+      <p class="small">Repères : formation de la DSDEN de la Moselle (16 novembre 2026) ; Académie nationale \
+de médecine, <i>Aménagement du temps scolaire et santé de l'enfant</i> (Touitou et Bégué, 2010) ; travaux de \
+F. Testu sur les rythmes de l'enfant. Le profil change avec l'âge : il se met en place en grande section et \
+au CP, le creux du début d'après-midi s'atténue vers 8-10 ans, la remontée de fin d'après-midi est plus forte \
+en CM2. Ce sont des moyennes : chaque classe, chaque élève a son rythme, et aucune directive \
+officielle n'impose d'horaire par discipline.</p>
       <div class="boutonsDialogue"><button class="btn actionPrincipale" data-annuler>Fermer</button></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = () => fermer();

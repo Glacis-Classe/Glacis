@@ -20,7 +20,10 @@
       caractere => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[caractere]
     );
   const DONNEES = DONNEES_SONS; // écrites par construire.py, dans le script qui précède
-  const IMAGES = IMAGES_SONS;
+  // les adresses des images sont écrites en lignes courtes dans la page : on les recolle
+  const IMAGES = Object.fromEntries(
+    Object.entries(IMAGES_SONS).map(([nom, adresse]) => [nom, adresse.replace(/\s+/g, "")])
+  );
   const ETAPES = DONNEES.etapes;
   const CLE_REGLAGES = "applis-classe.les-sons";
   const CLE_SEANCES = "applis-classe.les-sons.seances";
@@ -112,10 +115,21 @@
   const prochainSon = () => ETAPES.find(candidate => !etat.seances.faites[candidate.id]);
 
   /* ---------- morceaux colorés : [texte, « h » graphème étudié | « m » muet | « n »] ---------- */
+  /** La classe CSS d'un morceau de mot : « m » (lettre muette), « h » (graphème surligné si l'option est active) ou aucune. */
+  const classeDuMorceau = style => {
+    if (style === "m") return "m";
+    return style === "h" && etat.surligner ? "h" : "";
+  };
+  /** Le nombre de colonnes pour afficher des mots : 2 jusqu'à 6 mots, 3 jusqu'à 12, 4 au-delà. */
+  const colonnesDeMots = nombre => {
+    if (nombre <= 6) return 2;
+    return nombre <= 12 ? 3 : 4;
+  };
+  /** Un mot découpé en morceaux : les lettres muettes (et les graphèmes surlignés si l'option est active) sont mises en forme. */
   const riche = morceaux =>
     morceaux
       .map(([texte, style]) => {
-        const classe = style === "m" ? "m" : style === "h" && etat.surligner ? "h" : "";
+        const classe = classeDuMorceau(style);
         return classe ? `<span class="${classe}">${esc(texte)}</span>` : esc(texte);
       })
       .join("");
@@ -170,7 +184,7 @@
           <div class="variantes">
             <div><b class="capitale">${e.graphs.map(graphe => esc(graphe.toUpperCase())).join(" ")}</b><small>capitale</small></div>
             <div><b class="cursive">${e.graphs.map(esc).join("  ")}</b><small>cursive</small></div>
-            ${e.repere ? `<div class="repere">${image(e.repere.img)}<b>${riche(e.repere.mot)}</b><small>mot repère</small></div>` : ""}
+            ${e.repere ? `<div class="repere">${image(e.repere.image)}<b>${riche(e.repere.mot)}</b><small>mot repère</small></div>` : ""}
           </div>
           <div class="chant">${chant}</div></div>`,
       };
@@ -209,7 +223,7 @@
     ecoute(e) {
       const cartes = e.ecoute.map(
         (carte, rang) =>
-          `<button type="button" class="carte it ${carte.oui ? "oui" : "non"}">${numero(rang)}${marque(carte.oui)}${image(carte.img)}<span class="mot">${riche(carte.mot)}</span></button>`
+          `<button type="button" class="carte it ${carte.oui ? "oui" : "non"}">${numero(rang)}${marque(carte.oui)}${image(carte.image)}<span class="mot">${riche(carte.mot)}</span></button>`
       );
       return {
         consigne: "J'entends ou je n'entends pas ?",
@@ -221,7 +235,7 @@
     ou(e) {
       const lignes = e.ou.map(
         mot =>
-          `<button type="button" class="ligneOu it">${image(mot.img)}<span class="cases">${mot.syl
+          `<button type="button" class="ligneOu it">${image(mot.image)}<span class="cases">${mot.syl
             .map(
               (syllabe, position) =>
                 `<span class="case${position === mot.rang ? " cible" : ""}"><span>${riche(syllabe)}</span></span>`
@@ -240,7 +254,7 @@
       const couleur = etiquette => `t${etiquettes.indexOf(etiquette) % 4}`;
       const cartes = liste.map(
         (carte, rang) =>
-          `<button type="button" class="carte it ${couleur(carte.son)}">${numero(rang)}${image(carte.img)}<span class="mot">${esc(carte.mot)}</span><span class="etiq">${esc(carte.son)}</span></button>`
+          `<button type="button" class="carte it ${couleur(carte.son)}">${numero(rang)}${image(carte.image)}<span class="mot">${esc(carte.mot)}</span><span class="etiq">${esc(carte.son)}</span></button>`
       );
       const choix = etiquettes
         .map(etiquette => `<span class="choix ${couleur(etiquette)}">${esc(etiquette)}</span>`)
@@ -261,8 +275,8 @@
         (
           [gauche, droite],
           rang
-        ) => `<button type="button" class="paire it">${numero(rang)}${image(gauche.img)}<span class="mot">${riche(gauche.mot)}</span>
-          <span class="signe"><b class="avant">?</b><b class="apres">≠</b></span><span class="mot">${riche(droite.mot)}</span>${image(droite.img)}</button>`
+        ) => `<button type="button" class="paire it">${numero(rang)}${image(gauche.image)}<span class="mot">${riche(gauche.mot)}</span>
+          <span class="signe"><b class="avant">?</b><b class="apres">≠</b></span><span class="mot">${riche(droite.mot)}</span>${image(droite.image)}</button>`
       );
       return {
         consigne: "Pareil ou pas pareil ?",
@@ -278,7 +292,7 @@
             .map(([part, cible]) => `<span class="part${cible && etat.surligner ? " cible" : ""}">${esc(part)}</span>`)
             .join(
               '<span class="plus">+</span>'
-            )}<svg class="fleche" viewBox="0 0 40 24"><path d="M2 12h32M26 5l8 7-8 7"/></svg><span class="resultat"><span class="q">?</span><span class="r">${riche(ligne.res)}</span></span></button>`
+            )}<svg class="fleche" viewBox="0 0 40 24"><path d="M2 12h32M26 5l8 7-8 7"/></svg><span class="resultat"><span class="q">?</span><span class="r">${riche(ligne.resultat)}</span></span></button>`
       );
       return {
         consigne: "Je fusionne",
@@ -308,14 +322,14 @@
       return {
         consigne: "Je lis des mots",
         precision: muets ? "Les lettres grises ne chantent pas." : "Je lis chaque mot en entier.",
-        html: `<div class="mots" style="--colonnes:${e.mots.length <= 6 ? 2 : e.mots.length <= 12 ? 3 : 4}">${liste.join("")}</div>`,
+        html: `<div class="mots" style="--colonnes:${colonnesDeMots(e.mots.length)}">${liste.join("")}</div>`,
       };
     },
     // j'écris le mot : l'image et l'ardoise, puis le mot avec « Voir »
     code(e) {
       const cartes = e.code.map(
         (carte, rang) =>
-          `<button type="button" class="carte it ecrire">${numero(rang)}${image(carte.img)}${ardoise}<span class="mot">${riche(carte.mot)}</span></button>`
+          `<button type="button" class="carte it ecrire">${numero(rang)}${image(carte.image)}${ardoise}<span class="mot">${riche(carte.mot)}</span></button>`
       );
       return {
         consigne: "J'écris le mot",
@@ -374,16 +388,16 @@
       "Les séances finies ont leur date ; une séance en cours reprend là où elle s'était arrêtée.";
     // Une tuile par son de la période, avec son badge d'état (fait, en cours, à faire)
     const prochain = prochainSon();
+    /** Le badge d'une tuile : date si fait, « En cours · 2 sur 5 », « À faire » pour le prochain, rien sinon. */
+    const badgeDeLaTuile = (candidate, fait, encours, prochainPropose) => {
+      if (fait) return `<span class="etat fait">✓ ${esc(dateCourte(fait))}</span>`;
+      if (encours) return `<span class="etat encours">En cours · ${encours.rang + 1} sur ${encours.total}</span>`;
+      return candidate === prochainPropose ? '<span class="etat afaire">À faire</span>' : "";
+    };
     const tuiles = ETAPES.filter(candidate => candidate.per === etat.periode).map(candidate => {
       const fait = etat.seances.faites[candidate.id],
         encours = etat.seances.encours[candidate.id];
-      const badge = fait
-        ? `<span class="etat fait">✓ ${esc(dateCourte(fait))}</span>`
-        : encours
-          ? `<span class="etat encours">En cours · ${encours.rang + 1} sur ${encours.total}</span>`
-          : candidate === prochain
-            ? '<span class="etat afaire">À faire</span>'
-            : "";
+      const badge = badgeDeLaTuile(candidate, fait, encours, prochain);
       const titre =
         candidate.type === "rev"
           ? `<b class="rev">Révision</b><small>${candidate.graphs.map(esc).join(" ")}</small>`
@@ -391,7 +405,7 @@
       const recommencer = encours
         ? `<span class="recommencer" data-recommencer="${candidate.id}" title="Reprendre la séance depuis le début">Recommencer</span>`
         : "";
-      const vignette = candidate.repere ? image(candidate.repere.img) : "";
+      const vignette = candidate.repere ? image(candidate.repere.image) : "";
       return `<button type="button" class="tuile${candidate.type === "rev" ? " revision" : ""}${candidate.id === etat.id ? " affiche" : ""}${fait ? " faite" : ""}" data-son="${candidate.id}" style="--son:${candidate.couleur}">${vignette}${titre}${badge}${recommencer}</button>`;
     });
     // L'action principale propose de reprendre la séance en cours ou de commencer le son suivant
@@ -650,28 +664,34 @@
   /* ---------- clavier et boutons ---------- */
   element("#btnVoir").addEventListener("click", voir);
   element("#btnSuivant").addEventListener("click", suivant);
-  // Espace : avancer en pas à pas, sinon montrer les réponses, sinon passer à la suite
-  document.addEventListener("keydown", evenement => {
-    if (evenement.target.closest && evenement.target.closest('input:not([type="checkbox"]),textarea,select')) return;
+  /** La touche Espace : avancer en pas à pas, sinon montrer les réponses, sinon passer à la suite. */
+  function toucheEspace(evenement) {
+    evenement.preventDefault();
+    const jetons = element("#scene").querySelectorAll(".jeton");
+    if (etat.pasAPas && jetons.length) {
+      etat.curseur = (etat.curseur + 1) % jetons.length;
+      majPasAPas();
+      return;
+    }
+    const cachees = element("#scene").querySelectorAll(".it:not(.vu)");
+    if (etat.vue === "activite" && ACTIVITES[activite()].reponse && cachees.length) voir();
+    else suivant();
+  }
+  /** Les autres touches : Entrée et → (suite), ← (retour), Page suivante et précédente (son voisin), Échap ou S (liste des sons). */
+  function toucheDeNavigation(evenement) {
     const touche = evenement.key;
-    if (touche === " ") {
-      evenement.preventDefault();
-      const jetons = element("#scene").querySelectorAll(".jeton");
-      if (etat.pasAPas && jetons.length) {
-        etat.curseur = (etat.curseur + 1) % jetons.length;
-        majPasAPas();
-        return;
-      }
-      const cachees = element("#scene").querySelectorAll(".it:not(.vu)");
-      if (etat.vue === "activite" && ACTIVITES[activite()].reponse && cachees.length) voir();
-      else suivant();
-    } else if (touche === "Enter" || touche === "ArrowRight") {
+    if (touche === "Enter" || touche === "ArrowRight") {
       evenement.preventDefault();
       suivant();
     } else if (touche === "ArrowLeft") precedent();
     else if (touche === "PageDown") sonVoisin(1);
     else if (touche === "PageUp") sonVoisin(-1);
     else if (touche === "Escape" || touche === "s" || touche === "S") afficherSons();
+  }
+  document.addEventListener("keydown", evenement => {
+    if (evenement.target.closest && evenement.target.closest('input:not([type="checkbox"]),textarea,select')) return;
+    if (evenement.key === " ") toucheEspace(evenement);
+    else toucheDeNavigation(evenement);
   });
 
   /* ---------- démarrage ---------- */

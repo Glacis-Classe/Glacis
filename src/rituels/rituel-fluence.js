@@ -8,7 +8,7 @@
      en reprend la série.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { ritPalier } from "./rituels-multi-niveaux.js";
 import { Rituels } from "./onglet-rituels.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
@@ -16,6 +16,12 @@ import { RitSerie } from "./serie-de-cartes.js";
 import { RitProgression, ritSerieFluence } from "./progression.js";
 import { RitCartes } from "./cartes-des-rituels.js";
 
+/** Les tâches de fluence offertes à un niveau : addition seule en GS, avec les procédures en CP, avec la multiplication au-delà.
+ *  @param {string} niveau @returns {string[]} */
+const tachesDuNiveau = niveau => {
+  if (niveau === "GS") return ["addition"];
+  return niveau === "CP" ? ["addition", "procedure"] : ["addition", "multiplication", "procedure"];
+};
 /** Le rituel de fluence en calcul : égalités à trou en temps limité ou non, sur des faits déjà enseignés. */
 const RitFluence = {
   preparer(...suite) {
@@ -30,12 +36,7 @@ const RitFluence = {
   },
   /** La tâche de fluence du niveau : addition, multiplication ou procédure. */
   tache(config = RitProgression.config(), contexte = RitProgression.contexte()) {
-    const tachesPossibles =
-      contexte.niveau === "GS"
-        ? ["addition"]
-        : contexte.niveau === "CP"
-          ? ["addition", "procedure"]
-          : ["addition", "multiplication", "procedure"];
+    const tachesPossibles = tachesDuNiveau(contexte.niveau);
     return tachesPossibles.includes(config.fluTache) ? config.fluTache : "addition";
   },
   /* la clé de la série en mémoire (RitMemo) : tâche, portée, nombre d'égalités (aussi pour les séances) */
@@ -54,12 +55,7 @@ const RitFluence = {
     const progression = RitProgression,
       config = progression.config(),
       contexte = progression.contexte(),
-      taches =
-        contexte.niveau === "GS"
-          ? ["addition"]
-          : contexte.niveau === "CP"
-            ? ["addition", "procedure"]
-            : ["addition", "multiplication", "procedure"];
+      taches = tachesDuNiveau(contexte.niveau);
     const tache = taches.includes(config.fluTache) ? config.fluTache : "addition",
       duree = contexte.niveau === "GS" ? 0 : (config.fluDuree ?? 0);
     return {
@@ -81,22 +77,23 @@ const RitFluence = {
     dureeChoisie: duree,
   }) {
     // les tâches offertes dépendent du niveau ; pas de chrono en grande section ; les tables ne se choisissent que pour la multiplication
-    $("#ritOpts").innerHTML =
-      `<label>Tâche <select id="rfTache">${taches.map(proposee => `<option value="${proposee}"${proposee === tache ? " selected" : ""}>${{ addition: "Faits additifs", multiplication: "Faits multiplicatifs", procedure: "Procédure travaillée" }[proposee]}</option>`).join("")}</select></label>
-      <label>Temps <select id="rituelFluenceDuree">${(contexte.niveau === "GS"
+    const libellesTaches = {
+      addition: "Faits additifs",
+      multiplication: "Faits multiplicatifs",
+      procedure: "Procédure travaillée",
+    };
+    const durees =
+      contexte.niveau === "GS"
         ? [[0, "Sans chrono"]]
         : [
             [0, "Sans chrono"],
             [60, "1 minute"],
             [180, "3 minutes"],
-          ]
-      )
-        .map(
-          ([valeur, libelle]) =>
-            `<option value="${valeur}"${valeur === duree ? " selected" : ""}>${esc(libelle)}</option>`
-        )
-        .join("")}</select></label>
-      ${tache === "multiplication" ? `<label>Tables <select id="rfTables"><option value="selection">Sélection : ${config.tables.join(", ")}</option>${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(valeur => `<option value="${valeur}">${valeur}</option>`).join("")}<option value="toutes">Toutes les tables (2 à 10)</option></select></label>` : ""}`;
+          ];
+    $("#ritOpts").innerHTML =
+      html`<label>Tâche <select id="rfTache">${taches.map(proposee => html`<option value="${proposee}"${proposee === tache ? html` selected` : ""}>${libellesTaches[proposee]}</option>`)}</select></label>
+      <label>Temps <select id="rituelFluenceDuree">${durees.map(([valeur, libelle]) => html`<option value="${valeur}"${valeur === duree ? html` selected` : ""}>${libelle}</option>`)}</select></label>
+      ${tache === "multiplication" ? html`<label>Tables <select id="rfTables"><option value="selection">Sélection : ${config.tables.join(", ")}</option>${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(valeur => html`<option value="${valeur}">${valeur}</option>`)}<option value="toutes">Toutes les tables (2 à 10)</option></select></label>` : ""}`;
     // changer un réglage l'enregistre dans la progression, puis on redessine
     $("#rfTache").onchange = e => {
       progression.modifier(reglages => (reglages.fluTache = e.target.value));

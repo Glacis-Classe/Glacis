@@ -1,15 +1,23 @@
 /* Emploi du temps et semaine : rituel rattaché à une matière, copier une journée, volume horaire */
+/* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
+:root {
+  --es-gris: #888; /* gris */
+  --es-blanc: #fff; /* blanc */
+  --es-r-1: 1rem;
+  --es-r-04: 0.4rem;
+  --es-r-03: 0.3rem;
+}
 .esCpt {
   display: inline-block;
   margin-left: 0.35rem;
   padding: 0.05rem 0.45rem;
-  border-radius: 1rem;
+  border-radius: var(--es-r-1);
   font-size: max(0.8rem, 13px);
   font-weight: 600;
   cursor: pointer;
-  background: color-mix(in srgb, var(--c, #888) 18%, #fff);
+  background: color-mix(in srgb, var(--c, var(--es-gris)) 18%, var(--es-blanc));
   color: color-mix(in srgb, var(--c, #555) 75%, #000);
-  border: 1px solid color-mix(in srgb, var(--c, #888) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c, var(--es-gris)) 40%, transparent);
   vertical-align: middle;
 }
 .esCpt.vide {
@@ -89,10 +97,10 @@
 .edtSemaineTableau .pictoActivite {
   width: 1.6rem;
   height: 1.6rem;
-  border-radius: 0.4rem;
+  border-radius: var(--es-r-04);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--es-blanc);
   font-size: 1rem;
   flex: none;
 }
@@ -110,7 +118,7 @@
   bottom: 20%;
   width: calc(var(--w) * 0.85);
   max-width: calc(100% - 0.8rem);
-  border-radius: 0.3rem;
+  border-radius: var(--es-r-03);
   background: color-mix(in srgb, var(--c) 22%, transparent);
 }
 .edtSemaineTableau tfoot td {

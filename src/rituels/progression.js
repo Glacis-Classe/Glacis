@@ -4,17 +4,25 @@
    Accroches : écoute « profils:quitte » (sauvegarde la progression du profil qu'on quitte).
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { alea, choix, ritPrefs, ritRegler } from "./rituels.js";
-import { egTrou, nombreALaFrancaise, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import {
+  egTrou,
+  nombreALaFrancaise,
+  representationsConseillees,
+  ritNiveau,
+  ritPalier,
+} from "./rituels-multi-niveaux.js";
 import { Rituels } from "./onglet-rituels.js";
 import { RitMemo } from "./garder-imprimer.js";
 import { RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES } from "./progression-banque.js";
 
 const RIT_MATHS = ["calcul", "pb", "fluence", "flash", "nombre", "fleur"];
+/** L'ordre de reprise des objectifs selon leur bilan collectif : « à reprendre » d'abord, puis « à consolider », puis le reste. */
+const RANG_DES_ETATS = { reprendre: 0, consolider: 1 };
 /** La progression des rituels : période, objectifs enseignés, bilans collectifs, tables et aides, indépendants les uns des autres. */
 const RitProgression = {
   /** Un autre module remet cet objet dans un état connu (visite guidée, tutoriel, séance reprise…) : il passe par ici au
@@ -128,18 +136,19 @@ const RitProgression = {
       this.limiteActive = avant;
     }
   },
+  /** La part de la clé de scope() qui vient du choix de l'enseignant : l'objectif du calcul ou des problèmes, ou la tâche de
+   *  fluence (avec l'objectif du calcul pour les procédures) ; rien pour les autres rituels. */
+  choixDeLaPortee(id, config) {
+    if (id === "calcul") return this.objectif("calcul");
+    if (id === "pb") return this.objectif("problemes");
+    if (id !== "fluence") return "";
+    return (config.fluTache || "addition") + (config.fluTache === "procedure" ? "|" + this.objectif("calcul") : "");
+  },
   /** La clé qui change quand la progression d'un rituel change (pour renouveler la série gardée). */
   scope(id) {
     const config = this.config(),
       pratique = ["calcul", "pb"].includes(id),
-      choix =
-        id === "calcul"
-          ? this.objectif("calcul")
-          : id === "pb"
-            ? this.objectif("problemes")
-            : id === "fluence"
-              ? (config.fluTache || "addition") + (config.fluTache === "procedure" ? "|" + this.objectif("calcul") : "")
-              : "";
+      choix = this.choixDeLaPortee(id, config);
     return RIT_MATHS.includes(id)
       ? [
           config.periode + (["calcul", "pb", "fluence"].includes(id) && this.limite() ? "≤" + this.limite() : ""),
@@ -167,7 +176,7 @@ const RitProgression = {
       .sort((idA, idB) => {
         const x = config.bilans[domaine + ":" + idA],
           y = config.bilans[domaine + ":" + idB],
-          rang = bilan => (bilan?.etat === "reprendre" ? 0 : bilan?.etat === "consolider" ? 1 : 2);
+          rang = bilan => RANG_DES_ETATS[bilan?.etat] ?? 2;
         return rang(x) - rang(y) || String(x?.date || "").localeCompare(y?.date || "");
       })
       .slice(0, 3);
@@ -230,12 +239,7 @@ const RitProgression = {
           ...prefs.flash,
           min: 0,
           max: contexte.max,
-          representations:
-            contexte.max <= 10
-              ? ["de", "doigts", "collection"]
-              : contexte.max <= 20
-                ? ["boite", "doigts", "chiffre"]
-                : ["lettres", "droite", "chiffre"],
+          representations: representationsConseillees(contexte.max),
         };
         prefs.sourceDuNombre = "auto";
         prefs.sourceDeLaFleur = "auto";
@@ -262,12 +266,10 @@ const RitProgression = {
     const config = this.config(),
       cat = this.catalogue(domaine),
       id = this.objectif(domaine);
-    return `<label>Objectif <select id="rpObjectif">${this.annee()
-      [domaine].map(
-        (ids, indice) =>
-          `<optgroup label="Conseillés en période ${indice + 1}${indice + 1 === config.periode ? " · période en cours" : ""}">${ids.map(idPropose => `<option value="${idPropose}"${idPropose === id ? " selected" : ""}>${esc(cat[idPropose].nom)}</option>`).join("")}</optgroup>`
-      )
-      .join("")}</select></label>`;
+    return html`<label>Objectif <select id="rpObjectif">${this.annee()[domaine].map(
+      (ids, indice) =>
+        html`<optgroup label="Conseillés en période ${indice + 1}${indice + 1 === config.periode ? " · période en cours" : ""}">${ids.map(idPropose => html`<option value="${idPropose}"${idPropose === id ? html` selected` : ""}>${cat[idPropose].nom}</option>`)}</optgroup>`
+    )}</select></label>`;
   },
   /** Branche la liste des objectifs : un choix change l'objectif et redessine. */
   brancherObjectif(domaine) {
@@ -291,20 +293,18 @@ const RitProgression = {
     // le champ « Nombres jusqu'à » et le choix « Pratique » (absent en fluence)
     zone.insertAdjacentHTML(
       "afterbegin",
-      `${lim ? `<label title="Les calculs et les problèmes restent sous ce nombre. Vide : conseil de la période en cours (${conseil}).">Nombres jusqu'à <input type="number" id="rpLimite" min="5" max="1000000" step="1" inputmode="numeric" value="${this.limite() ?? ""}" placeholder="${conseil}" style="width:6.5rem"></label>` : ""}
+      html`${lim ? html`<label title="Les calculs et les problèmes restent sous ce nombre. Vide : conseil de la période en cours (${conseil}).">Nombres jusqu'à <input type="number" id="rpLimite" min="5" max="1000000" step="1" inputmode="numeric" value="${this.limite() ?? ""}" placeholder="${conseil}" style="width:6.5rem"></label>` : ""}
       ${
         ["calcul", "pb"].includes(ritPrefs().onglet) &&
         !(ritPrefs().onglet === "calcul" && config.calcFormat === "fluence")
-          ? `<label>Pratique <select id="rpMode">${[
+          ? html`<label>Pratique <select id="rpMode">${[
               ["apprendre", "Apprendre"],
               ["entrainer", "S'entraîner"],
               ["revoir", "Revoir"],
-            ]
-              .map(
-                ([valeur, libelle]) =>
-                  `<option value="${valeur}"${config.mode === valeur ? " selected" : ""}>${esc(libelle)}</option>`
-              )
-              .join("")}</select></label>`
+            ].map(
+              ([valeur, libelle]) =>
+                html`<option value="${valeur}"${config.mode === valeur ? html` selected` : ""}>${libelle}</option>`
+            )}</select></label>`
           : ""
       }`
     );
@@ -346,35 +346,27 @@ const RitProgression = {
     // en « Revoir », le bilan porte sur tous les objectifs de la reprise, sinon sur l'objectif courant ; l'état n'est montré que s'il est le même pour tous
     const types = this.ids(domaine),
       bilanIds = config.mode === "revoir" ? this.candidats(domaine) : [id],
-      etat =
-        bilanIds.length &&
-        bilanIds.every(
-          bilanId => config.bilans[domaine + ":" + bilanId]?.etat === config.bilans[domaine + ":" + bilanIds[0]]?.etat
-        )
-          ? config.bilans[domaine + ":" + bilanIds[0]]?.etat
-          : null;
+      etat = etatCommun(config.bilans, domaine, bilanIds);
     // la fiche pédagogique repliable, puis la ligne du bilan collectif
     zone.insertAdjacentHTML(
       "beforeend",
-      `<details class="rpFiche"${ouvert ? " open" : ""}><summary>Progression · ${ritNiveau()} · conseils de la période ${config.periode} · fiche pédagogique</summary>
+      html`<details class="rpFiche"${ouvert ? html` open` : ""}><summary>Progression · ${ritNiveau()} · conseils de la période ${config.periode} · fiche pédagogique</summary>
       <p>Repères proposés à ajuster aux apprentissages de la classe. La période en cours (d'après le calendrier) n'est qu'un conseil et ne valide aucun acquis : tous les objectifs restent sélectionnables. « Nombres jusqu'à » limite les nombres pour s'adapter au groupe.</p>
-      <p><b>Prérequis :</b> ${esc(objectif.pre)} <b>Relance :</b> ${esc(objectif.conseil || (domaine === "calcul" ? "Faire expliquer un calcul choisi, puis vérifier par une autre démarche." : "Faire reformuler la relation entre les quantités avant de choisir un calcul."))}</p>
+      <p><b>Prérequis :</b> ${objectif.pre} <b>Relance :</b> ${objectif.conseil || (domaine === "calcul" ? "Faire expliquer un calcul choisi, puis vérifier par une autre démarche." : "Faire reformuler la relation entre les quantités avant de choisir un calcul.")}</p>
       <p><b>Point de vigilance :</b> ${domaine === "calcul" ? "Distinguer fait non mémorisé, erreur de numération et procédure encore fragile." : "Distinguer compréhension de l'histoire, relation construite, calcul et interprétation du résultat."}</p>
       <p>« Revoir » propose jusqu'à trois objectifs déjà enseignés, en donnant priorité à ceux à reprendre puis aux bilans les plus anciens. Le bilan collectif porte sur les objectifs de la reprise.</p>
-      ${ritPrefs().progressionAvant?.niveau === ritNiveau() ? `<p class="small">Réglage Flash avant cet essai : de ${ritPrefs().progressionAvant.flash.min} à ${ritPrefs().progressionAvant.flash.max}. Le réglage actuel reste modifiable dans Flash Maths.</p>` : ""}
-      ${Object.entries(RitMemo.verrous()).some(([cle, verrou]) => !cle.startsWith("[") && verrou.niveau === ritNiveau()) ? '<button class="btn" id="rpAnciennes">Consulter les anciennes séries gardées</button>' : ""}
-      <div class="rpEnseignes"><b>Objectifs déjà enseignés · utilisés dans « Revoir »</b>${types.map(type => `<label class="caseACocher"><input type="checkbox" data-enseigne="${type}"${config.enseignes[domaine + ":" + type] ? " checked" : ""}>${esc(cat[type].nom)}</label>`).join("")}</div>
-      ${domaine === "calcul" ? `<fieldset class="rpTables"><legend>Tables déjà construites pour les révisions</legend>${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(table => `<label class="caseACocher"><input type="checkbox" data-table="${table}"${config.tables.includes(table) ? " checked" : ""}>${table}</label>`).join("")}</fieldset>` : ""}
-      </details><div class="rpBilan"><span title="${esc(bilanIds.map(bilanId => cat[bilanId].nom).join(" · "))}">Bilan collectif · ${config.mode === "revoir" ? `${bilanIds.length} objectif(s) de cette reprise` : esc(objectif.nom)}</span>${[
+      ${ritPrefs().progressionAvant?.niveau === ritNiveau() ? html`<p class="small">Réglage Flash avant cet essai : de ${ritPrefs().progressionAvant.flash.min} à ${ritPrefs().progressionAvant.flash.max}. Le réglage actuel reste modifiable dans Flash Maths.</p>` : ""}
+      ${Object.entries(RitMemo.verrous()).some(([cle, verrou]) => !cle.startsWith("[") && verrou.niveau === ritNiveau()) ? html`<button class="btn" id="rpAnciennes">Consulter les anciennes séries gardées</button>` : ""}
+      <div class="rpEnseignes"><b>Objectifs déjà enseignés · utilisés dans « Revoir »</b>${types.map(type => html`<label class="caseACocher"><input type="checkbox" data-enseigne="${type}"${config.enseignes[domaine + ":" + type] ? html` checked` : ""}>${cat[type].nom}</label>`)}</div>
+      ${domaine === "calcul" ? html`<fieldset class="rpTables"><legend>Tables déjà construites pour les révisions</legend>${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(table => html`<label class="caseACocher"><input type="checkbox" data-table="${table}"${config.tables.includes(table) ? html` checked` : ""}>${table}</label>`)}</fieldset>` : ""}
+      </details><div class="rpBilan"><span title="${bilanIds.map(bilanId => cat[bilanId].nom).join(" · ")}">Bilan collectif · ${config.mode === "revoir" ? `${bilanIds.length} objectif(s) de cette reprise` : objectif.nom}</span>${[
         ["reprendre", "À reprendre"],
         ["consolider", "À consolider"],
         ["aise", "À l'aise"],
-      ]
-        .map(
-          ([valeur, libelle]) =>
-            `<button class="btn mini${etat === valeur ? " on" : ""}" data-bilan="${valeur}"${bilanIds.length ? "" : " disabled"}>${esc(libelle)}</button>`
-        )
-        .join("")}${config.bilans[key] ? `<span class="small">${esc(config.bilans[key].date)}</span>` : ""}</div>`
+      ].map(
+        ([valeur, libelle]) =>
+          html`<button class="btn mini${etat === valeur ? " on" : ""}" data-bilan="${valeur}"${bilanIds.length ? "" : html` disabled`}>${libelle}</button>`
+      )}${config.bilans[key] ? html`<span class="small">${config.bilans[key].date}</span>` : ""}</div>`
     );
     this.brancherFiche(zone, domaine, bilanIds, config);
   },
@@ -446,10 +438,19 @@ const RitProgression = {
   /** Message affiché quand aucun objectif n'est coché (la fiche s'ouvre pour en choisir). */
   vide(domaine) {
     $("#ritZone").innerHTML =
-      '<div class="flVide">Choisis dans la fiche les objectifs déjà enseignés pour préparer leurs reprises.</div>';
+      html`<div class="flVide">Choisis dans la fiche les objectifs déjà enseignés pour préparer leurs reprises.</div>`;
     this.fiche(domaine);
   },
 };
+
+/** L'état du bilan collectif quand il est le même pour tous les objectifs de la reprise, sinon null.
+ *  @param {Record<string, {etat: string}>} bilans @param {string} domaine @param {string[]} bilanIds
+ *  @returns {?string} */
+function etatCommun(bilans, domaine, bilanIds) {
+  const premier = bilans[domaine + ":" + bilanIds[0]]?.etat;
+  const identique = bilanIds.every(bilanId => bilans[domaine + ":" + bilanId]?.etat === premier);
+  return bilanIds.length && identique ? premier : null;
+}
 
 /** La carte de calcul prête à afficher : question (avec des jetons d'appui jusqu'à 20), réponse en gras, valeur.
  * @param {{question: string, reponse: *, trou?: boolean, explication?: string}} carte
@@ -475,6 +476,12 @@ function ritCarteCalcul(carte, appui = false) {
 }
 
 /* Fluence : séries homogènes et repères rattachés à la tâche exacte. */
+/** Le plus grand nombre des additions à trou : le maximum de la progression en GS et en CP jusqu'à la période 2, 20 sinon.
+ *  @param {{niveau: string, periode: number, max: number}} contexte @returns {number} */
+const limiteDesAdditions = contexte => {
+  if (contexte.niveau === "GS") return contexte.max;
+  return contexte.niveau === "CP" && contexte.periode <= 2 ? contexte.max : 20;
+};
 /** Une série de fluence : des égalités à trou d'une même tâche, sans doublon.
  * @param {string} tache "addition", "multiplication" ou "procedure"
  * @param {object} ctx contexte de la progression
@@ -489,12 +496,7 @@ function ritSerieFluence(tache, contexte, n) {
   while (out.length < nombreCartes && essais++ < 400) {
     let x;
     if (tache === "addition") {
-      const limite =
-          contexte.niveau === "GS"
-            ? contexte.max
-            : contexte.niveau === "CP" && contexte.periode <= 2
-              ? contexte.max
-              : 20,
+      const limite = limiteDesAdditions(contexte),
         nombre = alea(0, Math.min(10, limite)),
         autre = alea(0, Math.min(10, limite - nombre));
       x = egTrou(nombre, "+", autre, nombre + autre, alea(0, 2));

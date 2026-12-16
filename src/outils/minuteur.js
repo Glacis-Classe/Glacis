@@ -8,7 +8,7 @@
      (Lanceur.declarerPastille). */
 import { Crochets } from "../coeur/crochets.js";
 import { activiteEnCours, demarre } from "../coeur/application.js";
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
@@ -64,12 +64,11 @@ function minLire(texte) {
 /* un bouton de durée toute prête : en secondes sous la minute, sinon en minutes */
 const boutonDeDuree = ([millisecondes, libelle]) =>
   millisecondes < 60000
-    ? `<button type="button" class="btn" data-minuteur-millisecondes="${millisecondes}">${esc(libelle)}</button>`
-    : `<button type="button" class="btn" data-m="${millisecondes / 60000}">${esc(libelle)}</button>`;
+    ? html`<button type="button" class="btn" data-minuteur-millisecondes="${millisecondes}">${libelle}</button>`
+    : html`<button type="button" class="btn" data-m="${millisecondes / 60000}">${libelle}</button>`;
 /* l'écrou qui ouvre les réglages (la fenêtre flottante a le sien) */
 const ecrouDesReglages = () =>
-  `<button type="button" class="btnIc" id="mnPlus" title="Réglages du minuteur" aria-label="Réglages du minuteur" ` +
-  `aria-pressed="false">${svg("rouage")}</button>`;
+  html`<button type="button" class="btnIc" id="mnPlus" title="Réglages du minuteur" aria-label="Réglages du minuteur" aria-pressed="false">${html.brut(svg("rouage"))}</button>`;
 /* le pas des graduations du disque : toutes les minutes jusqu'à 15 min, toutes les 5 jusqu'à l'heure, sinon toutes les 10 */
 function pasDuDisque(dureeMinutes) {
   if (dureeMinutes <= 15) return 1;
@@ -127,9 +126,7 @@ const Minuteur = {
   /** Ouvre (ou ferme) la fenêtre du minuteur ; une place retenue à l'ancienne taille prend la nouvelle. */
   ouvrir() {
     if (this.pip) {
-      try {
-        this.pip.focus();
-      } catch {}
+      this.pip.focus();
       return;
     }
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -211,20 +208,17 @@ const Minuteur = {
   construire(corps, panneau = null) {
     this.saisie = false;
     this.cleTk = "";
-    corps.innerHTML =
-      `<div class="minuteurEnsemble">
+    corps.innerHTML = html`<div class="minuteurEnsemble">
       <input class="lab" id="minuteurActivite" placeholder="Activité">
       <div class="minuteurZone"><div class="minuteurDisque" id="mnDisc"><svg class="minuteurGraduations" id="minuteurCadran" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
-        <div class="minuteurDuree"><span class="minuteurDureeNombre" id="minuteurDureeZone" title="Cliquer pour taper une durée">` +
-      `</span><span class="dgSur" id="minuteurDepassement"></span></div></div></div>
+        <div class="minuteurDuree"><span class="minuteurDureeNombre" id="minuteurDureeZone" title="Cliquer pour taper une durée"></span><span class="dgSur"
+          id="minuteurDepassement"></span></div></div></div>
       <input class="lab minuteurEnsuite" id="minuteurEnsuiteChamp" placeholder="Ensuite…">
     </div>`;
-    const commande =
-      `<button type="button" class="btn" data-minuteur-minutes="-1" title="Retirer une minute">− 1 min</button>` +
-      `<button type="button" class="btn actionPrincipale" id="minuteurDepart"></button>` +
-      (`<button type="button" class="btn" data-minuteur-minutes="1" title="Ajouter une minute">+ 1 min</button>
-      <span class="filet"></span><button type="button" class="btnIc" id="minuteurRecommencer" ` +
-        `title="Recommencer" aria-label="Recommencer">${svg("annuler")}</button>${panneau ? "" : ecrouDesReglages()}`);
+    const commande = html`<button type="button" class="btn" data-minuteur-minutes="-1" title="Retirer une minute">− 1 min</button><button type="button" class="btn actionPrincipale"
+      id="minuteurDepart"></button><button type="button" class="btn" data-minuteur-minutes="1" title="Ajouter une minute">+ 1 min</button>
+      <span class="filet"></span><button type="button" class="btnIc" id="minuteurRecommencer" title="Recommencer"
+        aria-label="Recommencer">${html.brut(svg("annuler"))}</button>${panneau ? "" : ecrouDesReglages()}`;
     const doc = corps.ownerDocument;
     let racineDoc;
     if (panneau) {
@@ -282,32 +276,21 @@ const Minuteur = {
   /* les réglages, en trois groupes nommés : durées toutes prêtes, ajustement fin, affichage et son */
   reglagesHtml() {
     const preferences = this.prefs();
-    return (
-      `<div data-tour="minuteur.durees"><div class="grpNom">Durées</div>` +
-      `<div class="mnPre">${MIN_DUREES.map(boutonDeDuree).join("")}` +
-      `<button type="button" class="btn" id="minuteurFinActivite" ` +
-      `title="Le temps qui reste à l'activité en cours de l'emploi du temps">${svg("drapeau", "iconeSvg iconeDansTexte")}Fin de l'activité</button></div></div>
-      <div data-tour="minuteur.ajuster"><div class="grpNom">Ajuster</div><div class="minuteurAjuster">` +
-      `<button type="button" class="btn" data-minuteur-secondes="-300">− 5 min</button>` +
-      `<button type="button" class="btn" data-minuteur-secondes="-10">− 10 s</button>` +
-      `<button type="button" class="btn" id="mnTaper" title="Taper la durée : 7, 7:30, 90 s, 1 h 15…">${svg("crayon", "iconeSvg iconeDansTexte")}Taper</button>` +
-      `<button type="button" class="btn" data-minuteur-secondes="10">+ 10 s</button>` +
-      `<button type="button" class="btn" data-minuteur-secondes="300">+ 5 min</button></div></div>
-      <div data-tour="minuteur.alerte"><div class="grpNom">Affichage</div><div class="minuteurOptions">` +
-      `<span class="boutonsSegmentes" data-tour="minuteur.cadran">` +
-      `<button type="button" class="btn${preferences.cadran !== "60" ? " on" : ""}" data-cad="plein" title="Le ` +
-      `disque entier représente la durée choisie">Disque</button>` +
-      `<button type="button" class="btn${preferences.cadran === "60" ? " on" : ""}" data-cad="60" title="Cadran de ` +
-      `60 minutes : la part colorée montre les minutes qui restent ; on peut la tirer ` +
-      `pour régler">Cadran 60 min</button></span>
+    return html`<div data-tour="minuteur.durees"><div class="grpNom">Durées</div><div class="mnPre">${MIN_DUREES.map(boutonDeDuree)}<button type="button" class="btn" id="minuteurFinActivite"
+      title="Le temps qui reste à l'activité en cours de l'emploi du temps">${html.brut(svg("drapeau", "iconeSvg iconeDansTexte"))}Fin de l'activité</button></div></div>
+      <div data-tour="minuteur.ajuster"><div class="grpNom">Ajuster</div><div class="minuteurAjuster"><button type="button" class="btn" data-minuteur-secondes="-300">− 5 min</button><button
+        type="button" class="btn" data-minuteur-secondes="-10">− 10 s</button><button type="button" class="btn" id="mnTaper" title="Taper la durée : 7, 7:30, 90 s, 1 h \
+15…">${html.brut(svg("crayon", "iconeSvg iconeDansTexte"))}Taper</button><button type="button" class="btn" data-minuteur-secondes="10">+ 10 s</button><button type="button" class="btn"
+  data-minuteur-secondes="300">+ 5 min</button></div></div>
+      <div data-tour="minuteur.alerte"><div class="grpNom">Affichage</div><div class="minuteurOptions"><span class="boutonsSegmentes" data-tour="minuteur.cadran"><button type="button"
+        class="btn${preferences.cadran !== "60" ? " on" : ""}" data-cad="plein" title="Le disque entier représente la durée choisie">Disque</button><button type="button"
+          class="btn${preferences.cadran === "60" ? " on" : ""}" data-cad="60" title="Cadran de 60 minutes : la part colorée montre les minutes qui restent ; on peut la tirer pour régler">Cadran \
+60 min</button></span>
         <span class="mnCoul">${COULEURS_MIN.map(
           teinte =>
-            `<button type="button" class="echantillonCouleur" ` +
-            `data-couleur-choix="${teinte}" style="background:${teinte}" title="Couleur" ` +
-            `aria-label="Couleur"></button>`
-        ).join("")}</span>
-        <label class="caseACocher"><input type="checkbox" id="minuteurSon"${preferences.son ? " checked" : ""}> Son à la fin</label></div></div>`
-    );
+            html`<button type="button" class="echantillonCouleur" data-couleur-choix="${teinte}" style="background:${teinte}" title="Couleur" aria-label="Couleur"></button>`
+        )}</span>
+        <label class="caseACocher"><input type="checkbox" id="minuteurSon"${preferences.son ? html` checked` : ""}> Son à la fin</label></div></div>`;
   },
   /** Branche les réglages : durées toutes prêtes, ajustements, couleur, cadran, saisie, fin d'activité, son. */
   brancherReglages(zone) {
@@ -539,7 +522,7 @@ const Minuteur = {
     this.rendre();
   },
   /* graduations : cadran 60 min (chiffres de 5 en 5, dans le sens des aiguilles) ; disque plein : un trait par minute, 5 ou 10 minutes selon la durée */
-  graduations(cadran, total) {
+  graduationsHtml(cadran, total) {
     const point = (fraction, rayon) => {
       const angle = fraction * 2 * Math.PI;
       return [(Math.sin(angle) * rayon).toFixed(1), (-Math.cos(angle) * rayon).toFixed(1)];
@@ -578,7 +561,7 @@ const Minuteur = {
     const cle = `${cadran}|${this.total}`;
     if (cle !== this.cleTk) {
       this.cleTk = cle;
-      this.q("#minuteurCadran").innerHTML = this.graduations(cadran, this.total);
+      this.q("#minuteurCadran").innerHTML = html.brut(this.graduationsHtml(cadran, this.total));
       disque.classList.toggle("cadran", cadran);
     }
     if (!this.saisie) this.q("#minuteurDureeZone").textContent = minChiffres(this.reste);
@@ -596,7 +579,7 @@ const Minuteur = {
     if (marche) etat = "Pause";
     if (bouton.dataset.etat !== etat) {
       bouton.dataset.etat = etat;
-      bouton.innerHTML = `${svg(marche ? "pauseMedia" : "lectureMedia")}<span>${etat}</span>`;
+      bouton.innerHTML = html`${html.brut(svg(marche ? "pauseMedia" : "lectureMedia"))}<span>${etat}</span>`;
     }
   },
   /** Redessine le disque ou le cadran, les chiffres, le bouton et les réglages d'après l'état. */

@@ -9,7 +9,7 @@
      declarerPartie, comme avant, quand il était écrit dans problemes.js ; cursiveSeyes et analyseHtml servent aussi aux
      widgets de l'Accueil (journee/widgets-francais.js). */
 
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { vue } from "../coeur/vues.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
@@ -58,15 +58,15 @@ Rituels.declarerPartie({
       options = $("#ritOpts"),
       zone = $("#ritZone");
     const rituelJour = jour().rituel || {};
-    options.innerHTML = `<label>Mot <input type="text" id="motDuJourChamp" value="${esc(rituelJour.mot || "")}" style="width:12rem"></label>
-      <label>Phrase <input type="text" id="phraseDuJourChamp" value="${esc(rituelJour.phrase || "")}" style="width:26rem"></label>
-      <label class="caseACocher"><input type="checkbox" id="motVerifier" ${prefs.verifier ? "checked" : ""}> vérifier</label>
+    options.innerHTML = html`<label>Mot <input type="text" id="motDuJourChamp" value="${rituelJour.mot || ""}" style="width:12rem"></label>
+      <label>Phrase <input type="text" id="phraseDuJourChamp" value="${rituelJour.phrase || ""}" style="width:26rem"></label>
+      <label class="caseACocher"><input type="checkbox" id="motVerifier" ${prefs.verifier ? html`checked` : ""}> vérifier</label>
       <button class="btn" id="mtSons">Sons étudiés…</button>
-      <label class="caseACocher" title="Couleurs claires de la réglure : ciel pour les lettres qui montent, herbe pour les petites lettres, terre pour celles qui descendent"><input type="checkbox" id="mtCoul" ${Rituels.couleursSeyes() ? "checked" : ""}> ciel, herbe, terre</label>
-      <label title="Temps laissé pour copier le mot et la phrase">Copie <select id="motTempsCopie">${[60, 120, 180, 300].map(secondes => `<option value="${secondes}"${secondes === Rituels.tempsCopie() ? " selected" : ""}>${secondes / 60} min</option>`).join("")}</select></label>
-      <button class="btn" id="mtCopie" title="Lancer le minuteur de copie">${svg("chrono", "iconeSvg iconeDansTexte")}<span>Copier</span></button>
+      <label class="caseACocher" title="Couleurs claires de la réglure : ciel pour les lettres qui montent, herbe pour les petites lettres, terre pour celles qui descendent"><input type="checkbox" id="mtCoul" ${Rituels.couleursSeyes() ? html`checked` : ""}> ciel, herbe, terre</label>
+      <label title="Temps laissé pour copier le mot et la phrase">Copie <select id="motTempsCopie">${[60, 120, 180, 300].map(secondes => html`<option value="${secondes}"${secondes === Rituels.tempsCopie() ? html` selected` : ""}>${secondes / 60} min</option>`)}</select></label>
+      <button class="btn" id="mtCopie" title="Lancer le minuteur de copie">${html.brut(svg("chrono", "iconeSvg iconeDansTexte"))}<span>Copier</span></button>
       ${RitCommandes.html("grille", "Imprimer le plan à plastifier : des bandes Seyès agrandies, pour copier au feutre", { id: "mtPlan" })}`;
-    zone.innerHTML = `<div class="mots"><div id="motChronometreZone"></div><div class="motBloc" id="motMot"></div><div class="motBloc" id="motPhraseBloc"></div></div>`;
+    zone.innerHTML = html`<div class="mots"><div id="motChronometreZone"></div><div class="motBloc" id="motMot"></div><div class="motBloc" id="motPhraseBloc"></div></div>`;
     /* socle commun des rituels (15 novembre 2026) : réglure aux couleurs ciel, herbe, terre, minuteur de copie, plan */
     $("#mtCoul").onchange = evenement => {
       RitSerie.regler("mot", reglageMot => {
@@ -118,7 +118,7 @@ Rituels.declarerPartie({
       const zoneMot = $(id);
       if (zoneMot && !zoneMot.querySelector(".motVide"))
         zoneMot.append(
-          el("div", { class: "motDefi" }, `<span class="pastilleNiveau">${niveau}</span> ${esc(defi[niveau] || "")}`)
+          el("div", { class: "motDefi" }, html`<span class="pastilleNiveau">${niveau}</span> ${defi[niveau] || ""}`)
         );
     });
   },
@@ -136,10 +136,10 @@ Rituels.declarerPartie({
       const zoneMot = $(id);
       if (!zoneMot) return;
       if (!texte) {
-        zoneMot.innerHTML = `<div class="motVide">${esc(titre)} : écrivez-le en haut.</div>`;
+        zoneMot.innerHTML = html`<div class="motVide">${titre} : écrivez-le en haut.</div>`;
         return;
       }
-      zoneMot.innerHTML = `<div class="motTitre">${esc(titre)}</div><div class="motTexteDroit">${esc(texte)}</div><div class="motTexteCursive"></div>${prefs.verifier ? `<div class="motAnalyse">${analyseHtml(texte)}</div>` : ""}`;
+      zoneMot.innerHTML = html`<div class="motTitre">${titre}</div><div class="motTexteDroit">${texte}</div><div class="motTexteCursive"></div>${prefs.verifier ? html`<div class="motAnalyse">${html.brut(analyseHtml(texte))}</div>` : ""}`;
       $(".motTexteCursive", zoneMot).append(cursiveSeyes(texte, zoneMot.clientWidth - 30, interligne));
     };
     bloc("#motMot", rituelJour.mot, "Mot du jour", 26);
@@ -307,7 +307,7 @@ function graphemeA(motMin, i) {
 }
 /** Le texte découpé en graphèmes colorés : sons étudiés, mots outils, lettres muettes (vérification « décodable », indicative).
  * @param {string} texte
- * @returns {string} le HTML coloré
+ * @returns {string} le morceau html coloré
  */
 function analyseHtml(texte) {
   const prefs = ritPrefs(),
@@ -320,31 +320,28 @@ function analyseHtml(texte) {
         .filter(Boolean)
     );
   const manque = new Map();
-  const html = texte
-    .split(/(\s+)/)
-    .map(tok => {
-      if (!tok.trim()) return " ";
-      const motNu = tok.toLowerCase().replace(/[.,!?;:«»"()]/g, "");
-      if (!motNu) return esc(tok);
-      if (outils.has(motNu)) return `<span class="problemeMotOutil" title="mot outil">${esc(tok)}</span>`;
-      const parts = motNu.split("'");
-      let decodable = true;
-      parts.forEach((morceau, indice) => {
-        if (outils.has(morceau + (indice < parts.length - 1 ? "'" : ""))) return;
-        decouper(morceau).forEach(partie => {
-          if (!partie.muet && !vus.has(partie.graphie)) {
-            decodable = false;
-            if (!manque.has(partie.graphie)) manque.set(partie.graphie, motNu);
-          }
-        });
+  const motsColores = texte.split(/(\s+)/).map(tok => {
+    if (!tok.trim()) return " ";
+    const motNu = tok.toLowerCase().replace(/[.,!?;:«»"()]/g, "");
+    if (!motNu) return tok;
+    if (outils.has(motNu)) return html`<span class="problemeMotOutil" title="mot outil">${tok}</span>`;
+    const parts = motNu.split("'");
+    let decodable = true;
+    parts.forEach((morceau, indice) => {
+      if (outils.has(morceau + (indice < parts.length - 1 ? "'" : ""))) return;
+      decouper(morceau).forEach(partie => {
+        if (!partie.muet && !vus.has(partie.graphie)) {
+          decodable = false;
+          if (!manque.has(partie.graphie)) manque.set(partie.graphie, motNu);
+        }
       });
-      return `<span class="${decodable ? "motDecodable" : "motNonDecodable"}">${esc(tok)}</span>`;
-    })
-    .join("");
+    });
+    return html`<span class="${decodable ? "motDecodable" : "motNonDecodable"}">${tok}</span>`;
+  });
   const resume = manque.size
-    ? `À vérifier : ${[...manque].map(([graphe, exemple]) => `<b>${esc(graphe)}</b> (${esc(exemple)})`).join(", ")}`
+    ? html`À vérifier : ${[...manque].map(([graphe, exemple], rang) => html`${rang ? ", " : ""}<b>${graphe}</b> (${exemple})`)}`
     : "Tout semble décodable avec les sons étudiés.";
-  return `<span class="anTxt">${html}</span><span class="anRes">${resume} <i>· vérification indicative</i></span>`;
+  return html`<span class="anTxt">${motsColores}</span><span class="anRes">${resume} <i>· vérification indicative</i></span>`;
 }
 const SonsEtudies = {
   /** Ouvre ou ferme la fenêtre « Sons étudiés et mots outils ». */
@@ -360,13 +357,11 @@ const SonsEtudies = {
     if (!corps?.isConnected) return;
     const prefs = ritPrefs(),
       vus = new Set(prefs.sonsVus);
-    corps.innerHTML = `<div class="sonsEtudiesContenu">${Object.entries(GRAPHEMES)
-      .map(
-        ([titre, graphes]) =>
-          `<h4>${esc(titre)}</h4><div class="sonsL">${graphes.map(graphe => `<button class="tag${vus.has(graphe) ? " vu" : ""}" data-g="${esc(graphe)}">${esc(graphe)}</button>`).join("")}</div>`
-      )
-      .join("")}
-      <h4>Mots outils (séparés par des virgules)</h4><textarea id="sonsMotsOutils" rows="3">${esc(prefs.motsOutils)}</textarea>
+    corps.innerHTML = html`<div class="sonsEtudiesContenu">${Object.entries(GRAPHEMES).map(
+      ([titre, graphes]) =>
+        html`<h4>${titre}</h4><div class="sonsL">${graphes.map(graphe => html`<button class="tag${vus.has(graphe) ? " vu" : ""}" data-g="${graphe}">${graphe}</button>`)}</div>`
+    )}
+      <h4>Mots outils (séparés par des virgules)</h4><textarea id="sonsMotsOutils" rows="3">${prefs.motsOutils}</textarea>
       <p class="small">Cochez au fur et à mesure les sons étudiés en classe : le mot et la phrase du jour sont vérifiés à partir de cette liste.</p></div>`;
     corps.querySelectorAll("[data-g]").forEach(
       element =>

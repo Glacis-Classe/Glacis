@@ -445,7 +445,7 @@ Atelier.declarerPartie({
     const champ = evenement.target.isContentEditable || evenement.target.matches?.("input,select,textarea");
     if (!champ && Atelier.toucheHisto(evenement)) return;
     const e = Atelier.elt(Atelier.elementChoisi);
-    if (!e || evenement.target.isContentEditable || evenement.target.matches?.("input,select,textarea")) return;
+    if (!e || champ) return;
     const pas = Atelier.doc.grille ? Atelier.G : 1;
     if (evenement.key === "Delete" || evenement.key === "Backspace") {
       Atelier.P().elements = Atelier.P().elements.filter(element => element !== e);

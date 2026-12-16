@@ -19,7 +19,7 @@
 
 import { Crochets } from "../coeur/crochets.js";
 import { rafraichirEntete } from "../coeur/application.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { dateTexte, JOURS, maintenant, majuscule, MOIS, MOIS_COURTS, texteDeLaDate } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { declarerDonnee, Store } from "../coeur/stockage.js";
@@ -132,18 +132,18 @@ const CAL_DEFAUT = {
 declarerDonnee("cal", `calendrier/calendrier-${CAL_DEFAUT.annee}.json`, CAL_DEFAUT);
 
 /* le bouton qui ramène le calendrier au mois d'aujourd'hui (capsule de la fenêtre) */
-const BOUTON_AUJOURD_HUI = `<button type="button" class="btn actionPrincipale" id="calAuj" title="Revenir au mois d'aujourd'hui">Aujourd'hui</button>`;
+const BOUTON_AUJOURD_HUI = html`<button type="button" class="btn actionPrincipale" id="calAuj" title="Revenir au mois d'aujourd'hui">Aujourd'hui</button>`;
 /* « Encore 5 jours d'école avant les vacances de Noël » (colonne de côté du calendrier) */
-function encoreAvantLesVacances(avantVac) {
-  const vacances = esc(avantVac.vac.nom.replace(/^Vacances /, "vacances "));
-  return `Encore <b style="font-size:1.6rem;color:var(--accent)">${avantVac.n}</b> jour${avantVac.n > 1 ? "s" : ""} d'école avant les ${vacances}`;
+function encoreAvantLesVacancesHtml(avantVac) {
+  const vacances = avantVac.vac.nom.replace(/^Vacances /, "vacances ");
+  return html`<div style="margin-top:.8rem">Encore <b style="font-size:1.6rem;color:var(--accent)">${avantVac.n}</b> jour${avantVac.n > 1 ? "s" : ""} d'école avant les ${vacances}</div>`;
 }
 /* un événement à venir (colonne de côté) : le jour, la date, ses étiquettes */
 function evenementHtml(evenement) {
   const date = evenement.date;
-  const quand = `${JOURS[date.getDay()]}<b>${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS_COURTS[date.getMonth()]}</b>`;
-  return `<div class="calendrierEvenement" data-date-jour="${texteDeLaDate(date)}"><div class="d">${quand}</div>
-        <div class="calendrierEtiquettes">${evenement.tags.map(etiquette => Calendrier.tagHtml(etiquette)).join("")}</div></div>`;
+  const quand = html`${JOURS[date.getDay()]}<b>${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS_COURTS[date.getMonth()]}</b>`;
+  return html`<div class="calendrierEvenement" data-date-jour="${texteDeLaDate(date)}"><div class="d">${quand}</div>
+        <div class="calendrierEtiquettes">${evenement.tags.map(etiquette => Calendrier.tagHtml(etiquette))}</div></div>`;
 }
 /* la croix rouge tracée sur un jour coché (jour passé) */
 const CROIX_DU_JOUR_COCHE =
@@ -328,9 +328,9 @@ const Calendrier = {
       .slice(0, max)
       .map(([dateIso, contenuJour]) => ({ date: dateDuTexte(dateIso), tags: contenuJour.tags }));
   },
-  tagHtml(etiquette, grand) {
+  tagHtml(etiquette) {
     const genre = this.type(etiquette.type);
-    return `<span class="calendrierEtiquette" style="background:${genre.couleur}" title="${esc(etiquette.texte || genre.nom)}">${svg(genre.icone)}${esc(etiquette.texte || genre.nom)}</span>`;
+    return html`<span class="calendrierEtiquette" style="background:${genre.couleur}" title="${etiquette.texte || genre.nom}">${html.brut(svg(genre.icone))}${etiquette.texte || genre.nom}</span>`;
   },
 };
 
@@ -357,7 +357,7 @@ const VueCal = {
         agrandir: true,
       },
       (corps, fenetre) => {
-        corps.innerHTML = `<div id="calendrierVue" class="calPan"></div>`;
+        corps.innerHTML = html`<div id="calendrierVue" class="calPan"></div>`;
         this.monterEnTete(fenetre);
         this.rendre();
         fenetre.addEventListener("fermeture", () => {
@@ -374,16 +374,15 @@ const VueCal = {
   monterEnTete(fenetre) {
     this.fenetre = fenetre;
     const bouton = (id, nom, icone) =>
-      `<button type="button" class="btnIc" id="${id}" title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
+      html`<button type="button" class="btnIc" id="${id}" title="${nom}" aria-label="${nom}">${html.brut(svg(icone))}</button>`;
     Panneaux.gabarit(fenetre, { aide: () => this.bulles() });
     Panneaux.commandes(
       fenetre,
-      bouton("calEdit", "Modifier le calendrier", "crayonEdit") +
-        bouton("calPrint", "Imprimer ce mois (A4 paysage)", "imprimer")
+      html`${bouton("calEdit", "Modifier le calendrier", "crayonEdit")}${bouton("calPrint", "Imprimer ce mois (A4 paysage)", "imprimer")}`
     );
     Panneaux.capsule(
       fenetre,
-      `${bouton("calPrec", "Mois précédent", "precedent")}${BOUTON_AUJOURD_HUI}${bouton("calSuiv", "Mois suivant", "suivant")}
+      html`${bouton("calPrec", "Mois précédent", "precedent")}${BOUTON_AUJOURD_HUI}${bouton("calSuiv", "Mois suivant", "suivant")}
        <span class="filet"></span>${bouton("calCocher", "Cocher tous les jours passés de ce mois", "coche")}`
     );
   },
@@ -415,7 +414,7 @@ const VueCal = {
     const contenu = $("#calendrierVue .calMain");
     if (!contenu) return;
     const feuille = el("div", { id: "calImp" });
-    feuille.innerHTML = contenu.outerHTML;
+    feuille.append(contenu.cloneNode(true));
     document.body.append(feuille);
     document.body.classList.add("impCal");
     /** Fin de l'impression : la copie du mois est retirée de la page. */
@@ -439,21 +438,22 @@ const VueCal = {
       decal = (premier.getDay() + 6) % 7,
       nbj = new Date(y, mois + 1, 0).getDate();
     const semaines = Math.ceil((decal + nbj) / 7);
-    let cells = JOURS_COURTS.map(j => `<div class="calendrierJourSemaine">${j}</div>`).join("");
+    const cases = JOURS_COURTS.map(j => html`<div class="calendrierJourSemaine">${j}</div>`);
     for (let i = 0; i < semaines * 7; i++) {
       const n = i - decal + 1;
-      cells +=
+      cases.push(
         n < 1 || n > nbj
-          ? `<div class="calendrierJour vide"></div>`
-          : this.celluleJour(new Date(y, mois, n), i, n, semaines, auj);
+          ? html`<div class="calendrierJour vide"></div>`
+          : this.celluleJour(new Date(y, mois, n), i, n, semaines, auj)
+      );
     }
-    fenetreVue.innerHTML = `<div class="card calMain">
+    fenetreVue.innerHTML = html`<div class="card calMain">
         <div class="calHead">
-          <div class="calPic"><svg viewBox="0 0 48 48">${MOIS_PIC[mois]}</svg></div>
+          <div class="calPic"><svg viewBox="0 0 48 48">${html.brut(MOIS_PIC[mois])}</svg></div>
           <div class="calTitre">${MOIS[mois]}</div><div class="calAn">${y}</div>
         </div>
-        ${this.edition ? `<div class="calBandeau">Mode modification : cliquez sur un jour pour changer « école / pas d'école », ajouter une étiquette ou une note.</div>` : ""}
-        <div class="cgrid${this.edition ? " calendrierEnEdition" : ""}" data-tour="calendrier.grille" style="grid-template-rows:3.1rem repeat(${semaines},minmax(0,1fr))">${cells}</div>
+        ${this.edition ? html`<div class="calBandeau">Mode modification : cliquez sur un jour pour changer « école / pas d'école », ajouter une étiquette ou une note.</div>` : ""}
+        <div class="cgrid${this.edition ? " calendrierEnEdition" : ""}" data-tour="calendrier.grille" style="grid-template-rows:3.1rem repeat(${semaines},minmax(0,1fr))">${cases}</div>
       </div>
       <div class="calSide">${this.cote(auj)}</div>`;
     this.brancherJours(fenetreVue, auj);
@@ -475,27 +475,26 @@ const VueCal = {
     ];
     const complet = tags.length === 1 || (tags.length === 2 && semaines <= 5 && !lab);
     const vis = complet ? this.etiquettesEntieresHtml(tags) : this.etiquettesEnIconesHtml(tags);
-    return `<div class="${cls.join(" ")}" data-date-jour="${texteDeLaDate(date)}">${lab}${vis}${this.edition && j.note ? '<span class="note"></span>' : ""}
-        ${j.coche ? CROIX_DU_JOUR_COCHE : ""}
+    return html`<div class="${cls.join(" ")}" data-date-jour="${texteDeLaDate(date)}">${lab}${vis}${this.edition && j.note ? html`<span class="note"></span>` : ""}
+        ${j.coche ? html.brut(CROIX_DU_JOUR_COCHE) : ""}
         <span class="num">${n}</span></div>`;
   },
   /* le libellé d'une case : vacances ou férié (en début de ligne ou de période), jour de classe ajouté, classe retirée */
   libelleDuJourHtml(date, i, n, { defaut, j, ecole }) {
-    if (ecole && !defaut.ecole) return `<div class="lab">Jour de classe ajouté</div>`;
-    if (!ecole && defaut.ecole && typeof j.ecole === "boolean") return `<div class="lab">Pas de classe</div>`;
+    if (ecole && !defaut.ecole) return html`<div class="lab">Jour de classe ajouté</div>`;
+    if (!ecole && defaut.ecole && typeof j.ecole === "boolean") return html`<div class="lab">Pas de classe</div>`;
     if (ecole || !defaut.libelle) return "";
     // un libellé de vacances ne se répète pas : seulement au début d'une ligne ou d'une période
     const veille = ajouterJours(date, -1);
     const debutLigne =
       i % 7 === 0 || n === 1 || Calendrier.defaut(veille).libelle !== defaut.libelle || Calendrier.estEcole(veille);
     if (!defaut.ferie && !debutLigne) return "";
-    return `<div class="lab${defaut.ferie ? " ferie" : ""}">${esc(defaut.libelle)}</div>`;
+    return html`<div class="lab${defaut.ferie ? " ferie" : ""}">${defaut.libelle}</div>`;
   },
   /* les étiquettes d'une case, en entier (quand il y a la place) */
   etiquettesEntieresHtml(tags) {
-    return tags
-      .map(etiquette => (etiquette.per ? Calendrier.edt.tag(etiquette.per) : Calendrier.tagHtml(etiquette)))
-      .join("");
+    const { tag: tagDePeriodeHtml } = Calendrier.edt; // écrit par preparer/edt-periodes.js, qui échappe ses textes
+    return html`${tags.map(etiquette => (etiquette.per ? html.brut(tagDePeriodeHtml(etiquette.per)) : Calendrier.tagHtml(etiquette)))}`;
   },
   /* les étiquettes d'une case en petites icônes (cinq au plus, puis « +n ») ; rien s'il n'y en a pas */
   etiquettesEnIconesHtml(tags) {
@@ -503,12 +502,12 @@ const VueCal = {
     // une période particulière a l'icône du calendrier ; une étiquette, celle et la couleur de son genre
     const icone = etiquette => {
       if (etiquette.per)
-        return `<span class="calendrierEtiquetteIcone tgPer" title="Période particulière « ${esc(etiquette.per.nom)} »">${svg("calendrier")}</span>`;
+        return html`<span class="calendrierEtiquetteIcone tgPer" title="Période particulière « ${etiquette.per.nom} »">${html.brut(svg("calendrier"))}</span>`;
       const genre = Calendrier.type(etiquette.type);
-      return `<span class="calendrierEtiquetteIcone" style="background:${genre.couleur}" title="${esc(etiquette.texte || genre.nom)}">${svg(genre.icone)}</span>`;
+      return html`<span class="calendrierEtiquetteIcone" style="background:${genre.couleur}" title="${etiquette.texte || genre.nom}">${html.brut(svg(genre.icone))}</span>`;
     };
-    const plus = tags.length > 5 ? `<span class="calendrierPlusEtiquettes">+${tags.length - 5}</span>` : "";
-    return `<div class="tgrow">${tags.slice(0, 5).map(icone).join("")}${plus}</div>`;
+    const plus = tags.length > 5 ? html`<span class="calendrierPlusEtiquettes">+${tags.length - 5}</span>` : "";
+    return html`<div class="tgrow">${tags.slice(0, 5).map(icone)}${plus}</div>`;
   },
   /* les clics du mois affiché : boutons du haut, jours (cocher ou modifier) et événements à venir */
   brancherJours(fenetreVue, auj) {
@@ -581,20 +580,18 @@ const VueCal = {
       defaut = Calendrier.defaut(auj);
     let haut;
     if (ecole)
-      haut = `<h3>Aujourd'hui</h3><b class="gros">${ordinal(rang)}</b> jour d'école${rang === 100 ? " : <b>c'est le 100e jour !</b>" : ""}`;
-    else
-      haut = `<h3>Aujourd'hui</h3><b class="gros" style="font-size:2rem">${esc(defaut.libelle || "Pas d'école")}</b>
-      ${(() => {
-        const prochain = Calendrier.prochainJourDeClasse(auj);
-        return prochain ? `<div class="sous">Retour en classe : ${dateTexte(prochain)}</div>` : "";
-      })()}`;
-    let vac = "";
-    if (avantVac && avantVac.n > 0) vac = `<div style="margin-top:.8rem">${encoreAvantLesVacances(avantVac)}</div>`;
+      haut = html`<h3>Aujourd'hui</h3><b class="gros">${ordinal(rang)}</b> jour d'école${rang === 100 ? html` : <b>c'est le 100e jour !</b>` : ""}`;
+    else {
+      const prochain = Calendrier.prochainJourDeClasse(auj);
+      haut = html`<h3>Aujourd'hui</h3><b class="gros" style="font-size:2rem">${defaut.libelle || "Pas d'école"}</b>
+      ${prochain ? html`<div class="sous">Retour en classe : ${dateTexte(prochain)}</div>` : ""}`;
+    }
+    const vac = avantVac && avantVac.n > 0 ? encoreAvantLesVacancesHtml(avantVac) : "";
     const evs = Calendrier.prochainsEvenements(auj);
     const liste = evs.length
-      ? evs.map(evenementHtml).join("")
-      : `<div class="small">Aucun événement prévu. Utilisez « Modifier » pour en ajouter.</div>`;
-    return `<div class="card cpt">${haut}${vac}</div><div class="card avenir"><h3>À venir</h3>${liste}</div>`;
+      ? evs.map(evenementHtml)
+      : html`<div class="small">Aucun événement prévu. Utilisez « Modifier » pour en ajouter.</div>`;
+    return html`<div class="card cpt">${haut}${vac}</div><div class="card avenir"><h3>À venir</h3>${liste}</div>`;
   },
 };
 
@@ -632,31 +629,31 @@ const EditeurJour = {
       ecole = Calendrier.estEcole(date);
     const types = Calendrier.data().types;
     // les morceaux de la fenêtre : école ou pas, calendrier officiel, étiquettes du jour, genres d'étiquettes
-    const ecoleOuPas =
-      `<button class="btn${ecole ? " on" : ""}" data-choix-ecole="1">École</button>` +
-      `<button class="btn${!ecole ? " on" : ""}" data-choix-ecole="0">Pas d'école</button>`;
+    const ecoleOuPas = html`<button class="btn${ecole ? " on" : ""}" data-choix-ecole="1">École</button>\
+<button class="btn${!ecole ? " on" : ""}" data-choix-ecole="0">Pas d'école</button>`;
     let officiel = "jour de classe";
-    if (!defaut.ecole) officiel = "pas de classe" + (defaut.libelle ? ` (${esc(defaut.libelle)})` : "");
+    if (!defaut.ecole) officiel = "pas de classe" + (defaut.libelle ? ` (${defaut.libelle})` : "");
     const ligneEtiquette = (etiquette, i) =>
-      `<div class="calendrierEtiquetteLigne">${Calendrier.tagHtml(etiquette)}<button data-x="${i}" title="Retirer">${svg("fermer")}</button></div>`;
+      html`<div class="calendrierEtiquetteLigne">${Calendrier.tagHtml(etiquette)}<button data-x="${i}" title="Retirer">${html.brut(svg("fermer"))}</button></div>`;
     const boutonGenre = genre => {
-      const pastille = `<span class="calendrierPastille" style="background:${genre.couleur}">${svg(genre.icone)}</span>`;
-      return `<button class="boutonTypeEvenement${genre.id === this.typeChoisi ? " on" : ""}" data-genre-evenement="${genre.id}">${pastille}${esc(genre.nom)}</button>`;
+      const pastille = html`<span class="calendrierPastille" style="background:${genre.couleur}">${html.brut(svg(genre.icone))}</span>`;
+      return html`<button class="boutonTypeEvenement${genre.id === this.typeChoisi ? " on" : ""}" data-genre-evenement="${genre.id}">${pastille}${genre.nom}</button>`;
     };
-    const indication = `Texte (facultatif) : ${esc(Calendrier.type(this.typeChoisi).nom)}`;
-    corps.innerHTML = `<div class="calendrierEdition">
+    const indication = `Texte (facultatif) : ${Calendrier.type(this.typeChoisi).nom}`;
+    const etiquettes = (j.tags || []).map(ligneEtiquette);
+    corps.innerHTML = html`<div class="calendrierEdition">
       <section><h3>Ce jour-là</h3>
         <div class="groupeTroisBoutons">${ecoleOuPas}
-        ${typeof j.ecole === "boolean" ? `<button class="btn" data-choix-ecole="r">Revenir au calendrier officiel</button>` : ""}</div>
+        ${typeof j.ecole === "boolean" ? html`<button class="btn" data-choix-ecole="r">Revenir au calendrier officiel</button>` : ""}</div>
         <p class="small">Calendrier officiel : ${officiel}.</p>
       </section>
       <section><h3>Étiquettes</h3>
-        <div class="liste">${(j.tags || []).map(ligneEtiquette).join("") || '<span class="small">Aucune étiquette.</span>'}</div>
-        <div class="types">${types.map(boutonGenre).join("")}</div>
+        <div class="liste">${etiquettes.length ? etiquettes : html`<span class="small">Aucune étiquette.</span>`}</div>
+        <div class="types">${types.map(boutonGenre)}</div>
         <div class="ligne"><input type="text" id="edTexte" placeholder="${indication}"><button class="btn actionPrincipale" id="edAjout">Ajouter</button></div>
       </section>
       <section><h3>Note personnelle</h3>
-        <textarea id="edNote" placeholder="Visible seulement ici, en mode modification.">${esc(j.note || "")}</textarea>
+        <textarea id="edNote" placeholder="Visible seulement ici, en mode modification.">${j.note || ""}</textarea>
       </section></div>`;
     corps.querySelectorAll("[data-choix-ecole]").forEach(
       bouton =>

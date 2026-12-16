@@ -3,6 +3,14 @@
    .carteTheme), qui iraient dans themes/, et les cartes d'applis (.applis, .appli).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
+:root {
+  --rg-blanc: #fff; /* blanc */
+  --rg-r-045: 0.45rem;
+  --rg-r-08: 0.8rem;
+  --rg-r-04: 0.4rem;
+  --rg-r-09: 0.9rem;
+}
 /* Réglages, applis */
 .rg h3 {
   margin: 0.2rem 0 0.6rem;
@@ -37,9 +45,9 @@
   min-height: 44px;
   padding: 0.45rem 0.8rem;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--rf-r-m);
   background: transparent;
-  color: #202b37;
+  color: var(--rf-texte);
   font: inherit;
   font-size: 1.02rem;
   font-weight: 600;
@@ -50,20 +58,20 @@
   width: 1.3rem;
   height: 1.3rem;
   flex: none;
-  color: #596575;
+  color: var(--rf-texte2);
 }
 .rgRub:hover {
   background: rgba(32, 43, 55, 0.06);
 }
 .rgRub.on {
-  background: #2f6fd6;
-  color: #fff;
+  background: var(--rf-sel);
+  color: var(--rg-blanc);
 }
 .rgRub.on svg.iconeSvg {
-  color: #fff;
+  color: var(--rg-blanc);
 }
 .rgRub:focus-visible {
-  outline: 3px solid #2f6fd6;
+  outline: 3px solid var(--rf-sel);
   outline-offset: 2px;
 }
 /* Réglages › Aide et raccourcis : touche, action, deux paires par ligne (Raccourcis.aide, demarrage/demarrage.js) */
@@ -81,7 +89,7 @@
   text-align: center;
   white-space: nowrap;
   padding: 0.12rem 0.5rem;
-  border-radius: 0.45rem;
+  border-radius: var(--rg-r-045);
   background: var(--rf-papier);
   color: var(--rf-texte);
   box-shadow:
@@ -161,7 +169,7 @@
 }
 .thermometreCarte {
   border: 2px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--rg-r-08);
   padding: 0.5rem;
   text-align: left;
   background: var(--paper);
@@ -171,7 +179,7 @@
 .thermometreCarte i {
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 0.4rem;
+  border-radius: var(--rg-r-04);
   flex: none;
 }
 .thermometreCarte.on {
@@ -241,7 +249,7 @@
 }
 .appli {
   border: 2px solid var(--line);
-  border-radius: 0.9rem;
+  border-radius: var(--rg-r-09);
   background: var(--paper);
   padding: 0.9rem;
   font-size: 1.1rem;

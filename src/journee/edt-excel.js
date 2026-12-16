@@ -13,7 +13,7 @@
    Données : lit reglages/emploi-du-temps.xlsx (ou le fichier choisi) ; écrit l'emploi du temps par EdtDonnees.ecrireEdt.
    Accroches : aucune ; la section des Réglages (edt-reglages.js) et Préparer appellent EdtXlsx.
    Pourquoi ainsi : la lecture des feuilles, la grille et l'aperçu sont coupés en étapes ; l'objet est écrit en deux fichiers (lecture et import ici, export à part). */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { dateTexte, heureTexte, majuscule, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { ICONES, svg } from "../coeur/icones.js";
@@ -99,35 +99,39 @@ function reprendreDeGlacis(activite, premier, typeDevine) {
 /* la phrase des matières devinées d'après le nom (rien s'il n'y en a pas) */
 function matieresDevineesHtml(diff) {
   if (!diff.devines.length) return "";
-  return (
-    `<p class="small edtApDev">${diff.devines.length} ` +
-    `matière${diff.devines.length > 1 ? "s" : ""} devinée${diff.devines.length > 1 ? "s" : ""} d'après le nom ` +
-    `(cadre pointillé) : ✓ pour confirmer, ou choisissez la bonne.</p>`
-  );
+  const nombre = diff.devines.length;
+  return html`<p class="small edtApDev">${nombre} \
+matière${nombre > 1 ? "s" : ""} devinée${nombre > 1 ? "s" : ""} d'après le nom \
+(cadre pointillé) : ✓ pour confirmer, ou choisissez la bonne.</p>`;
 }
 
 /* les lignes à vérifier (20 au plus), ouvertes quand le fichier change quelque chose */
 function alertesDeLApercuHtml(alertes, diff) {
   if (!alertes.length) return "";
-  return (
-    `<details class="rgAlerte edtApAl"${diff.vide ? "" : " open"}><summary>` +
-    `<b>${alertes.length} ligne${alertes.length > 1 ? "s" : ""} à vérifier</b> (ignorée${alertes.length > 1 ? "s" : ""} ou devinée${alertes.length > 1 ? "s" : ""})</summary><ul>${alertes
-      .slice(0, 20)
-      .map(
-        premier =>
-          `<li>${esc(premier.feuille)}${premier.n ? `, ligne ${premier.n}` : ""} : ${esc(premier.message)}</li>`
-      )
-      .join("")}</ul></details>`
-  );
+  const pluriel = alertes.length > 1 ? "s" : "";
+  const lignes = alertes
+    .slice(0, 20)
+    .map(premier => html`<li>${premier.feuille}${premier.n ? `, ligne ${premier.n}` : ""} : ${premier.message}</li>`);
+  return html`<details class="rgAlerte edtApAl"${diff.vide ? "" : html` open`}><summary>\
+<b>${alertes.length} ligne${pluriel} à vérifier</b> (ignorée${pluriel} ou devinée${pluriel})</summary><ul>${lignes}</ul></details>`;
 }
 
 /* les boutons de l'aperçu : Fermer s'il n'y a rien à changer, sinon Annuler et Appliquer */
 function boutonsDeLApercuHtml(diff, nombreChangements) {
-  if (diff.vide) return `<span style="flex:1"></span><button class="btn actionPrincipale" data-annuler>Fermer</button>`;
-  return (
-    `<button class="btn" data-annuler>Annuler</button><span style="flex:1"></span>` +
-    `<button class="btn actionPrincipale" data-ok>Appliquer (${nombreChangements} changement${nombreChangements > 1 ? "s" : ""})</button>`
-  );
+  if (diff.vide)
+    return html`<span style="flex:1"></span><button class="btn actionPrincipale" data-annuler>Fermer</button>`;
+  return html`<button class="btn" data-annuler>Annuler</button><span style="flex:1"></span>\
+<button class="btn actionPrincipale" data-ok>Appliquer (${nombreChangements} changement${nombreChangements > 1 ? "s" : ""})</button>`;
+}
+
+/* les champs d'une activité qui changent, en une phrase : « début : 08:30 → 09:00 · titre : … → … », et ce que l'import garde */
+function changementsDuChamp(modification, noms, valeur) {
+  const champs = modification.champs
+    .map(champ => `${noms[champ]} : ${valeur(modification.a, champ)} → ${valeur(modification.s, champ)}`)
+    .join(" · ");
+  const gardes =
+    modification.garde && modification.champs.includes("titre") ? " · description et documents gardés" : "";
+  return champs + gardes;
 }
 
 /** L'emploi du temps et Excel : lire un classeur (analyser, grille), l'importer avec aperçu (choisirEtImporter,
@@ -574,12 +578,13 @@ const EdtXlsx = {
     const fichierDisque = h ? await h.getFile().catch(() => null) : null;
     if (fichierDisque?.size) {
       const reponse = await Dialogue.ouvrir(
-        `<h3>Importer un emploi du temps</h3>
+        html`<h3>Importer un emploi du temps</h3>
         <p class="small">Glacis lit le classeur, puis montre ce qui changerait avant d'appliquer quoi que ce soit.</p>
-        <div class="edtSrc"><button class="btn actionPrincipale" data-fichier-dossier>${svg("excel")}<span>` +
-          `<b>Le fichier du dossier</b>` +
-          `<small>Glacis/reglages/${EDT_XLSX} · modifié ${esc(this.quand(fichierDisque.lastModified))}</small></span></button>
-          <button class="btn" data-choix-autre-fichier>${svg("dossier")}<span><b>Un autre fichier…</b><small>Le modèle de Glacis ou une grille (jours en colonnes)</small></span></button></div>
+        <div class="edtSrc"><button class="btn actionPrincipale" data-fichier-dossier>${html.brut(svg("excel"))}<span>\
+<b>Le fichier du dossier</b>\
+<small>Glacis/reglages/${EDT_XLSX} · modifié ${this.quand(fichierDisque.lastModified)}</small></span></button>
+          <button class="btn" data-choix-autre-fichier>${html.brut(svg("dossier"))}<span><b>Un autre fichier…</b>\
+<small>Le modèle de Glacis ou une grille (jours en colonnes)</small></span></button></div>
         <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
         (dialogue, fermer) => {
           $("[data-fichier-dossier]", dialogue).onclick = () => fermer("d");
@@ -630,9 +635,9 @@ const EdtXlsx = {
   apercu(e, diff, fichier) {
     const types = this.typesComplets(e.types);
     const { corps: corpsJours, nbCh: nombreChangements } = this.apercuJours(diff, types);
-    const corps = corpsJours + this.apercuAutres(diff);
-    const html = this.apercuHtml(e, diff, fichier, corps, nombreChangements);
-    return Dialogue.ouvrir(html, (dialogue, fermer) => {
+    const corps = html`${corpsJours}${this.apercuAutres(diff)}`;
+    const fenetreHtml = this.apercuHtml(e, diff, fichier, corps, nombreChangements);
+    return Dialogue.ouvrir(fenetreHtml, (dialogue, fermer) => {
       dialogue.classList.add("edtAp");
       /** Valide l'aperçu de l'import. */
       const confirmer = k => {
@@ -676,23 +681,19 @@ const EdtXlsx = {
     const valeur = (activite, k) => valeurDuChamp(activite, k, types);
     const dev = new Map(diff.devines.map((devine, indice) => [devine.s, indice]));
     const ligne = (classeCss, signe, activite, apres = "") =>
-      `<li class="${classeCss}"><b>${signe}</b><span class="edtApH">${h(activite)}</span>` +
-      `<span class="edtApT">${esc(activite.titre)}${activite.niveau ? ` <small>(${esc(activite.niveau)})</small>` : ""}</span>${apres}</li>`;
+      html`<li class="${classeCss}"><b>${signe}</b><span class="edtApH">${h(activite)}</span>\
+<span class="edtApT">${activite.titre}${activite.niveau ? html` <small>(${activite.niveau})</small>` : ""}</span>${apres}</li>`;
     /** Propose un type d'activité deviné d'après le titre. */
     const devine = activite => {
       const k = dev.get(activite);
       if (k == null) return "";
-      return (
-        `<span class="edtDev" data-matiere-devinee="${k}" title="Matière devinée d'après le nom : confirmez-la ou choisissez-en une autre">` +
-        `<select data-dv-sel="${k}" aria-label="Matière de « ${esc(activite.titre)} »">${Object.entries(types)
-          .map(
-            ([creneau, libelle]) =>
-              `<option value="${esc(creneau)}"${creneau === activite.type ? " selected" : ""}>${esc(libelle.nom)}</option>`
-          )
-          .join(
-            ""
-          )}</select><button class="btn mini" data-dv-ok="${k}" title="Confirmer cette matière">${svg("coche")}</button></span>`
+      const options = Object.entries(types).map(
+        ([creneau, libelle]) =>
+          html`<option value="${creneau}"${creneau === activite.type ? html` selected` : ""}>${libelle.nom}</option>`
       );
+      return html`<span class="edtDev" data-matiere-devinee="${k}" title="Matière devinée d'après le nom : confirmez-la ou choisissez-en une autre">\
+<select data-dv-sel="${k}" aria-label="Matière de « ${activite.titre} »">${options}</select>\
+<button class="btn mini" data-dv-ok="${k}" title="Confirmer cette matière">${html.brut(svg("coche"))}</button></span>`;
     };
     return { NOMS, val: valeur, ligne, devine };
   },
@@ -700,13 +701,15 @@ const EdtXlsx = {
   apercuJours(diff, types) {
     const { NOMS, val: valeur, ligne, devine } = this.apercuOutils(diff, types);
     // pour chaque jour : une phrase s'il est inchangé, sinon la liste des activités ajoutées, retirées ou modifiées
-    let corps = "",
-      nombreChangements = 0;
+    const sections = [];
+    let nombreChangements = 0;
     for (const x of diff.jours) {
       const n = x.ajouts.length + x.retraits.length + x.modifs.length;
       nombreChangements += n;
       if (!n) {
-        corps += `<p class="edtApRien"><b>${majuscule(x.j)}</b> : aucun changement (${x.memes} activité${x.memes > 1 ? "s" : ""}).</p>`;
+        sections.push(
+          html`<p class="edtApRien"><b>${majuscule(x.j)}</b> : aucun changement (${x.memes} activité${x.memes > 1 ? "s" : ""}).</p>`
+        );
         continue;
       }
       // résumé chiffré du jour, par exemple « 2 ajoutées · 1 modifiée »
@@ -724,73 +727,61 @@ const EdtXlsx = {
         ...x.retraits.map(activite => ({ s: activite, h: ligne("re", "−", activite) })),
         ...x.modifs.map(morceaux => ({
           s: morceaux.s,
-          h: ligne(
-            "mo",
-            "~",
-            morceaux.s,
-            `<small>${morceaux.champs
-              .map(champ => `${NOMS[champ]} : ${valeur(morceaux.a, champ)} → ${valeur(morceaux.s, champ)}`)
-              .map(esc)
-              .join(
-                " · "
-              )}${morceaux.garde && morceaux.champs.includes("titre") ? " · description et documents gardés" : ""}</small>`
-          ),
+          h: ligne("mo", "~", morceaux.s, html`<small>${changementsDuChamp(morceaux, NOMS, valeur)}</small>`),
         })),
       ].sort((premier, second) => minutesDepuisMinuit(premier.s.debut) - minutesDepuisMinuit(second.s.debut));
-      corps += `<section class="edtApJ"><h4>${majuscule(x.j)} <span class="small">${parts}</span></h4><ul>${items.map(i => i.h).join("")}</ul></section>`;
+      sections.push(
+        html`<section class="edtApJ"><h4>${majuscule(x.j)} <span class="small">${parts}</span></h4><ul>${items.map(i => i.h)}</ul></section>`
+      );
     }
-    return { corps, nbCh: nombreChangements };
+    return { corps: html`${sections}`, nbCh: nombreChangements };
   },
   /* les périodes particulières et les matières qui changent */
   apercuAutres(diff) {
-    let corps = "";
+    const sections = [];
     const diffVariantes = diff.variantes,
       nombreVariantes = diffVariantes.ajouts.length + diffVariantes.retraits.length + diffVariantes.modifs.length;
-    if (nombreVariantes)
-      corps += `<section class="edtApJ"><h4>Périodes particulières</h4><ul>${[
+    // « 12 oct. » : le jour et le mois d'une date écrite « AAAA-MM-JJ »
+    const jourEtMois = date => dateTexte(dateDuTexte(date)).split(" ").slice(1, 3).join(" ");
+    if (nombreVariantes) {
+      const lignes = [
         ...diffVariantes.ajouts.map(variante => ["aj", "+", variante]),
         ...diffVariantes.retraits.map(variante => ["re", "−", variante]),
         ...diffVariantes.modifs.map(variante => ["mo", "~", variante]),
-      ]
-        .map(
-          ([classeCss, signe, variante]) =>
-            `<li class="${classeCss}"><b>${signe}</b><span class="edtApT">${esc(variante.nom)}</span>` +
-            `<small>${esc(variante.jour === "tous" ? "tous les jours" : variante.jour)} · ` +
-            `du ${esc(dateTexte(dateDuTexte(variante.du)).split(" ").slice(1, 3).join(" "))} ` +
-            `au ${esc(dateTexte(dateDuTexte(variante.au)).split(" ").slice(1, 3).join(" "))}</small></li>`
-        )
-        .join("")}</ul></section>`;
-    if (diff.types.length)
-      corps +=
-        `<section class="edtApJ"><h4>Matières</h4>` +
-        `<ul>${diff.types
-          .map(
-            type =>
-              `<li class="${classeDuType(type)}">` +
-              `<b>${signeDuType(type)}</b>` +
-              `<span class="edtApT">${esc(type.t.nom)}</span>${type.t.couleur ? `<i class="edtApC" style="background:${esc(type.t.couleur)}"></i>` : ""}</li>`
-          )
-          .join("")}</ul></section>`;
-    return corps;
+      ].map(
+        ([classeCss, signe, variante]) =>
+          html`<li class="${classeCss}"><b>${signe}</b><span class="edtApT">${variante.nom}</span>\
+<small>${variante.jour === "tous" ? "tous les jours" : variante.jour} · \
+du ${jourEtMois(variante.du)} au ${jourEtMois(variante.au)}</small></li>`
+      );
+      sections.push(html`<section class="edtApJ"><h4>Périodes particulières</h4><ul>${lignes}</ul></section>`);
+    }
+    if (diff.types.length) {
+      const lignes = diff.types.map(
+        type =>
+          html`<li class="${classeDuType(type)}"><b>${signeDuType(type)}</b><span class="edtApT">${type.t.nom}</span>\
+${type.t.couleur ? html`<i class="edtApC" style="background:${type.t.couleur}"></i>` : ""}</li>`
+      );
+      sections.push(html`<section class="edtApJ"><h4>Matières</h4><ul>${lignes}</ul></section>`);
+    }
+    return html`${sections}`;
   },
   /* la fenêtre de l'aperçu : le fichier, ce qui change, les lignes à vérifier, Annuler et Appliquer */
   apercuHtml(e, diff, fichier, corps, nombreChangements) {
     const alertes = e.alertes || [];
     const nombreActivites = Object.values(e.jours).reduce((premier, ligne) => premier + ligne.length, 0),
       nombreJours = Object.keys(e.jours).length;
-    return (
-      `<h3>Importer l'emploi du temps : aperçu</h3>
-      <p class="small">« ${esc(fichier?.name || EDT_XLSX)} » ` +
-      `· ${diff.format === "grille" ? "grille (jours en colonnes)" : "modèle de Glacis"} · ${nombreJours} ` +
-      `jour${nombreJours > 1 ? "s" : ""}, ${nombreActivites} activité${nombreActivites > 1 ? "s" : ""}.
+    return html`<h3>Importer l'emploi du temps : aperçu</h3>
+      <p class="small">« ${fichier?.name || EDT_XLSX} » \
+· ${diff.format === "grille" ? "grille (jours en colonnes)" : "modèle de Glacis"} · ${nombreJours} \
+jour${nombreJours > 1 ? "s" : ""}, ${nombreActivites} activité${nombreActivites > 1 ? "s" : ""}.
         ${diff.vide ? "" : "Rien ne change avant « Appliquer ». Les activités retrouvées gardent ce qui a été ajouté dans Glacis (description, documents joints, rituel rattaché)."}
         ${diff.format === "grille" ? " Une grille ne décrit que la semaine : les périodes particulières et les couleurs des matières de Glacis sont gardées." : ""}</p>
-      ${diff.vide ? `<p class="edtApVide">${svg("coche")} Aucune différence : l'emploi du temps de Glacis est déjà celui de ce fichier.</p>` : ""}
+      ${diff.vide ? html`<p class="edtApVide">${html.brut(svg("coche"))} Aucune différence : l'emploi du temps de Glacis est déjà celui de ce fichier.</p>` : ""}
       ${matieresDevineesHtml(diff)}
       ${alertesDeLApercuHtml(alertes, diff)}
-      ${diff.vide ? "" : `<div class="edtApCorps">${corps}</div>`}
-      <div class="boutonsDialogue">${boutonsDeLApercuHtml(diff, nombreChangements)}</div>`
-    );
+      ${diff.vide ? "" : html`<div class="edtApCorps">${corps}</div>`}
+      <div class="boutonsDialogue">${boutonsDeLApercuHtml(diff, nombreChangements)}</div>`;
   },
 
   /* écrit l'emploi du temps importé : un geste (« Annuler » le défait) ; une journée déjà commencée garde son déroulé */

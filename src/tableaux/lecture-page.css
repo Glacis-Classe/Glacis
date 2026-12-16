@@ -1,6 +1,11 @@
 /* Tableau › Lecture : page, texte, aperçu, groupes, correction.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --lecture-page-blanc: #ffffff;
+  --lecture-page-jaune-clair: #ffe97a;
+}
 /* ---------- Tableau › Lecture ---------- */
 .tbFond.lcFond {
   overflow: auto;
@@ -81,8 +86,8 @@
   cursor: default;
 }
 .zoneTexteLecture .lectureMot.on {
-  background: #ffe97a;
-  box-shadow: 0 0 0 0.1em #ffe97a;
+  background: var(--lecture-page-jaune-clair);
+  box-shadow: 0 0 0 0.1em var(--lecture-page-jaune-clair);
 }
 .zoneTexteLecture .syllabeLecture.c0 {
   color: #d0312d;
@@ -127,8 +132,8 @@
   text-align: center;
   margin: 0.8rem 0;
   min-height: 4rem;
-  background: #fff;
-  border-radius: 0.8rem;
+  background: var(--lecture-page-blanc);
+  border-radius: var(--rf-r-m);
   border: 2px solid var(--line);
 }
 .lectureApercu .small {
@@ -161,8 +166,8 @@
   font-size: 1.15rem;
   padding: 0.45rem 0.7rem;
   border: 2px solid var(--line);
-  border-radius: 0.7rem;
-  background: #fff;
+  border-radius: var(--rf-r-s);
+  background: var(--lecture-page-blanc);
 }
 .lectureFichier:hover {
   border-color: var(--accent);
@@ -172,9 +177,9 @@
   font-size: max(0.75rem, 13px);
   font-weight: 700;
   padding: 0.15rem 0.3rem;
-  border-radius: 0.3rem;
+  border-radius: var(--rf-r-s);
   background: #6b7480;
-  color: #fff;
+  color: var(--lecture-page-blanc);
   min-width: 2.5rem;
   text-align: center;
 }

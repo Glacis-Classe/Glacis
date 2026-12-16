@@ -56,12 +56,8 @@ const Sauvegarde = {
   /** Fabrique le nom d'une sauvegarde d'après la date et l'heure. @param {string} [prefixe] */
   nom(prefixe = "") {
     const date = maintenant(),
-      h =
-        [date.getHours(), date.getMinutes(), date.getSeconds()]
-          .map(nombre => String(nombre).padStart(2, "0"))
-          .join("-") +
-        "-" +
-        String(date.getMilliseconds()).padStart(3, "0");
+      heure = [date.getHours(), date.getMinutes(), date.getSeconds()].map(nombre => String(nombre).padStart(2, "0")),
+      h = [...heure, String(date.getMilliseconds()).padStart(3, "0")].join("-"); // « 14-05-09-042 »
     return prefixe + texteDeLaDate(date) + "_" + h + "_" + Math.random().toString(36).slice(2, 7);
   },
   /** Écrit le nom d'une sauvegarde en mots. @param {string} n */
@@ -144,18 +140,7 @@ const Sauvegarde = {
     let cree = false,
       valide = false;
     try {
-      if (!this.nomValide(nom)) throw new Error("Nom de sauvegarde invalide.");
-      if (!(await Store.vider()) || Store.attente.size || HorsLigne.liste().length)
-        throw new Error(
-          "Des modifications restent à enregistrer. Attendez leur enregistrement ou reconnectez le dossier avant de sauvegarder."
-        );
-      const parent = await Store.sousDossier(["sauvegardes"], true);
-      try {
-        await parent.getDirectoryHandle(nom);
-        throw new Error("Ce nom de sauvegarde existe déjà.");
-      } catch (/** @type {*} */ e) {
-        if (e.name !== "NotFoundError") throw e;
-      }
+      const parent = await this.dossierPourSauvegarder(nom);
       await parent.getDirectoryHandle(nom, { create: true });
       cree = true;
       await Store.ecrire(`sauvegardes/${nom}/_en-cours.json`, JSON.stringify({ version: 1, date: date.toISOString() }));
@@ -171,14 +156,31 @@ const Sauvegarde = {
       await this.nettoyer();
       return true;
     } catch (/** @type {*} */ e) {
+      // une sauvegarde à moitié écrite est effacée ; si elle ne peut pas l'être, la liste l'ignore (pas de manifeste)
       if (cree && !valide)
-        try {
-          const dossierSauv = await Store.sousDossier(["sauvegardes"], false);
-          await dossierSauv.removeEntry(nom, { recursive: true });
-        } catch {}
+        await Store.sousDossier(["sauvegardes"], false)
+          .then(dossierSauv => dossierSauv.removeEntry(nom, { recursive: true }))
+          .catch(() => null);
       toast("Sauvegarde impossible : " + esc(e.message), "warn");
       return false;
     }
+  },
+  /** Refuse une sauvegarde qui ne pourrait pas être complète (nom invalide ou déjà pris, modifications pas encore
+   *  écrites) ; sinon rend le dossier « sauvegardes ». @param {string} nom */
+  async dossierPourSauvegarder(nom) {
+    if (!this.nomValide(nom)) throw new Error("Nom de sauvegarde invalide.");
+    if (!(await Store.vider()) || Store.attente.size || HorsLigne.liste().length)
+      throw new Error(
+        "Des modifications restent à enregistrer. Attendez leur enregistrement ou reconnectez le dossier avant de sauvegarder."
+      );
+    const parent = await Store.sousDossier(["sauvegardes"], true);
+    try {
+      await parent.getDirectoryHandle(nom);
+      throw new Error("Ce nom de sauvegarde existe déjà.");
+    } catch (/** @type {*} */ e) {
+      if (e.name !== "NotFoundError") throw e;
+    }
+    return parent;
   },
   /** Copie un fichier dans la sauvegarde et l'inscrit au manifeste (taille, empreinte) ; un fichier de données
    *  illisible arrête la sauvegarde, sauf pour une copie de sécurité (conserverIllisibles), alors non restaurable.
@@ -213,12 +215,11 @@ const Sauvegarde = {
       );
     } catch (/** @type {*} */ e) {
       if (e.name !== "NotFoundError") return false;
-      try {
-        await dossier.getFileHandle("_en-cours.json");
-        return false;
-      } catch (/** @type {*} */ e) {
-        return e.name === "NotFoundError";
-      }
+      // sans manifeste : une sauvegarde ancienne (terminée) n'a pas non plus de « _en-cours.json »
+      return await dossier.getFileHandle("_en-cours.json").then(
+        () => false,
+        (/** @type {*} */ erreur) => erreur.name === "NotFoundError"
+      );
     }
   },
   /** Liste les sauvegardes, de la plus récente à la plus ancienne. */
@@ -229,13 +230,12 @@ const Sauvegarde = {
         noms = [];
       for await (const [n, h] of dossier.entries())
         if (h.kind === "directory" && !n.startsWith("_") && (await this.terminee(h))) {
-          let date = 0;
-          try {
-            date = Date.parse(JSON.parse(await this.lireDans(h, "_sauvegarde.json")).date) || 0;
-          } catch {
-            const trouve = n.match(/(\d{4}-\d{2}-\d{2})_(\d{2})h(\d{2})/);
-            if (trouve) date = Date.parse(`${trouve[1]}T${trouve[2]}:${trouve[3]}:00`) || 0;
-          }
+          // la date écrite dans la sauvegarde ; à défaut (fiche absente ou illisible), celle de son nom
+          const trouve = n.match(/(\d{4}-\d{2}-\d{2})_(\d{2})h(\d{2})/),
+            dateDuNom = trouve ? Date.parse(`${trouve[1]}T${trouve[2]}:${trouve[3]}:00`) || 0 : 0;
+          const date = await this.lireDans(h, "_sauvegarde.json")
+            .then(texte => Date.parse(JSON.parse(texte).date) || 0)
+            .catch(() => dateDuNom);
           noms.push({ n, date });
         }
       return noms
@@ -254,22 +254,9 @@ const Sauvegarde = {
     if (!this.nomValide(nom)) throw new Error("Nom de sauvegarde invalide.");
     const dossier = await Store.sousDossier(["sauvegardes", nom], false),
       /** @type {{chemin: string, contenu: string|Uint8Array, sha256: string}[]} */
-      fichiers = [];
-    let manifeste;
-    try {
-      manifeste = JSON.parse(await this.lireDans(dossier, "_sauvegarde.json"));
-    } catch (/** @type {*} */ e) {
-      if (e.name !== "NotFoundError") throw e;
-      if (!(await this.terminee(dossier))) throw new Error("Sauvegarde incomplète.");
-    }
+      fichiers = [],
+      manifeste = await this.manifesteRestaurable(dossier, copieDeSecurite);
     if (manifeste) {
-      if (
-        manifeste.version !== 1 ||
-        (manifeste.restaurable === false && !copieDeSecurite) ||
-        !Array.isArray(manifeste.fichiers) ||
-        !manifeste.fichiers.length
-      )
-        throw new Error("Cette copie n'est pas une sauvegarde restaurable.");
       const vus = new Set();
       for (const fichier of manifeste.fichiers) {
         if (!this.cheminValide(fichier.chemin, manifeste.documents === true) || vus.has(fichier.chemin))
@@ -308,15 +295,33 @@ const Sauvegarde = {
         }
     return fichiers;
   },
+  /** Le manifeste d'une sauvegarde, vérifié (version, liste des fichiers ; restaurable, sauf pour une copie de sécurité) ;
+   *  undefined pour une sauvegarde ancienne terminée, sans manifeste. Refuse une sauvegarde incomplète ou altérée.
+   *  @param {*} dossier @param {boolean} copieDeSecurite */
+  async manifesteRestaurable(dossier, copieDeSecurite) {
+    let manifeste;
+    try {
+      manifeste = JSON.parse(await this.lireDans(dossier, "_sauvegarde.json"));
+    } catch (/** @type {*} */ e) {
+      if (e.name !== "NotFoundError") throw e;
+      if (!(await this.terminee(dossier))) throw new Error("Sauvegarde incomplète.");
+    }
+    if (
+      manifeste &&
+      (manifeste.version !== 1 ||
+        (manifeste.restaurable === false && !copieDeSecurite) ||
+        !Array.isArray(manifeste.fichiers) ||
+        !manifeste.fichiers.length)
+    )
+      throw new Error("Cette copie n'est pas une sauvegarde restaurable.");
+    return manifeste;
+  },
   /** Supprime les sauvegardes les plus anciennes. */
   async nettoyer() {
     const noms = (await this.liste()).filter(nom => !nom.startsWith("avant"));
     const dossier = await Store.sousDossier(["sauvegardes"], true);
-    for (const n of noms.slice(this.GARDER)) {
-      try {
-        await dossier.removeEntry(n, { recursive: true });
-      } catch {}
-    }
+    // une sauvegarde ancienne impossible à effacer reste là : on réessaiera à la prochaine sauvegarde
+    for (const n of noms.slice(this.GARDER)) await dossier.removeEntry(n, { recursive: true }).catch(() => null);
   },
   /** Fait la sauvegarde automatique si elle est due. */
   async auto() {

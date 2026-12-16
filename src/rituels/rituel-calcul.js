@@ -7,7 +7,7 @@
      d'enseignant rangés à part (procedures-calcul.js), affichées par le panneau « Comment je fais ? » (procedure-panneau.js).
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { nombreALaFrancaise, ritColonnes, ritPalier } from "./rituels-multi-niveaux.js";
 import { Rituels } from "./onglet-rituels.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
@@ -21,6 +21,33 @@ import { ProcedurePanneau } from "./procedure-panneau.js";
 
 /* ---------- CALCUL MENTAL : 6 à 12 calculs (avec aide, deux de moins, au moins 4), minuteur, lignes de couleurs, plan à
    plastifier (socle commun RitSerie, plus haut) ; les mêmes couleurs dans le widget « Calcul mental » de l'Accueil ---------- */
+/** L'exemple expliqué de la tête du calcul : ouvert en « Apprendre », replié sous « Un exemple pour aider » en « S'entraîner », absent sinon.
+ *  @param {string} mode @param {{reponse: string, explication: string}} exemple la carte d'exemple (réponse et explication déjà en HTML)
+ *  @returns {string} un morceau html */
+function exempleDeLaTete(mode, exemple) {
+  const { reponse: reponseHtml, explication: explicationHtml } = exemple;
+  if (mode === "apprendre")
+    return html`<div class="rituelCalculExemple"><span class="rituelCalculEtiquette">Exemple expliqué</span>${html.brut(reponseHtml)}<small>${html.brut(explicationHtml)}</small></div>`;
+  if (mode === "entrainer")
+    return html`<details class="rpModele"><summary>Un exemple pour aider</summary>${html.brut(reponseHtml)}<small>${html.brut(explicationHtml)}</small></details>`;
+  return "";
+}
+/** La tête du rituel de calcul : objectif, bouton « Comment je fais ? », exemple, avertissement de limite et appuis.
+ *  @param {{config: object, contexte: object, defaut: {nom: string, pre: string}, exemple: object, data: object, id: string}} reglages
+ *  @returns {string} un morceau html */
+function teteDuCalcul({ config, contexte, defaut, exemple, data, id }) {
+  const revoir = config.mode === "revoir";
+  const limite =
+    data.limite && data.jusqua > data.limite
+      ? html`<div class="rpAppui rpLim">« Nombres jusqu'à ${nombreALaFrancaise(data.limite)} » est trop petit pour ${revoir ? "ces objectifs" : "cet objectif"} : cette série va jusqu'à ${nombreALaFrancaise(data.jusqua)}.</div>`
+      : "";
+  return html`<div class="rituelCalculTete"><div class="rituelCalculObjectif"><span class="rituelCalculEtiquette">${revoir ? "Révisions" : "Objectif"}</span>${revoir ? "Retrouver et choisir parmi les procédures déjà enseignées" : defaut.nom}</div>
+        ${ProcedurePanneau.bouton(id)}
+        ${exempleDeLaTete(config.mode, exemple)}
+        ${limite}
+        ${contexte.aide ? html`<div class="rpAppui">Appui : ${defaut.pre} · Jetons, doigts ou trace intermédiaire possibles selon le calcul.</div>` : ""}
+        ${ritPalier() === "expert" ? html`<div class="rpAppui">Après la recherche : comparer deux démarches, dire laquelle convient aux nombres et vérifier.</div>` : ""}</div>`;
+}
 /** Le rituel de calcul mental explicité : objectif, procédure (« Comment je fais ? »), série de cartes. */
 const RitCalcul = {
   VALEURS: [6, 7, 8, 9, 10, 11, 12],
@@ -105,7 +132,8 @@ const RitCalcul = {
       reg = this.reglages(),
       lance = RitSerie.arme("calcul") && reg.minuteur > 0;
     const cartes = data.cartes.map(carte => ritCarteCalcul(carte, contexte.aide)),
-      exemple = ritCarteCalcul(data.exemple);
+      exemple = ritCarteCalcul(data.exemple),
+      reponseDeLExempleHtml = exemple.reponse;
     RitCartes.monter($("#ritZone"), {
       remplace: true,
       taillePolice: cartes.length > 9 ? 2 : 2.3,
@@ -119,12 +147,7 @@ const RitCalcul = {
           titre: "Calcul mental",
           grille: data.cartes.map(carte => nombreALaFrancaise(carte.reponse)),
         }),
-      tete: `<div class="rituelCalculTete"><div class="rituelCalculObjectif"><span class="rituelCalculEtiquette">${config.mode === "revoir" ? "Révisions" : "Objectif"}</span>${config.mode === "revoir" ? "Retrouver et choisir parmi les procédures déjà enseignées" : esc(defaut.nom)}</div>
-        ${ProcedurePanneau.bouton(id)}
-        ${config.mode === "apprendre" ? `<div class="rituelCalculExemple"><span class="rituelCalculEtiquette">Exemple expliqué</span>${exemple.reponse}<small>${exemple.explication}</small></div>` : config.mode === "entrainer" ? `<details class="rpModele"><summary>Un exemple pour aider</summary>${exemple.reponse}<small>${exemple.explication}</small></details>` : ""}
-        ${data.limite && data.jusqua > data.limite ? `<div class="rpAppui rpLim">« Nombres jusqu'à ${nombreALaFrancaise(data.limite)} » est trop petit pour ${config.mode === "revoir" ? "ces objectifs" : "cet objectif"} : cette série va jusqu'à ${nombreALaFrancaise(data.jusqua)}.</div>` : ""}
-        ${contexte.aide ? `<div class="rpAppui">Appui : ${esc(defaut.pre)} · Jetons, doigts ou trace intermédiaire possibles selon le calcul.</div>` : ""}
-        ${ritPalier() === "expert" ? '<div class="rpAppui">Après la recherche : comparer deux démarches, dire laquelle convient aux nombres et vérifier.</div>' : ""}</div>`,
+      tete: teteDuCalcul({ config, contexte, defaut, exemple, data, id }),
       cartes,
       /** Tire une nouvelle série d'opérations et redessine. */
       regen: () => {
@@ -139,7 +162,7 @@ const RitCalcul = {
           titre: "Calcul mental · " + data.nom,
           consigne: "Calcule, puis vérifie.",
           cartes,
-          tete: config.mode === "apprendre" ? `<p>Exemple : ${exemple.reponse}</p>` : "",
+          tete: config.mode === "apprendre" ? html`<p>Exemple : ${html.brut(reponseDeLExempleHtml)}</p>` : "",
         }),
     });
     if (lance) RitCartes.chrono(); // le minuteur part avec la nouvelle série

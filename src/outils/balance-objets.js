@@ -45,15 +45,15 @@ const FORMES = {
 
 /** Le dessin d'un objet de la Balance en pictogramme autonome (réserve de jetons, fantôme du glisser).
  *  @param {string} emoji l'identifiant de l'objet ; @returns {string} un `<svg>`, ou le texte tel quel si l'objet est inconnu */
-const iconeObjet = emoji =>
+const iconeObjetHtml = emoji =>
   FORMES[emoji]
     ? `<svg class="balDes" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${FORMES[emoji]}</svg>`
     : emoji;
 /** Le dessin d'un objet posé sur un plateau (dans le dessin de la scène), centré en (x, y).
  *  @param {string} emoji l'identifiant ; @param {number} x ; @param {number} y ; @returns {string} un `<svg>` imbriqué */
-const dessinObjet = (emoji, x, y) =>
+const dessinObjetHtml = (emoji, x, y) =>
   FORMES[emoji]
     ? `<svg class="balDes" x="${x - 14}" y="${y - 14}" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">${FORMES[emoji]}</svg>`
     : `<text x="${x}" y="${y}" class="balEmo" style="font-size:24px">${emoji}</text>`;
 
-export { iconeObjet, dessinObjet };
+export { iconeObjetHtml, dessinObjetHtml };

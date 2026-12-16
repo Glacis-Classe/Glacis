@@ -65,7 +65,7 @@
 .metiersHistoriqueSemaine {
   border: 1px solid var(--line);
   background: var(--soft);
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   padding: 0.05rem 0.45rem;
   font: inherit;
   font-size: max(0.85rem, 13px);
@@ -94,7 +94,7 @@
 .mhPlus {
   border: 2px dashed var(--line);
   background: none;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   width: 2rem;
   height: 1.8rem;
   color: var(--muted);
@@ -108,7 +108,7 @@
   font-size: max(0.75rem, 13px);
   background: var(--accent);
   color: #fff;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   padding: 0.05rem 0.35rem;
 }
 .tag small {

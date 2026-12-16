@@ -27,7 +27,7 @@
 .fenetreDialogue textarea {
   width: 100%;
   font-family: inherit;
-  background: #fff;
+  background: var(--rf-blanc);
 }
 .fenetreDialogue textarea {
   resize: vertical;
@@ -71,7 +71,7 @@
   position: relative;
   border: 2px solid var(--line);
   background: var(--paper);
-  border-radius: 2rem;
+  border-radius: var(--rf-r-xl);
   padding: 0.35rem 0.9rem;
   font-size: 1rem;
   white-space: nowrap;

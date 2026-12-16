@@ -260,5 +260,9 @@ bloc("réglages : proposer des dates pour un découpage ne change pas celui qui 
   const d3 = R.datesPour(L, 3),
     d2 = R.datesPour(L, 2);
   egal([d3.length, d2.length, L.nombrePeriodes], [3, 2, 5]);
-  egal((R.periodesHtml(3, d3).match(/data-decoupage-debut=/g) || []).length, 3, "une ligne de dates par période");
+  egal(
+    (String(R.periodesHtml(3, d3)).match(/data-decoupage-debut=/g) || []).length,
+    3,
+    "une ligne de dates par période"
+  );
 });

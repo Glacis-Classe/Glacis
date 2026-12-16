@@ -11,7 +11,7 @@
    Pourquoi ainsi : le bâton montre une table comme des bonds réguliers sur une ligne (la droite graduée des multiples),
      ce que la table de Pythagore ne montre pas ; les cartes cachées en font un jeu de mémoire sans rien écrire.
      Mouvements par coeur/physique.js, comme les autres outils à manipuler. */
-import { $ } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Physique } from "../coeur/physique.js";
 import { Panneaux } from "../coeur/panneaux.js";
@@ -54,23 +54,22 @@ const BatonDesNombres = {
     this.montres = new Set([0]);
     this.position = 0;
     this.designe = null;
-    corps.innerHTML =
-      `<div class="multiplicationEnsemble mbMode">
+    corps.innerHTML = html`<div class="multiplicationEnsemble mbMode">
       <div class="tmBar mbOptions"><span class="small">Table de :</span>${TABLES.map(
         table =>
-          `<button type="button" class="tmChip${table === this.table ? " on" : ""}" data-table="${table}" aria-label="Table de ${table}">${table}</button>`
-      ).join("")}
+          html`<button type="button" class="tmChip${table === this.table ? " on" : ""}" data-table="${table}" aria-label="Table de ${table}">${table}</button>`
+      )}
         <span class="mbDroite">
-          <button type="button" class="btnIc" id="mbMontrer" title="Tout montrer" aria-label="Tout montrer">${svg("oeil")}</button>
-          <button type="button" class="btnIc" id="mbCacher" title="Tout cacher" aria-label="Tout cacher">${svg("cache")}</button>
-          <button type="button" class="btnIc" id="mbHasard" title="Un repère au hasard, à trouver" aria-label="Un repère au hasard">${svg("de")}</button>
+          <button type="button" class="btnIc" id="mbMontrer" title="Tout montrer" aria-label="Tout montrer">${html.brut(svg("oeil"))}</button>
+          <button type="button" class="btnIc" id="mbCacher" title="Tout cacher" aria-label="Tout cacher">${html.brut(svg("cache"))}</button>
+          <button type="button" class="btnIc" id="mbHasard" title="Un repère au hasard, à trouver" aria-label="Un repère au hasard">${html.brut(svg("de"))}</button>
         </span></div>
-      <div class="mbScene"><div class="mbBaton" id="mbBaton" style="--mbPartA:${COULEURS_DES_PARTS[0]};--mbPartB:${COULEURS_DES_PARTS[1]}">${this.batonHtml()}</div>` +
-      `<p class="mbEgalite" id="mbEgalite"></p></div></div>`;
+      <div class="mbScene"><div class="mbBaton" id="mbBaton" style="--mbPartA:${COULEURS_DES_PARTS[0]};--mbPartB:${COULEURS_DES_PARTS[1]}">${this.batonHtml()}</div><p class="mbEgalite"
+        id="mbEgalite"></p></div></div>`;
     Panneaux.capsule(
       fenetre,
-      `<button type="button" class="btnIc" id="mbReculer" title="Reculer d'un bond (flèche gauche)" aria-label="Reculer d'un bond">${svg("precedent")}</button>
-       <button type="button" class="btn actionPrincipale" id="mbAvancer" title="Avancer d'un bond (flèche droite)">Avancer${svg("suivant", "iconeSvg iconeDansTexte")}</button>`
+      html`<button type="button" class="btnIc" id="mbReculer" title="Reculer d'un bond (flèche gauche)" aria-label="Reculer d'un bond">${html.brut(svg("precedent"))}</button>
+       <button type="button" class="btn actionPrincipale" id="mbAvancer" title="Avancer d'un bond (flèche droite)">Avancer${html.brut(svg("suivant", "iconeSvg iconeDansTexte"))}</button>`
     );
     this.brancher(fenetre);
     this.dessiner();
@@ -92,13 +91,13 @@ const BatonDesNombres = {
 
   /** Le bâton : dix parts, onze repères avec leur carte et leur « × n », et le pion. */
   batonHtml() {
-    const parts = Array.from({ length: NOMBRE_DE_BONDS }, () => '<span class="mbPart"></span>').join("");
-    const reperes = Array.from({ length: NOMBRE_DE_BONDS + 1 }, (_, rang) => this.repereHtml(rang)).join("");
-    return `<div class="mbBarre">${parts}</div>${reperes}<span class="mbPion" id="mbPion"></span>`;
+    const parts = Array.from({ length: NOMBRE_DE_BONDS }, () => html`<span class="mbPart"></span>`);
+    const reperes = Array.from({ length: NOMBRE_DE_BONDS + 1 }, (_, rang) => this.repereHtml(rang));
+    return html`<div class="mbBarre">${parts}</div>${reperes}<span class="mbPion" id="mbPion"></span>`;
   },
   /** Un repère : sa carte (dos « ? », face : le multiple) et son « × n ». */
   repereHtml(rang) {
-    return `<span class="mbRepere" style="left: ${this.placeDuRepere(rang)}">
+    return html`<span class="mbRepere" style="left: ${this.placeDuRepere(rang)}">
       <button type="button" class="mbCarte" data-rang="${rang}" aria-label="Carte du repère ${rang}">
         <span class="mbFaces"><span class="mbFace mbDos">?</span><span class="mbFace mbAvant"></span></span>
       </button><span class="mbFois">× ${rang}</span></span>`;
@@ -148,11 +147,11 @@ const BatonDesNombres = {
     const egalite = $("#mbEgalite", this.corps),
       rang = this.designe ?? this.position;
     if (rang === 0 && this.designe === null) {
-      egalite.innerHTML = "&nbsp;"; // pion au départ : rien à écrire, la place reste réservée
+      egalite.innerHTML = html.brut("&nbsp;"); // pion au départ : rien à écrire, la place reste réservée
       return;
     }
     const cache = this.montres.has(rang) ? "" : " cache";
-    egalite.innerHTML = `${this.table} × ${rang} = <span class="mbResultat${cache}">${this.table * rang}</span>`;
+    egalite.innerHTML = html`${this.table} × ${rang} = <span class="mbResultat${cache}">${this.table * rang}</span>`;
   },
 
   /** Change de table : toutes les cartes se recachent et le pion revient au départ ; la table est gardée. */

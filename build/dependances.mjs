@@ -1,10 +1,10 @@
 /* Dépendances exactes entre les modules de src/ (audit de lisibilité).
 
        npm install                      une fois (outils de contrôle : acorn, eslint-scope, estraverse ; voir package.json)
-       node build/dependances.mjs       affiche le résumé et écrit build/dependances-mesures.json
+       node build/dependances.mjs       affiche le résumé
        node build/dependances.mjs --liens journee/rendu.js     ce que ce module emploie, et qui l'emploie
 
-   Contrairement à build/lisibilite.py (repérage par motifs), chaque module est lu par un véritable analyseur JavaScript :
+   Contrairement à un repérage par motifs, chaque module est lu par un véritable analyseur JavaScript :
    les chiffres sont exacts. La construction de la page (build/construire.py) n'a pas besoin de cet outil.
 
    Pour chaque module :
@@ -375,7 +375,6 @@ if (i > 0) {
     );
   process.exit(0);
 }
-fs.writeFileSync(path.join(RACINE, "build", "dependances-mesures.json"), JSON.stringify(R, null, 1), "utf8");
 console.log(
   `${R.modules} modules, ${R.noms} noms au premier niveau (${R.nomsEnDouble.length} en double, ${R.nomsJamaisEmployesAilleurs} jamais employés hors de leur module)`
 );
@@ -391,4 +390,3 @@ console.log(
 console.log(
   `Couches proposées : socle ${R.couches.socle}, fonctions ${R.couches.fonctions}, haut ${R.couches.haut} ; liens du socle vers le reste : ${R.couches.liensDuSocleVersLeReste.length} ; liens vers le haut : ${R.couches.liensVersLeHaut.length} ; plus grande boucle des fonctions seules : ${R.couches.bouclesDesFonctionsSeules[0] || 0}`
 );
-console.log("Mesures écrites : build/dependances-mesures.json");

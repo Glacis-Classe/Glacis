@@ -3,6 +3,11 @@
    (.motEnseignantRemplacant, .rmp h3) et une règle d'applis (.appli .btn.mini).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --outils-perso-blanc: #ffffff;
+  --outils-perso-rayon-m: var(--rf-r-m);
+}
 .grilleOutils {
   display: grid;
 }
@@ -24,7 +29,7 @@
 }
 .boutonModifierOutil:hover {
   background: var(--accent);
-  color: #fff;
+  color: var(--outils-perso-blanc);
 }
 .carteOutil.carteNouvelle {
   color: var(--muted);
@@ -41,7 +46,7 @@
 }
 .editeurOutil input[type="text"] {
   font: inherit;
-  background: #fff;
+  background: var(--outils-perso-blanc);
   width: 100%;
 }
 .editeurOutilIcones {
@@ -52,7 +57,7 @@
 .editeurOutilIcones button {
   height: 3.1rem;
   border: 2px solid var(--line);
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   font-size: 1.6rem;
   display: grid;
@@ -62,20 +67,20 @@
 .editeurOutilIcones button.on {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--outils-perso-blanc);
 }
 .editeurOutilOnglet {
   display: flex;
   gap: 0.6rem;
   align-items: center;
   border: 2px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--outils-perso-rayon-m);
   padding: 0.45rem 0.6rem;
 }
 .editeurOutilOnglet .vignetteImage {
   width: 7rem;
   height: 4.4rem;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   background: var(--soft) center/contain no-repeat;
   flex: none;
   display: grid;
@@ -103,7 +108,7 @@
   width: 3.4rem;
   height: 3.4rem;
   background: var(--accent);
-  color: #fff;
+  color: var(--outils-perso-blanc);
   display: grid;
   place-items: center;
   font-size: 2.1rem;
@@ -115,7 +120,7 @@
 .motEnseignantRemplacant {
   background: #fff8e1;
   border: 1px solid #e9c45a;
-  border-radius: 0.8rem;
+  border-radius: var(--outils-perso-rayon-m);
   padding: 0.7rem 1rem;
   line-height: 1.45;
 }

@@ -6,7 +6,7 @@
 /* ---------- v3.1 : documents dans l'en-tête ---------- */
 #chipDocs {
   position: relative;
-  border-radius: 2rem;
+  border-radius: var(--rf-r-xl);
   padding: 0.3rem 0.85rem;
   display: flex;
   align-items: center;
@@ -30,7 +30,7 @@
   font-size: 1rem;
   color: #fff;
   background: #2b5797;
-  border-radius: 0.3rem;
+  border-radius: var(--rf-r-s);
   padding: 0 0.4rem;
 }
 .documentVignetteTexte i {

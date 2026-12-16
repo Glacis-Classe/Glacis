@@ -210,24 +210,25 @@ EdtXlsx.declarerPartie({
     const { ch: colonneHeures, max } = this.grilleColonneHeures(lignes, ligneEntete, premiere);
     if (colonneHeures < 0) return null;
     const plages = this.grillePlages(lignes, ligneEntete, colonneHeures, premiere, max);
-    const fus = lignes.fusions || [],
-      alertes = [],
+    const alertes = [],
       jours = {};
     for (const [colonneTexte, j] of Object.entries(colonnes)) {
-      const colonne = +colonneTexte;
-      for (const [numeroLigne, creneauHeures] of plages) {
-        const fusion = fus.find(zoneFusionnee => dansLaFusion(zoneFusionnee, numeroLigne, colonne));
-        if (fusion && fusion.r1 !== numeroLigne) continue; // suite d'une case fusionnée vers le bas : déjà lue
-        const cellule = fusion ? lignes[fusion.r1]?.[fusion.c1] : lignes[numeroLigne]?.[colonne];
-        if (cellule == null || String(cellule).trim() === "") continue;
-        const fin = finDeLaCase(plages, numeroLigne, fusion, creneauHeures.fin);
-        for (const x of this.caseGrille(String(cellule), creneauHeures.debut, fin))
+      for (const [numeroLigne, creneauHeures] of plages)
+        for (const x of this.creneauxDeLaCase(lignes, plages, numeroLigne, +colonneTexte, creneauHeures))
           (jours[j] ||= []).push(creneauDevine(x));
-      }
     }
     if (!Object.keys(jours).length) return null;
     this.chevauchements(jours, feuille, alertes);
     return { version: 2, source: "xlsx", format: "grille", feuille, jours, variantes: null, types: null, alertes };
+  },
+  /** Les activités écrites dans la case d'un jour et d'une plage (aucune si la case est vide ou suit une fusion). */
+  creneauxDeLaCase(lignes, plages, numeroLigne, colonne, creneauHeures) {
+    const fusion = (lignes.fusions || []).find(zoneFusionnee => dansLaFusion(zoneFusionnee, numeroLigne, colonne));
+    if (fusion && fusion.r1 !== numeroLigne) return []; // suite d'une case fusionnée vers le bas : déjà lue
+    const cellule = fusion ? lignes[fusion.r1]?.[fusion.c1] : lignes[numeroLigne]?.[colonne];
+    if (cellule == null || String(cellule).trim() === "") return [];
+    const fin = finDeLaCase(plages, numeroLigne, fusion, creneauHeures.fin);
+    return this.caseGrille(String(cellule), creneauHeures.debut, fin);
   },
   /* les plages, ligne par ligne ; une heure seule finit à l'heure de la colonne voisine (« Début », « Fin »), sinon au
      début de la ligne suivante */

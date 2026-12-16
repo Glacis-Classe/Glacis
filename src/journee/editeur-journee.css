@@ -1,6 +1,10 @@
 /* Journée : éditeur des créneaux et rapport.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --editeur-blanc: #fff;
+}
 /* éditeur de journée, rapport */
 .ep,
 .panneauEnColonne {
@@ -39,7 +43,7 @@
 .ligneCreneauEditeur select {
   font-family: inherit;
   min-width: 0;
-  background: #fff;
+  background: var(--editeur-blanc);
 }
 .ligneCreneauEditeur .btn {
   padding: 0.2rem 0;
@@ -61,9 +65,9 @@
   flex: 1;
   overflow: auto;
   min-height: 0;
-  background: #fff;
+  background: var(--editeur-blanc);
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   padding: 0.6rem 1rem;
   font-size: 0.95rem;
 }

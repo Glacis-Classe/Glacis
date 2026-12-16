@@ -14,7 +14,7 @@
      est coupée en étapes, dans le même ordre d'écriture dans la page. */
 import { Crochets } from "../coeur/crochets.js";
 import { Application } from "../coeur/application.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import {
   dateCourte,
   dateTexte,
@@ -76,9 +76,9 @@ function appelAttenduA(date) {
 const absentsTexte = nombreAbsents => `${nombreAbsents} absent${nombreAbsents > 1 ? "s" : ""}`;
 /* le bouton des présents dans la barre de menus : présents, absents, un point si l'appel reste à valider */
 function htmlPuceAppel(presents, nombreAbsents, resteAValider) {
-  const absentsHtml = nombreAbsents ? ` <span class="abs">· ${absentsTexte(nombreAbsents)}</span>` : "",
-    point = resteAValider ? '<i class="pt" title="Appel pas encore validé"></i>' : "";
-  return `${svg("eleves")}<b>${presents}</b><span class="bmTxt"> présents</span>${absentsHtml}${point}`;
+  const absentsHtml = nombreAbsents ? html` <span class="abs">· ${absentsTexte(nombreAbsents)}</span>` : "",
+    point = resteAValider ? html`<i class="pt" title="Appel pas encore validé"></i>` : "";
+  return html`${html.brut(svg("eleves"))}<b>${presents}</b><span class="bmTxt"> présents</span>${absentsHtml}${point}`;
 }
 /* la bulle du bouton des présents */
 function bullePuceAppel(presents, nombreAbsents, resteAValider) {
@@ -100,9 +100,7 @@ function rendreEntete() {
     champDate.title = `${majuscule(temps)} · ouvrir les activités autour de la date`;
     champDate.setAttribute("aria-label", champDate.title);
   }
-  $("#dateTags").innerHTML = Calendrier.tags(date)
-    .map(tag => Calendrier.tagHtml(tag))
-    .join("");
+  $("#dateTags").innerHTML = html`${Calendrier.tags(date).map(tag => Calendrier.tagHtml(tag))}`;
   $("#horlogeBandeau").textContent = `${date.getHours()} h ${String(date.getMinutes()).padStart(2, "0")}`;
   const n = inscritsAuj().length,
     nombreAbsents = absents().filter(absent => inscritLe(absent, texteDeLaDate(date))).length;
@@ -114,10 +112,10 @@ function rendreEntete() {
   $("#chipPresents").classList.toggle("todo", resteAValider);
   const puce = $("#chipPresents"),
     presents = n - nombreAbsents,
-    html = htmlPuceAppel(presents, nombreAbsents, resteAValider);
-  if (puce._html !== html) {
-    puce._html = html;
-    puce.innerHTML = html;
+    contenu = String(htmlPuceAppel(presents, nombreAbsents, resteAValider));
+  if (puce._html !== contenu) {
+    puce._html = contenu;
+    puce.innerHTML = contenu;
     puce.title = bullePuceAppel(presents, nombreAbsents, resteAValider);
     puce.setAttribute("aria-label", puce.title);
   }
@@ -152,9 +150,9 @@ function rendreJournee(force) {
   dessinerJournee(force);
   const e = etatJournee();
   if (e.type === "apres" && !e.apercu) {
-    $("#friseTitre").innerHTML = `La journée du <span>${JOURS[maintenant().getDay()]}</span> est finie`;
+    $("#friseTitre").innerHTML = html`La journée du <span>${JOURS[maintenant().getDay()]}</span> est finie`;
     $("#nowHint").innerHTML =
-      `<span class="small">Le bilan du jour et la préparation de demain se font dans l'onglet « Préparer ».</span>`;
+      html`<span class="small">Le bilan du jour et la préparation de demain se font dans l'onglet « Préparer ».</span>`;
   }
   Crochets.annoncer("journee:rendu", e);
   Lignage.caler($("#now"));
@@ -225,7 +223,7 @@ function dessinerHorsClasse(e, date, zones) {
     const bouton = el(
       "button",
       { class: "btn", onclick: () => Deroule.precedente() },
-      `${svg("precedent")} Revenir à la dernière activité`
+      html`${html.brut(svg("precedent"))} Revenir à la dernière activité`
     );
     zones.btns.append(bouton);
   }
@@ -240,8 +238,8 @@ function listeHorsClasse(e, j) {
 /* hors de la classe, le titre de la frise */
 function titreFriseHorsClasse(e, date, j) {
   if (e.type === "apres")
-    return `Bilan de la journée du <span>${JOURS[date.getDay()]}</span> <span class="small" style="color:var(--muted)">(cliquer sur une activité pour corriger)</span>`;
-  return j ? `Prochain jour de classe : <span>${dateTexte(j)}</span>` : "Aucun jour de classe prévu";
+    return html`Bilan de la journée du <span>${JOURS[date.getDay()]}</span> <span class="small" style="color:var(--muted)">(cliquer sur une activité pour corriger)</span>`;
+  return j ? html`Prochain jour de classe : <span>${dateTexte(j)}</span>` : "Aucun jour de classe prévu";
 }
 /* le nom d'un jour sans classe : celui du calendrier s'il en a un, sinon « Pas de classe » ou « Pas d'école » */
 function nomDuJourSansClasse(date) {
@@ -278,7 +276,7 @@ function dessinerEnCours(e, date, zones) {
     liste,
     iCours: e.i,
     dListe: e.jour || date,
-    titreFrise: `<span>${majuscule(JOURS[date.getDay()])}</span> ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}<small class="friseSous">Programme de la journée</small>`,
+    titreFrise: html`<span>${majuscule(JOURS[date.getDay()])}</span> ${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS[date.getMonth()]}<small class="friseSous">Programme de la journée</small>`,
   };
   const creneau = liste[e.i],
     n = liste[e.i + 1];
@@ -302,8 +300,8 @@ function dessinerEnCours(e, date, zones) {
 function carteEnCeMoment(e, date, zones, creneau) {
   const detail = zones.detail;
   rendreCarte("now", creneau, etiquetteDuMoment(e));
-  $("#nowHeure").innerHTML =
-    `Prévu : ${esc(plage(creneau))}${lieuTexte(creneau) ? `<span class="nowLi"> · ${esc(lieuTexte(creneau))}</span>` : ""}`; // le lieu ne se coupe pas
+  const lieu = lieuTexte(creneau) ? html`<span class="nowLi"> · ${lieuTexte(creneau)}</span>` : ""; // le lieu ne se coupe pas
+  $("#nowHeure").innerHTML = html`Prévu : ${plage(creneau)}${lieu}`;
   detail.innerHTML = htmlContenuDuMoment(creneau);
   const couloirsMoment = couloirs(creneau, e.jour || date);
   $("#now").classList.toggle("momentDouble", !!couloirsMoment);
@@ -331,18 +329,18 @@ function etiquetteDuMoment(e) {
 }
 /* le contenu de l'activité en cours, en gras, puis son détail ; sans contenu, le détail seul */
 function htmlContenuDuMoment(creneau) {
-  if (!creneau.contenu) return esc(creneau.detail || "");
-  const detailHtml = creneau.detail ? `<span class="detailCreneauEnCours">${esc(creneau.detail)}</span>` : "";
-  return `<b class="contenuCreneau">${esc(creneau.contenu)}</b>${detailHtml}`;
+  if (!creneau.contenu) return html`${creneau.detail || ""}`;
+  const detailHtml = creneau.detail ? html`<span class="detailCreneauEnCours">${creneau.detail}</span>` : "";
+  return html`<b class="contenuCreneau">${creneau.contenu}</b>${detailHtml}`;
 }
 /* les activités qui ont lieu en même temps (∥) : titre, horaire s'il diffère, contenu */
 function htmlEnMemeTemps(paralleles, creneau) {
-  const activites = paralleles.map(parallele => {
-    const horaire = horaireDifferent(parallele, creneau) ? ` <small>(${plage(parallele)})</small>` : "",
-      contenuHtml = parallele.contenu || parallele.detail ? ` · ${esc(parallele.contenu || parallele.detail)}` : "";
-    return `<b>${esc(parallele.titre)}</b>${horaire}${contenuHtml}`;
+  const activites = paralleles.map((parallele, i) => {
+    const horaire = horaireDifferent(parallele, creneau) ? html` <small>(${plage(parallele)})</small>` : "",
+      contenuHtml = parallele.contenu || parallele.detail ? html` · ${parallele.contenu || parallele.detail}` : "";
+    return html`${i ? " ; " : ""}<b>${parallele.titre}</b>${horaire}${contenuHtml}`;
   });
-  return `<span class="pastilleNiveau pastilleParallele">∥</span> En même temps : ${activites.join(" ; ")}`;
+  return html`<span class="pastilleNiveau pastilleParallele">∥</span> En même temps : ${activites}`;
 }
 /* sous la carte « En ce moment » : le matériel, les documents liés (un bouton chacun) et la différenciation */
 function rendreMaterielDuMoment(creneau) {
@@ -351,14 +349,14 @@ function rendreMaterielDuMoment(creneau) {
     docs = documentsLies(creneau).filter(document => !dejaJoints.has("documents/" + document.chemin)),
     mat = $("#nowMat");
   if (!(creneau.materiel || docs.length || creneau.diff)) return;
-  const materiel = creneau.materiel ? `<div><b>Matériel :</b> ${esc(creneau.materiel)}</div>` : "",
-    differenciation = creneau.diff ? `<details><summary>Différenciation</summary>${esc(creneau.diff)}</details>` : "";
-  mat.innerHTML = `${materiel}<div class="nowDocs"></div>${differenciation}`;
+  const materiel = creneau.materiel ? html`<div><b>Matériel :</b> ${creneau.materiel}</div>` : "",
+    differenciation = creneau.diff ? html`<details><summary>Différenciation</summary>${creneau.diff}</details>` : "";
+  mat.innerHTML = html`${materiel}<div class="nowDocs"></div>${differenciation}`;
   docs.forEach(document => {
     const bouton = el(
       "button",
       { class: "btn boutonDocumentCreneau" },
-      `${svg("fichier")} ${esc(document.nom.replace(/\.[^.]+$/, ""))}`
+      html`${html.brut(svg("fichier"))} ${document.nom.replace(/\.[^.]+$/, "")}`
     );
     bouton.onclick = async () => Visionneuse.ouvrirFichier(await document.h.getFile(), null, document.nom);
     $(".nowDocs", mat).append(bouton);
@@ -377,7 +375,7 @@ function boutonsSecondaires(e, zones, liste) {
           title: "Revenir à l'activité précédente (on n'a pas fini) : sa coche s'en va",
           onclick: () => Deroule.precedente(),
         },
-        `${svg("precedent")}<span>Précédente</span>`
+        html`${html.brut(svg("precedent"))}<span>Précédente</span>`
       )
     );
   // les consignes en grand ne sont pas proposées en cours double
@@ -431,10 +429,10 @@ function boutonPrincipal(e, zones, creneau, n, aVal) {
 /* le bouton principal change selon le cas : avant la première activité, aperçu, pause, activité en cours ;
    rend son texte (txt), sa bulle (titre) et son geste (f) */
 function actionPrincipale(e, creneau, n) {
-  const suivante = n ? `<span>Suivante</span>${svg("suivant")}<span>${esc(n.titre)}</span>` : "";
+  const suivante = n ? html`<span>Suivante</span>${html.brut(svg("suivant"))}<span>${n.titre}</span>` : "";
   if (e.avant)
     return {
-      txt: `${svg("suivant")}<span>Commencer</span>`,
+      txt: html`${html.brut(svg("suivant"))}<span>Commencer</span>`,
       titre: "Commencer la première activité maintenant",
       f: () => Deroule.demarrer(),
     };
@@ -453,8 +451,8 @@ function actionPrincipale(e, creneau, n) {
   const apres = n ? `à « ${n.titre} »` : "à la fin de la journée";
   return {
     txt: n
-      ? `${svg("coche")}<span>Valider</span>${svg("suivant")}<span>${esc(n.titre)}</span>`
-      : `${svg("coche")}<span>Valider et terminer la journée</span>`,
+      ? html`${html.brut(svg("coche"))}<span>Valider</span>${html.brut(svg("suivant"))}<span>${n.titre}</span>`
+      : html`${html.brut(svg("coche"))}<span>Valider et terminer la journée</span>`,
     titre: `Valider « ${creneau.titre} » (faite) et passer ${apres} : la journée n'avance que quand vous validez`,
     f: () => Deroule.valider(),
   };
@@ -469,7 +467,8 @@ function indicationHoraire(e, zones, liste, aVal) {
     const reste = liste
       .slice(e.i, indication)
       .filter(creneau => creneau.type !== "pause" && !Deroule.entree(liste.indexOf(creneau), creneau)?.statut).length;
-    hint.innerHTML = `L'horaire indique : ${indication < liste.length ? `<b>${esc(liste[indication].titre)}</b> (${plage(liste[indication])})` : "la fin de la journée"}. `;
+    const suivante = liste[indication] && html`<b>${liste[indication].titre}</b> (${plage(liste[indication])})`;
+    hint.innerHTML = html`L'horaire indique : ${suivante || "la fin de la journée"}. `;
     if (reste > 1)
       hint.append(
         el(
@@ -590,65 +589,66 @@ function colonnesDesNiveaux(creneau, autres) {
 /* le niveau (cours double) ou « en parallèle » devant un titre */
 function badgeNiveau(x) {
   if (x.niveau && coursDouble())
-    return `<span class="pastilleNiveau${x.niveau !== niveauxClasse()[0] ? " n2" : ""}">${x.niveau}</span> `;
-  return x.parallele ? `<span class="pastilleNiveau pastilleParallele">∥</span> ` : "";
+    return html`<span class="pastilleNiveau${x.niveau !== niveauxClasse()[0] ? " n2" : ""}">${x.niveau}</span> `;
+  return x.parallele ? html`<span class="pastilleNiveau pastilleParallele">∥</span> ` : "";
 }
 /* les mêmes cartes que la grille de Préparer (11 novembre 2026) : teinte et liseré de la matière (--c), horaire à côté
    du titre (sauf pour les activités côte à côte, trop étroites : leur horaire propre reste dessous) ; une activité du
    même moment que s, en = l'entrée du bilan de s */
 function carteDuMoment(x, principal, creneau, entree) {
   const noteHtml = principal && aUneNote(entree) ? MARQUE_NOTE : "",
-    titreHtml = `<div class="t">${badgeNiveau(x)}${esc(x.titre)}${lieuHtml(x)}${noteHtml}</div>`;
-  return `<div class="carteActiviteLigne${principal ? " prin" : ""}" style="--c:${couleur(x.type)}">${pictoHtml(x)}
+    titreHtml = html`<div class="t">${badgeNiveau(x)}${x.titre}${lieuHtml(x)}${noteHtml}</div>`;
+  return html`<div class="carteActiviteLigne${principal ? " prin" : ""}" style="--c:${couleur(x.type)}">${pictoHtml(x)}
       <div class="texteActivite">${titreHtml}${dessousDuMoment(x, creneau)}</div></div>`;
 }
 /* sous le titre d'une activité du même moment : son horaire s'il diffère, sinon son contenu */
 function dessousDuMoment(x, creneau) {
-  if (horaireDifferent(x, creneau)) return `<div class="d horairePropreActivite">${plage(x)}</div>`;
-  return x.contenu || x.detail ? `<div class="d">${esc(x.contenu || x.detail)}</div>` : "";
+  if (horaireDifferent(x, creneau)) return html`<div class="d horairePropreActivite">${plage(x)}</div>`;
+  return x.contenu || x.detail ? html`<div class="d">${x.contenu || x.detail}</div>` : "";
 }
 /* dans une colonne de niveau : une seule activité, son titre sur deux lignes, son horaire dessous s'il diffère ;
    plusieurs : une ligne chacune, l'heure de début devant le titre */
 function carteDeColonne(x, plusieurs, creneau, entree) {
-  const heure = plusieurs ? `<span class="heureDebutActivite">${heureTexte(minutesDepuisMinuit(x.debut))}</span>` : "",
+  const heure = plusieurs && html`<span class="heureDebutActivite">${heureTexte(minutesDepuisMinuit(x.debut))}</span>`,
     noteHtml = x._p && aUneNote(entree) ? MARQUE_NOTE : "",
     horaire =
-      !plusieurs && horaireDifferent(x, creneau) ? `<div class="d horairePropreActivite">${plage(x)}</div>` : "";
-  const ouverture = `<div class="carteActiviteLigne${x._p ? " prin" : ""}" style="--c:${couleur(x.type)}" title="${esc(x.titre)} · ${plage(x)}">`;
-  return `${ouverture}${pictoHtml(x)}
-      <div class="texteActivite"><div class="t">${heure}${esc(x.titre)}${lieuHtml(x)}${noteHtml}</div>${horaire}</div></div>`;
+      !plusieurs && horaireDifferent(x, creneau) ? html`<div class="d horairePropreActivite">${plage(x)}</div>` : "";
+  const ouverture = html`<div class="carteActiviteLigne${x._p ? " prin" : ""}" style="--c:${couleur(x.type)}" title="${x.titre} · ${plage(x)}">`;
+  return html`${ouverture}${pictoHtml(x)}
+      <div class="texteActivite"><div class="t">${heure}${x.titre}${lieuHtml(x)}${noteHtml}</div>${horaire}</div></div>`;
 }
 /* le contenu d'une ligne : l'heure et le statut, puis l'activité seule, ou les activités du même moment (en colonnes
    par niveau, ou côte à côte) */
 function htmlLigne(creneau, entree, statut, autres, lanes) {
-  const iconeStatut = statut ? `<span class="iconeStatutActivite">${statut.icone}</span>` : "",
-    h = `<div class="h">${iconeStatut}${heureTexte(minutesDepuisMinuit(creneau.debut))}</div>`;
-  if (!autres.length) return `${h}${htmlActiviteSeule(creneau, entree)}`;
+  const iconeStatutHtml = statut?.icone,
+    iconeStatut = statut ? html`<span class="iconeStatutActivite">${html.brut(iconeStatutHtml)}</span>` : "",
+    h = html`<div class="h">${iconeStatut}${heureTexte(minutesDepuisMinuit(creneau.debut))}</div>`;
+  if (!autres.length) return html`${h}${htmlActiviteSeule(creneau, entree)}`;
   if (lanes) {
-    const voies = lanes.map(voie => htmlVoie(voie, creneau, entree)).join("");
-    return `${h}<div class="activitesMemeMoment lanes" style="--nl:${lanes.length}">${voies}</div>`;
+    const voies = lanes.map(voie => htmlVoie(voie, creneau, entree));
+    return html`${h}<div class="activitesMemeMoment lanes" style="--nl:${lanes.length}">${voies}</div>`;
   }
   const cartes = [
     carteDuMoment(creneau, true, creneau, entree),
     ...autres.map(autre => carteDuMoment(autre, undefined, creneau, entree)),
   ];
-  return `${h}<div class="activitesMemeMoment">${cartes.join("")}</div>`;
+  return html`${h}<div class="activitesMemeMoment">${cartes}</div>`;
 }
 /* une activité seule sur sa ligne : picto, titre, horaire, lieu, note, puis son contenu */
 function htmlActiviteSeule(creneau, entree) {
   const noteHtml = aUneNote(entree) ? MARQUE_NOTE : "",
     aUnContenu = creneau.type !== "pause" && (creneau.contenu || creneau.detail),
-    contenuHtml = aUnContenu ? `<div class="d">${esc(creneau.contenu || creneau.detail)}</div>` : "";
-  const titreHtml = `<div class="t">${badgeNiveau(creneau)}${esc(creneau.titre)}<span class="rg">${plage(creneau)}</span>${lieuHtml(creneau)}${noteHtml}</div>`;
-  return `${pictoHtml(creneau)}
+    contenuHtml = aUnContenu ? html`<div class="d">${creneau.contenu || creneau.detail}</div>` : "";
+  const titreHtml = html`<div class="t">${badgeNiveau(creneau)}${creneau.titre}<span class="rg">${plage(creneau)}</span>${lieuHtml(creneau)}${noteHtml}</div>`;
+  return html`${pictoHtml(creneau)}
        <div class="texteActivite">${titreHtml}${contenuHtml}</div>`;
 }
 /* une colonne de niveau (cours double) ou des activités en parallèle (∥) : la pastille, puis ses activités */
 function htmlVoie(voie, creneau, entree) {
   const plusieurs = voie.l.length > 1,
-    cartes = voie.l.map(creneauVoie => carteDeColonne(creneauVoie, plusieurs, creneau, entree)).join("");
-  const pastille = `<span class="pastilleNiveau${marqueDeVoie(voie.v)}">${esc(voie.v)}</span>`;
-  return `<div class="voieNiveauLigne">${pastille}<div class="rowLs${plusieurs ? " plusieurs" : ""}">${cartes}</div></div>`;
+    cartes = voie.l.map(creneauVoie => carteDeColonne(creneauVoie, plusieurs, creneau, entree));
+  const pastille = html`<span class="pastilleNiveau${marqueDeVoie(voie.v)}">${voie.v}</span>`;
+  return html`<div class="voieNiveauLigne">${pastille}<div class="rowLs${plusieurs ? " plusieurs" : ""}">${cartes}</div></div>`;
 }
 /* la couleur de la pastille d'une colonne : en parallèle (∥), premier niveau, ou autre niveau (n2) */
 function marqueDeVoie(niveau) {
@@ -656,11 +656,12 @@ function marqueDeVoie(niveau) {
   return niveau !== niveauxClasse()[0] ? " n2" : "";
 }
 /* le picto coloré d'une activité */
-const pictoHtml = x => `<div class="pictoActivite" style="background:${couleur(x.type)}">${svg(x.icone)}</div>`;
+const pictoHtml = x =>
+  html`<div class="pictoActivite" style="background:${couleur(x.type)}">${html.brut(svg(x.icone))}</div>`;
 /* le lieu (ou l'intervenant) après un titre */
-const lieuHtml = x => (lieuTexte(x) ? ` <span class="lieuActivite">${esc(lieuTexte(x))}</span>` : "");
+const lieuHtml = x => (lieuTexte(x) ? html` <span class="lieuActivite">${lieuTexte(x)}</span>` : "");
 /* le crayon d'une activité qui a une note (de l'enseignant ou du remplaçant) */
-const MARQUE_NOTE = ' <span class="noteI" title="Note">✎</span>';
+const MARQUE_NOTE = html` <span class="noteI" title="Note">✎</span>`;
 const aUneNote = entree => entree?.note || entree?.noteRemplacant;
 /* vrai si une activité du même moment n'a pas tout à fait le même horaire */
 const horaireDifferent = (x, creneau) => x.debut !== creneau.debut || x.fin !== creneau.fin;
@@ -841,10 +842,10 @@ function rendrePastille(e) {
     n = e.sl[e.i + 1],
     temps = e.debut ? tempsActivite(creneau, e.debut) : null;
   pastille.classList.toggle("bientot", !!temps && finProche(e, temps));
-  const html = htmlPastille(e, creneau, n, temps);
-  if (pastille._html !== html) {
-    pastille._html = html;
-    pastille.innerHTML = html;
+  const contenu = String(htmlPastille(e, creneau, n, temps));
+  if (pastille._html !== contenu) {
+    pastille._html = contenu;
+    pastille.innerHTML = contenu;
     const texte = `${e.debut ? "Maintenant" : "À suivre"} : ${creneau.titre} (prévu ${plage(creneau)})${n ? ` · Ensuite : ${n.titre}` : ""}`;
     pastille.title = `${texte}. Un clic : retour à l'Accueil.`;
     pastille.setAttribute("aria-label", texte);
@@ -853,17 +854,16 @@ function rendrePastille(e) {
 }
 /* le contenu de la pastille : aperçu, activité en cours (ou à suivre), la suivante, la barre de temps */
 function htmlPastille(e, creneau, n, temps) {
-  const apercu = e.apercu ? `<b class="pastilleApercu">${svg("oeil")}Aperçu</b>` : "",
-    aSuivre = e.debut ? "" : `<span class="pjMot">À suivre :</span>`,
-    suite = n
-      ? `<span class="pastilleFleche">${svg("suivant")}</span><span class="pjSuite">${esc(n.titre)}</span>`
-      : "";
-  return `${apercu}${aSuivre}<b class="pjAct">${esc(creneau.titre)}</b>${suite}${temps ? barrePastille(temps) : ""}`;
+  const apercu = e.apercu ? html`<b class="pastilleApercu">${html.brut(svg("oeil"))}Aperçu</b>` : "",
+    aSuivre = e.debut ? "" : html`<span class="pjMot">À suivre :</span>`,
+    fleche = html`<span class="pastilleFleche">${html.brut(svg("suivant"))}</span>`,
+    suite = n && html`${fleche}<span class="pjSuite">${n.titre}</span>`;
+  return html`${apercu}${aSuivre}<b class="pjAct">${creneau.titre}</b>${suite}${temps ? barrePastille(temps) : ""}`;
 }
 /* la petite barre de temps de la pastille, rouge quand le temps prévu est dépassé */
 function barrePastille(temps) {
   const largeur = Math.min(100, (temps.ecoule / temps.prevu) * 100).toFixed(1);
-  return `<i class="pjBarre${temps.reste < 0 ? " depasse" : ""}"><i style="width:${largeur}%"></i></i>`;
+  return html`<i class="pjBarre${temps.reste < 0 ? " depasse" : ""}"><i style="width:${largeur}%"></i></i>`;
 }
 /** FIN D'ACTIVITÉ ANNONCÉE (Réglages › Emploi du temps : prefs.transition = {actif, minutes, son}, désactivée par
    défaut) : quelques minutes avant la fin prévue de l'activité en cours, la barre de temps et la carte « En ce moment »
@@ -883,10 +883,11 @@ function finProche(e, temps) {
     const cle = texteDeLaDate(e.jour || maintenant()) + "|" + (e.sl[e.i]?.id || e.i);
     if (finProche.dernier !== cle) {
       finProche.dernier = cle;
-      if (transition.son)
-        try {
-          rpSynth(SONS_RAPPEL.doux, 0.45);
-        } catch {}
+      try {
+        if (transition.son) rpSynth(SONS_RAPPEL.doux, 0.45);
+      } catch {
+        // sans conséquence : sans son, la fin de séance reste annoncée à l'écran
+      }
     }
   }
   return oui;

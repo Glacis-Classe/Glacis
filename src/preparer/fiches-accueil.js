@@ -9,7 +9,7 @@
    Pourquoi ainsi : ce qui se montre sur l'Accueil forme un tout ; à part, il garde fiches-preparation.js sous les
      1 000 lignes de code. */
 
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -22,7 +22,9 @@ import { FichesPrep, fpMin } from "./fiches-preparation.js";
 
 /* un texte de la fiche, ses retours à la ligne gardés */
 function avecRetours(texte) {
-  return esc(texte).replace(/\n/g, "<br>");
+  return html`${String(texte)
+    .split("\n")
+    .flatMap((ligne, i) => [i ? html`<br>` : "", ligne])}`;
 }
 
 /* une phase dans la barre des phases sur l'Accueil : faite, en cours ou à venir */
@@ -30,64 +32,69 @@ function boutonDePhaseHtml(phase, i, k) {
   let etat = "";
   if (i === k) etat = " on";
   else if (i < k) etat = " fait";
-  const nomHtml = esc(phase.nom || "Phase " + (i + 1));
+  const nom = phase.nom || "Phase " + (i + 1);
   const duree = +phase.duree ? " · " + fpMin(+phase.duree) : "";
-  return (
-    `<button type="button" class="ficheMaintenantPhase${etat}" data-aller-phase="${i}" ${i === k ? 'aria-current="step"' : ""} ` +
-    `title="${nomHtml}${duree} : afficher cette phase"><i>${i + 1}</i><span>${nomHtml}</span>` +
-    `${+phase.duree ? `<small>${+phase.duree}'</small>` : ""}</button>`
-  );
+  const minutes = !!+phase.duree && html`<small>${+phase.duree}'</small>`;
+  return html`<button type="button" class="ficheMaintenantPhase${etat}" data-aller-phase="${i}" ${i === k ? html`aria-current="step"` : ""} \
+title="${nom}${duree} : afficher cette phase"><i>${i + 1}</i><span>${nom}</span>${minutes}</button>`;
 }
 
 /* la barre des phases de la séance, et « Suivre l'horaire » quand on en a choisi une autre */
 function boutonsDesPhasesHtml(fiche, k, auto) {
   if (!(fiche.phases || []).length) return "";
-  const suivre = auto
-    ? ""
-    : `<button type="button" class="nfAuto" data-aller-phase="auto" title="Revenir à la phase prévue à cette heure">` +
-      `${svg("actualiser")}<span>Suivre l'horaire</span></button>`;
-  return (
-    `<div class="nfPhases" role="group" aria-label="Phases de la ` +
-    `séance">${fiche.phases.map((phase, i) => boutonDePhaseHtml(phase, i, k)).join("")}
-        ${suivre}</div>`
-  );
+  const suivre =
+    !auto &&
+    html`<button type="button" class="nfAuto" data-aller-phase="auto" title="Revenir à la phase prévue à cette heure">${html.brut(svg("actualiser"))}<span>Suivre l'horaire</span></button>`;
+  const phases = fiche.phases.map((phase, i) => boutonDePhaseHtml(phase, i, k));
+  return html`<div class="nfPhases" role="group" aria-label="Phases de la séance">${phases}
+        ${suivre}</div>`;
 }
 
 /* le bouton du minuteur d'une phase qui a une durée */
 function boutonDuMinuteurHtml() {
-  return `<button type="button" class="nfMin" title="Minuteur pour cette phase (lancé aussitôt)" aria-label="Minuteur pour cette phase">${svg("minuteur")}</button>`;
+  return html`<button type="button" class="nfMin" title="Minuteur pour cette phase (lancé aussitôt)" aria-label="Minuteur pour cette phase">${html.brut(svg("minuteur"))}</button>`;
 }
 
 /* la consigne des élèves pour la phase (le bouton « Consignes » l'affiche en grand) */
 function consigneDeLaPhaseHtml(phase) {
-  return (
-    `<div class="nfCons" title="La consigne des élèves pour cette phase : le bouton « Consignes » l'affiche en grand">` +
-    `${svg("message")}<span>${avecRetours(phase.consigne)}</span></div>`
-  );
+  return html`<div class="nfCons" title="La consigne des élèves pour cette phase : le bouton « Consignes » l'affiche en grand">\
+${html.brut(svg("message"))}<span>${avecRetours(phase.consigne)}</span></div>`;
 }
 
 /* la phase en cours : son nom, sa modalité, ce qu'il en reste, son minuteur, le rôle du maître et la consigne */
 function phaseEnCoursHtml(phase, k, reste, auto, e) {
-  let resteHtml = "";
-  if (reste != null && auto && e.debut && !e.apercu)
-    resteHtml = `<span class="nfReste">${reste < 1 ? "à terminer" : `encore ${fpMin(Math.ceil(reste))}`}</span>`;
-  return (
-    `<div class="nfPhase"><div class="ficheMaintenantPhaseTitre">` +
-    `<b>${esc(phase.nom || "Phase " + (k + 1))}</b>` +
-    `<span>${[phase.modalite, +phase.duree ? fpMin(+phase.duree) : ""].filter(Boolean).map(esc).join(" · ")}</span>
+  const aTerminer = reste != null && auto && !!e.debut && !e.apercu;
+  const resteHtml =
+    aTerminer && html`<span class="nfReste">${reste < 1 ? "à terminer" : `encore ${fpMin(Math.ceil(reste))}`}</span>`;
+  const modalites = [phase.modalite, +phase.duree ? fpMin(+phase.duree) : ""].filter(Boolean).join(" · ");
+  return html`<div class="nfPhase"><div class="ficheMaintenantPhaseTitre"><b>${phase.nom || "Phase " + (k + 1)}</b><span>${modalites}</span>
           ${resteHtml}
-          ${+phase.duree ? boutonDuMinuteurHtml() : ""}</div>
-        ${phase.role ? `<div class="nfRole">${avecRetours(phase.role)}</div>` : ""}
-        ${phase.consigne ? consigneDeLaPhaseHtml(phase) : ""}</div>`
-  );
+          ${!!+phase.duree && boutonDuMinuteurHtml()}</div>
+        ${phase.role && html`<div class="nfRole">${avecRetours(phase.role)}</div>`}
+        ${phase.consigne && consigneDeLaPhaseHtml(phase)}</div>`;
 }
 
 /* l'aide et l'enrichissement prévus par la fiche, repliés */
 function differenciationHtml(fiche) {
   if (!(fiche.aide || fiche.plus)) return "";
-  const aide = fiche.aide ? `<div><b>Pour aider :</b> ${avecRetours(fiche.aide)}</div>` : "";
-  const plus = fiche.plus ? `<div><b>Pour aller plus loin :</b> ${avecRetours(fiche.plus)}</div>` : "";
-  return `<details class="nfDiff"><summary>Différenciation</summary>${aide}${plus}</details>`;
+  const aide = fiche.aide && html`<div><b>Pour aider :</b> ${avecRetours(fiche.aide)}</div>`;
+  const plus = fiche.plus && html`<div><b>Pour aller plus loin :</b> ${avecRetours(fiche.plus)}</div>`;
+  return html`<details class="nfDiff"><summary>Différenciation</summary>${aide}${plus}</details>`;
+}
+
+/* l'extrait de la fiche sur l'Accueil : objectif, phases, phase en cours, matériel (si l'activité n'a pas le sien), différenciation */
+function extraitDeLaFicheHtml(fiche, activite, phase, k, reste, auto, e) {
+  const objectif =
+    fiche.objectif && html`<div class="nfObj"><b>Objectif</b><span>${avecRetours(fiche.objectif)}</span></div>`;
+  const materiel =
+    fiche.materiel &&
+    !activite.materiel &&
+    html`<div class="nfMat"><b>Matériel :</b> ${avecRetours(fiche.materiel)}</div>`;
+  return html`${objectif}
+      ${boutonsDesPhasesHtml(fiche, k, auto)}
+      ${phase && phaseEnCoursHtml(phase, k, reste, auto, e)}
+      ${materiel}
+      ${differenciationHtml(fiche)}`;
 }
 
 FichesPrep.declarerPartie({
@@ -188,18 +195,11 @@ FichesPrep.declarerPartie({
   /** ----- l'Accueil : l'extrait de la fiche dans « En ce moment », le matériel dans « Ensuite » ----- */
   majAccueil(e) {
     this.majEnsuite(e);
-    const corps = $("#now .nowCorps");
-    if (!corps) return;
-    let zone = $("#nowFiche");
+    if (!$("#now .nowCorps")) return;
     const activite = e.type === "cours" ? e.sl[e.i] : null,
       fiche = activite ? this.deActivite(activite) : null;
     $("#now").classList.toggle("avecFiche", !!fiche);
-    if (!fiche) {
-      zone?.remove();
-      $("#nowFicheB")?.remove();
-      this.sig = "";
-      return;
-    }
+    if (!fiche) return this.retirerLExtrait();
     this.placerBoutonDeLaFiche(fiche);
     this.laisserLaPlaceALaSeance();
     const k = this.phaseCourante(fiche, activite, e),
@@ -207,20 +207,23 @@ FichesPrep.declarerPartie({
       reste = phase ? this.restePhase(fiche, activite, e, k) : null,
       auto = this.force?.cle !== this.cle(fiche, activite, e);
     const sig = this.signatureDeLExtrait(fiche, activite, e, k, auto, reste);
+    let zone = $("#nowFiche");
     if (zone?.isConnected && sig === this.sig) return;
     this.sig = sig;
     if (!zone) {
       zone = el("div", { id: "nowFiche", class: "nowFiche" });
       $("#nowDetail").after(zone);
     }
-    zone.innerHTML = `${fiche.objectif ? `<div class="nfObj"><b>Objectif</b><span>${avecRetours(fiche.objectif)}</span></div>` : ""}
-      ${boutonsDesPhasesHtml(fiche, k, auto)}
-      ${phase ? phaseEnCoursHtml(phase, k, reste, auto, e) : ""}
-      ${fiche.materiel && !activite.materiel ? `<div class="nfMat"><b>Matériel :</b> ${avecRetours(fiche.materiel)}</div>` : ""}
-      ${differenciationHtml(fiche)}`;
+    zone.innerHTML = extraitDeLaFicheHtml(fiche, activite, phase, k, reste, auto, e);
     this.brancherBoutonsPhase(zone, fiche, activite);
     const compteMinutes = $(".nfMin", zone);
     if (compteMinutes) compteMinutes.onclick = () => this.minuteur(phase, reste);
+  },
+  /* plus de fiche pour l'activité : l'extrait et son bouton disparaissent */
+  retirerLExtrait() {
+    $("#nowFiche")?.remove();
+    $("#nowFicheB")?.remove();
+    this.sig = "";
   },
   /** Écrit le temps qui reste dans la phase. */
   minuteur(phase, reste) {
@@ -246,10 +249,10 @@ FichesPrep.declarerPartie({
       zone = el("div", { id: "nextMat", class: "nextMat" });
       conteneur.append(zone);
     }
-    const html = `<b>À sortir :</b> ${esc(mat)}`;
-    if (zone._html !== html) {
-      zone._html = html;
-      zone.innerHTML = html;
+    const contenu = html`<b>À sortir :</b> ${mat}`;
+    if (zone._html !== String(contenu)) {
+      zone._html = String(contenu);
+      zone.innerHTML = contenu;
       zone.title = `Matériel de « ${n.titre} » : ${mat}`;
     }
   },

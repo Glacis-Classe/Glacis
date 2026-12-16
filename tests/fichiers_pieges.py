@@ -293,7 +293,7 @@ async def controler_images_et_vignettes_piegees(nom, page):
                  {id:'b', type:'inconnu', x:1, y:1}, {id:'c', type:'tableau', x:450, y:12, rotation:'90deg"'}],
         regles:[{type:'separer', eleve:'Alice', autreEleve:'Bruno', force:'obligatoire'}, {type:'zone', eleve:'Alice', zone:'nulle'}, {type:'fixe', eleve:'Alice', meuble:inj, rang:1}, {type:'pirate', eleve:'x'}],
         gauchers:['Alice', 3], police:'cursive" onload="1'});
-      const d = document.createElement('div'); d.innerHTML = Plan.svg(p, {ecran:true}); document.body.append(d);
+      const d = document.createElement('div'); d.innerHTML = Plan.svgHtml(p, {ecran:true}); document.body.append(d);
       const out = {nom:p.nom, salle:p.salle, types:p.meubles.map(m => m.type), x:p.meubles.map(m => m.x), r:p.meubles.map(m => m.rotation), places:p.meubles[0].places,
         ids:p.meubles.every(m => /^[a-z0-9]+$/.test(m.id)), regles:p.regles.map(r => r.type + (r.meuble === p.meubles[0].id ? '+m' : '')), gauchers:p.gauchers, police:p.police,
         on:[...d.querySelectorAll('*')].flatMap(e => [...e.attributes]).filter(a => a.name.startsWith('on')).length, html:d.querySelectorAll('svg b, svg i, img').length};

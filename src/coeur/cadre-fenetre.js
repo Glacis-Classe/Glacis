@@ -16,13 +16,16 @@
      l'application de bureau seulement.
    Données : aucune.
    Accroches : aucune. */
-import { $ } from "./page.js";
+import { $, html } from "./page.js";
 import { svg } from "./icones.js";
 import { AppliBureau } from "./appli-bureau.js";
 
+/** Ce que Glacis demande à la fenêtre de l'application (Tauri) : chaque demande rend une promesse.
+ *  @typedef {Record<"minimize" | "toggleMaximize" | "close" | "isMaximized" | "isFullscreen" | "startDragging", () => Promise<*>>} FenetreTauri */
 /** Le cadre de la fenêtre de l'application Windows : ses trois pastilles (réduire, agrandir, fermer) dans la barre de menus. */
 const CadreFenetre = {
   actif: false,
+  /** @type {FenetreTauri | null} */
   fenetre: null,
   pointeur: "mouse",
   /* ce qui se clique dans la barre : jamais une poignée */
@@ -46,13 +49,12 @@ const CadreFenetre = {
     boutons.id = "cfBoutons";
     boutons.setAttribute("role", "group");
     boutons.setAttribute("aria-label", "Fenêtre de Glacis");
-    boutons.innerHTML =
-      `<button type="button" data-action-cadre="reduire" title="Réduire" aria-label="Réduire">${svg("fenReduire")}</button>` +
-      `<button type="button" data-action-cadre="agrandir" title="Agrandir" aria-label="Agrandir">${svg("fenAgrandir")}${svg("fenRestaurer", "iconeSvg cfRest")}</button>` +
-      `<button type="button" data-action-cadre="fermer" title="Fermer Glacis" aria-label="Fermer Glacis">${svg("fenFermer")}</button>`;
+    boutons.innerHTML = html`<button type="button" data-action-cadre="reduire" title="Réduire" aria-label="Réduire">${html.brut(svg("fenReduire"))}</button>\
+<button type="button" data-action-cadre="agrandir" title="Agrandir" aria-label="Agrandir">${html.brut(svg("fenAgrandir"))}${html.brut(svg("fenRestaurer", "iconeSvg cfRest"))}</button>\
+<button type="button" data-action-cadre="fermer" title="Fermer Glacis" aria-label="Fermer Glacis">${html.brut(svg("fenFermer"))}</button>`;
     boutons.addEventListener("click", evenement => {
-      const x = evenement.target.closest("[data-action-cadre]");
-      if (x) this.agir(x.dataset.actionCadre);
+      const x = /** @type {Element} */ (evenement.target).closest("[data-action-cadre]");
+      if (x instanceof HTMLElement) this.agir(/** @type {string} */ (x.dataset.actionCadre));
     });
     document.body.append(boutons);
     /* mousedown porte le nombre de clics (ev.detail : 2 au double-clic) ; pointerdown dit si c'est la souris : un appui au
@@ -68,10 +70,10 @@ const CadreFenetre = {
     addEventListener("resize", () => this.etat());
     this.etat();
   },
-  /** Fait l'action d'un bouton de la fenêtre (réduire, agrandir, fermer). */
+  /** Fait l'action d'un bouton de la fenêtre (réduire, agrandir, fermer). @param {string} action */
   agir(action) {
-    const fenetre = this.fenetre,
-      echec = e => console.warn("fenêtre", e);
+    const fenetre = /** @type {FenetreTauri} */ (this.fenetre), // posée par init avant les boutons
+      echec = (/** @type {*} */ e) => console.warn("fenêtre", e);
     if (action === "reduire") fenetre.minimize().catch(echec);
     else if (action === "agrandir") fenetre.toggleMaximize().catch(echec);
     else if (action === "fermer") fenetre.close().catch(echec);
@@ -92,7 +94,8 @@ const CadreFenetre = {
     bouton.title = texte;
     bouton.setAttribute("aria-label", texte);
   },
-  /* la barre de menus sert de barre de titre là où il n'y a rien à cliquer (et la bande du haut avant « Commencer ») */
+  /** La barre de menus sert de barre de titre là où il n'y a rien à cliquer (et la bande du haut avant « Commencer »).
+   *  @param {MouseEvent} evenement */
   poignee(evenement) {
     if (!this.fenetre || evenement.button !== 0 || this.pointeur !== "mouse") return;
     const cible = evenement.target;

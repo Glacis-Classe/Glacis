@@ -1,4 +1,22 @@
 /* ---------- Onglet Résultats ---------- */
+/* Couleurs de l'onglet Résultats employées à plusieurs endroits : écrites une seule fois, ici */
+:root {
+  --rs-blanc: #fff; /* blanc : texte sur une pastille de couleur, voyant */
+  --rs-vert: #28c840; /* vert « fini » : pastilles d'état, voyant du classeur lié */
+  --rs-vert-fonce: #1d6b34; /* texte vert sur fond vert clair */
+  --rs-vert-texte: #1d7a43; /* texte vert du code A et des réussites */
+  --rs-orange: #f3b33d; /* orange « à finir » */
+  --rs-brun: #7a4b00; /* texte brun sur fond jaune */
+  --rs-violet: #7a5af8; /* violet des propositions */
+  --rs-rouge-texte: #b42318; /* texte rouge du code NA */
+  --rs-jaune-fond: #fff1d6; /* fond jaune du code PA */
+  --rs-gris-fond: #eceff3; /* fond gris des absents */
+  --rs-gris-texte: #5a6470; /* texte gris des absents et des aides */
+  --rs-creme: #fff4dc; /* fond crème des encarts */
+  --rs-jaune-trait: #f1d28a; /* contour jaune des encarts */
+  --rs-alerte-texte: #9b2c2c; /* texte d'une alerte */
+  --rs-alerte-fond: #fde8e8; /* fond d'une alerte */
+}
 #vueResultats {
   display: flex;
   flex-direction: column;
@@ -36,29 +54,29 @@
   min-width: 2.1rem;
   text-align: center;
   padding: 0.05rem 0.35rem;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   font-size: max(0.85rem, 13px);
   font-weight: 800;
 }
 .v-NA {
   background: #fde3e3;
-  color: #b42318;
+  color: var(--rs-rouge-texte);
 }
 .v-PA {
-  background: #fff1d6;
+  background: var(--rs-jaune-fond);
   color: #9a5b00;
 }
 .v-A {
   background: #dff3e6;
-  color: #1d7a43;
+  color: var(--rs-vert-texte);
 }
 .v-D {
   background: #dde9fb;
   color: #1f4fa3;
 }
 .v-Abs {
-  background: #eceff3;
-  color: #5a6470;
+  background: var(--rs-gris-fond);
+  color: var(--rs-gris-texte);
 }
 /* grille de saisie */
 .rsGrilleC {
@@ -175,7 +193,7 @@
 .rsProg {
   background: var(--soft);
   padding: 0.5rem 0.7rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
 }
 .rsRemp {
   display: flex;
@@ -219,7 +237,7 @@
   font-size: 1rem;
   padding: 0.25rem 0.4rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
 }
 .resultatsCompetencesTableau select {
   margin-bottom: 0.2rem;
@@ -229,7 +247,7 @@
   font-size: max(0.85rem, 13px);
   padding: 0.15rem 0.35rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.35rem;
+  border-radius: var(--rf-r-s);
   width: 12rem;
 }
 .rsPerC {
@@ -237,7 +255,7 @@
 }
 .rsPerC .btn.on {
   background: var(--accent);
-  color: #fff;
+  color: var(--rs-blanc);
   border-color: var(--accent);
 }
 .rsLien {
@@ -262,7 +280,7 @@
 }
 .resultatsBanqueRecherche .ppSeg {
   flex-wrap: wrap;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
 }
 .rsBqL {
   max-height: 52vh;
@@ -279,7 +297,7 @@
   gap: 0.5rem;
   align-items: flex-start;
   padding: 0.25rem 0.35rem;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   cursor: pointer;
 }
 .rsBqI:hover {
@@ -293,7 +311,7 @@
 }
 .rsBqI em {
   font-size: max(0.8rem, 13px);
-  color: #1d7a43;
+  color: var(--rs-vert-texte);
 }
 /* bilan */
 .resultatsBilanClasse,
@@ -447,8 +465,8 @@
   display: inline-block;
   width: 6rem;
   height: 0.7rem;
-  background: #eceff3;
-  border-radius: 0.3rem;
+  background: var(--rs-gris-fond);
+  border-radius: var(--rf-r-s);
   vertical-align: middle;
   margin-right: 0.4rem;
   overflow: hidden;
@@ -520,12 +538,12 @@
   place-items: center;
   width: 1.45rem;
   height: 1.45rem;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   font-style: normal;
   font-weight: 900;
   font-size: max(0.85rem, 13px);
-  color: #fff;
-  background: linear-gradient(180deg, #2fa36b, #1d7a43);
+  color: var(--rs-blanc);
+  background: linear-gradient(180deg, #2fa36b, var(--rs-vert-texte));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .rsXlB {
@@ -540,17 +558,17 @@
   gap: 0.5rem;
   padding: 0.3rem 0.9rem;
   border-radius: var(--rf-r-rond);
-  color: #1d6b34;
-  background: color-mix(in srgb, #28c840 13%, rgba(255, 255, 255, 0.5));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #28c840 28%, transparent);
+  color: var(--rs-vert-fonce);
+  background: color-mix(in srgb, var(--rs-vert) 13%, rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rs-vert) 28%, transparent);
 }
 .rsXlOk::before {
   content: "";
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: #28c840;
-  box-shadow: 0 0 0.45rem #28c840;
+  background: var(--rs-vert);
+  box-shadow: 0 0 0.45rem var(--rs-vert);
 }
 /* saisie : évaluer / organiser, ajout depuis la grille, fenêtre d'une compétence */
 .rsMode button {
@@ -610,7 +628,7 @@
   gap: 0.25rem;
   padding: 0.9rem 1rem;
   text-align: left;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
 }
 .rsAjout small {
   font-weight: 400;
@@ -682,7 +700,7 @@
   font: inherit;
   text-align: left;
   padding: 0.4rem 0.6rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   cursor: pointer;
 }
 .rsApL button span {
@@ -704,12 +722,12 @@
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .resultatsEtatAppreciation.mi {
-  background: #f3b33d;
+  background: var(--rs-orange);
   box-shadow: none;
 }
 .resultatsEtatAppreciation.ok {
-  background: #28c840;
-  box-shadow: 0 0 0.35rem color-mix(in srgb, #28c840 60%, transparent);
+  background: var(--rs-vert);
+  box-shadow: 0 0 0.35rem color-mix(in srgb, var(--rs-vert) 60%, transparent);
 }
 .rsApE {
   overflow: auto;
@@ -734,7 +752,7 @@
   font-size: max(0.75rem, 13px);
   padding: 0.08rem 0.45rem;
   border-radius: var(--rf-r-rond);
-  background: color-mix(in srgb, #7a5af8 14%, transparent);
+  background: color-mix(in srgb, var(--rs-violet) 14%, transparent);
   color: #5b3fd6;
 }
 .rsApC {
@@ -773,7 +791,7 @@
   max-width: 22rem;
   padding: 0.1rem 0.3rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   color: var(--muted);
 }
@@ -783,7 +801,7 @@
   font-variant-numeric: tabular-nums;
 }
 .rsCpt.haut {
-  color: #b42318;
+  color: var(--rs-rouge-texte);
   font-weight: 700;
 }
 .rsApD {
@@ -812,7 +830,7 @@
 }
 .rsApK > .ppSeg {
   flex-wrap: wrap;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   margin-bottom: 0.6rem;
 }
 .rsApTab {
@@ -850,11 +868,11 @@
   font-weight: 700;
 }
 .rsCpl.ok {
-  color: #1d6b34;
-  background: color-mix(in srgb, #28c840 14%, transparent);
+  color: var(--rs-vert-fonce);
+  background: color-mix(in srgb, var(--rs-vert) 14%, transparent);
 }
 .rsLsuA {
-  box-shadow: inset 0 0 0 2px #f3b33d;
+  box-shadow: inset 0 0 0 2px var(--rs-orange);
 }
 #vueResultats .ppSous .btn svg {
   width: 1.1rem;
@@ -874,7 +892,7 @@
 }
 .resultatsGroupeChamps {
   border: 1.5px solid var(--line);
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   padding: 0.3rem 0.9rem 0.7rem;
   margin: 0.6rem 0;
 }
@@ -922,7 +940,7 @@
   font-size: 0.92rem;
   padding: 0.2rem 0.4rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   color: inherit;
 }
@@ -932,15 +950,15 @@
   gap: 0.2rem;
 }
 .rsAccB .btn.on {
-  background: #7a5af8;
-  border-color: #7a5af8;
-  color: #fff;
+  background: var(--rs-violet);
+  border-color: var(--rs-violet);
+  color: var(--rs-blanc);
 }
 .rsLsuM {
   padding: 0.4rem 0.8rem;
-  border-radius: 0.7rem;
-  background: #fff4dc;
-  color: #7a4b00;
+  border-radius: var(--rf-r-s);
+  background: var(--rs-creme);
+  color: var(--rs-brun);
 }
 /* bilan : appréciations */
 .rsApB {
@@ -950,7 +968,7 @@
 }
 .rsApG {
   border: 1.5px solid var(--line);
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   padding: 0.6rem 0.9rem;
   margin-top: 0.6rem;
 }
@@ -985,9 +1003,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: #7a4b00;
+  color: var(--rs-brun);
   background: linear-gradient(180deg, #fff7e0, #ffeec2);
-  border-color: #f1d28a;
+  border-color: var(--rs-jaune-trait);
 }
 .rsApO .rsProp svg,
 .rsPropTous svg,
@@ -1008,9 +1026,9 @@
 .rsPropP {
   margin: 0.35rem 0 0.2rem;
   padding: 0.55rem 0.8rem 0.6rem;
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   background: #fffaf0;
-  border: 1.5px solid #f1d28a;
+  border: 1.5px solid var(--rs-jaune-trait);
   box-shadow: 0 0.3rem 0.9rem rgba(122, 75, 0, 0.08);
   animation: rsPropIn 0.18s ease-out;
 }
@@ -1028,13 +1046,13 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: #7a4b00;
+  color: var(--rs-brun);
 }
 .rsPropT {
   margin: 0.35rem 0;
   font-size: 1rem;
   line-height: 1.45;
-  color: var(--ink, #1d2733);
+  color: var(--ink);
 }
 .rsPropR {
   margin: 0.2rem 0 0.45rem;
@@ -1057,7 +1075,7 @@
 .resultatsAmorceChoix optgroup {
   font-style: normal;
   font-weight: 700;
-  color: #5a6470;
+  color: var(--rs-gris-texte);
 }
 .resultatsAmorceChoix option {
   font-weight: 400;
@@ -1088,7 +1106,7 @@
   font-size: 0.95rem;
   padding: 0.25rem 0.45rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   color: inherit;
 }
@@ -1100,7 +1118,7 @@
   font-size: 0.95rem;
   padding: 0.2rem 0.35rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   color: inherit;
   text-align: right;
@@ -1125,7 +1143,7 @@
   gap: 0.35rem 0.9rem;
   align-items: center;
   padding: 0.5rem 0.7rem;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   background: var(--soft);
 }
 .rsExI {
@@ -1162,14 +1180,14 @@
 }
 /* pastilles « à finir » */
 .rsFin.on {
-  background: #fff1d6;
-  border-color: #f3b33d;
-  color: #7a4b00;
+  background: var(--rs-jaune-fond);
+  border-color: var(--rs-orange);
+  color: var(--rs-brun);
 }
 .rsRappel {
   border: 0;
-  background: #fff4dc;
-  color: #7a4b00;
+  background: var(--rs-creme);
+  color: var(--rs-brun);
   border-radius: var(--rf-r-rond);
   padding: 0.15rem 0.7rem;
   font: inherit;
@@ -1217,7 +1235,7 @@
   font-size: 0.95rem;
   padding: 0.2rem 0.3rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   color: inherit;
 }
@@ -1226,7 +1244,7 @@
   height: 2rem;
   padding: 0.1rem;
   border: 1.5px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: var(--rf-r-s);
   background: var(--paper);
   cursor: pointer;
 }
@@ -1240,7 +1258,7 @@
   align-items: center;
   justify-content: center;
   padding: 0.15rem 0.35rem;
-  color: #9b2c2c;
+  color: var(--rs-alerte-texte);
   background: transparent;
   border-color: transparent;
   opacity: 0.55;
@@ -1251,7 +1269,7 @@
 }
 .rsApO .rsSup:hover {
   opacity: 1;
-  background: #fde8e8;
+  background: var(--rs-alerte-fond);
   border-color: #f3b4b4;
 }
 .rsApC.vide .rsSup {
@@ -1261,8 +1279,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: #9b2c2c;
-  background: linear-gradient(180deg, #fff5f5, #fde8e8);
+  color: var(--rs-alerte-texte);
+  background: linear-gradient(180deg, #fff5f5, var(--rs-alerte-fond));
   border-color: #f3c0c0;
   margin-left: 0.4rem;
 }

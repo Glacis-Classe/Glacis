@@ -17,7 +17,7 @@
      secoue, un message dit pourquoi, le bloc revient) ; un bloc glissé dans la colonne juste à sa droite se casse en 10 blocs
      du rang inférieur (animation « 1 font 10 ») ; un bloc du tableau glissé hors du tableau, ou rendu à la réserve, est retiré ;
      le 10ᵉ bloc d'une colonne la signale et propose « 10 font 1 » (jamais de groupement automatique : c'est l'élève qui groupe). */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -41,7 +41,7 @@ function enTeteDeClasse(groupe) {
   if (groupe.n < 3 && groupe.classe > 0) nomDeLaClasse = NUM_CLASSES[groupe.classe];
   if (estDecimale) nomDeLaClasse = "partie décimale";
   const classe = estDecimale ? "dec" : "numeroClasse" + (groupe.classe % 2);
-  return `<th colspan="${groupe.n}" class="${classe}">${nomDeLaClasse}</th>`;
+  return html`<th colspan="${groupe.n}" class="${classe}">${nomDeLaClasse}</th>`;
 }
 /* un exemple de nombre entier à placer, à la taille du tableau */
 const exempleEntier = nombreEntieres => (nombreEntieres > 3 ? "4 507" : "35");
@@ -203,22 +203,19 @@ const Numeration = {
     const preferences = this.prefs(),
       niveau = this.niv(),
       pas = (k, n) =>
-        `<span class="pasApas"><button type="button" class="btnIc" data-pas="${k},-1" aria-label="${n} : une de moins" title="Une de moins">${svg("moins")}</button>` +
-        `<b>${k === "ent" ? this.ent() : this.dec()}</b>` +
-        `<button type="button" class="btnIc" data-pas="${k},1" aria-label="${n} : une de plus" title="Une de plus">${svg("ajouter")}</button></span>`;
+        html`<span class="pasApas"><button type="button" class="btnIc" data-pas="${k},-1" aria-label="${n} : une de moins" title="Une de \
+moins">${html.brut(svg("moins"))}</button><b>${k === "ent" ? this.ent() : this.dec()}</b><button type="button" class="btnIc" data-pas="${k},1" aria-label="${n} : une de plus" title="Une de \
+plus">${html.brut(svg("ajouter"))}</button></span>`;
     // le tiroir : niveau, nombre de colonnes, cases d'affichage
-    zone.innerHTML =
-      `<div class="grpNom">Niveau</div>` +
-      `<div class="boutonsSegmentes nmNiv">${NIVEAUX.map(
-        choixNiveau =>
-          `<button type="button" class="btn${choixNiveau === niveau ? " on" : ""}" ` +
-          `data-niv="${choixNiveau}">${choixNiveau}</button>`
-      ).join("")}</div>
+    zone.innerHTML = html`<div class="grpNom">Niveau</div><div class="boutonsSegmentes nmNiv">${NIVEAUX.map(
+      choixNiveau =>
+        html`<button type="button" class="btn${choixNiveau === niveau ? " on" : ""}" data-niv="${choixNiveau}">${choixNiveau}</button>`
+    )}</div>
       <div class="grpNom">Colonnes avant la virgule</div>${pas("ent", "Colonnes")}
       <div class="grpNom">Décimales (après la virgule)</div>${pas("dec", "Décimales")}
       <div class="grpNom">Afficher</div>
-      <label class="caseACocher"><input type="checkbox" id="numerationCaseClasses"${this.classes() ? " checked" : ""}> classes (unités, mille, millions)</label>
-      <label class="caseACocher"><input type="checkbox" id="numerationCaseCouleurs"${preferences.couleurs ? " checked" : ""}> couleurs des colonnes</label>`;
+      <label class="caseACocher"><input type="checkbox" id="numerationCaseClasses"${this.classes() ? html` checked` : ""}> classes (unités, mille, millions)</label>
+      <label class="caseACocher"><input type="checkbox" id="numerationCaseCouleurs"${preferences.couleurs ? html` checked` : ""}> couleurs des colonnes</label>`;
     // chaque réglage changé reconstruit le tableau
     zone.querySelectorAll("[data-niv]").forEach(
       element =>
@@ -259,11 +256,11 @@ const Numeration = {
     return out;
   },
   /** L'en-tête du tableau : groupes de colonnes (classes, partie entière et décimale) et titre de chaque colonne. */
-  tete(colonnes) {
+  teteHtml(colonnes) {
     const avecClasses = this.classes(),
       nombreEntieres = this.ent(),
       nombreDecimales = this.dec();
-    let h = "";
+    let lignesClasses = "";
     if (avecClasses) {
       const groupesColonnes = [];
       colonnes.forEach(colonne => {
@@ -271,32 +268,26 @@ const Numeration = {
         if (groupesColonnes.at(-1)?.classe === groupe) groupesColonnes.at(-1).n++;
         else groupesColonnes.push({ classe: groupe, n: 1 });
       });
-      h += `<tr class="numerationClasses">${groupesColonnes.map(enTeteDeClasse).join("")}</tr>`;
+      lignesClasses = html`<tr class="numerationClasses">${groupesColonnes.map(enTeteDeClasse)}</tr>`;
     } else if (nombreDecimales)
-      h +=
-        `<tr class="numerationClasses">` +
-        `<th colspan="${nombreEntieres}" class="numerationClasseEntiere">partie entière</th>` +
-        `<th colspan="${nombreDecimales}" class="numerationClasseDecimale">partie décimale</th></tr>`;
-    h += `<tr class="numerationRangs">${colonnes
-      .map((colonne, i) => {
-        let gros, nom;
-        if (colonne.rang < 0) {
-          gros = ["d", "c", "m"][-colonne.rang - 1];
-          nom = NUM_DEC[-colonne.rang - 1];
-        } else if (avecClasses) {
-          gros = colonne.k;
-          nom = ["unités", "dizaines", "centaines"][colonne.rang % 3];
-        } else {
-          gros = NUM_LETTRE[colonne.rang] || "";
-          nom = NUM_RANGS[colonne.rang];
-        }
-        return (
-          `<th class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && nombreDecimales ? " virg" : ""}" data-col="${i}" title="Clic ` +
-          `: surligner cette colonne">${gros ? `<b>${gros}</b>` : ""}<span>${esc(nom)}</span></th>`
-        );
-      })
-      .join("")}</tr>`;
-    return h;
+      lignesClasses = html`<tr class="numerationClasses"><th colspan="${nombreEntieres}" class="numerationClasseEntiere">partie entière</th><th colspan="${nombreDecimales}"
+        class="numerationClasseDecimale">partie décimale</th></tr>`;
+    const lignesRangs = html`<tr class="numerationRangs">${colonnes.map((colonne, i) => {
+      let gros, nom;
+      if (colonne.rang < 0) {
+        gros = ["d", "c", "m"][-colonne.rang - 1];
+        nom = NUM_DEC[-colonne.rang - 1];
+      } else if (avecClasses) {
+        gros = colonne.k;
+        nom = ["unités", "dizaines", "centaines"][colonne.rang % 3];
+      } else {
+        gros = NUM_LETTRE[colonne.rang] || "";
+        nom = NUM_RANGS[colonne.rang];
+      }
+      return html`<th class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && nombreDecimales ? " virg" : ""}" data-col="${i}" title="Clic : surligner cette \
+colonne">${gros ? html`<b>${gros}</b>` : ""}<span>${nom}</span></th>`;
+    })}</tr>`;
+    return html`${lignesClasses}${lignesRangs}`;
   },
   /** Dessine toute la fenêtre ; vide le tableau si le niveau ou les colonnes ont changé. */
   construire() {
@@ -312,7 +303,7 @@ const Numeration = {
       this.cpt = null;
       this.colonneSurlignee = null;
     }
-    corps.innerHTML = `<div class="nm${preferences.couleurs ? " coul" : ""}"><div class="nmZone" id="nmZone"></div></div>`;
+    corps.innerHTML = html`<div class="nm${preferences.couleurs ? " coul" : ""}"><div class="nmZone" id="nmZone"></div></div>`;
     if (this.partiesFenetre) {
       const possible = this.materielPossible(),
         boutonMateriel = $('.pModes [data-mode="materiel"]', this.partiesFenetre.fenetre);
@@ -350,24 +341,15 @@ const Numeration = {
   /** Le tableau des chiffres, les aides à révéler et la zone de résultat. */
   chiffresHtml(colonnes, nombreColonnes, nombreEntieres) {
     const virg = ligne => ligne.slice(nombreEntieres).some(Boolean);
-    return (
-      `<div class="nmTab"><table class="numerationTableau" style="--n:${nombreColonnes}">` +
-      `<thead>${this.tete(colonnes)}</thead>` +
-      `<tbody>${this.lignes
-        .map(
-          (ligne, rang) =>
-            `<tr class="${rang === this.act ? "elementCourant" : ""}">${colonnes
-              .map(
-                (colonne, i) =>
-                  `<td class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && this.dec() ? " virg" : ""}">` +
-                  `<input class="numerationChiffre" aria-label="Chiffre, ligne ${rang + 1}, colonne ${i + 1}" ` +
-                  `data-rangee-chiffre="${rang}" data-colonne-chiffre="${i}" maxlength="1" inputmode="numeric" ` +
-                  `value="${ligne[i]}" ` +
-                  `autocomplete="off">${colonne.rang === 0 && virg(ligne) ? `<i class="virguleDeTableau">,</i>` : ""}</td>`
-              )
-              .join("")}</tr>`
-        )
-        .join("")}</tbody></table></div>
+    return html`<div class="nmTab"><table class="numerationTableau" style="--n:${nombreColonnes}"><thead>${this.teteHtml(colonnes)}</thead><tbody>${this.lignes.map(
+      (ligne, rang) =>
+        html`<tr class="${rang === this.act ? "elementCourant" : ""}">${colonnes.map(
+          (colonne, i) =>
+            html`<td class="k-${colonne.k}${this.colonneSurlignee === i ? " hl" : ""}${colonne.rang === 0 && this.dec() ? " virg" : ""}"><input class="numerationChiffre" aria-label="Chiffre, \
+ligne ${rang + 1}, colonne ${i + 1}" data-rangee-chiffre="${rang}" data-colonne-chiffre="${i}" maxlength="1" inputmode="numeric" value="${ligne[i]}"
+  autocomplete="off">${colonne.rang === 0 && virg(ligne) ? html`<i class="virguleDeTableau">,</i>` : ""}</td>`
+        )}</tr>`
+    )}</tbody></table></div>
       <div class="nmAides"><span class="grpNom">Révéler</span>${[
         ["lire", "Lecture"],
         ["unites", "Unités de numération"],
@@ -377,37 +359,27 @@ const Numeration = {
         ["monnaie", "Monnaie"],
         ["droite", "Droite graduée"],
         ["doigts", "Doigts et dés"],
-      ]
-        .map(
-          ([cle, libelle]) =>
-            `<button class="btn${this.aides.has(cle) ? " on" : ""}" data-aide="${cle}">${esc(libelle)}</button>`
-        )
-        .join("")}</div>
-      <div class="nmRes" id="numerationResultat"></div>`
-    );
+      ].map(
+        ([cle, libelle]) =>
+          html`<button class="btn${this.aides.has(cle) ? " on" : ""}" data-aide="${cle}">${libelle}</button>`
+      )}</div>
+      <div class="nmRes" id="numerationResultat"></div>`;
   },
   /** La capsule du mode Chiffres : le nombre à écrire, « Placer » (action principale), le hasard, une ligne de plus ou de moins. */
   capsuleChiffres(nombreEntieres) {
     const n = this.lignes.length;
-    return (
-      `<input type="text" id="numerationChampNombre" ` +
-      `placeholder="${this.dec() ? "3,25" : exempleEntier(nombreEntieres)}" inputmode="decimal" ` +
-      `autocomplete="off" aria-label="Nombre à placer">
+    return html`<input type="text" id="numerationChampNombre" placeholder="${this.dec() ? "3,25" : exempleEntier(nombreEntieres)}" inputmode="decimal" autocomplete="off" aria-label="Nombre à placer">
       <button type="button" class="btn actionPrincipale" id="numerationPlacer" title="Écrire ce nombre dans la ligne choisie">Placer</button>
-      <button type="button" class="btnIc" id="numerationHasard" title="Un nombre au hasard" aria-label="Un nombre au hasard">${svg("de")}</button>
-      ${n < 5 || n > 1 ? '<span class="filet"></span>' : ""}${
+      <button type="button" class="btnIc" id="numerationHasard" title="Un nombre au hasard" aria-label="Un nombre au hasard">${html.brut(svg("de"))}</button>
+      ${n < 5 || n > 1 ? html`<span class="filet"></span>` : ""}${
         n < 5
-          ? `<button type="button" class="btnIc" id="numerationAjouter" title="Ajouter ` +
-            `une ligne (comparer, ` +
-            `ranger…)" aria-label="Ajouter une ligne">${svg("ajouter")}</button>`
+          ? html`<button type="button" class="btnIc" id="numerationAjouter" title="Ajouter une ligne (comparer, ranger…)" aria-label="Ajouter une ligne">${html.brut(svg("ajouter"))}</button>`
           : ""
       }${
         n > 1
-          ? `<button type="button" class="btnIc" id="numerationSupprimer" title="Retirer ` +
-            `la ligne choisie" aria-label="Retirer la ligne choisie">${svg("moins")}</button>`
+          ? html`<button type="button" class="btnIc" id="numerationSupprimer" title="Retirer la ligne choisie" aria-label="Retirer la ligne choisie">${html.brut(svg("moins"))}</button>`
           : ""
-      }`
-    );
+      }`;
   },
   /** Branche la capsule (nombre à écrire, hasard, lignes) et le surlignage des colonnes. */
   brancherChiffres(zone, nombreColonnes) {
@@ -596,10 +568,10 @@ const Numeration = {
     const ligne = this.lignes?.[this.act];
     const valeurs = ligne && this.valeur(ligne);
     if (!valeurs || valeurs.vide || !this.aides.size) {
-      resultat.innerHTML = this.aides.size ? `<p class="small">Écrivez un nombre dans le tableau.</p>` : "";
+      resultat.innerHTML = this.aides.size ? html`<p class="small">Écrivez un nombre dans le tableau.</p>` : "";
       return;
     }
-    resultat.innerHTML = aidesHtml(valeurs, this.aides, this.niv());
+    resultat.innerHTML = html.brut(aidesHtml(valeurs, this.aides, this.niv()));
   },
 };
 declarerOutils({

@@ -7,7 +7,7 @@
    Pourquoi ainsi : le calcul et ses étapes sont dans operations-posees.js, le matériel dessiné dans
      operations-illustration.js : ce module ne fait que les montrer. rendrePanneau() et
      options() sont coupés en gabarits (html…) et gestes (brancher…), au texte identique. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -166,45 +166,37 @@ function longueurDuSecond(operation) {
   return 10;
 }
 /* les choix « 1 ch. », « 2 ch. »… d'une liste de nombres de chiffres */
-const optionsDeChiffres = (valeurs, choisie) =>
-  valeurs
-    .map(valeur => `<option value="${valeur}"${valeur === choisie ? " selected" : ""}>${valeur} ch.</option>`)
-    .join("");
+const optionsDeChiffresHtml = (valeurs, choisie) =>
+  html`${valeurs.map(
+    valeur => html`<option value="${valeur}"${valeur === choisie ? html` selected` : ""}>${valeur} ch.</option>`
+  )}`;
 /* les choix de nombres décimaux pour « Au hasard » */
-const optionsDeDecimales = choisie =>
-  [1, 2, 3]
-    .map(
-      valeur =>
-        `<option value="${valeur}"${choisie === valeur ? " selected" : ""}>décimaux, ${valeur} ch. après la virgule</option>`
-    )
-    .join("");
+const optionsDeDecimalesHtml = choisie =>
+  html`${[1, 2, 3].map(
+    valeur =>
+      html`<option value="${valeur}"${choisie === valeur ? html` selected` : ""}>décimaux, ${valeur} ch. après la virgule</option>`
+  )}`;
 /* addition et soustraction : la case « illustration » (matériel de numération qui suit le calcul) */
 function caseIllustrationHtml(reglages) {
   if (!["add", "cas", "comp"].includes(reglages.operation)) return "";
-  return (
-    `<label class="caseACocher" title="Cubes, barres et plaques qui suivent le calcul (nombres entiers jusqu'à 9 999)">` +
-    `<input type="checkbox" id="operationPoseeIllustration"${reglages.avecIllustration ? " checked" : ""}> illustration</label>`
-  );
+  return html`<label class="caseACocher" title="Cubes, barres et plaques qui suivent le calcul (nombres entiers jusqu'à 9 999)"><input type="checkbox"
+    id="operationPoseeIllustration"${reglages.avecIllustration ? html` checked` : ""}> illustration</label>`;
 }
 /* division : la précision du quotient, les soustractions écrites et la table des multiples */
 function reglagesDeDivisionHtml(reglages) {
   if (reglages.operation !== "div") return "";
-  return (
-    `<label>Quotient <select id="operationPoseeQuotient">${[
-      ["0", "entier, avec un reste"],
-      ["1", "au dixième"],
-      ["2", "au centième"],
-      ["3", "au millième"],
-    ]
-      .map(
-        ([valeur, libelle]) =>
-          `<option value="${valeur}"${reglages.decimalesDuQuotient === +valeur ? " selected" : ""}>${esc(libelle)}</option>`
-      )
-      .join("")}</select></label>
-        <label class="caseACocher" title="Écrire chaque soustraction sous le dividende (sinon : seulement les restes, calculés de tête)">` +
-    `<input type="checkbox" id="operationPoseeSoustractionsPosees"${reglages.posees ? " checked" : ""}> soustractions écrites</label>
-        <label class="caseACocher"><input type="checkbox" id="operationPoseeMultiples"${reglages.multiples ? " checked" : ""}> multiples du diviseur</label>`
-  );
+  return html`<label>Quotient <select id="operationPoseeQuotient">${[
+    ["0", "entier, avec un reste"],
+    ["1", "au dixième"],
+    ["2", "au centième"],
+    ["3", "au millième"],
+  ].map(
+    ([valeur, libelle]) =>
+      html`<option value="${valeur}"${reglages.decimalesDuQuotient === +valeur ? html` selected` : ""}>${libelle}</option>`
+  )}</select></label>
+        <label class="caseACocher" title="Écrire chaque soustraction sous le dividende (sinon : seulement les restes, calculés de tête)"><input type="checkbox"
+          id="operationPoseeSoustractionsPosees"${reglages.posees ? html` checked` : ""}> soustractions écrites</label>
+        <label class="caseACocher"><input type="checkbox" id="operationPoseeMultiples"${reglages.multiples ? html` checked` : ""}> multiples du diviseur</label>`;
 }
 /** Le tableau « Opérations » : jusqu'à quatre opérations posées, montrées étape par étape, cases à remplir et à vérifier. */
 const OpsTab = {
@@ -370,13 +362,12 @@ const OpsTab = {
     const operations = this.liste(),
       n = operations.length,
       choisie = this.indiceChoisi();
-    fond.innerHTML = `<div class="poMulti n${n}">${operations
-      .map(
-        (_, i) =>
-          `<div class="operationPoseePlan${n > 1 && i === choisie ? " elementChoisi" : ""}" ` +
-          `data-operation-numero="${i}">${n > 1 ? `<span class="operationPoseeNumero">${i + 1}</span>` : ""}</div>`
-      )
-      .join("")}</div>`;
+    fond.innerHTML = html`<div class="poMulti n${n}">${operations.map(
+      (_, i) =>
+        html`<div class="operationPoseePlan${n > 1 && i === choisie ? " elementChoisi" : ""}" data-operation-numero="${i}">${
+          n > 1 ? html`<span class="operationPoseeNumero">${i + 1}</span>` : ""
+        }</div>`
+    )}</div>`;
     fond.querySelectorAll(".operationPoseePlan").forEach(panneau => {
       const i = +panneau.dataset.operationNumero;
       this.indiceEnCours = i;
@@ -397,26 +388,23 @@ const OpsTab = {
     if (!plan || plan.erreur) {
       fond.insertAdjacentHTML(
         "beforeend",
-        `<div class="poVide"><b>${plan?.erreur ? esc(plan.erreur) : SANS_OPERATION}</b></div>`
+        html`<div class="poVide"><b>${plan?.erreur ? plan.erreur : SANS_OPERATION}</b></div>`
       );
       return;
     }
     const nombreEtapes = plan.etapes.length,
       k = this.k;
     const tailles = { n: "var(--po)", s: "calc(var(--po) * .5)", bar: ".32rem" };
-    const h = this.htmlCases(plan, k) + this.htmlTraits(plan, k);
-    const fin =
-      k >= nombreEtapes && plan.egalite ? `<div class="operationPoseeEgalite">${esc(plan.egalite)}</div>` : "";
-    const grille =
-      `<div class="operationPoseeGrille" ` +
-      `style="grid-template-columns:repeat(${plan.C}, var(--po));` +
-      `grid-template-rows:${plan.lignes.map(ligne => tailles[ligne.h]).join(" ")}">${h}</div>`;
+    const casesHtml = this.htmlCases(plan, k) + this.htmlTraits(plan, k),
+      multiplesHtml = this.htmlMultiples(reglages),
+      illustrationHtml = this.htmlIllustration(reglages, plan, k);
+    const fin = k >= nombreEtapes && plan.egalite ? html`<div class="operationPoseeEgalite">${plan.egalite}</div>` : "";
+    const grille = html`<div class="operationPoseeGrille"
+      style="grid-template-columns:repeat(${plan.C}, var(--po));grid-template-rows:${plan.lignes.map(ligne => tailles[ligne.h]).join(" ")}">${html.brut(casesHtml)}</div>`;
     fond.insertAdjacentHTML(
       "beforeend",
-      `<div class="operationPoseeEnsemble"><div class="poZone">` +
-        grille +
-        `${this.htmlMultiples(reglages)}${this.htmlIllustration(reglages, plan, k)}</div>${fin}
-      ${explicationHtml(reglages, plan, k)}</div>`
+      html`<div class="operationPoseeEnsemble"><div class="poZone">${grille}${html.brut(multiplesHtml)}${html.brut(illustrationHtml)}</div>${fin}
+      ${html.brut(explicationHtml(reglages, plan, k))}</div>`
     );
     this.brancherSaisies(fond, i);
   },
@@ -572,54 +560,37 @@ const OpsTab = {
   /** Le HTML des options de la barre d'outils. */
   options(dock) {
     if (!dock) return;
-    dock.innerHTML = this.htmlOptions();
+    dock.innerHTML = this.optionsHtml();
     this.brancherOptions(dock);
   },
   /* la ligne d'options : nombre d'opérations, type, nombres, « Au hasard », réglages de l'opération choisie */
-  htmlOptions() {
+  optionsHtml() {
     const reglages = this.reglagesOperation(),
       type = OPS_TYPES[reglages.operation];
     const nombreOperations = this.liste().length;
     /* la barre : nombre d'opérations, type, les deux nombres, le hasard, puis explications, illustration, division et taille */
-    return (
-      `<span class="groupeOptions poNbO" title="Nombre d'opérations au tableau ; cliquez sur une ` +
-      `opération pour la choisir : les réglages et les boutons agissent sur elle">` +
-      `<span class="small">Opérations</span>` +
-      `<span class="boutonsSegmentes">${[1, 2, 3, 4]
-        .map(
-          valeur =>
-            `<button class="btn${valeur === nombreOperations ? " on" : ""}" ` +
-            `data-nbo="${valeur}">${valeur}</button>`
-        )
-        .join("")}</span>${nombreOperations > 1 ? `<b class="poSelN">n° ${this.indiceChoisi() + 1}</b>` : ""}</span>
-      <select id="operationPoseeType" aria-label="Opération">${Object.entries(OPS_TYPES)
-        .map(
-          ([cle, [valeur]]) =>
-            `<option value="${cle}"${cle === reglages.operation ? " selected" : ""}>${valeur}</option>`
-        )
-        .join("")}</select>
-      <span class="groupeOptions operationPoseeNombres">` +
-      `<input id="operationPoseePremier" value="${esc(reglages.premier)}" inputmode="decimal" maxlength="10" title="${reglages.operation === "div" ? "Dividende" : "Premier nombre"}">` +
-      `<b>${type[1]}</b>` +
-      (`<input id="operationPoseeSecond" value="${esc(reglages.second)}" inputmode="decimal" ` +
-        `maxlength="${longueurDuSecond(reglages.operation)}" ` +
-        `title="${reglages.operation === "div" ? "Diviseur" : "Deuxième nombre"}">`) +
-      `<button class="btn actionPrincipale" id="operationPoseePoser">Poser</button></span>
-      <span class="groupeOptions">${svg("de", "iconeSvg poDe")}<select id="operationPoseeChiffresPremier" title="Chiffres ` +
-      `du premier ` +
-      (`nombre">${optionsDeChiffres([1, 2, 3, 4, 5, 6], reglages.chiffresPremier)}</select>${type[1]}<select ` +
-        `id="operationPoseeChiffresSecond" title="Chiffres `) +
-      `du deuxième ` +
-      `nombre">${optionsDeChiffres([1, 2, 3], reglages.chiffresSecond)}</select>` +
-      `<select id="operationPoseeDecimaux" title="Nombres décimaux pour « Au hasard »">` +
-      `<option value="0"${!reglages.decimales ? " selected" : ""}>entiers</option>${optionsDeDecimales(reglages.decimales)}</select>` +
-      `<button type="button" class="btnIc" id="operationPoseeHasard" title="Au hasard : deux nombres tirés selon les ` +
-      `réglages" aria-label="Au hasard">${svg("de")}</button></span>
-      <label class="caseACocher"><input type="checkbox" id="operationPoseeExplications"${reglages.avecExplication ? " checked" : ""}> explications</label>
+    return html`<span class="groupeOptions poNbO" title="Nombre d'opérations au tableau ; cliquez sur une opération pour la choisir : les réglages et les boutons agissent sur elle"><span
+      class="small">Opérations</span><span class="boutonsSegmentes">${[1, 2, 3, 4].map(
+        valeur =>
+          html`<button class="btn${valeur === nombreOperations ? " on" : ""}" data-nbo="${valeur}">${valeur}</button>`
+      )}</span>${nombreOperations > 1 ? html`<b class="poSelN">n° ${this.indiceChoisi() + 1}</b>` : ""}</span>
+      <select id="operationPoseeType" aria-label="Opération">${Object.entries(OPS_TYPES).map(
+        ([cle, [valeur]]) =>
+          html`<option value="${cle}"${cle === reglages.operation ? html` selected` : ""}>${valeur}</option>`
+      )}</select>
+      <span class="groupeOptions operationPoseeNombres"><input id="operationPoseePremier" value="${reglages.premier}" inputmode="decimal" maxlength="10"
+        title="${reglages.operation === "div" ? "Dividende" : "Premier nombre"}"><b>${type[1]}</b><input id="operationPoseeSecond" value="${reglages.second}" inputmode="decimal"
+          maxlength="${longueurDuSecond(reglages.operation)}" title="${reglages.operation === "div" ? "Diviseur" : "Deuxième nombre"}"><button class="btn actionPrincipale"
+            id="operationPoseePoser">Poser</button></span>
+      <span class="groupeOptions">${html.brut(svg("de", "iconeSvg poDe"))}<select id="operationPoseeChiffresPremier" title="Chiffres du premier \
+nombre">${optionsDeChiffresHtml([1, 2, 3, 4, 5, 6], reglages.chiffresPremier)}</select>${type[1]}<select id="operationPoseeChiffresSecond" title="Chiffres du deuxième \
+nombre">${optionsDeChiffresHtml([1, 2, 3], reglages.chiffresSecond)}</select><select id="operationPoseeDecimaux" title="Nombres décimaux pour « Au hasard »"><option
+  value="0"${!reglages.decimales ? html` selected` : ""}>entiers</option>${optionsDeDecimalesHtml(reglages.decimales)}</select><button type="button" class="btnIc" id="operationPoseeHasard"
+    title="Au hasard : deux nombres tirés selon les réglages" aria-label="Au hasard">${html.brut(svg("de"))}</button></span>
+      <label class="caseACocher"><input type="checkbox" id="operationPoseeExplications"${reglages.avecExplication ? html` checked` : ""}> explications</label>
       ${caseIllustrationHtml(reglages)}
       ${reglagesDeDivisionHtml(reglages)}
-      <label>Taille <input type="range" id="operationPoseeTaille" min="2.5" max="8" step="0.25" value="${reglages.taille}"></label>`
-    );
+      <label>Taille <input type="range" id="operationPoseeTaille" min="2.5" max="8" step="0.25" value="${reglages.taille}"></label>`;
   },
   /** Branche les options de la barre d'outils. */
   brancherOptions(dock) {

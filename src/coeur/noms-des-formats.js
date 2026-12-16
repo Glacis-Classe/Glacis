@@ -1,7 +1,6 @@
 /* Noms des formats : la table de correspondance des propriétés courtes écrites dans les fichiers de la classe, les
    fichiers que Glacis réimporte et les clés du navigateur (« { c: … } » → « { couleur: … } »).
-   Couche : socle (coeur/), données. N'emploie rien ; employé par la conversion des noms (coeur/conversion-noms.js) et
-     lu tel quel par l'outil de renommage des propriétés (build/renommer-proprietes.mjs).
+   Couche : socle (coeur/), données. N'emploie rien ; employé par la conversion des noms (coeur/conversion-noms.js).
    Données : aucune lue ni écrite : la table seule. Format décrit dans docs/reference/DONNEES.md § 5 bis.
    Accroches : aucune.
    Pourquoi ainsi : une seule table pour le convertisseur (dans la page) et pour l'outil (dans build/), relue.

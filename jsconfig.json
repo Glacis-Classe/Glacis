@@ -11,5 +11,5 @@
     "strictBindCallApply": true,
     "skipLibCheck": true
   },
-  "include": ["src/coeur/**/*.js", "src/coeur/**/*.d.ts"]
+  "include": ["src/coeur/**/*.js", "src/coeur/**/*.d.ts", "src/eleves/eleves-et-appel.js", "src/eleves/melange.js"]
 }

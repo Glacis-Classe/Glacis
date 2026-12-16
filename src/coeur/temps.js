@@ -40,7 +40,7 @@ const dateTexte = date =>
 /** Les noms abrégés des mois (« janv. »…). */
 const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /** la date de la barre de menus : « Jeu. 5 nov. » (le jour dans sa propre balise, à la couleur du thème) */
-const dateCourte = date =>
+const dateCourte = (/** @type {Date} */ date) =>
   `<span class="jourSemaineDate">${majuscule(JOURS[date.getDay()].slice(0, 3))}.</span>${date.getDate() === 1 ? "1er" : date.getDate()} ${MOIS_COURTS[date.getMonth()]}`;
 /** Une date au format « AAAA-MM-JJ » (heure locale). @param {Date} date @returns {string} */
 const texteDeLaDate = date =>
@@ -72,7 +72,7 @@ const heureVers = minutes =>
 
 /** La date et l'heure en « AAAA-MM-JJ-HHMMSS », pour nommer une copie gardée à côté d'un fichier. */
 function horodatage(date = new Date()) {
-  const deuxChiffres = nombre => String(nombre).padStart(2, "0");
+  const deuxChiffres = (/** @type {number} */ nombre) => String(nombre).padStart(2, "0");
   const jour = [date.getFullYear(), deuxChiffres(date.getMonth() + 1), deuxChiffres(date.getDate())].join("-");
   return jour + "-" + deuxChiffres(date.getHours()) + deuxChiffres(date.getMinutes()) + deuxChiffres(date.getSeconds());
 }

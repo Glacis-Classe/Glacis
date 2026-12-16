@@ -295,14 +295,14 @@ def activites_ecoute(etape, motif, image):
     preparees = {}
     if etape.get("ecoute"):
         preparees["ecoute"] = [
-            {"mot": morceaux(mot, motif if oui else None), "img": image(mot), "oui": bool(oui)}
+            {"mot": morceaux(mot, motif if oui else None), "image": image(mot), "oui": bool(oui)}
             for mot, oui in etape["ecoute"]
         ]
     if etape.get("ou"):
         preparees["ou"] = [
             {
                 "mot": mot,
-                "img": image(mot),
+                "image": image(mot),
                 "syl": [morceaux(syllabe, motif) for syllabe in syllabes.split()],
                 "rang": rang,
             }
@@ -312,7 +312,7 @@ def activites_ecoute(etape, motif, image):
         etiquettes, liste = etape["tri"]
         preparees["tri"] = {
             "etiquettes": etiquettes,
-            "liste": [{"mot": mot, "img": image(mot), "son": son} for mot, son in liste],
+            "liste": [{"mot": mot, "image": image(mot), "son": son} for mot, son in liste],
         }
     if etape.get("paires"):
         preparees["paires"] = []
@@ -320,8 +320,8 @@ def activites_ecoute(etape, motif, image):
             marque1, marque2 = ecarts(premier, second)
             preparees["paires"].append(
                 [
-                    {"mot": morceaux(marque1, None), "img": image(premier)},
-                    {"mot": morceaux(marque2, None), "img": image(second)},
+                    {"mot": morceaux(marque1, None), "image": image(premier)},
+                    {"mot": morceaux(marque2, None), "image": image(second)},
                 ]
             )
     return preparees
@@ -364,7 +364,7 @@ def activites_lecture(etape, rang, motif, image):
                             [part, bool(motif and re.fullmatch(motif, part))]
                             for part in graphemes_de(sans_marques(jeton))
                         ],
-                        "res": morceaux(jeton, motif),
+                        "resultat": morceaux(jeton, motif),
                     }
                     for jeton in jetons
                 ]
@@ -373,7 +373,7 @@ def activites_lecture(etape, rang, motif, image):
         preparees["mots"] = [morceaux(mot, motif) for mot in etape["mots"]]
     if etape.get("code") and len(etape["code"]) >= 2:
         controler(etape, "mot à écrire", etape["code"], repertoire)
-        preparees["code"] = [{"mot": morceaux(mot, None), "img": image(sans_marques(mot))} for mot in etape["code"]]
+        preparees["code"] = [{"mot": morceaux(mot, None), "image": image(sans_marques(mot))} for mot in etape["code"]]
     return preparees
 
 
@@ -395,7 +395,7 @@ def preparer(rang, images):
         "couleur": couleur_du_son(rang),
     }
     if etape.get("repere"):
-        preparee["repere"] = {"mot": morceaux(etape["repere"], motif), "img": image(etape["repere"])}
+        preparee["repere"] = {"mot": morceaux(etape["repere"], motif), "image": image(etape["repere"])}
     if etape.get("phrase"):
         preparee["phrase"] = morceaux(etape["phrase"], motif)
     preparee.update(activites_decouverte(etape, motif))
@@ -415,6 +415,17 @@ def donnees():
             sys.exit(f"image manquante : {nom} (lancer images.py)")
         fichiers[nom] = "data:image/webp;base64," + base64.b64encode(chemin.read_bytes()).decode("ascii")
     return {"periodes": PERIODES, "etapes": etapes}, fichiers
+
+
+def images_en_lignes(images):
+    """Les illustrations sous forme d'un objet JavaScript dont chaque adresse « data: » est coupée en lignes de 100
+    caractères : aucune ligne de la page n'est démesurée, donc lisible dans un éditeur. Les retours à la ligne sont ôtés
+    par le script de l'appli (sons.js) avant de poser l'image."""
+    lignes = []
+    for nom, adresse in sorted(images.items()):
+        morceaux = [adresse[i : i + 100] for i in range(0, len(adresse), 100)]
+        lignes.append(f'{json.dumps(nom)}: `' + "\n".join(morceaux) + "`")
+    return "{\n" + ",\n".join(lignes) + "\n}"
 
 
 def construire():
@@ -443,7 +454,7 @@ def construire():
         "CANEVASJS": lire(CANEVAS / "canevas.js").strip(),
         "APPLI": lire(ICI / "sons.js").strip(),
         "DONNEES": json.dumps(data, ensure_ascii=False, separators=(",", ":")),
-        "IMAGES": json.dumps(images, separators=(",", ":")),
+        "IMAGES": images_en_lignes(images),
     }
     for cle in ("CANEVASJS", "APPLI", "DONNEES", "IMAGES"):
         if re.search(r"</script", morceaux_page[cle], re.I):

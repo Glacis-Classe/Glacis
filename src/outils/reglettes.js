@@ -31,7 +31,7 @@
    État : prefs.manipuler.reglettes = {reglettes:[{numero, longueur, x, y}] (numero : numéro propre
    à la réglette), gamme (5 ou 10), afficherNombres, unites, quad, regle, calc, comparer} ; ↶ remet les réglettes (pas l'affichage). Le reste vit en mémoire. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
 import { Mouv } from "../coeur/animations.js";
@@ -156,14 +156,14 @@ const Reglettes = {
   kmax(reglages = this.lireReglages()) {
     return reglages.reglettes.reduce((plusGrand, reglette) => Math.max(plusGrand, reglette.numero), 0);
   },
-  piece(valeur, cls = "", attrs = "", style = "") {
-    return `<div class="rgR${cls}" style="--rc:${REGLETTES.coul[valeur]};--rt:${REGLETTES.texte[valeur]};--v:${valeur};${style}"${attrs}><span>${valeur}</span></div>`;
+  pieceHtml(valeur, cls = "", attrs = "", style = "") {
+    return html`<div class="rgR${cls}" style="--rc:${REGLETTES.coul[valeur]};--rt:${REGLETTES.texte[valeur]};--v:${valeur};${style}"${attrs}><span>${valeur}</span></div>`;
   },
 
   /* ---------- dessin ---------- */
   rendre(contenant) {
     if (!$(".rgZone", contenant)) {
-      contenant.innerHTML = `<div class="rgZone" data-tour="manipuler.reglettes"><div class="rgBoite" role="group" aria-label="Boîte de réglettes"></div>
+      contenant.innerHTML = html`<div class="rgZone" data-tour="manipuler.reglettes"><div class="rgBoite" role="group" aria-label="Boîte de réglettes"></div>
         <div class="rgPlan" role="group" aria-label="Tapis des réglettes"></div></div>`;
       if (!contenant._rgRo) {
         contenant._rgRo = new ResizeObserver(() => {
@@ -192,15 +192,11 @@ const Reglettes = {
     const boite = Manipuler.trouver("reglettes", ".rgBoite"),
       reglages = this.lireReglages();
     if (!boite) return;
-    boite.innerHTML =
-      Array.from({ length: reglages.gamme }, (_, i) => i + 1)
-        .map(
-          valeur =>
-            `<button type="button" class="rgPioche" data-v="${valeur}" title="Réglette ${REGLETTES.nom[valeur]} ` +
-            `(${valeur}) : la glisser sur le tapis (un clic : au bout du dernier ` +
-            `train)" aria-label="Réglette ${REGLETTES.nom[valeur]}, ${valeur}">${this.piece(valeur)}</button>`
-        )
-        .join("") + `<span class="rgBoiteN">Réglettes</span>`;
+    boite.innerHTML = html`${Array.from({ length: reglages.gamme }, (_, i) => i + 1).map(
+      valeur =>
+        html`<button type="button" class="rgPioche" data-v="${valeur}" title="Réglette ${REGLETTES.nom[valeur]} (${valeur}) : la glisser sur le tapis (un clic : au bout du dernier train)"
+          aria-label="Réglette ${REGLETTES.nom[valeur]}, ${valeur}">${this.pieceHtml(valeur)}</button>`
+    )}<span class="rgBoiteN">Réglettes</span>`;
     boite
       .querySelectorAll(".rgPioche")
       .forEach(
@@ -272,58 +268,45 @@ const Reglettes = {
       versEcranX = x => origineX + x * unite,
       versEcranY = y => origineY + y * unite;
     // la grille d'unités, en fond
-    let h = `<div class="rgGrille" style="left:${origineX}px;top:${origineY}px;width:${colonnes * unite}px;height:${rows * unite}px"></div>`;
+    const grille = html`<div class="rgGrille" style="left:${origineX}px;top:${origineY}px;width:${colonnes * unite}px;height:${rows * unite}px"></div>`;
     // la règle graduée, si elle est demandée
-    if (reglages.regle) h += regleGradueeHtml(geometrie, trains);
+    const regle = reglages.regle ? html.brut(regleGradueeHtml(geometrie, trains)) : "";
     // les écarts du mode Comparer : un bouton en pointillés par rangée, où l'on clique pour poser la réglette qui comble
-    h += ecarts
-      .map(
-        ecart =>
-          `<button type="button" class="rgEcart" data-x="${ecart.x}" data-y="${ecart.y}" data-v="${ecart.v}" ` +
-          `style="left:${versEcranX(ecart.x) + 1}px;top:${versEcranY(ecart.y) + 1.5}px;width:${ecart.v * unite - 2}px;height:${unite - 3}px" title="Écart ` +
-          `: ${ecart.v}. Un clic : la réglette qui le comble" aria-label="Écart de ${ecart.v}">` +
-          `<span>${reglages.afficherNombres ? ecart.v : "?"}</span></button>`
-      )
-      .join("");
+    const boutonsEcarts = ecarts.map(
+      ecart =>
+        html`<button type="button" class="rgEcart" data-x="${ecart.x}" data-y="${ecart.y}" data-v="${ecart.v}"
+          style="left:${versEcranX(ecart.x) + 1}px;top:${versEcranY(ecart.y) + 1.5}px;width:${ecart.v * unite - 2}px;height:${unite - 3}px" title="Écart : ${ecart.v}. Un clic : la réglette qui le \
+comble" aria-label="Écart de ${ecart.v}"><span>${reglages.afficherNombres ? ecart.v : "?"}</span></button>`
+    );
     // les réglettes ; celle qu'on tient en main reste dans la page mais cachée (« pris »)
-    h += reglages.reglettes
-      .map(reglette =>
-        this.piece(
-          reglette.longueur,
-          this.cachees.has(reglette.numero) ? " pris" : "",
-          ` data-k="${reglette.numero}" role="img" aria-label="Réglette ${REGLETTES.nom[reglette.longueur]}${reglages.afficherNombres ? ", " + reglette.longueur : ""}"`,
-          `left:${versEcranX(reglette.x) + 1}px;top:${versEcranY(reglette.y) + 1.5}px;width:${reglette.longueur * unite - 2}px`
-        )
+    const reglettes = reglages.reglettes.map(reglette =>
+      this.pieceHtml(
+        reglette.longueur,
+        this.cachees.has(reglette.numero) ? " pris" : "",
+        html` data-k="${reglette.numero}" role="img" aria-label="Réglette ${REGLETTES.nom[reglette.longueur]}${reglages.afficherNombres ? ", " + reglette.longueur : ""}"`,
+        `left:${versEcranX(reglette.x) + 1}px;top:${versEcranY(reglette.y) + 1.5}px;width:${reglette.longueur * unite - 2}px`
       )
-      .join("");
+    );
     // une poignée à gauche de chaque train (au moins deux réglettes) pour le déplacer d'un bloc
-    h += trains
+    const poignees = trains
       .filter(train => train.ks.length > 1)
       .map(
         train =>
-          `<div class="rgPoignee${train.ks.some(cle => this.cachees.has(cle)) ? " pris" : ""}" ` +
-          `data-y="${train.y}" data-x="${train.x}" ` +
-          `style="left:${versEcranX(train.x) - unite * 0.42}px;top:${versEcranY(train.y) + 1.5}px;height:${unite - 3}px" ` +
-          `title="Déplacer tout le train"></div>`
-      )
-      .join("");
+          html`<div class="rgPoignee${train.ks.some(cle => this.cachees.has(cle)) ? " pris" : ""}" data-y="${train.y}" data-x="${train.x}"
+            style="left:${versEcranX(train.x) - unite * 0.42}px;top:${versEcranY(train.y) + 1.5}px;height:${unite - 3}px" title="Déplacer tout le train"></div>`
+      );
     // « Écrire les calculs » : la somme au bout de chaque train, sauf celui qu'on déplace
-    if (reglages.calc)
-      h += trains
-        .filter(train => train.ks.length > 1 && !train.ks.some(cle => this.cachees.has(cle)))
-        .map(train => {
-          // après le train, et après l'écart de sa rangée s'il y en a un
-          const ecart = ecarts.find(ecartDuRang => ecartDuRang.y === train.y)?.v || 0,
-            gauche = versEcranX(train.x + train.len + ecart) + unite * 0.22;
-          return (
-            `<div class="rgCalc" style="left:${gauche}px;top:${versEcranY(train.y) + 1.5}px;height:${unite - 3}px">` +
-            `${train.vs.join(" + ")} = ${train.len}</div>`
-          );
-        })
-        .join("");
-    // la silhouette en pointillés qui montre où la réglette va se poser
-    h += `<div class="rgFantome"></div>`;
-    return h;
+    const calculs = reglages.calc
+      ? trains
+          .filter(train => train.ks.length > 1 && !train.ks.some(cle => this.cachees.has(cle)))
+          .map(train => {
+            // après le train, et après l'écart de sa rangée s'il y en a un
+            const ecart = ecarts.find(ecartDuRang => ecartDuRang.y === train.y)?.v || 0,
+              gauche = versEcranX(train.x + train.len + ecart) + unite * 0.22;
+            return html`<div class="rgCalc" style="left:${gauche}px;top:${versEcranY(train.y) + 1.5}px;height:${unite - 3}px">${train.vs.join(" + ")} = ${train.len}</div>`;
+          })
+      : "";
+    return html`${grille}${regle}${boutonsEcarts}${reglettes}${poignees}${calculs}<div class="rgFantome"></div>`;
   },
   /* glissements (FLIP) : de l'ancienne place à la nouvelle ; une réglette en vol n'est pas concernée */
   jouerGlissements(plan, reglages, avant, parRang) {
@@ -475,11 +458,9 @@ const Reglettes = {
         class: "rgVol" + (reglages.afficherNombres ? " nb" : "") + (reglages.unites ? " unites" : ""),
         "aria-hidden": "true",
       },
-      pieces
-        .map(morceau =>
-          this.piece(morceau.v, "", "", `left:${morceau.dx * unite + 1}px;top:1.5px;width:${morceau.v * unite - 2}px`)
-        )
-        .join("")
+      html`${pieces.map(morceau =>
+        this.pieceHtml(morceau.v, "", "", `left:${morceau.dx * unite + 1}px;top:1.5px;width:${morceau.v * unite - 2}px`)
+      )}`
     );
     Object.assign(e.style, {
       width: len * unite + "px",
@@ -1009,31 +990,24 @@ const Reglettes = {
   options(options) {
     const reglages = this.lireReglages(),
       bouton = (code, actif, label, title) =>
-        `<button type="button" class="btn${actif ? " on" : ""}" data-rgo="${code}" aria-pressed="${actif}" title="${title}">${esc(label)}</button>`;
+        html`<button type="button" class="btn${actif ? " on" : ""}" data-rgo="${code}" aria-pressed="${String(actif)}" title="${title}">${label}</button>`;
     // les boutons : la boîte (1 à 5 ou 1 à 10), puis ce qu'on voit
     options.insertAdjacentHTML(
       "beforeend",
-      `<span class="numerationGroupeReglage"><span class="libelleReglage">Boîte</span>` +
-        `<span class="boutonsSegmentes">` +
-        `<button class="btn${reglages.gamme === 5 ? " on" : ""}" data-rgg="5" title="Les réglettes de 1 à 5 (pour commencer)">1 à 5</button>` +
-        `<button class="btn${reglages.gamme === 10 ? " on" : ""}" data-rgg="10" title="Les dix réglettes">1 à 10</button></span></span>
-      <span class="numerationGroupeReglage rgVoir">` +
-        `<span class="libelleReglage">Voir</span>` +
-        bouton(
-          "afficherNombres",
-          reglages.afficherNombres,
-          "Nombres",
-          "Le nombre écrit sur chaque réglette (caché : un clic sur une réglette le montre un instant)"
-        ) +
-        bouton("unites", reglages.unites, "Unités", "Marquer les unités sur les réglettes (aide au comptage)") +
-        bouton("quad", reglages.quad, "Quadrillage", "Le quadrillage du tapis, une case par unité") +
-        bouton(
-          "regle",
-          reglages.regle,
-          "Règle",
-          "Une règle graduée sous le tapis, de 0 au bord : un train parti de 0 y montre sa longueur"
-        ) +
-        `</span>`
+      html`<span class="numerationGroupeReglage"><span class="libelleReglage">Boîte</span><span class="boutonsSegmentes"><button class="btn${reglages.gamme === 5 ? " on" : ""}" data-rgg="5"
+        title="Les réglettes de 1 à 5 (pour commencer)">1 à 5</button><button class="btn${reglages.gamme === 10 ? " on" : ""}" data-rgg="10" title="Les dix réglettes">1 à 10</button></span></span>
+      <span class="numerationGroupeReglage rgVoir"><span class="libelleReglage">Voir</span>${bouton(
+        "afficherNombres",
+        reglages.afficherNombres,
+        "Nombres",
+        "Le nombre écrit sur chaque réglette (caché : un clic sur une réglette le montre un instant)"
+      )}${bouton("unites", reglages.unites, "Unités", "Marquer les unités sur les réglettes (aide au comptage)")}\
+${bouton("quad", reglages.quad, "Quadrillage", "Le quadrillage du tapis, une case par unité")}${bouton(
+        "regle",
+        reglages.regle,
+        "Règle",
+        "Une règle graduée sous le tapis, de 0 au bord : un train parti de 0 y montre sa longueur"
+      )}</span>`
     );
     // un clic change le réglage et redessine
     options.querySelectorAll("[data-rgg]").forEach(

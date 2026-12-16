@@ -39,10 +39,14 @@ if (DEMO) {
   try {
     for (const cleStockage of Object.keys(localStorage))
       if (cleStockage.startsWith("gldemo")) localStorage.removeItem(cleStockage);
-  } catch {}
+  } catch {
+    // stockage du navigateur refusé (navigation privée) : rien à effacer
+  }
   try {
     indexedDB.deleteDatabase("gldemo");
-  } catch {}
+  } catch {
+    // base de la démonstration absente ou refusée : rien à effacer
+  }
   /* réglages de l'appareil repris de la vraie page : le mode léger (un PC lent le reste en démonstration), la place des
      fenêtres, le volume du lecteur. La démonstration travaille sur ces copies, jamais sur les originaux. */
   for (const [source, vers] of [
@@ -53,7 +57,9 @@ if (DEMO) {
     try {
       const valeurLue = localStorage.getItem(source);
       if (valeurLue != null) localStorage.setItem(vers, valeurLue);
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : le réglage reste celui par défaut
+    }
 }
 /** ÉDITION REMPLAÇANT HORS 6.0 : la page est toujours l'édition « classe ». Le code de l'édition Remplaçant est
    gardé tel quel pour sa refonte (remplacant/edition-remplacant.js, branches EDITION === "remplacant") ; il suffit de
@@ -79,7 +85,9 @@ const EDITION = (() => {
   try {
     if (e) localStorage.setItem(cle, e);
     else e = localStorage.getItem(cle) || "";
-  } catch {}
+  } catch {
+    // stockage du navigateur refusé (navigation privée) : l'édition se déduit de l'adresse ci-dessous
+  }
   if (!e && /rempla/i.test(chemin.split("/").pop() || "")) e = "remplacant";
   return e === "remplacant" ? "remplacant" : "classe";
 })();
@@ -97,14 +105,19 @@ const Edition = {
     let chemin = location.pathname;
     try {
       chemin = decodeURIComponent(chemin);
-    } catch {}
+    } catch {
+      // adresse mal encodée : on garde le chemin tel quel
+    }
     return "gl-edition:" + chemin;
   },
-  /* change l'édition retenue pour cette page, puis recharge (les données de l'autre édition ne sont pas touchées) */
+  /** Change l'édition retenue pour cette page, puis recharge (les données de l'autre édition ne sont pas touchées).
+   *  @param {string} e « classe » ou « remplacant » */
   changer(e) {
     try {
       localStorage.setItem(this.cle(), e);
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : l'adresse ci-dessous porte quand même l'édition
+    }
     const adresse = new URL(location.href);
     adresse.searchParams.delete("remplacant");
     adresse.searchParams.delete("classe");
@@ -114,6 +127,7 @@ const Edition = {
 
 /** Le mode remplaçant de la classe (remplacant/mode-remplacant.js) déclare ici s'il est actif (le socle et les écrans le demandent ici, sans connaître le module du mode remplaçant). */
 const ModeRemplacant = {
+  /** @type {?Function} */
   _actif: null,
   /** @param {Function} fonction vrai pendant le mode remplaçant */
   declarer(fonction) {

@@ -2,7 +2,7 @@
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil), fiche par A4 (commun-a4.js).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « horloges » (par A4).
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { Preparer } from "./preparer.js";
@@ -189,12 +189,12 @@ const GenHorloges = {
   /** Dessine l'écran dans la zone donnée. */
   rendre(zone, barre) {
     this.zone = zone;
-    zone.innerHTML =
-      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="hgForm"></div>` +
-      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="hgInfo">` +
-      `</b><span style="flex:1"></span>
-      ${BarreSortie.de("hgTir", "Nouveau tirage")}${BarreSortie.corrige({ voir: "hgVoirC", imprimer: "hgImpC" }, "Horloges")}${BarreSortie.imprimer("hgImp", "Imprimer la fiche", "Horloges")}</div>` +
-      `<div class="meZone a4Zone" id="hgZone"></div></div></div>`;
+    const tirageHtml = BarreSortie.de("hgTir", "Nouveau tirage");
+    const corrigeHtml = BarreSortie.corrige({ voir: "hgVoirC", imprimer: "hgImpC" }, "Horloges");
+    const imprimerHtml = BarreSortie.imprimer("hgImp", "Imprimer la fiche", "Horloges");
+    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" id="hgForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="hgInfo">\
+</b><span style="flex:1"></span>
+      ${html.brut(tirageHtml)}${html.brut(corrigeHtml)}${html.brut(imprimerHtml)}</div><div class="meZone a4Zone" id="hgZone"></div></div></div>`;
     $("#hgTir", zone).onclick = () => this.regler(() => {}, false, true);
     $("#hgImp", zone).onclick = () => A4.imprimer("Horloges", this.pages(this.modele(), false), { css: this.CSS });
     $("#hgImpC", zone).onclick = () =>
@@ -214,49 +214,46 @@ const GenHorloges = {
   },
   /* le formulaire : l'exercice, les heures, la page */
   htmlFormulaire(modele) {
-    return (
-      `<h3>1. L'exercice</h3>
-      <div class="editeurLigne"><span>Sens</span>${A4.seg("sens", modele.sens, [
-        ["lire", "Lire l'heure"],
-        ["placer", "Placer les aiguilles"],
-        ["mixte", "Les deux"],
-      ])}</div>
-      <div class="editeurLigne"><span>Moment</span>${A4.seg("moment", modele.moment, [
-        ["matin", "Le matin"],
-        ["apm", "Après-midi et soir"],
-        ["tous", "Toute la journée"],
-      ])}</div>
-      <div class="editeurLigne"><span>Minutes</span><div class="editeurChoixCases">${[
-        ["h", "Heures pleines"],
-        ["demi", "Demies"],
-        ["quart", "Quarts"],
-        ["cinq", "De 5 en 5"],
-        ["une", "Toutes les minutes"],
-      ]
-        .map(
-          ([cle, libelle]) =>
-            `<label class="caseACocher"><input type="checkbox" data-min="${cle}"${modele.min[cle] ? " checked" : ""}> ${esc(libelle)}</label>`
-        )
-        .join("")}</div></div>
-      <h3>2. Les horloges</h3>
-      <div class="editeurLigne"><span>Taille</span>${A4.seg(
-        "taille",
-        modele.taille,
-        Object.entries(HG_TAILLES).map(([cle, libelle]) => [cle, libelle.nom])
-      )}</div>
-      <div class="editeurLigne"><span>Nombre</span>` +
-      `<input aria-label="Nombre" type="number" min="1" max="60" value="${modele.nombreHorloges}" id="horlogeNombre" style="width:5rem"> ` +
-      `<span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
-      <div class="editeurLigne"><span>Aiguilles</span>` +
-      `<label class="caseACocher">heures <input type="color" data-col="couleurHeures" value="${modele.couleurHeures}">` +
-      `</label>` +
-      `<label class="caseACocher">minutes <input type="color" data-col="couleurMinutes" value="${modele.couleurMinutes}"></label>
-        <button class="btn mini" id="hgNoir" title="Plus lisible en photocopie">Noir pour les deux</button></div>
-      <div class="editeurLigne"><span>Cadran</span><label class="caseACocher"><input type="checkbox" id="horlogeChiffres"${modele.chiffres ? " checked" : ""}> Chiffres de 1 à 12</label></div>
-      <p class="small">Avec « de 5 en 5 » ou « toutes les minutes », les minutes (05, 10…) sont écrites ` +
-      `autour du cadran. Après-midi : sous chaque horloge, « l'après-midi » ou « ` +
-      `le soir » indique d'écrire 15 h, 18 h…</p>`
+    // les réglages à boutons (sens, moment, taille), puis les minutes possibles, puis la page
+    const sensHtml = A4.seg("sens", modele.sens, [
+      ["lire", "Lire l'heure"],
+      ["placer", "Placer les aiguilles"],
+      ["mixte", "Les deux"],
+    ]);
+    const momentHtml = A4.seg("moment", modele.moment, [
+      ["matin", "Le matin"],
+      ["apm", "Après-midi et soir"],
+      ["tous", "Toute la journée"],
+    ]);
+    const tailleHtml = A4.seg(
+      "taille",
+      modele.taille,
+      Object.entries(HG_TAILLES).map(([cle, libelle]) => [cle, libelle.nom])
     );
+    const minutes = [
+      ["h", "Heures pleines"],
+      ["demi", "Demies"],
+      ["quart", "Quarts"],
+      ["cinq", "De 5 en 5"],
+      ["une", "Toutes les minutes"],
+    ].map(
+      ([cle, libelle]) =>
+        html`<label class="caseACocher"><input type="checkbox" data-min="${cle}"${modele.min[cle] ? html` checked` : ""}> ${libelle}</label>`
+    );
+    return html`<h3>1. L'exercice</h3>
+      <div class="editeurLigne"><span>Sens</span>${html.brut(sensHtml)}</div>
+      <div class="editeurLigne"><span>Moment</span>${html.brut(momentHtml)}</div>
+      <div class="editeurLigne"><span>Minutes</span><div class="editeurChoixCases">${minutes}</div></div>
+      <h3>2. Les horloges</h3>
+      <div class="editeurLigne"><span>Taille</span>${html.brut(tailleHtml)}</div>
+      <div class="editeurLigne"><span>Nombre</span><input aria-label="Nombre" type="number" min="1" max="60" value="${modele.nombreHorloges}" id="horlogeNombre" \
+style="width:5rem"> <span class="small">jusqu'à 60 ; les pages s'ajoutent toutes seules</span></div>
+      <div class="editeurLigne"><span>Aiguilles</span><label class="caseACocher">heures <input type="color" data-col="couleurHeures" value="${modele.couleurHeures}"></label>\
+<label class="caseACocher">minutes <input type="color" data-col="couleurMinutes" value="${modele.couleurMinutes}"></label>
+        <button class="btn mini" id="hgNoir" title="Plus lisible en photocopie">Noir pour les deux</button></div>
+      <div class="editeurLigne"><span>Cadran</span><label class="caseACocher"><input type="checkbox" id="horlogeChiffres"${modele.chiffres ? html` checked` : ""}> Chiffres de 1 à 12</label></div>
+      <p class="small">Avec « de 5 en 5 » ou « toutes les minutes », les minutes (05, 10…) sont écrites autour du cadran. Après-midi : sous chaque horloge, « l'après-midi » ou « le soir » \
+indique d'écrire 15 h, 18 h…</p>`;
   },
   /* les réglages de l'exercice */
   brancherFormulaire(formulaire) {

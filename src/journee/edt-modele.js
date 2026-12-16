@@ -376,16 +376,21 @@ const EdtDonnees = {
     plus.forEach(voir);
     return resultat;
   },
-  /* après le changement : un jour commencé ou passé qui a un bilan (déroulé, coches, notes) garde le plan qu'il a suivi,
-     pour que le bilan, le rapport et les archives restent justes. Renvoie le nombre de jours gardés et si aujourd'hui en fait partie. */
-  async figer(avant, source) {
-    const auj = texteDeLaDate(maintenant()),
-      gel = {};
+  /* les jours dont le plan a changé et qui ont déjà un bilan : { jour : plan suivi } */
+  async plansAGeler(avant, auj) {
+    const gel = {};
     for (const [k, plan] of Object.entries(avant || {})) {
       if (JSON.stringify(plan) === JSON.stringify(edtType(dateDuTexte(k)))) continue;
       const j = k === auj ? jour() : await Store.lireCle(Store.cleJour(dateDuTexte(k)));
       if (j?.deroule?.debut || j?.deroule?.journal?.length) gel[k] = plan;
     }
+    return gel;
+  },
+  /* après le changement : un jour commencé ou passé qui a un bilan (déroulé, coches, notes) garde le plan qu'il a suivi,
+     pour que le bilan, le rapport et les archives restent justes. Renvoie le nombre de jours gardés et si aujourd'hui en fait partie. */
+  async figer(avant, source) {
+    const auj = texteDeLaDate(maintenant()),
+      gel = await this.plansAGeler(avant, auj);
     const cles = Object.keys(gel);
     if (!cles.length) return { n: 0, ajd: false };
     /* dans un geste de Préparer, ces jours s'annulent avec lui (ecrireCj) ; après la lecture d'un fichier, ils ne s'annulent plus */
@@ -404,7 +409,9 @@ Crochets.sur("edt:change", evenement => {
 });
 try {
   appliquerCouleursTypes();
-} catch {}
+} catch {
+  // sans conséquence : les couleurs des types se posent aussi à chaque changement de l'emploi du temps (« edt:change »)
+}
 /** IDENTIFIANTS DES CRÉNEAUX (Creneaux.ids) : l'emploi du temps et les jours préparés enregistrés sans identifiants
    (avant la 5.2) en reçoivent une fois, dès que les données sont chargées ; chaque période particulière aussi (v.id). Rien n'est écrit quand le dossier est relié
    mais pas joignable : la copie du navigateur passerait alors avant celle du dossier. */

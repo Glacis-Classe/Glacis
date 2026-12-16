@@ -8,7 +8,7 @@
    Accroches : aucune (demarrage/demarrage.js marque les touches au démarrage et à chaque « rafraichir »).
    Pourquoi ainsi : sortie de demarrage/demarrage.js : les Réglages (accompagnement/) affichent l'aide des
      touches, et le haut ne doit pas former de boucle entre accompagnement/ et demarrage/. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { Prefs } from "../coeur/preferences.js";
 import { montrerJournee } from "../coeur/vues.js";
@@ -154,22 +154,18 @@ const Raccourcis = {
       const lettre = this.touche(action),
         lettreAutre = this.autre(action),
         perso = action.id in this.perso();
-      return (
-        `<button type="button" class="rgTouche${perso ? " perso" : ""}" data-rac="${action.id}" title="Changer ` +
-        `la touche de « ${esc(action.nom)} »" aria-label="${esc(action.nom)} ` +
-        `: ${lettre ? "touche " + lettre : "aucune touche"}${lettreAutre ? " ou " + lettreAutre : ""}. Changer la ` +
-        `touche">` +
-        `<kbd${lettre ? "" : ' class="vide"'}>${touchesAffichees(lettre, lettreAutre)}</kbd>` +
-        `</button><span>${esc(action.nom)}</span>`
-      );
+      return html`<button type="button" class="rgTouche${perso ? " perso" : ""}" data-rac="${action.id}" title="Changer \
+la touche de « ${action.nom} »" aria-label="${action.nom} \
+: ${lettre ? "touche " + lettre : "aucune touche"}${lettreAutre ? " ou " + lettreAutre : ""}. Changer la \
+touche">\
+<kbd${lettre ? "" : html` class="vide"`}>${touchesAffichees(lettre, lettreAutre)}</kbd>\
+</button><span>${action.nom}</span>`;
     });
-    return (
-      `<p class="small" style="margin-top:0">Un clic sur une touche, puis la nouvelle lettre (de A à Z). ` +
-      `Suppr : aucune touche ; Échap : annuler. Une lettre déjà prise est échangée avec l'autre action.</p>
-      <div class="rgTouches" data-tour="reglages.raccourcis">${modif.join("")}<p class="rgTFixes">Touches ` +
-      `fixes</p>${fixes.map(([touches, fixe]) => `<kbd>${esc(touches)}</kbd><span>${esc(fixe)}</span>`).join("")}</div>
-      <div class="ligne"><button class="btn" id="rgRacX"${Object.keys(this.perso()).length ? "" : " disabled"}>Revenir aux touches d'origine</button></div>`
-    );
+    return html`<p class="small" style="margin-top:0">Un clic sur une touche, puis la nouvelle lettre (de A à Z). \
+Suppr : aucune touche ; Échap : annuler. Une lettre déjà prise est échangée avec l'autre action.</p>
+      <div class="rgTouches" data-tour="reglages.raccourcis">${modif}<p class="rgTFixes">Touches \
+fixes</p>${fixes.map(([touches, fixe]) => html`<kbd>${touches}</kbd><span>${fixe}</span>`)}</div>
+      <div class="ligne"><button class="btn" id="rgRacX"${Object.keys(this.perso()).length ? "" : html` disabled`}>Revenir aux touches d'origine</button></div>`;
   },
   /* brancher l'aide (Réglages) ; rendre : redessiner les Réglages */
   brancher(conteneur, rendre) {
@@ -186,7 +182,7 @@ const Raccourcis = {
     const id = bouton.dataset.rac,
       action = this.LISTE.find(raccourci => raccourci.id === id);
     if (!action) return;
-    const avant = { html: bouton.innerHTML, title: bouton.title };
+    const avant = { enfants: [...bouton.childNodes].map(noeud => noeud.cloneNode(true)), title: bouton.title };
     bouton.classList.add("ecoute");
     bouton.setAttribute("aria-pressed", "true");
     $("kbd", bouton).textContent = "…";
@@ -199,7 +195,7 @@ const Raccourcis = {
       if (!annule) return rendre();
       bouton.classList.remove("ecoute");
       bouton.removeAttribute("aria-pressed");
-      bouton.innerHTML = avant.html;
+      bouton.replaceChildren(...avant.enfants);
       bouton.title = avant.title;
     };
     /** Reçoit la frappe attendue : une lettre devient la nouvelle touche, Suppr l'enlève, Échap annule. */

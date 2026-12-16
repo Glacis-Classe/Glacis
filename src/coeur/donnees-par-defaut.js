@@ -9,9 +9,10 @@ import { CONSTRUCTION } from "./construction.js";
 /** Les élèves de départ : la liste et les élèves hors tirage de la construction (config/classe.local.json, jamais dans le dépôt). */
 const ELEVES_DEFAUT = { liste: CONSTRUCTION.eleves, horsTirage: CONSTRUCTION.horsTirage }; // la liste vient de config/classe.local.json (jamais dans le dépôt), par coeur/construction.js
 
-/* Types : rituel, francais, maths, eps, anglais, musique, arts, qlm, emc, pause
-   icone : un des pictogrammes ci-dessus.
-   Le détail reste vide : seul le nom de la matière est donné, chacun écrit le sien sans être influencé. */
+/** Un créneau de l'emploi du temps de départ. Types : rituel, francais, maths, eps, anglais, musique, arts, qlm, emc,
+ *  pause ; icone : un des pictogrammes ci-dessus.
+ *  Le détail reste vide : seul le nom de la matière est donné, chacun écrit le sien sans être influencé.
+ *  @param {string} debut @param {string} fin @param {string} titre @param {string} type @param {string} icone */
 function creneauModele(debut, fin, titre, type, icone) {
   return { debut, fin, titre, type, icone, detail: "" };
 }

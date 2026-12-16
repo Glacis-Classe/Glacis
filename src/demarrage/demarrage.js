@@ -179,7 +179,9 @@ function rafraichirLesEcrans() {
   if ($("#p-classe")) Classe.rendre?.();
   try {
     appliquerCouleursTypes();
-  } catch {}
+  } catch {
+    // couleurs des types non appliquées : celles par défaut restent
+  }
   majVerrou();
   rafraichirEleves();
   if (vue === "rit") Rituels.rendre();
@@ -189,9 +191,7 @@ function rafraichirLesEcrans() {
   rendreEntete();
   if (vue === "journee") rendreJournee(true);
   if ($("#p-outils")) Outils.rendre();
-  OutilsPerso.liste().forEach(outil => {
-    if ($(`#p-o-${outil.id}`)) OutilsPerso.rendre(outil.id);
-  });
+  for (const outil of OutilsPerso.liste()) if ($(`#p-o-${outil.id}`)) OutilsPerso.rendre(outil.id);
   VueCal.rendre();
   if ($("#p-documents")) Docs.rendre();
   Cantine.rendre();

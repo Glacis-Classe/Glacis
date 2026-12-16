@@ -1,6 +1,6 @@
 # Modules de src/coeur/ vérifiés par TypeScript en mode strict (jsconfig.strict.json) : aucune erreur permise.
 # Cliquet : un module listé ne sort plus de la liste. « node build/typage.mjs --ecrire » ajoute ceux qui deviennent
-# propres ; retirer une ligne à la main demande l'accord de Franck (docs/REGLES_DU_CODE.md § 7).
+# propres ; retirer une ligne à la main demande l'accord du responsable du projet (docs/REGLES_DU_CODE.md § 7).
 src/coeur/construction.js
 src/coeur/monnaie-images.js
 src/coeur/noms-des-formats.js
@@ -12,3 +12,33 @@ src/coeur/format-dossier.js
 src/coeur/stockage-format.js
 src/coeur/stockage.js
 src/coeur/sauvegardes.js
+src/coeur/accueil.js
+src/coeur/application.js
+src/coeur/apres-geste.js
+src/coeur/cadence.js
+src/coeur/code-protection.js
+src/coeur/donnees-par-defaut.js
+src/coeur/edition.js
+src/coeur/fichiers-word.js
+src/coeur/geo-donnees.js
+src/coeur/icones-outils.js
+src/coeur/icones.js
+src/coeur/licences.js
+src/coeur/messages.js
+src/coeur/mode-leger.js
+src/coeur/mode-tbi.js
+src/coeur/nombres-en-lettres.js
+src/coeur/page.js
+src/coeur/son-et-ecran.js
+src/coeur/temps.js
+src/coeur/verre-liquide.js
+src/coeur/zip.js
+src/eleves/eleves-et-appel.js
+src/eleves/melange.js
+src/coeur/aide-bulles.js
+src/coeur/barres.js
+src/coeur/cadre-fenetre.js
+src/coeur/crochets.js
+src/coeur/en-ligne.js
+src/coeur/visites.js
+src/coeur/vues.js

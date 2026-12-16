@@ -328,7 +328,7 @@ hors données de la classe : elle disparaît si le profil du navigateur ou de l'
   dépendent de l'ordre des lignes : **ajouter à la fin d'une discipline, ne jamais insérer ni supprimer avant**
   ([`../../build/banque-attendus/LISEZ-MOI.md`](../../build/banque-attendus/LISEZ-MOI.md)).
 - **Calendrier** : le fichier et `CAL_DEFAUT` portent l'année 2026-2027 ; changer d'année demandera une migration
-  (voir dettes).
+  (voir dettes connues de l'atelier).
 - **Noms d'élèves** : un changement de prénom est reporté dans les métiers, groupes, cantine et tirage (`Classe`) ;
   les fichiers `suivi/` gardent les anciens prénoms (historique).
 
@@ -343,8 +343,7 @@ convertie (exception voulue à la règle du § 5).
   `sources` (`{ source: [chemins] }`), `autrefois` (`{ nouveau: "ancien" }`, « `couleur` s'appelait autrefois `c` »),
   `quand` facultatif (`{ type: "operation" }` : seulement les objets qui ont cette valeur), `modules` (ceux qui la
   lisent ou l'écrivent), `applique` (date où le code a pris les nouveaux noms ; **sans date, une proposition que le
-  convertisseur ignore**). Les formats **à ne pas renommer** et les propriétés courtes **non enregistrées** (données du
-  code) sont dans `build/proprietes-courtes.json`, lu seulement par l'outil.
+  convertisseur ignore**).
 - **Sources** : `dossier:<clé de Store>` (`dossier:prefs`, `dossier:metiers`, `dossier:jour` pour tous les fichiers du
   jour), `fichier:seance-tableau`, `fichier:seance-rituels`, `fichier:plan` (plan de classe exporté,
   `{maClassePlan, plan}`) (fichiers relus par leur module), `navigateur:<nom>` (clés du navigateur et de l'IndexedDB).
@@ -424,7 +423,7 @@ par `tests/logique/conversion-noms-abreges.test.js` :
 Restent sous leur nom (identifiants ou codes, non des noms de propriétés) : les noms des rituels en clé (`series.pb`,
 `verrous.pb`, `visibles`), `k` d'un schéma de problème (`pt`, `comp`, `mult`), les représentations du Flash (`de`…).
 
-Procédure pour renommer un format : [`../RENOMMER_LES_PROPRIETES.md`](../RENOMMER_LES_PROPRIETES.md).
+Un format se renomme à la main, avec sa conversion (`coeur/conversion-noms.js`).
 
 ## 5 ter. Numéro de format et migrations (14 décembre 2026)
 

@@ -1,4 +1,10 @@
 /* Emploi du temps et Excel (edt-excel.js, edt-reglages.js) : boutons Importer / Exporter, choix du fichier, aperçu des différences */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --excel-blanc: #fff;
+  --excel-vert-fonce: #1d6b3b;
+  --excel-rouge: #a42a2a;
+}
 .journeeExcel,
 .edtXlB {
   display: inline-flex;
@@ -94,23 +100,23 @@
   font-size: 1.05rem;
 }
 .edtApJ li.aj {
-  background: color-mix(in srgb, #2a8f51 9%, #fff);
+  background: color-mix(in srgb, #2a8f51 9%, var(--excel-blanc));
 }
 .edtApJ li.aj > b:first-child {
-  color: #1d6b3b;
+  color: var(--excel-vert-fonce);
 }
 .edtApJ li.re {
-  background: color-mix(in srgb, #d23b3b 8%, #fff);
+  background: color-mix(in srgb, #d23b3b 8%, var(--excel-blanc));
 }
 .edtApJ li.re > b:first-child {
-  color: #a42a2a;
+  color: var(--excel-rouge);
 }
 .edtApJ li.re .edtApT {
   text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, #a42a2a 55%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--excel-rouge) 55%, transparent);
 }
 .edtApJ li.mo {
-  background: color-mix(in srgb, #d9601f 8%, #fff);
+  background: color-mix(in srgb, #d9601f 8%, var(--excel-blanc));
 }
 .edtApJ li.mo > b:first-child {
   color: #a2470f;
@@ -132,7 +138,7 @@
   display: inline-block;
   width: 0.9rem;
   height: 0.9rem;
-  border-radius: 0.25rem;
+  border-radius: var(--rf-r-s);
   vertical-align: middle;
 }
 .edtApRien {
@@ -149,7 +155,7 @@
 .edtApVide svg {
   width: 1.3rem;
   height: 1.3rem;
-  color: #1d6b3b;
+  color: var(--excel-vert-fonce);
 }
 .edtApDev {
   margin: 0.3rem 0;

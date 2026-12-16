@@ -7,7 +7,7 @@
      (« table », « baton » ou « tablette »), `baton` ({table}) et `tablette` ({apparence, rangees, colonnes}).
    Accroches : son entrée de OUTILS est inscrite par balance.js ; espaceDessus dit quelle fenêtre reçoit la touche Espace
      (lu par demarrage/demarrage.js). */
-import { $ } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -92,9 +92,17 @@ const TableMult = {
   /** Dessine le tiroir des réglages : jusqu'à quelle table aller (5, 10 ou 12). */
   dessinerTiroir(zone) {
     const n = this.prefs().n;
-    zone.innerHTML =
-      `<div class="grpNom">Jusqu'à</div>` +
-      `<select id="multiplicationTableMax" aria-label="Jusqu'à quelle table">${[5, 10, 12].map(limite => `<option${limite === n ? " selected" : ""}>${limite}</option>`).join("")}</select>`;
+    zone.innerHTML = html`<div class="grpNom">Jusqu'à</div><select id="multiplicationTableMax" aria-label="Jusqu'à quelle table">${[
+      5, 10, 12,
+    ].map(
+      limite =>
+        html`<option${
+          limite === n
+            ? html` \
+selected`
+            : ""
+        }>${limite}</option>`
+    )}</select>`;
     $("#multiplicationTableMax", zone).onchange = evenement => {
       this.regler(x => {
         x.n = +evenement.target.value;
@@ -141,22 +149,19 @@ const TableMult = {
     if (!corps?.isConnected) return;
     const preferences = this.prefs(),
       n = preferences.n;
-    corps.innerHTML = `<div class="multiplicationEnsemble">
-      <div class="tmBar tmTabs"><span class="small">Tables :</span>${Array.from({ length: n }, (_, i) => i + 1)
-        .map(
-          table =>
-            `<button class="tmChip${preferences.tables.includes(table) ? " on" : ""}" data-multiplication-table="${table}">${table}</button>`
-        )
-        .join("")}</div>
+    corps.innerHTML = html`<div class="multiplicationEnsemble">
+      <div class="tmBar tmTabs"><span class="small">Tables :</span>${Array.from({ length: n }, (_, i) => i + 1).map(
+        table =>
+          html`<button class="tmChip${preferences.tables.includes(table) ? " on" : ""}" data-multiplication-table="${table}">${table}</button>`
+      )}</div>
       <div class="tmMain"><div class="tmGrille" id="multiplicationGrille" style="--n:${n + 1}"></div><div class="tmFlash${this.question ? "" : " hidden"}" id="multiplicationFlash"></div></div></div>`;
     Panneaux.capsule(
       this.fenetre,
-      `<button type="button" class="btnIc" id="tmTout" title="Tout montrer" aria-label="Tout montrer">${svg("oeil")}</button>
-       <button type="button" class="btnIc" id="tmRien" title="Tout cacher" aria-label="Tout cacher">${svg("cache")}</button>
-       <button type="button" class="btnIc" id="tmTrous" title="Cacher une case sur trois, au hasard, dans les tables choisies" aria-label="Des trous">${svg("de")}</button>
-       <button type="button" class="btn actionPrincipale" id="multiplicationHasard" title="Une multiplication ` +
-        `au hasard dans les tables choisies (espace : la ` +
-        `suivante)">${svg("eclair", "iconeSvg iconeDansTexte")}Flash</button>`
+      html`<button type="button" class="btnIc" id="tmTout" title="Tout montrer" aria-label="Tout montrer">${html.brut(svg("oeil"))}</button>
+       <button type="button" class="btnIc" id="tmRien" title="Tout cacher" aria-label="Tout cacher">${html.brut(svg("cache"))}</button>
+       <button type="button" class="btnIc" id="tmTrous" title="Cacher une case sur trois, au hasard, dans les tables choisies" aria-label="Des trous">${html.brut(svg("de"))}</button>
+       <button type="button" class="btn actionPrincipale" id="multiplicationHasard" title="Une multiplication au hasard dans les tables choisies (espace : la \
+suivante)">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Flash</button>`
     );
     const fenetre = this.fenetre;
     $("#tmTout", fenetre).onclick = () => {
@@ -212,10 +217,7 @@ const TableMult = {
   },
   /* l'en-tête d'une table (ligne ou colonne), allumé s'il est choisi */
   enTeteHtml(numero) {
-    return (
-      `<button class="multiplicationCase enTeteTable${this.surl === numero ? " on" : ""}" ` +
-      `data-multiplication-entete="${numero}">${numero}</button>`
-    );
+    return html`<button class="multiplicationCase enTeteTable${this.surl === numero ? " on" : ""}" data-multiplication-entete="${numero}">${numero}</button>`;
   },
   /* une case de produit ; elle est cachée si elle est dans la liste des cases cachées ; celle du Flash l'est tant que la
      réponse n'est pas montrée */
@@ -232,7 +234,7 @@ const TableMult = {
       i === j ? "carre" : "",
       cible ? "cible" : "",
     ].join(" ");
-    return `<button class="${cls}" data-multiplication-case="${k}">${cache ? "" : i * j}</button>`;
+    return html`<button class="${cls}" data-multiplication-case="${k}">${cache ? "" : i * j}</button>`;
   },
   /** Dessine la grille de multiplication : cases cachées, ligne ou colonne surlignée, case du Flash. */
   grille() {
@@ -241,14 +243,14 @@ const TableMult = {
     const n = this.prefs().n,
       question = this.question;
     // le coin « × », puis les en-têtes des colonnes
-    let h = `<div class="multiplicationCase multiplicationCoin">×</div>`;
-    for (let j = 1; j <= n; j++) h += this.enTeteHtml(j);
+    const cases = [html`<div class="multiplicationCase multiplicationCoin">×</div>`];
+    for (let j = 1; j <= n; j++) cases.push(this.enTeteHtml(j));
     // une rangée par table : son en-tête, puis les produits
     for (let i = 1; i <= n; i++) {
-      h += this.enTeteHtml(i);
-      for (let j = 1; j <= n; j++) h += this.produitHtml(i, j, question);
+      cases.push(this.enTeteHtml(i));
+      for (let j = 1; j <= n; j++) cases.push(this.produitHtml(i, j, question));
     }
-    plateau.innerHTML = h;
+    plateau.innerHTML = html`${cases}`;
     // un clic sur une case la cache ou la montre
     plateau.querySelectorAll("[data-multiplication-case]").forEach(
       element =>
@@ -296,12 +298,12 @@ const TableMult = {
     carte.classList.toggle("hidden", !this.question);
     if (!this.question) return;
     const { premier: premier, second: second } = this.question;
-    carte.innerHTML =
-      `<button class="btn mini multiplicationFermerFlash" title="Fermer le flash">${svg("fermer")}</button>` +
-      `<div class="multiplicationQuestion">${premier} × ${second} = <b class="${this.montre ? "" : "cache"}">${this.montre ? premier * second : "?"}</b></div>
-      ${this.montre ? `<p class="small">${this.autreFacon(premier, second)}</p>` : ""}
-      <button class="btn actionPrincipale" id="multiplicationRevele">${this.montre ? svg("suivant", "iconeSvg iconeDansTexte") + "Suivante" : svg("oeil", "iconeSvg iconeDansTexte") + "Réponse"} ` +
-      `<span class="small">(espace)</span></button>`;
+    carte.innerHTML = html`<button class="btn mini multiplicationFermerFlash" title="Fermer le flash">${html.brut(svg("fermer"))}</button><div class="multiplicationQuestion">${premier} \
+× ${second} = <b class="${this.montre ? "" : "cache"}">${this.montre ? premier * second : "?"}</b></div>
+      ${this.montre ? html`<p class="small">${this.autreFacon(premier, second)}</p>` : ""}
+      <button class="btn actionPrincipale"
+        id="multiplicationRevele">${this.montre ? html`${html.brut(svg("suivant", "iconeSvg iconeDansTexte"))}Suivante` : html`${html.brut(svg("oeil", "iconeSvg iconeDansTexte"))}Réponse`} <span
+          class="small">(espace)</span></button>`;
     $(".multiplicationFermerFlash", carte).onclick = () => {
       this.question = null;
       this.rendreFlash();

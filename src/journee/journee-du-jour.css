@@ -5,6 +5,14 @@
    outils/.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --jour-rouge-42: rgba(214, 69, 80, 0.42);
+  --jour-bleu-30: rgba(70, 110, 200, 0.3);
+  --jour-bleu-11: rgba(70, 110, 200, 0.11);
+  --jour-blanc: #fff;
+  --jour-noir-40: rgba(0, 0, 0, 0.4);
+}
 /* ---------- Vues ---------- */
 .view {
   position: absolute;
@@ -20,23 +28,23 @@
     linear-gradient(
       90deg,
       transparent 3rem,
-      rgba(214, 69, 80, 0.42) 3rem,
-      rgba(214, 69, 80, 0.42) calc(3rem + 2px),
+      var(--jour-rouge-42) 3rem,
+      var(--jour-rouge-42) calc(3rem + 2px),
       transparent calc(3rem + 2px)
     ),
     repeating-linear-gradient(
       180deg,
       transparent 0,
       transparent calc(var(--sey) - 1px),
-      rgba(70, 110, 200, 0.3) calc(var(--sey) - 1px),
-      rgba(70, 110, 200, 0.3) var(--sey)
+      var(--jour-bleu-30) calc(var(--sey) - 1px),
+      var(--jour-bleu-30) var(--sey)
     ),
     repeating-linear-gradient(
       180deg,
       transparent 0,
       transparent calc(var(--sey) / 4 - 1px),
-      rgba(70, 110, 200, 0.11) calc(var(--sey) / 4 - 1px),
-      rgba(70, 110, 200, 0.11) calc(var(--sey) / 4)
+      var(--jour-bleu-11) calc(var(--sey) / 4 - 1px),
+      var(--jour-bleu-11) calc(var(--sey) / 4)
     );
 }
 .colG {
@@ -62,7 +70,7 @@
   height: 7rem;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--jour-blanc);
   font-size: 4.4rem;
   flex: none;
 }
@@ -92,14 +100,14 @@
   margin-top: auto;
 }
 .progressionActivite .barre {
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   overflow: hidden;
 }
 .progressionActivite .barre i {
   display: block;
   height: 100%;
   width: 0;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
 }
 .progressionActivite .texteProgression {
   font-size: 1.5rem;
@@ -164,7 +172,7 @@
   height: 2.6rem;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--jour-blanc);
   font-size: 1.6rem;
 }
 .row .texteActivite {
@@ -363,14 +371,14 @@
   border: 0.45rem solid #ffd34d;
   pointer-events: none;
   box-shadow:
-    0 0 0 0.22rem rgba(0, 0, 0, 0.4),
+    0 0 0 0.22rem var(--jour-noir-40),
     0 0 1.4rem rgba(255, 211, 77, 0.95);
   animation: pop 0.3s;
 }
 .repereOutil.r2 {
   border-color: #4dd4ff;
   box-shadow:
-    0 0 0 0.22rem rgba(0, 0, 0, 0.4),
+    0 0 0 0.22rem var(--jour-noir-40),
     0 0 1.4rem rgba(77, 212, 255, 0.95);
 }
 .pnVide {

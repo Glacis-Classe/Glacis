@@ -10,7 +10,7 @@
    Pourquoi ainsi : la fenêtre est coupée en gabarit (une méthode par partie), lecture, exemples et gestes ; l'état qui
      change pendant qu'elle est ouverte (découpage, note, dates) tient dans un objet passé aux méthodes. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -20,11 +20,11 @@ import { LSU_DECOUPE } from "./appreciations.js";
 /* un champ d'une ligne de code (sigle, libellé, couleur, valeur, aperçu) dans la fenêtre des réglages */
 const rgChamp = (boite, code, classeCss) => $(`tr[data-code-reglage="${code}"] .${classeCss}`, boite);
 /** Le bouton qui remplit les dates des périodes d'après le calendrier de l'appli. */
-const BOUTON_DATES_DU_CALENDRIER = `<button class="btn mini" id="livretDatesCalendrier">Dates d'après le calendrier</button>`;
+const BOUTON_DATES_DU_CALENDRIER = html`<button class="btn mini" id="livretDatesCalendrier">Dates d'après le calendrier</button>`;
 /** Le pied de la fenêtre des réglages : valeurs par défaut, annuler, enregistrer. */
-const BOUTONS_DES_REGLAGES =
-  `<div class="boutonsDialogue"><button class="btn" data-def title="Le modèle « Livret scolaire (LSU) »">Valeurs par défaut</button>` +
-  `<span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
+const BOUTONS_DES_REGLAGES = html`<div class="boutonsDialogue"><button class="btn" data-def
+  title="Le modèle « Livret scolaire (LSU) »">Valeurs par défaut</button><span style="flex:1"></span><button class="btn"
+  data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
 /** Ce qui ne va pas dans des réglages de notation : un sigle vide ou en double, des seuils ou des valeurs qui ne montent
  *  pas (le « dépassé » seulement s'il est utilisé).
  *  @param {{sigles: Object<string, string>, seuils: object, valeurs: object, avecD: boolean}} reglages
@@ -70,7 +70,7 @@ Resultats.declarerPartie({
       reponse.nombrePeriodes !== livret.nombrePeriodes &&
       Object.keys(donnees.appr || {}).length &&
       !(await Dialogue.confirmer(
-        `Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
+        html`Passer à ${LSU_DECOUPE[reponse.nombrePeriodes].n} ? Les appréciations déjà écrites restent rangées par numéro de période (la 1<sup>re</sup> reste la 1<sup>re</sup>).`,
         { ok: "Changer" }
       ))
     ) {
@@ -100,22 +100,20 @@ Resultats.declarerPartie({
   },
   /* une ligne de dates (début, fin) par période du découpage choisi */
   periodesHtml(n, dates) {
-    return LSU_DECOUPE[n].periodes
-      .map((_, indice) => {
-        const nomHtml = `${LSU_DECOUPE[n].lettre}${indice + 1} <small>P${LSU_DECOUPE[n].periodes[indice].join(", P")} de l'appli</small>`;
-        const debut = `<input type="date" data-decoupage-debut="${indice}" value="${dates?.[indice]?.debut || ""}">`,
-          fin = `<input type="date" data-decoupage-fin="${indice}" value="${dates?.[indice]?.fin || ""}">`;
-        return `<label class="resultatsChamp"><span>${nomHtml}</span><span class="rsDates">${debut} au ${fin}</span></label>`;
-      })
-      .join("");
+    return html`${LSU_DECOUPE[n].periodes.map((_, indice) => {
+      const nomHtml = html`${LSU_DECOUPE[n].lettre}${indice + 1} <small>P${LSU_DECOUPE[n].periodes[indice].join(", P")} de l'appli</small>`;
+      const debut = html`<input type="date" data-decoupage-debut="${indice}" value="${dates?.[indice]?.debut || ""}">`,
+        fin = html`<input type="date" data-decoupage-fin="${indice}" value="${dates?.[indice]?.fin || ""}">`;
+      return html`<label class="resultatsChamp"><span>${nomHtml}</span><span class="rsDates">${debut} au ${fin}</span></label>`;
+    })}`;
   },
   /* la pastille d'un code (sigle, libellé et couleur d'après les réglages x) */
   chipX(code, x) {
-    return `<b class="resultatsPastille" style="${this.styleCode(x.couleurs[code] || RES_COUL[code])}" title="${esc(x.libelles[code] || RES_LIB[code])}">${esc(x.sigles[code] || code)}</b>`;
+    return html`<b class="resultatsPastille" style="${this.styleCode(x.couleurs[code] || RES_COUL[code])}" title="${x.libelles[code] || RES_LIB[code]}">${x.sigles[code] || code}</b>`;
   },
   /* le contenu de la fenêtre des réglages : notation, niveau, coefficients, note, périodes du livret */
   gabaritReglages(reglagesAvant, codes, etat) {
-    return `<h3 class="rsRegH">${svg("rouage")} Réglages des résultats</h3>
+    return html`<h3 class="rsRegH">${html.brut(svg("rouage"))} Réglages des résultats</h3>
       ${this.reglagesNotationHtml(reglagesAvant, codes)}
       ${this.reglagesNiveauHtml(reglagesAvant)}
       ${this.reglagesCoefficientsHtml(reglagesAvant)}
@@ -127,40 +125,40 @@ Resultats.declarerPartie({
   reglagesNotationHtml(reglagesAvant, codes) {
     const modeles = RES_MODELES.map(
       (modele, indice) =>
-        `<button class="btn mini" data-mod="${indice}" title="${esc(modele.aide)}">${esc(modele.nom)}</button>`
-    ).join("");
+        html`<button class="btn mini" data-mod="${indice}" title="${modele.aide}">${modele.nom}</button>`
+    );
     const explication =
       "Chaque code a un sigle (ce qui s'affiche dans la grille), un libellé, une couleur et une valeur : la réussite d'un élève est la moyenne de ces valeurs.";
     const clavier =
       "Clavier de la grille : 1 à 4, X (ou 0) pour absent, et l'initiale de chaque sigle quand elles sont toutes différentes.";
-    return `<fieldset class="resultatsGroupeChamps"><legend>Notation</legend>
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Notation</legend>
         <div class="rsModeles"><span class="small">Partir d'un modèle :</span>${modeles}</div>
         <p class="small">${explication}</p>
         <table class="rsRegT"><thead><tr><th>Aperçu</th><th>Sigle</th><th>Libellé</th><th>Couleur</th><th>Valeur</th><th></th></tr></thead><tbody>
-        ${[...codes, "Abs"].map(code => this.ligneDeCodeHtml(code, reglagesAvant)).join("")}</tbody></table>
+        ${[...codes, "Abs"].map(code => this.ligneDeCodeHtml(code, reglagesAvant))}</tbody></table>
         <p class="small">${clavier}</p></fieldset>`;
   },
   /* une ligne du tableau de notation : aperçu, sigle, libellé, couleur, valeur (« Abs » n'en a pas), case « utilisé » pour D */
   ligneDeCodeHtml(code, reglagesAvant) {
-    const champDuSigle = `<input class="rgSig" value="${esc(this.sig(code))}" maxlength="4">`,
-      champDuLibelle = `<input class="rgLib" value="${esc(this.lib(code))}" maxlength="40">`;
+    const champDuSigle = html`<input class="rgSig" value="${this.sig(code)}" maxlength="4">`,
+      champDuLibelle = html`<input class="rgLib" value="${this.lib(code)}" maxlength="40">`;
     const valeur =
       code === "Abs"
-        ? `<span class="small">non compté</span>`
-        : `<input class="rgVal" type="number" min="0" max="100" step="1" value="${reglagesAvant.valeurs[code]}"> %`;
-    const caseD = `<input type="checkbox" id="resultatsReglagesAvecD"${reglagesAvant.avecD ? " checked" : ""}>`;
-    return `<tr data-code-reglage="${code}"><td class="rgApe"></td><td>${champDuSigle}</td><td>${champDuLibelle}</td>
+        ? html`<span class="small">non compté</span>`
+        : html`<input class="rgVal" type="number" min="0" max="100" step="1" value="${reglagesAvant.valeurs[code]}"> %`;
+    const caseD = html`<input type="checkbox" id="resultatsReglagesAvecD"${reglagesAvant.avecD ? html` checked` : ""}>`;
+    return html`<tr data-code-reglage="${code}"><td class="rgApe"></td><td>${champDuSigle}</td><td>${champDuLibelle}</td>
           <td><input class="rgCoul" type="color" value="${reglagesAvant.couleurs[code] || RES_COUL[code]}"></td>
           <td>${valeur}</td>
-          <td>${code === "D" ? `<label class="rsChk">${caseD} utilisé</label>` : ""}</td></tr>`;
+          <td>${code === "D" ? html`<label class="rsChk">${caseD} utilisé</label>` : ""}</td></tr>`;
   },
   /* réglages, partie « Niveau de l'élève » : un seuil de réussite par positionnement */
   reglagesNiveauHtml(reglagesAvant) {
     const seuil = (code, max) =>
-      `<span data-code-validation="${code}"></span> à partir de <input id="resultatsSeuil${code}" type="number" min="1" max="${max}" value="${reglagesAvant.seuils[code]}"> %`;
+      html`<span data-code-validation="${code}"></span> à partir de <input id="resultatsSeuil${code}" type="number" min="1" max="${max}" value="${reglagesAvant.seuils[code]}"> %`;
     const explication =
       "Le niveau (le positionnement du livret) découle de la réussite : il reste toujours cohérent avec le pourcentage affiché.";
-    return `<fieldset class="resultatsGroupeChamps"><legend>Niveau de l'élève</legend><p class="small">${explication}</p>
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Niveau de l'élève</legend><p class="small">${explication}</p>
         <div class="rsSeuils"><label>${seuil("PA", 99)}</label>
           <label>${seuil("A", 99)}</label>
           <label id="resultatsSeuilDEtiquette">${seuil("D", 100)}</label></div>
@@ -168,23 +166,21 @@ Resultats.declarerPartie({
   },
   /* réglages, partie « Coefficients » : une seule case à cocher */
   reglagesCoefficientsHtml(reglagesAvant) {
-    const caseCoefficients = `<input type="checkbox" id="resultatsReglagesCoefficients"${reglagesAvant.coef ? " checked" : ""}>`;
+    const caseCoefficients = html`<input type="checkbox" id="resultatsReglagesCoefficients"${reglagesAvant.coef ? html` checked` : ""}>`;
     const precision = "(1 par défaut ; il se règle dans la fenêtre de la compétence ou dans « Organiser »)";
-    const libelleHtml = `${caseCoefficients} Pondérer chaque compétence par un coefficient <span class="small">${precision}</span>`;
-    return `<fieldset class="resultatsGroupeChamps"><legend>Coefficients</legend><label class="rsChk">${libelleHtml}</label></fieldset>`;
+    const libelleHtml = html`${caseCoefficients} Pondérer chaque compétence par un coefficient <span class="small">${precision}</span>`;
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Coefficients</legend><label class="rsChk">${libelleHtml}</label></fieldset>`;
   },
   /* réglages, partie « Note » : aucune, sur 10 ou sur 20 */
   reglagesNoteHtml(etat) {
-    return `<fieldset class="resultatsGroupeChamps"><legend>Note</legend><div class="ppSeg" id="rgNote">${[
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Note</legend><div class="ppSeg" id="rgNote">${[
       [0, "aucune"],
       [10, "sur 10"],
       [20, "sur 20"],
-    ]
-      .map(
-        ([code, libelle]) =>
-          `<button class="${etat.note === code ? "on" : ""}" data-note-reglage="${code}">${esc(libelle)}</button>`
-      )
-      .join("")}</div>
+    ].map(
+      ([code, libelle]) =>
+        html`<button class="${etat.note === code ? "on" : ""}" data-note-reglage="${code}">${libelle}</button>`
+    )}</div>
         <p class="small">La réussite rapportée à 10 ou à 20 : un repère personnel ; le livret attend un positionnement.</p></fieldset>`;
   },
   /* réglages, partie « Périodes du livret » : découpage, dates de chaque période, choix de s'en servir partout */
@@ -195,11 +191,10 @@ Resultats.declarerPartie({
       .sort((premier, second) => second[0] - premier[0])
       .map(
         ([cle, decoupe]) =>
-          `<button class="${+cle === etat.nombrePeriodes ? "on" : ""}" data-nombre-periodes="${cle}">${decoupe.n}</button>`
-      )
-      .join("");
-    const caseCalquer = `<input type="checkbox" id="resultatsReglagesCalquer"${reglagesAvant.calquer ? " checked" : ""}>`;
-    return `<fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${explication}</p>
+          html`<button class="${+cle === etat.nombrePeriodes ? "on" : ""}" data-nombre-periodes="${cle}">${decoupe.n}</button>`
+      );
+    const caseCalquer = html`<input type="checkbox" id="resultatsReglagesCalquer"${reglagesAvant.calquer ? html` checked` : ""}>`;
+    return html`<fieldset class="resultatsGroupeChamps"><legend>Périodes du livret</legend><p class="small">${explication}</p>
         <div class="ppSeg" id="livretNombrePeriodes">${decoupages}</div>
         <div id="livretPeriodesListe" class="rsPerD">${this.periodesHtml(etat.nombrePeriodes, etat.dates)}</div>${BOUTON_DATES_DU_CALENDRIER}
         <label class="rsChk" id="rgCalW">${caseCalquer} Utiliser aussi ces périodes dans la Saisie et le Bilan <span class="small">(T1, T2… au lieu de P1 à P5)</span></label></fieldset>`;
@@ -270,14 +265,14 @@ Resultats.declarerPartie({
           ]
         : []),
     ];
+    // un exemple : les pastilles de la combinaison, la moyenne obtenue et le niveau qui en découle
+    const exemple = combinaison => {
+      const moyenne = moyenneDesCodes(combinaison, x.valeurs);
+      const pastilles = combinaison.map((code, rang) => [rang ? "+" : "", this.chipX(code, x)]);
+      return html`<span class="rsExI">${pastilles} → <b>${Math.round(moyenne * 100)} %</b> → ${this.chipX(this.niveau(moyenne, x), x)}</span>`;
+    };
     $("#resultatsReglagesExemples", boite).innerHTML =
-      `<span class="small">Exemples :</span>` +
-      combinaisons
-        .map(combinaison => {
-          const moyenne = moyenneDesCodes(combinaison, x.valeurs);
-          return `<span class="rsExI">${combinaison.map(code => this.chipX(code, x)).join("+")} → <b>${Math.round(moyenne * 100)} %</b> → ${this.chipX(this.niveau(moyenne, x), x)}</span>`;
-        })
-        .join("");
+      html`<span class="small">Exemples :</span>${combinaisons.map(exemple)}`;
     $("#resultatsReglagesErreur", boite).textContent = err;
     $("#resultatsReglagesErreur", boite).classList.toggle("hidden", !err);
   },

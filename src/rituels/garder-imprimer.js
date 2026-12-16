@@ -6,7 +6,7 @@
    Données : lit et écrit prefs.rituels.verrous (les séries gardées, par ritPrefs et ritRegler) ; les séries tirées ne vivent qu'en mémoire (RitMemo.mem).
    Accroches : aucune.
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -94,7 +94,7 @@ const RitMemo = {
       verrouActuel ? "Libérer cette série" : "Garder cette série",
       {
         etat: !!verrouActuel,
-        attrs: `data-ver="${verrouActuel ? "0" : "1"}" data-tour="rituels.garder"`,
+        attrs: html`data-ver="${verrouActuel ? "0" : "1"}" data-tour="rituels.garder"`,
       }
     );
   },
@@ -151,7 +151,7 @@ function ritImprimer(info) {
   attente.pdf.catch(() => {});
 }
 /** Prépare la fiche dans un cadre caché (polices de l'appli comprises) et lance l'impression, sauf pour un PDF. */
-function ritPreparerFiche({ titre, html, css = "", page = "A4 portrait" }) {
+function ritPreparerFiche({ titre, html: corpsHtml, css = "", page = "A4 portrait" }) {
   const polices = [...document.styleSheets]
     .flatMap(feuille => {
       try {
@@ -170,7 +170,7 @@ function ritPreparerFiche({ titre, html, css = "", page = "A4 portrait" }) {
   const doc = cadre.contentDocument;
   doc.open();
   doc.write(
-    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${polices}${RIT_PRINT_CSS}${css}@page{size:${page};margin:10mm}</style></head><body>${html}</body></html>`
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${polices}${RIT_PRINT_CSS}${css}@page{size:${page};margin:10mm}</style></head><body>${corpsHtml}</body></html>`
   );
   doc.close();
   ritImprimer.dernier = doc;
@@ -181,28 +181,39 @@ function ritPreparerFiche({ titre, html, css = "", page = "A4 portrait" }) {
         cadre.contentWindow.focus();
         cadre.contentWindow.print();
       } catch (e) {
-        toast("Impression impossible : " + esc(e.message), "warn");
+        toast(html`Impression impossible : ${e.message}`, "warn");
       }
     }, 200)
   );
 }
 /** L'en-tête d'une fiche élève : titre, niveau, prénom et date à remplir.
  * @param {string} titre
- * @param {string} [niv]
- * @returns {string} le HTML de l'en-tête
+ * @param {string} [niveau]
+ * @returns {string} le morceau html de l'en-tête
  */
-const ritTete = (titreHtml, niveau) =>
-  `<div class="ficheEnTete"><h1>${titreHtml}<span class="ficheNiveau">${esc(niveau || "")}</span></h1><div class="champs">Prénom :<span></span>Date :<span></span></div></div>`;
+const ritTete = (titre, niveau) =>
+  html`<div class="ficheEnTete"><h1>${titre}<span class="ficheNiveau">${niveau || ""}</span></h1><div class="champs">Prénom :<span></span>Date :<span></span></div></div>`;
 /* question → html imprimable : les trous deviennent des cases ; sinon une ligne pour répondre */
 function ritItem(question, i) {
-  let h = String(question).replace(/<i class=['"]eqT['"]>…<\/i>/g, '<span class="caseReponseVide"></span>');
-  const trou = /class="caseReponseVide"/.test(h) || /…/.test(h);
-  h = h.replace(/…/g, '<span class="caseReponseVide"></span>');
+  let questionHtml = String(question).replace(/<i class=['"]eqT['"]>…<\/i>/g, '<span class="caseReponseVide"></span>');
+  const trou = /class="caseReponseVide"/.test(questionHtml) || /…/.test(questionHtml);
+  questionHtml = questionHtml.replace(/…/g, '<span class="caseReponseVide"></span>');
   return trou
-    ? `<div class="itemFiche"><span class="n">${i + 1}</span><span>${h}</span></div>`
-    : `<div class="itemFiche itemQuestion"><span class="n">${i + 1}</span><span>${h}</span><span class="lig"></span></div>`;
+    ? html`<div class="itemFiche"><span class="n">${i + 1}</span><span>${html.brut(questionHtml)}</span></div>`
+    : html`<div class="itemFiche itemQuestion"><span class="n">${i + 1}</span><span>${html.brut(questionHtml)}</span><span class="lig"></span></div>`;
 }
+/** La taille du texte d'une fiche, en points : plus il y a de questions, plus il est petit ; deux fiches par page le réduisent encore.
+ *  @param {number} nombre le nombre de questions @param {boolean} deux deux fiches par page @returns {number} */
+const taillePoliceDeLaFiche = (nombre, deux) => {
+  if (deux) {
+    if (nombre > 12) return 13;
+    return nombre > 8 ? 15 : 17;
+  }
+  if (nombre > 20) return 15;
+  return nombre > 12 ? 18 : 22;
+};
 /** Ouvre la fenêtre d'impression d'une série de cartes (fiche avec prénom, date et cases à remplir, corrigé en option).
+ * `tete` et `pied` sont des morceaux html (ou rien) ; chaque carte garde sa question et sa réponse en HTML.
  * @param {{titre: string, consigne: string, cartes: object[], pied?: string, tete?: string}} o
  * @returns {Promise<void>}
  */
@@ -210,9 +221,9 @@ async function ritImprimerCartes({ titre, consigne, cartes, pied = "", tete = ""
   const n = cartes.length,
     petit = n <= 12;
   const reponse = await Dialogue.ouvrir(
-    `<h3>🖨 Imprimer : ${esc(titre)}</h3>
+    html`<h3>🖨 Imprimer : ${titre}</h3>
     <p class="small">${n} question${n > 1 ? "s" : ""} · fiche avec prénom et date, cases à remplir.</p>
-    <label class="caseACocher"><input type="checkbox" id="ipDeux"${petit ? " checked" : ""}> deux fiches par page (à couper en deux)</label>
+    <label class="caseACocher"><input type="checkbox" id="ipDeux"${petit ? html` checked` : ""}> deux fiches par page (à couper en deux)</label>
     <label class="caseACocher"><input type="checkbox" id="impressionPageCorrection"> ajouter une page de correction</label>
     <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Imprimer</button></div>`,
     (boite, fermer) => {
@@ -225,17 +236,20 @@ async function ritImprimerCartes({ titre, consigne, cartes, pied = "", tete = ""
   const niveau = ritNiveau(),
     deux = reponse.deux,
     colonnes = n <= 6 && !deux ? 1 : 2;
-  const taillePolice = deux ? (n > 12 ? 13 : n > 8 ? 15 : 17) : n > 20 ? 15 : n > 12 ? 18 : 22;
+  const taillePolice = taillePoliceDeLaFiche(n, deux);
   const fiche =
-    () => `<div class="fiche">${ritTete(esc(titre), niveau)}${tete}${consigne ? `<p class="consigne">✏️ ${esc(consigne)}</p>` : ""}
-    <div class="grille" style="--c:${colonnes};--fs:${taillePolice}pt;--g:${deux ? 2.5 : 5}mm">${cartes.map((carte, i) => ritItem(carte.question, i)).join("")}</div>${pied ? `<div class="fichePied">${pied}</div>` : ""}</div>`;
-  let html = deux
-    ? `<div class="page pageDeuxFiches">${fiche()}${fiche()}</div>`
-    : `<div class="page">${fiche()}</div>`;
+    () => html`<div class="fiche">${ritTete(titre, niveau)}${tete}${consigne ? html`<p class="consigne">✏️ ${consigne}</p>` : ""}
+    <div class="grille" style="--c:${colonnes};--fs:${taillePolice}pt;--g:${deux ? 2.5 : 5}mm">${cartes.map((carte, i) => ritItem(carte.question, i))}</div>${pied ? html`<div class="fichePied">${pied}</div>` : ""}</div>`;
+  let corps = deux
+    ? html`<div class="page pageDeuxFiches">${fiche()}${fiche()}</div>`
+    : html`<div class="page">${fiche()}</div>`;
   if (reponse.cor)
-    html += `<div class="page pageCorrection"><div class="fiche"><div class="ficheEnTete"><h1>Correction : ${esc(titre)}<span class="ficheNiveau">${esc(niveau)}</span></h1></div>
-    <div class="grille" style="--c:2">${cartes.map((carte, i) => `<div class="itemFiche"><span class="n">${i + 1}</span><span>${carte.reponse}</span></div>`).join("")}</div></div></div>`;
-  ritImprimer({ titre, html });
+    corps = html`${corps}<div class="page pageCorrection"><div class="fiche"><div class="ficheEnTete"><h1>Correction : ${titre}<span class="ficheNiveau">${niveau}</span></h1></div>
+    <div class="grille" style="--c:2">${cartes.map((carte, i) => ritReponse(carte.reponse, i))}</div></div></div>`;
+  ritImprimer({ titre, html: corps });
 }
+/** Une réponse du corrigé, numérotée. @param {string} reponseHtml la réponse de la carte, déjà en HTML @param {number} i @returns {string} */
+const ritReponse = (reponseHtml, i) =>
+  html`<div class="itemFiche"><span class="n">${i + 1}</span><span>${html.brut(reponseHtml)}</span></div>`;
 
 export { RitMemo, ritImprimer, ritTete, ritImprimerCartes };

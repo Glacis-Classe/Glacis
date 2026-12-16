@@ -149,8 +149,7 @@ const CONSEILS = {
   "texte-non-echappe": "esc(…) autour du texte (« ${esc(creneau.titre)} »)",
 };
 
-/** Les modules .js de src/, en chemins relatifs à src/ (« outils/chronometre.js »), triés. Employé aussi par
-    build/renommer.mjs, qui ne travaille que sur ces modules. */
+/** Les modules .js de src/, en chemins relatifs à src/ (« outils/chronometre.js »), triés. */
 function modules() {
   return fichiersDe(SRC, nom => nom.endsWith(".js"), "applis/integrees")
     .map(chemin => path.relative(SRC, chemin).split(path.sep).join("/"))
@@ -654,7 +653,7 @@ function principal(args) {
   );
 }
 
-// lancé comme programme (et non importé par build/renommer.mjs, qui emploie mesurer)
+// lancé comme programme (et non importé par un autre outil)
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) principal(ARGUMENTS);
 
 export { mesurer, modules, LIBRES, SRC, RACINE };

@@ -7,7 +7,7 @@
      d'absence ; choisirOngletEleves donne l'onglet à afficher sans qu'on écrive dans ce module.
    Pourquoi ainsi : boucle écrite avec tirage.js et appel.js : le panneau les affiche, et ils le redessinent. */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -47,7 +47,7 @@ const PanneauAppel = {
       "appel",
       { titre: "Appel", icone: "eleves", largeur: 62, h: 42, agrandir: true },
       conteneur => {
-        conteneur.innerHTML = `<div class="elevesContenu" id="appelPanneauContenu"></div>`;
+        conteneur.innerHTML = html`<div class="elevesContenu" id="appelPanneauContenu"></div>`;
         this.rendre();
       }
     );
@@ -168,14 +168,14 @@ const GROUPES_DEFAUT = { taille: 3, exclus: null, jamais: [] };
 /* la barre des groupes : un bouton par taille possible (2 à 6), la taille choisie allumée */
 function taillesHtml(tailleChoisie) {
   const bouton = taille =>
-    `<button class="btn${tailleChoisie === taille ? " on" : ""}" data-t="${taille}">${taille}</button>`;
-  return [2, 3, 4, 5, 6].map(bouton).join("");
+    html`<button class="btn${tailleChoisie === taille ? " on" : ""}" data-t="${taille}">${taille}</button>`;
+  return html`${[2, 3, 4, 5, 6].map(bouton)}`;
 }
 /* la barre des groupes, en cours double : « mélangés » ou « par niveau » */
 function melangesOuParNiveauHtml(parNiveau) {
-  const melanges = `<button class="btn${parNiveau ? "" : " on"}" data-groupes-par-niveau="0">mélangés</button>`,
-    niveaux = `<button class="btn${parNiveau ? " on" : ""}" data-groupes-par-niveau="1">par niveau</button>`;
-  return `<span class="boutonsSegmentes">${melanges}${niveaux}</span>`;
+  const melanges = html`<button class="btn${parNiveau ? "" : " on"}" data-groupes-par-niveau="0">mélangés</button>`,
+    niveaux = html`<button class="btn${parNiveau ? " on" : ""}" data-groupes-par-niveau="1">par niveau</button>`;
+  return html`<span class="boutonsSegmentes">${melanges}${niveaux}</span>`;
 }
 /** Le nombre de groupes pour un effectif : l'effectif divisé par la taille voulue, arrondi, un groupe au moins.
  *  @param {number} effectif @param {number} taille @returns {number} */
@@ -308,14 +308,14 @@ const Groupes = {
     const prefsGroupes = this.prefs(),
       e = this.etat();
     // la barre : taille des groupes, et « mélangés / par niveau » seulement s'il y a un cours double
-    zone.innerHTML = `<div class="groupesEcran">
+    zone.innerHTML = html`<div class="groupesEcran">
       <div class="grBar" data-tour="groupes.barre"><span class="boutonsSegmentes">Groupes de ${taillesHtml(prefsGroupes.taille)}</span>
         ${coursDouble() ? melangesOuParNiveauHtml(prefsGroupes.parNiveau) : ""}</div>
       <div class="grRes" id="groupesResultatZone"></div></div>`;
     // le bouton « Faire les groupes » est posé dans la capsule du panneau
     Panneaux.capsule(
       zone.closest(".panel"),
-      `<button class="btn actionPrincipale" id="groupesLancer">${svg("de")}${e ? "Refaire les groupes" : "Faire les groupes"}</button>`
+      html`<button class="btn actionPrincipale" id="groupesLancer">${html.brut(svg("de"))}${e ? "Refaire les groupes" : "Faire les groupes"}</button>`
     );
     zone.querySelectorAll("[data-t]").forEach(
       bouton =>
@@ -338,25 +338,23 @@ const Groupes = {
     const resultat = $("#groupesResultatZone", zone);
     // aucun groupe tiré : on invite à en faire
     if (!e) {
-      resultat.innerHTML = `<div class="small" style="text-align:center;padding:2rem">Choisissez la taille des groupes puis cliquez sur « Faire les groupes ». Les absents ne sont pas comptés.</div>`;
+      resultat.innerHTML = html`<div class="small"
+        style="text-align:center;padding:2rem">Choisissez la taille des groupes puis cliquez sur « Faire les groupes ». Les absents ne sont pas comptés.</div>`;
       return;
     }
     // un absent reste dans son groupe, marqué « absent »
     const abs = absents();
     const chip = (n, indexGroupe) =>
-      `<button class="tag${this.eleveChoisi?.n === n ? " elementChoisi" : ""}${abs.includes(n) ? " absent" : ""}" data-n="${esc(n)}" data-g="${indexGroupe}">${esc(n)}${badgeDuNiveau(n)}</button>`;
+      html`<button class="tag${this.eleveChoisi?.n === n ? " elementChoisi" : ""}${abs.includes(n) ? " absent" : ""}" data-n="${n}" data-g="${indexGroupe}">${n}${badgeDuNiveau(n)}</button>`;
     // un cadre par groupe, puis « À placer » pour les élèves placés à la main (règles)
-    resultat.innerHTML =
-      e.groupes
-        .map(
-          (groupe, i) =>
-            `<div class="groupeCadre"><button class="groupeTitre" data-groupe-tirage="${i}">Groupe ${i + 1}</button>` +
-            `<div class="groupeEleves">${groupe.map(eleve => chip(eleve, i)).join("")}</div></div>`
-        )
-        .join("") +
-      (e.aPlacer?.length
-        ? `<div class="groupeCadre groupeAPlacer"><div class="groupeTitre">À placer</div><div class="groupeEleves">${e.aPlacer.map(eleve => chip(eleve, -1)).join("")}</div></div>`
-        : "");
+    const cadres = e.groupes.map(
+      (groupe, i) =>
+        html`<div class="groupeCadre"><button class="groupeTitre" data-groupe-tirage="${i}">Groupe ${i + 1}</button><div class="groupeEleves">${groupe.map(eleve => chip(eleve, i))}</div></div>`
+    );
+    const aPlacer = e.aPlacer?.length
+      ? html`<div class="groupeCadre groupeAPlacer"><div class="groupeTitre">À placer</div><div class="groupeEleves">${e.aPlacer.map(eleve => chip(eleve, -1))}</div></div>`
+      : "";
+    resultat.innerHTML = html`${cadres}${aPlacer}`;
     resultat
       // un clic sur un prénom le choisit ou l'échange ; un clic sur le titre d'un groupe y déplace le prénom choisi
       .querySelectorAll("[data-n]")
@@ -405,25 +403,21 @@ const Groupes = {
     const prefsGroupes = this.prefs();
     // le tiroir : un bouton par élève pour le placer à la main, les paires à ne jamais mettre ensemble, et une ligne pour en ajouter
     const regle = ([premier, second], i) => {
-      const retirer = `<button type="button" class="btnIc" data-r="${i}" title="Retirer cette règle" aria-label="Retirer la règle ${esc(premier)} et ${esc(second)}">${svg("fermer")}</button>`;
-      return `<div class="ligne"><span>${esc(premier)} et ${esc(second)}</span>${retirer}</div>`;
+      const retirer = html`<button type="button" class="btnIc" data-r="${i}" title="Retirer cette règle" aria-label="Retirer la règle ${premier} et ${second}">${html.brut(svg("fermer"))}</button>`;
+      return html`<div class="ligne"><span>${premier} et ${second}</span>${retirer}</div>`;
     };
-    zoneRegles.innerHTML = `<div class="rg"><h3 class="grpNom">Élèves placés à la main</h3><p class="small" style="margin-top:0">${AIDE_PLACES_A_LA_MAIN}</p>
-          <div class="tags">${eleves()
-            .map(
-              eleve =>
-                `<button class="tag${prefsGroupes.exclus.includes(eleve) ? " vu" : ""}" data-x="${esc(eleve)}">${esc(eleve)}</button>`
-            )
-            .join("")}</div>
+    zoneRegles.innerHTML = html`<div class="rg"><h3 class="grpNom">Élèves placés à la main</h3><p class="small" style="margin-top:0">${AIDE_PLACES_A_LA_MAIN}</p>
+          <div class="tags">${eleves().map(
+            eleve =>
+              html`<button class="tag${prefsGroupes.exclus.includes(eleve) ? " vu" : ""}" data-x="${eleve}">${eleve}</button>`
+          )}</div>
           <h3 class="grpNom" style="margin-top:1rem">Ne jamais mettre ensemble</h3>
-          ${prefsGroupes.jamais.map(regle).join("") || '<p class="small">Aucune règle.</p>'}
-          <div class="ligne"><select id="groupesRegleEleveA">${eleves()
-            .map(eleve => `<option>${esc(eleve)}</option>`)
-            .join("")}</select> et <select id="groupesRegleEleveB">${eleves()
-            .map(eleve => `<option>${esc(eleve)}</option>`)
-            .join(
-              ""
-            )}</select><button class="btn" id="groupesRegleAjouter">${svg("ajouter")}Ajouter</button></div></div>`;
+          ${prefsGroupes.jamais.length ? prefsGroupes.jamais.map(regle) : html`<p class="small">Aucune règle.</p>`}
+          <div class="ligne"><select id="groupesRegleEleveA">${eleves().map(
+            eleve => html`<option>${eleve}</option>`
+          )}</select> et <select id="groupesRegleEleveB">${eleves().map(
+            eleve => html`<option>${eleve}</option>`
+          )}</select><button class="btn" id="groupesRegleAjouter">${html.brut(svg("ajouter"))}Ajouter</button></div></div>`;
     // un clic sur un prénom le met ou le retire des élèves placés à la main
     zoneRegles.querySelectorAll("[data-x]").forEach(
       element =>

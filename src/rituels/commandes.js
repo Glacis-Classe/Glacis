@@ -10,7 +10,7 @@
    Couche : fonctions (rituels/), feuille : n'emploie que le socle (aucun autre rituel), pour que chacun puisse l'appeler.
    Données : aucune.
    Accroches : aucune. */
-import { el, esc } from "../coeur/page.js";
+import { el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 
 /** Les commandes des rituels : leur HTML, leur état, le mot de l'action principale. */
@@ -20,19 +20,19 @@ const RitCommandes = {
    *  @param {string} titre son nom (infobulle et lecteurs d'écran)
    *  @param {{id?: string, texte?: string, classe?: string, etat?: boolean, attrs?: string}} [o] `texte` fait une action écrite
    *    (`.btn`, avec `classe: "actionPrincipale"` pour l'action principale) ; sans lui, un bouton-icône ; `etat` allume la commande
-   *    (`aria-pressed`) ; `attrs` : attributs en plus, écrits tels quels.
+   *    (`aria-pressed`) ; `attrs` : attributs en plus, un morceau html`…`.
    *  @returns {string} */
   html(icone, titre, { id = "", texte = "", classe = "", etat, attrs = "" } = {}) {
-    const attributs = `${id ? ` id="${id}"` : ""} title="${esc(titre)}" aria-label="${esc(titre)}"${etat === undefined ? "" : ` aria-pressed="${!!etat}"`}${attrs ? " " + attrs : ""}`;
+    const attributs = html`${id ? html` id="${id}"` : ""} title="${titre}" aria-label="${titre}"${etat === undefined ? "" : html` aria-pressed="${String(!!etat)}"`}${attrs ? html` ${attrs}` : ""}`;
     return texte
-      ? `<button type="button" class="btn${classe ? " " + classe : ""}"${attributs}>${svg(icone, "iconeSvg iconeDansTexte")}<span>${esc(texte)}</span></button>`
-      : `<button type="button" class="btnIc${classe ? " " + classe : ""}"${attributs}>${svg(icone)}</button>`;
+      ? html`<button type="button" class="btn${classe ? " " + classe : ""}"${attributs}>${html.brut(svg(icone, "iconeSvg iconeDansTexte"))}<span>${texte}</span></button>`
+      : html`<button type="button" class="btnIc${classe ? " " + classe : ""}"${attributs}>${html.brut(svg(icone))}</button>`;
   },
   /** « Imprimer » suivi de « Enregistrer en PDF » : deux boutons-icônes côte à côte (l'enregistrement en PDF lit le clic de
    *  l'impression voisine : rituels/pdf.js).
    *  @param {string} id identifiant du bouton d'impression @returns {string} */
   imprimer(id) {
-    return this.html("imprimer", "Imprimer", { id }) + this.html("pdf", "Enregistrer en PDF", { classe: "ritPdf" });
+    return html`${this.html("imprimer", "Imprimer", { id })}${this.html("pdf", "Enregistrer en PDF", { classe: "ritPdf" })}`;
   },
   /** Change l'état d'une commande déjà posée : son pictogramme, son nom, et s'il est allumé.
    *  @param {HTMLElement | null} bouton @param {string} icone @param {string} titre @param {boolean} [etat] */

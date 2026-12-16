@@ -17,7 +17,7 @@
    · un échange impossible (moins de 10 identiques, pas de valeur dix fois plus grande, rien à casser) secoue les
      éléments (Physique.secouer) et dit pourquoi ;
    · le tapis est mis à jour élément par élément (rien n'est réécrit), pour que les mouvements ne soient pas coupés. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
 import { son } from "../coeur/son-et-ecran.js";
@@ -100,9 +100,9 @@ const Monnaie = {
   /* le tiroir : les centimes (pièces de 1 à 50 c) et les gros billets */
   dessinerTiroir(tiroir) {
     const preferences = this.prefs();
-    tiroir.innerHTML = `<div class="grpNom">Pièces et billets</div>
-      <label class="caseACocher" title="Pièces de 1, 2, 5, 10, 20 et 50 centimes"><input type="checkbox" id="monnaieCentimes"${preferences.centimes ? " checked" : ""}> centimes</label>
-      <label class="caseACocher" title="Billets de 200 € et de 500 €"><input type="checkbox" id="monnaieGrandsBillets"${preferences.grands ? " checked" : ""}> 200 € et 500 €</label>`;
+    tiroir.innerHTML = html`<div class="grpNom">Pièces et billets</div>
+      <label class="caseACocher" title="Pièces de 1, 2, 5, 10, 20 et 50 centimes"><input type="checkbox" id="monnaieCentimes"${preferences.centimes ? html` checked` : ""}> centimes</label>
+      <label class="caseACocher" title="Billets de 200 € et de 500 €"><input type="checkbox" id="monnaieGrandsBillets"${preferences.grands ? html` checked` : ""}> 200 € et 500 €</label>`;
     $("#monnaieCentimes", tiroir).onchange = evenement => {
       this.regler(x => (x.centimes = evenement.target.checked));
       this.quitterPrix();
@@ -132,53 +132,53 @@ const Monnaie = {
   },
   /* avec un prix à payer : Vérifier, puis un autre prix, la solution, quitter le prix */
   teteAvecUnPrixHtml(bouton) {
-    const verifierHtml = `<button class="btn actionPrincipale" id="monnaieVerifier" title="Vérifier le paiement">${svg("coche", "iconeSvg iconeDansTexte")}Vérifier</button>`;
-    const autrePrixHtml = bouton('id="monnaiePrix"', "Un autre prix au hasard", "de");
+    const verifierHtml = html`<button class="btn actionPrincipale" id="monnaieVerifier" title="Vérifier le paiement">${html.brut(svg("coche", "iconeSvg iconeDansTexte"))}Vérifier</button>`;
+    const autrePrixHtml = bouton(html`id="monnaiePrix"`, "Un autre prix au hasard", "de");
     const solutionHtml = bouton(
-      'id="monnaieSolution"',
+      html`id="monnaieSolution"`,
       "Solution : la façon de payer avec le moins de pièces et de billets",
       "ampoule"
     );
     const sortirHtml = bouton(
-      'id="monnaieSortirPrix"',
+      html`id="monnaieSortirPrix"`,
       "Quitter le prix : revenir au tapis libre, avec le total comme avant",
       "annuler"
     );
-    return `${verifierHtml}
+    return html`${verifierHtml}
         ${autrePrixHtml}${solutionHtml}${sortirHtml}`;
   },
   /* la capsule : un prix (ou, avec un prix, Vérifier) en action principale ; les autres commandes en icônes */
   capsuleHtml(preferences) {
     const bouton = (att, nom, icone, actif) =>
-      `<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${esc(nom)}" aria-label="${esc(nom)}">${svg(icone)}</button>`;
+      html`<button type="button" class="btnIc${actif ? " on" : ""}" ${att} title="${nom}" aria-label="${nom}">${html.brut(svg(icone))}</button>`;
     const prix = this.prix != null;
     const tete = prix
       ? this.teteAvecUnPrixHtml(bouton)
-      : `<button class="btn actionPrincipale" id="monnaiePrix" title="Un prix au hasard : le payer avec les pièces et les billets">` +
-        `${svg("de", "iconeSvg iconeDansTexte")}Un prix</button>`;
+      : html`<button class="btn actionPrincipale" id="monnaiePrix" title="Un prix au hasard : le payer avec les pièces et les billets">${html.brut(svg("de", "iconeSvg iconeDansTexte"))}Un \
+prix</button>`;
     const echangerHtml = bouton(
-      'id="monnaieEchanger"',
+      html`id="monnaieEchanger"`,
       "Échanger : 10 pièces ou billets identiques contre 1 pièce ou 1 billet qui vaut autant",
       "paquet"
     );
     const casserHtml = bouton(
-      'id="monnaieCasser"',
+      html`id="monnaieCasser"`,
       "Casser : 1 pièce ou 1 billet contre 10 plus petits qui valent autant (double clic aussi)",
       "casser"
     );
     const rangerHtml = bouton(
-      'id="monnaieRanger"',
+      html`id="monnaieRanger"`,
       "Ranger le tapis : billets en haut, pièces dessous, par valeur",
       "liste"
     );
     const totalAffiche = preferences.total;
     const basculeHtml = bouton(
-      'id="monnaieBasculeTotal"',
+      html`id="monnaieBasculeTotal"`,
       totalAffiche ? "Total affiché : cliquer pour le cacher" : "Total caché : cliquer pour l'afficher",
       totalAffiche ? "oeil" : "cache",
       totalAffiche
     );
-    return `${tete}<span class="filet"></span>
+    return html`${tete}<span class="filet"></span>
       ${echangerHtml}${casserHtml}${rangerHtml}
       ${basculeHtml}`;
   },
@@ -210,26 +210,20 @@ const Monnaie = {
     const taille = piece.w
       ? 'width="74" height="40"'
       : `width="${piece.diametre * 2.2}" height="${piece.diametre * 2.2}"`;
-    return (
-      `<button class="monnaieBoutonPiece" data-v="${piece.valeur}" title="Ajouter ${this.nomV(piece.valeur)}">` +
-      `${this.dessin(piece, 1.9).replace(/width="[\d.]+" height="[\d.]+"/, taille)}</button>`
-    );
+    const imageHtml = this.dessin(piece, 1.9).replace(/width="[\d.]+" height="[\d.]+"/, taille);
+    return html`<button class="monnaieBoutonPiece" data-v="${piece.valeur}" title="Ajouter ${this.nomV(piece.valeur)}">${html.brut(imageHtml)}</button>`;
   },
   /** Dessine toute la fenêtre : prix à payer, total, tapis, réserve et commandes du bas. */
   construireOutil() {
     const corps = this.corps;
     if (!corps?.isConnected) return;
     const preferences = this.prefs();
-    const prixHtml = this.prix != null ? `<div class="mnPrix">À payer : <b>${this.fmt(this.prix)}</b></div>` : "";
-    corps.innerHTML =
-      `<div class="monnaieEnsemble">
-      <div class="mnHaut">${prixHtml}<div class="mnTot" id="monnaieTotal"></div>` +
-      `<div class="mnVer" id="monnaieVerdict">${this.verdict}</div>` +
-      `<div class="monnaieMessage" id="monnaieMessageZone" aria-live="polite"></div></div>
+    const prixHtml = this.prix != null ? html`<div class="mnPrix">À payer : <b>${this.fmt(this.prix)}</b></div>` : "";
+    corps.innerHTML = html`<div class="monnaieEnsemble">
+      <div class="mnHaut">${prixHtml}<div class="mnTot" id="monnaieTotal"></div><div class="mnVer" id="monnaieVerdict">${this.verdict}</div><div class="monnaieMessage" id="monnaieMessageZone"
+        aria-live="polite"></div></div>
       <div class="mnTapis" id="mnTapis"></div>
-      <div class="mnRes" id="monnaieReserveZone">${this.dispo()
-        .map(piece => this.boutonDeReserveHtml(piece))
-        .join("")}</div></div>`;
+      <div class="mnRes" id="monnaieReserveZone">${this.dispo().map(piece => this.boutonDeReserveHtml(piece))}</div></div>`;
     Panneaux.capsule(this.fenetre, this.capsuleHtml(preferences));
     const fenetre = this.fenetre;
     $("#monnaieBasculeTotal", fenetre).onclick = () => {
@@ -317,7 +311,10 @@ const Monnaie = {
         e = this.elementTapis(piece, modele);
         this.els.set(piece.id, e);
         zone.append(e);
-      } else if (e.dataset.monnaieEtat !== String(this.e)) e.innerHTML = this.dessin(modele);
+      } else if (e.dataset.monnaieEtat !== String(this.e)) {
+        const dessinHtml = this.dessin(modele);
+        e.innerHTML = html.brut(dessinHtml);
+      }
       e.dataset.monnaieEtat = String(this.e);
       e.style.left = piece.x + "px";
       e.style.top = piece.y + "px";
@@ -339,12 +336,12 @@ const Monnaie = {
     const zoneTotal = $("#monnaieTotal", this.corps);
     if (zoneTotal)
       zoneTotal.innerHTML = preferences.total
-        ? `Sur le tapis : <b>${this.fmt(this.total())}</b>`
-        : `Sur le tapis : <b class="cache">? €</b>`;
+        ? html`Sur le tapis : <b>${this.fmt(this.total())}</b>`
+        : html`Sur le tapis : <b class="cache">? €</b>`;
     const zoneVerdict = $("#monnaieVerdict", this.corps);
-    if (zoneVerdict) zoneVerdict.innerHTML = this.verdict;
+    if (zoneVerdict) zoneVerdict.innerHTML = html`${this.verdict}`;
     const n = $("#monnaieMessageZone", this.corps);
-    if (n) n.innerHTML = this.note;
+    if (n) n.innerHTML = html`${this.note}`;
     // les boutons Échanger et Casser s'allument selon l'outil ; Échanger signale qu'un échange est possible
     const boutonEchange = $("#monnaieEchanger", this.fenetre),
       boutonCasse = $("#monnaieCasser", this.fenetre);
@@ -488,7 +485,7 @@ const Monnaie = {
   },
   /* refus : les éléments de cette valeur se secouent et un mot dit pourquoi */
   refuser(valeur, message) {
-    this.note = `<span class="verdictFaux">${esc(message)}</span>`;
+    this.note = html`<span class="verdictFaux">${message}</span>`;
     this.verdict = "";
     this.dessinerTapis();
     this.tapis.filter(piece => piece.valeur === valeur).forEach(piece => Physique.secouer(this.els.get(piece.id)));
@@ -533,8 +530,8 @@ const Monnaie = {
   },
   /* la phrase qui dit que la valeur ne change pas (et le total, quand il est affiché) */
   phraseEchange(gauche, droite, verbe = "valent") {
-    const total = this.prefs().total ? ` Le total ne change pas : <b>${this.fmt(this.total())}</b>.` : "";
-    return `<b>${gauche}</b> ${verbe} autant que <b>${droite}</b>.${total}`;
+    const total = this.prefs().total ? html` Le total ne change pas : <b>${this.fmt(this.total())}</b>.` : "";
+    return html`<b>${gauche}</b> ${verbe} autant que <b>${droite}</b>.${total}`;
   },
   /* « Échanger » : les 10 éléments les plus proches de t (de même valeur) filent un à un jusqu'à la place du nouveau billet, puis il apparaît */
   echanger(piece) {
@@ -736,13 +733,13 @@ const Monnaie = {
   verifier() {
     const somme = this.total(),
       ecart = somme - this.prix;
-    if (ecart === 0) this.verdict = `<span class="ok">✓ Le compte est bon !</span>`;
-    else if (ecart < 0) this.verdict = `<span class="verdictFaux">Il manque ${this.fmt(-ecart)}.</span>`;
-    else this.verdict = `<span class="verdictFaux">Il y a ${this.fmt(ecart)} de trop.</span>`;
+    if (ecart === 0) this.verdict = html`<span class="ok">✓ Le compte est bon !</span>`;
+    else if (ecart < 0) this.verdict = html`<span class="verdictFaux">Il manque ${this.fmt(-ecart)}.</span>`;
+    else this.verdict = html`<span class="verdictFaux">Il y a ${this.fmt(ecart)} de trop.</span>`;
     if (ecart === 0) {
       const n = this.decomposer(this.prix).length;
       if (this.tapis.length > n)
-        this.verdict += ` <span class="small">On peut aussi payer avec seulement ${n} pièce${n > 1 ? "s ou billets" : " ou billet"}.</span>`;
+        this.verdict = html`${this.verdict} <span class="small">On peut aussi payer avec seulement ${n} pièce${n > 1 ? "s ou billets" : " ou billet"}.</span>`;
       son([
         [880, 0, 0.12, 0.25],
         [1320, 0.13, 0.18, 0.25],
@@ -769,7 +766,7 @@ const Monnaie = {
     this.rendreTapis();
     const liste = this.decomposer(this.prix),
       fin = () => {
-        this.verdict = `<span class="small">La façon de payer avec le moins de pièces et de billets.</span>`;
+        this.verdict = html`<span class="small">La façon de payer avec le moins de pièces et de billets.</span>`;
         this.rendreTapis();
       },
       jeton = (this._seq = {});

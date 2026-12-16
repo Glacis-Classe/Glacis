@@ -38,13 +38,13 @@
   cursor: default;
 }
 .tbHisto .btn.tbHistoB.tbVider {
-  color: #c62828;
+  color: var(--rf-danger);
 }
 .tbHisto .btn.tbHistoB.tbVider:hover {
   background: #fdecea;
   color: #b3261e;
 }
 .tbHisto .btn.tbHistoB:focus-visible {
-  outline: 2px solid var(--rf-sel, #2f6fd6);
+  outline: 2px solid var(--rf-sel, var(--rf-sel));
   outline-offset: 2px;
 }

@@ -1,6 +1,10 @@
 /* Plusieurs niveaux en même temps : couloirs de la Journée et écran d'autonomie.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --cours-blanc: #fff;
+}
 .couloirs {
   display: flex;
   flex-direction: column;
@@ -12,13 +16,13 @@
   align-items: center;
   gap: 0.7rem;
   background: var(--soft);
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   padding: 0.45rem 0.7rem;
   border: 2px solid transparent;
 }
 .couloirNiveau.avec {
   border-color: var(--accent);
-  background: #fff;
+  background: var(--cours-blanc);
 }
 .couloirNiveau .pastilleNiveau {
   font-size: 1rem;
@@ -150,7 +154,7 @@
   font-size: 2.4rem;
   font-weight: 700;
   background: var(--soft);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   padding: 0.3rem 1.2rem;
   font-variant-numeric: tabular-nums;
 }
@@ -171,8 +175,8 @@
   place-items: center;
   width: 5.5rem;
   height: 5.5rem;
-  border-radius: 1.4rem;
-  color: #fff;
+  border-radius: var(--rf-r-l);
+  color: var(--cours-blanc);
   font-size: 3.6rem;
   flex: none;
 }
@@ -195,9 +199,9 @@
   gap: 1.1rem;
   font-size: 2.5rem;
   line-height: 1.2;
-  background: #fff;
+  background: var(--cours-blanc);
   border: 2px solid var(--line);
-  border-radius: 1.2rem;
+  border-radius: var(--rf-r-l);
   padding: 0.6rem 1.2rem;
 }
 .etapesAutonomie li::before {
@@ -208,7 +212,7 @@
   height: 3.2rem;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--cours-blanc);
   font-weight: 700;
   flex: none;
 }

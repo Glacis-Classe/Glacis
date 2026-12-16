@@ -1,8 +1,14 @@
+/* Couleurs de la fleur employées à plusieurs endroits : écrites une seule fois, ici */
+:root {
+  --fl-encre: #1d2733; /* encre : contours de la fleur, du cœur et des pétales */
+  --fl-rouge: #d23b3b; /* rouge : repère et trait de marge */
+  --fl-blanc: #fff; /* blanc : fond des pétales et du cœur */
+}
 /* ---------- Rituels : série gardée ---------- */
 .ritVer {
   font-size: 0.95rem;
   padding: 0.25rem 0.65rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   background: #fff3cd;
   border: 1.5px solid #e0b400;
   white-space: nowrap;
@@ -35,7 +41,7 @@
 .fleurPetale {
   position: absolute;
   border-radius: 50%;
-  border: 0.35cqmin solid #1d2733;
+  border: 0.35cqmin solid var(--fl-encre);
   box-shadow: 0 0.5cqmin 1.2cqmin rgba(0, 0, 0, 0.12);
   background-image: repeating-linear-gradient(
     115deg,
@@ -113,10 +119,10 @@
 .flrDt {
   text-anchor: middle;
   font-family: "Glacis Lecture", sans-serif;
-  fill: #1d2733;
+  fill: var(--fl-encre);
 }
 .flrDt.rouge {
-  fill: #d23b3b;
+  fill: var(--fl-rouge);
   font-weight: 700;
 }
 .flrTab {
@@ -126,16 +132,16 @@
 .flrTab th {
   font-size: 1.7cqmin;
   font-weight: 700;
-  border: 0.3cqmin solid #1d2733;
+  border: 0.3cqmin solid var(--fl-encre);
   padding: 0.2cqmin 0.6cqmin;
   background: #f3f5f8;
 }
 .flrTab td {
   font-size: 4cqmin;
   font-weight: 700;
-  border: 0.3cqmin solid #1d2733;
+  border: 0.3cqmin solid var(--fl-encre);
   padding: 0 0.9cqmin;
-  background: #fff;
+  background: var(--fl-blanc);
 }
 .flrTab th.k-u {
   background: #dbe8fd;
@@ -150,16 +156,16 @@
   background: #fff1c9;
 }
 .flrTab td.k-u {
-  color: #2f6fd6;
+  color: var(--rf-sel);
 }
 .flrTab td.k-d {
-  color: #d23b3b;
+  color: var(--fl-rouge);
 }
 .flrTab td.k-c {
   color: #1d8a4b;
 }
 .flrTab .virg {
-  border-right: 0.6cqmin solid #d23b3b;
+  border-right: 0.6cqmin solid var(--fl-rouge);
 }
 .flrFr {
   display: inline-flex;
@@ -194,11 +200,11 @@
 }
 .flrBande span {
   min-width: 4.6cqmin;
-  border: 0.25cqmin solid #1d2733;
+  border: 0.25cqmin solid var(--fl-encre);
   margin-left: -0.25cqmin;
   padding: 0.3cqmin;
   font-size: 3.3cqmin;
-  background: #fff;
+  background: var(--fl-blanc);
   text-align: center;
 }
 .flrBande span.on {
@@ -228,9 +234,9 @@
   width: 28cqmin;
   height: 28cqmin;
   border-radius: 50%;
-  border: 0.5cqmin solid #1d2733;
+  border: 0.5cqmin solid var(--fl-encre);
   z-index: 2;
-  background: radial-gradient(circle, #fff 0, #e3f4e6 75%);
+  background: radial-gradient(circle, var(--fl-blanc) 0, #e3f4e6 75%);
   font-weight: 800;
   color: var(--accent);
   display: grid;

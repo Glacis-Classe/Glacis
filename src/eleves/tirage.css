@@ -20,7 +20,7 @@
 .tslot {
   flex: 1;
   max-width: 24rem;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   display: grid;
   place-items: center;
   font-size: var(--tfs, 3.4rem);

@@ -10,7 +10,7 @@
   cursor: pointer;
   color: inherit;
   display: flex;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
 }
 .boutonChoixIcone:hover {
   outline: 2px dashed var(--accent);
@@ -39,7 +39,7 @@
 }
 .lnIcs .btn.on {
   background: var(--accent);
-  color: #fff;
+  color: var(--rf-blanc);
   border-color: var(--accent);
 }
 .lnCls {
@@ -50,7 +50,7 @@
 .lnCls .echantillonCouleur {
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   border: 2px solid var(--line);
   cursor: pointer;
 }
@@ -68,7 +68,7 @@
   justify-content: center;
   padding: 0.6rem;
   background: var(--soft);
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
 }
 .lnApeS {
   display: flex;
@@ -80,9 +80,4 @@
 }
 .lnApeS svg.iconeSvg {
   font-size: 2.4rem;
-}
-.btn.boutonLien {
-  border-color: transparent;
-  text-decoration: underline dotted;
-  padding: 0.1rem 0.3rem;
 }

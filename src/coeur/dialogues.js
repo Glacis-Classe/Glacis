@@ -19,6 +19,7 @@ function toucheDuPaveHtml(touche) {
 }
 /** Les fenêtres de dialogue de Glacis (à la place de alert, confirm, prompt) : confirmer, demander, choisir… */
 const Dialogue = {
+  /** La fermeture de la fenêtre ouverte (avec la réponse donnée) ; null sans fenêtre. @type {?(valeur: *) => void} */
   fermer: null,
   /** Ouvre une fenêtre de dialogue et rend la réponse choisie. */
   ouvrir(html, monter) {

@@ -13,11 +13,11 @@
    Accroches : écoute « panneau:fermeture », « dossier:branche », « dossier:recharge », « rafraichir », « edt:change »,
      « vue:affichee », « tableau:rendu », « rituels:rendu », « panneau:ouvert » ; signale « action:… » et
      « action:annuler » ; Cadence.chaque(60) recalcule la pastille. */
-import { DEMO, MC } from "../coeur/edition.js";
+import { DEMO } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { dateTexte, heureTexte, maintenant, majuscule } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
@@ -39,28 +39,22 @@ import { Rappels } from "../entete/rappels.js";
 import { Preparer } from "../preparer/preparer.js";
 import { Demonstration } from "./demonstration.js";
 import { Tour } from "./visites-guidees.js";
-import { ouvrirReglages, RubriquesReglages } from "./reglages.js";
+import { ouvrirRubriqueReglages } from "./reglages.js";
 import { Recherche } from "./recherche.js";
 import { AideAssistant } from "./assistant-tutoriels.js";
 
 /* une ligne du réglage « Ce que l'assistant peut faire » : l'action et ses modes possibles */
 function ligneDuReglageHtml(action) {
-  const modesHtml = ["non", "proposer", "auto"]
+  const modes = ["non", "proposer", "auto"]
     .filter(mode => mode === "non" || action.niveaux.includes(mode))
     .map(mode => {
-      const nomDuModeHtml =
-        mode === "proposer" && typeof action.faire !== "function" ? "Signaler" : Actions.MODES[mode];
-      return (
-        `<button class="btn${Actions.mode(action) === mode ? " on" : ""}" data-mode="${mode}" ` +
-        `aria-pressed="${Actions.mode(action) === mode}">${nomDuModeHtml}</button>`
-      );
-    })
-    .join("");
-  return (
-    `<div class="asReglL" data-action="${action.id}"><div class="asReglT"><b>${svg(action.icone)} ${esc(action.nom)}</b>` +
-    `<small>${esc(action.description)}</small></div>
-      <div class="boutonsSegmentes" role="group" aria-label="${esc(action.nom)}">${modesHtml}</div></div>`
-  );
+      const nomDuMode = mode === "proposer" && typeof action.faire !== "function" ? "Signaler" : Actions.MODES[mode];
+      return html`<button class="btn${Actions.mode(action) === mode ? " on" : ""}" data-mode="${mode}" \
+aria-pressed="${Actions.mode(action) === mode}">${nomDuMode}</button>`;
+    });
+  return html`<div class="asReglL" data-action="${action.id}"><div class="asReglT"><b>${html.brut(svg(action.icone))} ${action.nom}</b>\
+<small>${action.description}</small></div>
+      <div class="boutonsSegmentes" role="group" aria-label="${action.nom}">${modes}</div></div>`;
 }
 /* l'écran qu'ouvre le bouton d'un conseil : l'appel, les rappels, Préparer, ou les mises à jour des Réglages */
 function ouvrirLEcranDuConseil(x) {
@@ -77,13 +71,7 @@ function ouvrirLEcranDuConseil(x) {
     else Rappels.ouvrir();
   } else if (x.action === "preparer") Preparer.ouvrir("jour", dateDuTexte(x.date));
   else if (x.action === "edt") Preparer.ouvrir("type");
-  else if (x.action === "majs") {
-    try {
-      sessionStorage.setItem(MC + "-rg-rubrique", "systeme");
-    } catch {}
-    if ($("#p-reglages")) RubriquesReglages.montrer(null, "systeme");
-    else ouvrirReglages();
-  }
+  else if (x.action === "majs") ouvrirRubriqueReglages("systeme");
 }
 /* « s » quand il y en a plusieurs */
 function sSiPlusieurs(nombre) {
@@ -98,37 +86,30 @@ const ICONES_DES_REGLES = new Map([
 /* la carte d'un conseil : titre, raison dépliable, bouton d'action ou gestes, Plus tard et Masquer */
 function carteDeConseilHtml(conseil) {
   const icone = conseil.icone || (ICONES_DES_REGLES.get(conseil.regle) ?? "assistant");
-  const boutonHtml = conseil.bouton
-    ? `<button class="btn actionPrincipale asAction" data-as-action="${esc(conseil.cle)}">${esc(conseil.bouton)}</button>`
-    : "";
-  const gestesHtml = conseil.gestes?.length
-    ? `<div class="asGestes">${conseil.gestes.map((geste, indice) => boutonDeGesteHtml(conseil, geste, indice)).join("")}</div>`
-    : "";
-  return (
-    `<article class="asCarte" data-as="${conseil.regle}"><div class="asCarteH">${svg(icone)}<h3>${esc(conseil.titre)}</h3></div>
-      <details><summary>Pourquoi ce conseil ?</summary><p>${esc(conseil.raison)}</p></details>${boutonHtml}
-      ${gestesHtml}
-      <div class="asChoix"><button class="btn" data-as-tard="${conseil.cle}" title="Reproposer ce conseil dans 15 minutes">` +
-    `Plus tard · 15 min</button><button class="btn" data-as-masque="${conseil.regle}">Masquer ce conseil</button></div></article>`
-  );
+  const bouton =
+    conseil.bouton &&
+    html`<button class="btn actionPrincipale asAction" data-as-action="${conseil.cle}">${conseil.bouton}</button>`;
+  const gestes =
+    !!conseil.gestes?.length &&
+    html`<div class="asGestes">${conseil.gestes.map((geste, indice) => boutonDeGesteHtml(conseil, geste, indice))}</div>`;
+  return html`<article class="asCarte" data-as="${conseil.regle}"><div class="asCarteH">${html.brut(svg(icone))}<h3>${conseil.titre}</h3></div>
+      <details><summary>Pourquoi ce conseil ?</summary><p>${conseil.raison}</p></details>${bouton}
+      ${gestes}
+      <div class="asChoix"><button class="btn" data-as-tard="${conseil.cle}" title="Reproposer ce conseil dans 15 minutes">\
+Plus tard · 15 min</button><button class="btn" data-as-masque="${conseil.regle}">Masquer ce conseil</button></div></article>`;
 }
 /* un geste d'un conseil (le premier est le bouton principal quand le conseil n'a pas de bouton d'action) */
 function boutonDeGesteHtml(conseil, geste, indice) {
-  return (
-    `<button class="btn${!conseil.bouton && !indice ? " actionPrincipale asAction" : ""}" ` +
-    `data-as-geste="${esc(conseil.cle)}" data-k="${indice}">${esc(geste.nom)}</button>`
-  );
+  return html`<button class="btn${!conseil.bouton && !indice ? " actionPrincipale asAction" : ""}" \
+data-as-geste="${conseil.cle}" data-k="${indice}">${geste.nom}</button>`;
 }
 /* une ligne du journal « Ce que j'ai fait aujourd'hui » : heure, action, Annuler quand elle sait se défaire */
 function ligneDuJournalHtml(conseil) {
   const moment = new Date(conseil.date);
-  const annulerHtml = Actions.annulable(conseil)
-    ? `<button class="btn" data-as-annuler="${conseil.n}">Annuler</button>`
-    : "";
-  return (
-    `<li${conseil.annule ? ' class="annule"' : ""}><span><b>${heureTexte(moment.getHours() * 60 + moment.getMinutes())}</b> · ` +
-    `${esc(conseil.texte)}${conseil.auto ? " (fait tout seul)" : ""}${conseil.annule ? " · annulé" : ""}</span>${annulerHtml}</li>`
-  );
+  const annuler =
+    Actions.annulable(conseil) && html`<button class="btn" data-as-annuler="${conseil.n}">Annuler</button>`;
+  return html`<li${conseil.annule ? html` class="annule"` : ""}><span><b>${heureTexte(moment.getHours() * 60 + moment.getMinutes())}</b> · \
+${conseil.texte}${conseil.auto ? " (fait tout seul)" : ""}${conseil.annule ? " · annulé" : ""}</span>${annuler}</li>`;
 }
 /** L'assistant de classe : le volet (ouvrir, fermer, onglets Apprendre et Conseils), les conseils et le point du jour (assistant-conseils.js), le journal des actions, la pastille de l'ampoule. */
 const Assistant = {
@@ -371,37 +352,35 @@ const Assistant = {
   },
   /* ouvrir, 1 : le volet (en-tête, onglets Apprendre et Conseils, recherche, filtres, liste, point du jour, conseils, journal) */
   htmlVolet() {
-    const demoHtml =
-      DEMO || this.restreint()
-        ? ""
-        : `<div class="asDemo"><button class="btn" id="asDemo" title="Une classe fictive pour tout essayer : ` +
-          `vos clics sont réels, rien n’est enregistré">${svg("eleves")} Classe de démonstration</button></div>`;
-    return (
-      `<header class="asEntete"><div><h2>Un coup de main ?</h2><p id="asSituation"></p></div>` +
-      `<div class="asCommandes">` +
-      `<button class="btn" id="asGarder" title="Garder l’assistant ouvert" aria-label="Garder l’assistant ouvert" aria-pressed="false">${svg("epingle")}</button>` +
-      `<button class="btn" id="asReplier" title="Replier l’assistant" aria-label="Replier l’assistant">${svg("fermer")}</button>` +
-      `</div></header>
-      <nav class="asOnglets" aria-label="Rôle de l’assistant">` +
-      `<button class="btn" data-as-onglet="apprendre" aria-controls="asApprendre">Apprendre</button>` +
-      `<button class="btn" data-as-onglet="conseils" aria-controls="asSuivi">Conseils</button></nav>
+    const demo =
+      !DEMO &&
+      !this.restreint() &&
+      html`<div class="asDemo"><button class="btn" id="asDemo" title="Une classe fictive pour tout essayer : \
+vos clics sont réels, rien n’est enregistré">${html.brut(svg("eleves"))} Classe de démonstration</button></div>`;
+    return html`<header class="asEntete"><div><h2>Un coup de main ?</h2><p id="asSituation"></p></div>\
+<div class="asCommandes">\
+<button class="btn" id="asGarder" title="Garder l’assistant ouvert" aria-label="Garder l’assistant ouvert" aria-pressed="false">${html.brut(svg("epingle"))}</button>\
+<button class="btn" id="asReplier" title="Replier l’assistant" aria-label="Replier l’assistant">${html.brut(svg("fermer"))}</button>\
+</div></header>
+      <nav class="asOnglets" aria-label="Rôle de l’assistant">\
+<button class="btn" data-as-onglet="apprendre" aria-controls="asApprendre">Apprendre</button>\
+<button class="btn" data-as-onglet="conseils" aria-controls="asSuivi">Conseils</button></nav>
       <section id="asApprendre" class="asApprendre"><div class="asRechercheZone">
-        <label class="asRecherche">` +
-      `<span class="assistantTexteMasque">Chercher un écran, un outil, un réglage ou un tutoriel</span>` +
-      `<input type="search" id="asRecherche" placeholder="Chercher un écran, un outil, un tutoriel…" autocomplete="off" aria-keyshortcuts="Control+K">` +
-      `</label>
+        <label class="asRecherche">\
+<span class="assistantTexteMasque">Chercher un écran, un outil, un réglage ou un tutoriel</span>\
+<input type="search" id="asRecherche" placeholder="Chercher un écran, un outil, un tutoriel…" autocomplete="off" aria-keyshortcuts="Control+K">\
+</label>
         <div class="asFiltres"><button class="btn" data-as-filtre="contexte">Cet écran</button><button class="btn" data-as-filtre="tout">Tout explorer</button></div>
         <label class="asCategorie" id="asCategorieLabel"><span class="assistantTexteMasque">Rubrique</span><select id="asCategorie"></select></label>
         <p id="asNombre" class="asNombre" role="status"></p></div><div id="asGuides" class="asListeGuides"></div><p id="asMessage" class="asMessage" role="status"></p>
-        ${demoHtml}</section>
-      <section id="asSuivi" class="asCorps" hidden><div class="asBar"><span id="asDate"></span>` +
-      `<button class="btn" id="asActualiser">${svg("actualiser")} Actualiser</button></div>` +
-      `<section id="asPoint" class="asPoint" aria-label="Le point du jour" hidden></section><div class="asIntro">` +
-      `<h3>Les conseils du jour</h3><p>À partir de ce qui est renseigné dans Glacis.</p></div>` +
-      `<div id="asConseils" aria-busy="false"></div>` +
-      `<section id="asJournal" class="asJournal" aria-label="Ce que j’ai fait aujourd’hui" hidden></section>` +
-      `<div class="asPied" id="asPied"></div></section>`
-    );
+        ${demo}</section>
+      <section id="asSuivi" class="asCorps" hidden><div class="asBar"><span id="asDate"></span>\
+<button class="btn" id="asActualiser">${html.brut(svg("actualiser"))} Actualiser</button></div>\
+<section id="asPoint" class="asPoint" aria-label="Le point du jour" hidden></section><div class="asIntro">\
+<h3>Les conseils du jour</h3><p>À partir de ce qui est renseigné dans Glacis.</p></div>\
+<div id="asConseils" aria-busy="false"></div>\
+<section id="asJournal" class="asJournal" aria-label="Ce que j’ai fait aujourd’hui" hidden></section>\
+<div class="asPied" id="asPied"></div></section>`;
   },
   /* ouvrir, 2 : les gestes du volet (replier, garder, survol, actualiser, démonstration, onglets, filtres, recherche, rubrique, Échap) */
   brancherVolet(volet) {
@@ -439,11 +418,9 @@ const Assistant = {
         AideAssistant.aller(0);
       }
     }); // Entrée : le premier accès direct
-    $("#asCategorie", volet).innerHTML =
-      `<option value="">Toutes les rubriques</option>` +
-      Object.entries(AideAssistant.CATEGORIES)
-        .map(([cle, nom]) => `<option value="${cle}">${esc(nom)}</option>`)
-        .join("");
+    $("#asCategorie", volet).innerHTML = html`<option value="">Toutes les rubriques</option>${Object.entries(
+      AideAssistant.CATEGORIES
+    ).map(([cle, nom]) => html`<option value="${cle}">${nom}</option>`)}`;
     $("#asCategorie", volet).value = this.categorie;
     $("#asCategorie", volet).onchange = evenement => {
       this.categorie = evenement.target.value;
@@ -489,6 +466,11 @@ const Assistant = {
       this.actualiser(true);
     }
   },
+  /** Dit si l'écran a changé depuis le début du calcul (autre calcul lancé, écran fermé, autre dossier, autre mode) :
+   *  les conseils calculés ne sont alors plus à montrer. */
+  perime(jeton, conteneur, dir, remp) {
+    return jeton !== this.sequence || !conteneur.isConnected || dir !== Store.dir || remp !== this.restreint();
+  },
   /** Recalcule les conseils et les redessine, sauf si l'écran a changé entre-temps. */
   async actualiser(verifier = false) {
     const conteneur = this.corps;
@@ -501,7 +483,7 @@ const Assistant = {
     try {
       let contexte = await this.contexte(verifier);
       if (await this.automatismes(contexte)) contexte = await this.contexte(false);
-      if (jeton !== this.sequence || !conteneur.isConnected || dir !== Store.dir || remp !== this.restreint()) return;
+      if (this.perime(jeton, conteneur, dir, remp)) return;
       this.liste = this.conseils(contexte);
       this.dessiner(contexte);
     } catch (e) {
@@ -515,11 +497,11 @@ const Assistant = {
   },
   /* aucun conseil à montrer : ils attendent (remis à plus tard), ou il n'y a rien à signaler */
   aucunConseilHtml(contexte) {
-    const titreHtml = this.liste.length ? "Les conseils attendent votre retour." : "Rien à signaler pour le moment.";
-    const texteHtml = contexte.remp
+    const titre = this.liste.length ? "Les conseils attendent votre retour." : "Rien à signaler pour le moment.";
+    const texte = contexte.remp
       ? "En remplacement, seuls les rappels sont proposés. Le suivi de la classe reste à part."
       : "Les conseils dépendent des informations renseignées ; ils ne certifient pas que tout est prêt.";
-    return `<div class="asVide">${svg("assistant")}<h3>${titreHtml}</h3><p>${texteHtml}</p></div>`;
+    return html`<div class="asVide">${html.brut(svg("assistant"))}<h3>${titre}</h3><p>${texte}</p></div>`;
   },
   /* le pied des conseils : combien attendent ou sont masqués, réglages de l'assistant, Voir les autres, Réafficher */
   piedHtml(contexte, prefs, instant, disponibles, vis) {
@@ -529,23 +511,23 @@ const Assistant = {
     const masques = caches
       ? `${caches} conseil${sSiPlusieurs(caches)} masqué${sSiPlusieurs(caches)} ou remis à plus tard. `
       : "";
-    const reglerHtml =
-      !contexte.remp && contexte.dossier && Actions.liste.length
-        ? `<button class="btn" id="asRegler">${svg("reglages")} Ce que l’assistant peut faire…</button>`
-        : "";
-    let toutHtml = "";
+    const regler =
+      !contexte.remp &&
+      contexte.dossier &&
+      !!Actions.liste.length &&
+      html`<button class="btn" id="asRegler">${html.brut(svg("reglages"))} Ce que l’assistant peut faire…</button>`;
+    let tout = "";
     if (reste)
-      toutHtml = `<button class="btn" id="asTout">Voir ${reste > 1 ? `les ${reste} autres` : "l’autre"}</button>`;
+      tout = html`<button class="btn" id="asTout">Voir ${reste > 1 ? `les ${reste} autres` : "l’autre"}</button>`;
     else if (this.voirTout && disponibles.length > 3)
-      toutHtml = `<button class="btn" id="asTout">Voir seulement les trois premiers</button>`;
-    const retablirHtml =
-      prefs.masques.length || Object.values(prefs.plusTard).some(echeance => echeance > instant)
-        ? `<button class="btn" id="asRetablir">Réafficher les conseils</button>`
-        : "";
-    return `<p>${enAttente}${masques}Vous gardez la main sur chaque action.</p>
-      ${reglerHtml}
-      ${toutHtml}
-      ${retablirHtml}`;
+      tout = html`<button class="btn" id="asTout">Voir seulement les trois premiers</button>`;
+    const retablir =
+      (prefs.masques.length || Object.values(prefs.plusTard).some(echeance => echeance > instant)) &&
+      html`<button class="btn" id="asRetablir">Réafficher les conseils</button>`;
+    return html`<p>${enAttente}${masques}Vous gardez la main sur chaque action.</p>
+      ${regler}
+      ${tout}
+      ${retablir}`;
   },
   /** Dessine les conseils du jour, le point du jour et le journal dans l'onglet des conseils. */
   dessiner(contexte) {
@@ -560,7 +542,9 @@ const Assistant = {
     this.dessinerPoint(contexte);
     const zone = $("#asConseils", conteneur);
     // une carte par conseil, avec sa raison dépliable ; sans conseil, un message qui dit pourquoi
-    zone.innerHTML = vis.map(conseil => carteDeConseilHtml(conseil)).join("") || this.aucunConseilHtml(contexte);
+    zone.innerHTML = vis.length
+      ? html`${vis.map(conseil => carteDeConseilHtml(conseil))}`
+      : this.aucunConseilHtml(contexte);
     zone
       .querySelectorAll("[data-as-action]")
       .forEach(element => (element.onclick = () => this.agir(element.dataset.asAction)));
@@ -615,7 +599,7 @@ const Assistant = {
     const liste = contexte.remp ? [] : Actions.duJour(contexte.instant);
     zone.hidden = !liste.length;
     zone.innerHTML = liste.length
-      ? `<h3>Ce que j’ai fait aujourd’hui</h3><ul>${liste.map(conseil => ligneDuJournalHtml(conseil)).join("")}</ul>`
+      ? html`<h3>Ce que j’ai fait aujourd’hui</h3><ul>${liste.map(conseil => ligneDuJournalHtml(conseil))}</ul>`
       : "";
     zone.querySelectorAll("[data-as-annuler]").forEach(
       element =>
@@ -675,10 +659,10 @@ const Assistant = {
     /** Le HTML d'une ligne du réglage : une action et ses modes possibles. */
     const ligne = action => ligneDuReglageHtml(action);
     await Dialogue.ouvrir(
-      `<h3>Ce que l’assistant peut faire</h3>
-      <p class="small">« Proposer » : l’assistant prépare, vous validez d’un clic, et « Ce que j’ai fait » permet d’annuler. ` +
-        `« Automatique » (quand c’est sans risque) : il le fait seul et le note. L’appel n’est jamais validé à votre place.</p>
-      <div class="asRegl">${Actions.liste.map(ligne).join("")}</div>
+      html`<h3>Ce que l’assistant peut faire</h3>
+      <p class="small">« Proposer » : l’assistant prépare, vous validez d’un clic, et « Ce que j’ai fait » permet d’annuler. \
+« Automatique » (quand c’est sans risque) : il le fait seul et le note. L’appel n’est jamais validé à votre place.</p>
+      <div class="asRegl">${Actions.liste.map(ligne)}</div>
       <div class="boutonsDialogue"><button class="btn actionPrincipale" data-ok>Terminé</button></div>`,
       (dialogue, fermer) => {
         dialogue.classList.add("asReglD");
@@ -720,7 +704,7 @@ const Assistant = {
       n = this.signal;
     if (!bouton) return;
     const compte = n > 9 ? "9+" : n;
-    bouton.innerHTML = `Conseils${n ? `<span class="asCompte" aria-hidden="true">${compte}</span>` : ""}`;
+    bouton.innerHTML = html`Conseils${n ? html`<span class="asCompte" aria-hidden="true">${compte}</span>` : ""}`;
     if (n) bouton.setAttribute("aria-label", `Conseils, ${n} à voir`);
     else bouton.removeAttribute("aria-label");
   },

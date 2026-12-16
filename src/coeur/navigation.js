@@ -202,7 +202,9 @@ const Navigation = {
   basculerEpingle() {
     try {
       localStorage.setItem(this.CLE, this.epinglee() ? "0" : "1");
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : l'épingle vaut pour cette séance seulement
+    }
     this.ouverte = false;
     document.body.classList.remove("navOuverte");
     this.appliquer();

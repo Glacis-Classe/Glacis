@@ -10,6 +10,10 @@ import { $ } from "./page.js";
 
 /** La vue affichée (« journee », « tab », « rit », « prep »…). */
 let vue = "journee";
+/** Ce qu'un écran déclare de sa vue (le détail est sous declarerVue).
+ *  @typedef {{rendre?: Function, quitter?: Function, titre?: Function, suitLaLargeur?: boolean, reglages?: *,
+ *    protegee?: boolean, encre?: Function, ouvrir?: Function, url?: Function}} Vue */
+/** Les vues déclarées, par identifiant. @type {Record<string, Vue>} */
 const VUES = {};
 /** Un écran déclare sa vue.
  *  @param {string} id l'identifiant de la vue (« journee », « tab », « rit », « prep »…)
@@ -23,16 +27,16 @@ const VUES = {};
 function declarerVue(id, defaut) {
   VUES[id] = defaut;
 }
-/** Le titre que la vue donne d'elle-même (une appli : son nom), ou undefined. */
+/** Le titre que la vue donne d'elle-même (une appli : son nom), ou undefined. @param {string} nomVue */
 function titreDeVue(nomVue) {
   return VUES[nomVue]?.titre?.();
 }
 /** La clé de l'encre de la surcouche pour la vue affichée (tableaux/surcouche.js : chaque rituel, chaque appli a son
- *  encre), ou undefined : la vue elle-même. */
+ *  encre), ou undefined : la vue elle-même. @param {string} nomVue */
 function encreDeVue(nomVue) {
   return VUES[nomVue]?.encre?.();
 }
-/** Les réglages repliables d'une vue (coeur/onglets.js). */
+/** Les réglages repliables d'une vue (coeur/onglets.js). @param {string} nomVue */
 function reglagesDeVue(nomVue) {
   return VUES[nomVue]?.reglages;
 }
@@ -52,9 +56,10 @@ function rendreVueActuelle() {
 }
 /** Redessine la vue affichée si elle se dessine à la largeur de la page (coeur/navigation.js). */
 function suivreLaLargeur() {
-  if (VUES[vue]?.suitLaLargeur) VUES[vue].rendre();
+  if (VUES[vue]?.suitLaLargeur) VUES[vue].rendre?.();
 }
-/** opts.force : sans redemander aux modules (ex. après « Quitter sans enregistrer ») */
+/** Affiche une vue. options.force : sans redemander aux modules (ex. après « Quitter sans enregistrer »).
+ *  @param {string} nomVue @param {{force?: boolean}} [options] */
 function afficherVue(nomVue, options = {}) {
   if (!options.force && !Crochets.permis("vue:quitter", vue, nomVue)) return; // ex. semaine type non enregistrée
   const avant = vue;
@@ -76,7 +81,15 @@ function afficherVue(nomVue, options = {}) {
     visu: "#vueVisualisation",
     atelier: "#vAtelier",
   };
-  for (const [k, id] of Object.entries(ids)) $(id).classList.toggle("hidden", k !== nomVue);
+  for (const [k, id] of Object.entries(ids))
+    /** @type {HTMLElement} */ ($(id)).classList.toggle("hidden", k !== nomVue);
+  allumerLesBoutons(nomVue);
+  VUES[nomVue]?.rendre?.();
+  Crochets.annoncer("vue:affichee", nomVue, avant); // dock des Tableaux, animation d'arrivée…
+}
+/** Allume, dans la barre et le menu « Sites », les boutons de la vue affichée (et ceux des panneaux ouverts : Documents,
+ *  Outils, Applis). @param {string} nomVue */
+function allumerLesBoutons(nomVue) {
   const allume = {
     journee: nomVue === "journee",
     visu: nomVue === "visu",
@@ -95,8 +108,6 @@ function afficherVue(nomVue, options = {}) {
     .querySelectorAll("#sideLiens .boutonLateral")
     .forEach(bouton => bouton.classList.toggle("on", nomVue === "site" && bouton.dataset.url === VUES.site?.url?.()));
   document.getElementById("chipSites")?.classList.toggle("on", nomVue === "site");
-  VUES[nomVue]?.rendre?.();
-  Crochets.annoncer("vue:affichee", nomVue, avant); // dock des Tableaux, animation d'arrivée…
 }
 /** Revient à la vue Journée (appelée quand on referme une ressource de la visualisation). */
 function montrerJournee() {

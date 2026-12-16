@@ -9,14 +9,14 @@
    Données : aucune.
    Accroches : aucune (les visites s'y déclarent). */
 
-/** Les visites guidées déclarées (identifiant → visite). */
+/** Une visite guidée : son titre, son pictogramme, la condition pour la proposer et ses étapes.
+ *  @typedef {{titre: string, icone: string, si?: Function, etapes: Array<*>}} Visite */
+/** Les visites guidées déclarées (identifiant → visite). @type {Record<string, Visite>} */
 const VISITES = {};
-/** L'ordre des visites guidées. */
+/** L'ordre des visites guidées. @type {string[]} */
 const ORDRE_VISITE = [];
 
-/** Déclare (ou remplace) une visite.
- *  @param {string} id
- *  @param {{titre: string, icone: string, si?: Function, etapes: Array}} visite */
+/** Déclare (ou remplace) une visite. @param {string} id @param {Visite} visite */
 function declarerVisite(id, visite) {
   VISITES[id] = visite;
 }
@@ -25,9 +25,9 @@ function declarerVisite(id, visite) {
    dans l'ordre de leurs import, et Préparer ou Résultats peuvent se charger avant le moteur des visites, qui fixe l'ordre
    de départ. Le résultat est celui d'avant : l'ordre de départ, chaque visite placée juste après la sienne (dans l'ordre
    des déclarations), sans les visites retirées. */
-const DEPART_VISITES = [],
-  VISITES_PLACEES = [],
-  VISITES_RETIREES = new Set();
+const DEPART_VISITES = /** @type {string[]} */ ([]),
+  VISITES_PLACEES = /** @type {[string, string][]} */ ([]),
+  VISITES_RETIREES = /** @type {Set<string>} */ (new Set());
 /** Recalcule l'ordre des écrans d'après le nombre de visites. */
 function recalculerOrdreVisites() {
   const ordre = DEPART_VISITES.filter(id => !VISITES_RETIREES.has(id));
@@ -59,6 +59,7 @@ function retirerVisite(id) {
 
 /** Le registre des visites guidées : declarer, et deux questions au tour (en cours, à proposer). */
 const Visites = {
+  /** @type {{enCours: Function, menu: Function} | null} */
   _moteur: null,
   /** Le moteur des visites déclare ce qu'on peut lui demander. @param {{enCours: Function, menu: Function}} moteur */
   declarerMoteur(moteur) {
@@ -68,7 +69,8 @@ const Visites = {
   enCours() {
     return this._moteur?.enCours();
   },
-  /** Dessine le menu des visites dans une zone ; retour : ce que fait le bouton de retour. */
+  /** Dessine le menu des visites dans une zone ; retour : ce que fait le bouton de retour.
+   *  @param {HTMLElement} zone @param {Function} [retour] */
   menu(zone, retour) {
     return this._moteur?.menu(zone, retour);
   },

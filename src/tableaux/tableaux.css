@@ -3,11 +3,18 @@
    tableaux/lignes-ecriture.css.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --tableaux-blanc: #ffffff;
+  --tableaux-bleu-fonce: #1d2733;
+  --tableaux-jaune: #f2b705;
+  --tableaux-rayon-s: var(--rf-r-s);
+}
 /* ---------- Tableaux ---------- */
 #vueDesTableaux {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--tableaux-blanc);
 }
 .tbBar {
   display: flex;
@@ -52,7 +59,7 @@
   font-size: 1rem;
   padding: 0.15rem 0.3rem;
   border: 2px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: var(--tableaux-rayon-s);
   font-family: inherit;
 }
 .tbOpts .btn {
@@ -68,7 +75,7 @@
 .tbFond {
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: var(--tableaux-blanc);
 }
 .tbCalque {
   position: absolute;
@@ -149,29 +156,29 @@
   white-space: pre-wrap;
   padding: 0.1rem 0.3rem;
   border: 2px solid transparent;
-  border-radius: 0.4rem;
+  border-radius: var(--tableaux-rayon-s);
 }
 .tableauBlancElement.etiquette {
-  background: #fff;
-  border: 2px solid #1d2733;
-  border-radius: 0.6rem;
+  background: var(--tableaux-blanc);
+  border: 2px solid var(--tableaux-bleu-fonce);
+  border-radius: var(--rf-r-s);
   padding: 0.25rem 0.8rem;
   box-shadow: 0 0.15rem 0.4rem rgba(0, 0, 0, 0.15);
   font-weight: 700;
 }
 .tableauBlancElement.texte {
   font-weight: 600;
-  color: #1d2733;
+  color: var(--tableaux-bleu-fonce);
 }
 .tableauBlancElement.elementAvecCurseur {
   line-height: 2.2;
 }
 .tableauBlancElement img {
   display: block;
-  border-radius: 0.3rem;
+  border-radius: var(--rf-r-s);
 }
 .tableauBlancElement.elementChoisi {
-  border-color: #f2b705;
+  border-color: var(--tableaux-jaune);
   border-style: dashed;
 }
 .tbElB {
@@ -190,9 +197,9 @@
 }
 .tbElB button {
   border: 0;
-  background: #1d2733;
-  color: #fff;
-  border-radius: 0.4rem;
+  background: var(--tableaux-bleu-fonce);
+  color: var(--tableaux-blanc);
+  border-radius: var(--tableaux-rayon-s);
   width: 2rem;
   height: 2rem;
   font-size: 1.1rem;
@@ -257,7 +264,7 @@
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid #d8dde3;
   padding: 0.4rem 1rem;
-  border-radius: 2rem;
+  border-radius: var(--rf-r-xl);
   pointer-events: none;
   z-index: 1;
 }
@@ -299,10 +306,10 @@
   top: -1.2rem;
   left: 50%;
   transform: translateX(-50%);
-  background: #f2b705;
-  color: #1d2733;
+  background: var(--tableaux-jaune);
+  color: var(--tableaux-bleu-fonce);
   font-weight: 700;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   padding: 0.2rem 1.2rem;
   cursor: ns-resize;
   touch-action: none;

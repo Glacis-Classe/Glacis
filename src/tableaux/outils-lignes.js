@@ -15,7 +15,7 @@
    Pourquoi ainsi : le geste (124 lignes dans brancher()) est coupé en commencer, gommer, bouger
      et finir, son état gardé dans un objet G au lieu de variables de fermeture. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { DOCK_ICONES } from "../coeur/icones-outils.js";
 import { Tableau } from "./tableaux.js";
 
@@ -83,7 +83,7 @@ const OutilsLignes = {
     return { surl: Math.max(8, geometrie.I * 1.05), regle: Math.max(2, Math.min(3.5, geometrie.hauteurLigne * 0.06)) };
   },
   /** Le dessin SVG d'une marque (trait, surlignage, souligné) sur les lignes d'écriture. */
-  marque(trait, largeur, hauteur, epaisseur, id = "apercu") {
+  marqueHtml(trait, largeur, hauteur, epaisseur, id = "apercu") {
     const points = trait.points.map(([x, y]) => [x * largeur, y * hauteur]),
       ligne =
         `<polyline points="${points.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ")}" ` +
@@ -300,9 +300,10 @@ const OutilsLignes = {
     const largeur = fond.clientWidth,
       hauteur = fond.clientHeight,
       epaisseur = this.epaisseurs(Tableau.geoLignes(etat, fond));
-    couche.innerHTML =
-      `<svg width="100%" height="100%" ` +
-      `viewBox="0 0 ${largeur} ${hauteur}">${(etat.lignes.marques || []).map((marque, i) => this.marque(marque, largeur, hauteur, epaisseur, i)).join("")}</svg>`;
+    const marquesHtml = (etat.lignes.marques || [])
+      .map((marque, i) => this.marqueHtml(marque, largeur, hauteur, epaisseur, i))
+      .join("");
+    couche.innerHTML = html`<svg width="100%" height="100%" viewBox="0 0 ${largeur} ${hauteur}">${html.brut(marquesHtml)}</svg>`;
   },
   /* distance d'un point à un segment (gomme) */
   dist(point, debut, fin) {
@@ -447,12 +448,8 @@ const OutilsLignes = {
       else if (Math.abs(x - departX) < Math.abs(y - departY) * 0.14) x = departX;
       pts[1] = [x, y];
     } else pts.push(point);
-    geste.enCours.innerHTML = this.marque(
-      { outil: mode, couleur: geste.coul, points: pts.map(([x, y]) => [x / largeur, y / hauteur]) },
-      largeur,
-      hauteur,
-      geste.epaisseur
-    );
+    const trait = { outil: mode, couleur: geste.coul, points: pts.map(([x, y]) => [x / largeur, y / hauteur]) };
+    geste.enCours.innerHTML = html.brut(this.marqueHtml(trait, largeur, hauteur, geste.epaisseur));
   },
   /* le geste finit : la marque tracée (plus longue que 3 px) ou les effacements de la gomme sont enregistrés ;
      un geste annulé par le système ne laisse rien */

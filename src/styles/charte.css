@@ -10,10 +10,11 @@
   --rf-texte: #202b37;
   --rf-texte2: #596575;
   --rf-papier: #fffdf8;
+  --rf-blanc: #fff; /* blanc pur : texte sur une couleur pleine, carte claire, reflet du verre */
   --rf-verre: color-mix(in srgb, #fffaf1 84%, transparent);
   --rf-verre-fort: color-mix(in srgb, #fffaf1 94%, transparent);
   --rf-sel: #2f6fd6;
-  --rf-sel-doux: color-mix(in srgb, #2f6fd6 12%, #fff);
+  --rf-sel-doux: color-mix(in srgb, var(--rf-sel) 12%, var(--rf-blanc));
   --rf-trait: rgba(32, 43, 55, 0.08);
   --rf-ombre: 0 10px 28px -14px rgba(60, 40, 20, 0.35), 0 2px 6px rgba(60, 40, 20, 0.06);
   --rf-ombre-l: 0 6px 16px -8px rgba(60, 40, 20, 0.38);
@@ -22,7 +23,14 @@
   --rf-r-m: 14px;
   --rf-r-s: 10px;
   --rf-r-rond: 99rem; /* quatre rayons, et la pilule */
+  --rf-r-tuile: 23%; /* coin d'une tuile d'icône (dock, accueil, outils, applis) : il suit la taille de la tuile */
   --rf-trait-fort: rgba(32, 43, 55, 0.18); /* contour d'un champ, d'une pastille */
+  /* noms de la charte pour les couleurs que le thème choisi change (réglées sur la page par themes/themes-de-base.js) :
+     une feuille nouvelle écrit --rf-fond, --rf-surface-douce ou --rf-accent, jamais --bg, --soft ou --accent */
+  --rf-fond: var(--bg); /* fond de la page */
+  --rf-surface-douce: var(--soft); /* surface teintée (ligne survolée, pastille, bandeau calme) */
+  --rf-accent: var(--accent); /* couleur d'ambiance du thème */
+  --rf-surface-fine: rgba(32, 43, 55, 0.045); /* voile gris très léger posé sur le papier (étiquette d'heure) */
   /* COULEURS-SIGNAUX (harmonisation, lot H0) : pastilles des fenêtres (fermer, réduire, agrandir), bulles d'aide, corbeille ;
      mêmes valeurs que les pastilles du 17 novembre 2026 et la corbeille rouge des tableaux */
   --rf-fermer: #ec6a5c;
@@ -125,7 +133,7 @@ body.navRepliee #app {
 .friseB {
   gap: 0.5rem;
 }
-.friseB .btn {
+.friseB.friseB .btn {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -140,7 +148,7 @@ body.navRepliee #app {
   font-size: 1rem;
   font-weight: 600;
 }
-.friseB .btn:hover {
+.friseB.friseB .btn:hover {
   background: #fff;
   box-shadow:
     0 0 0 1px rgba(32, 43, 55, 0.16),
@@ -156,7 +164,7 @@ body.navRepliee #app {
   min-width: 4.6rem;
   padding: 0.12rem 0.55rem;
   border-radius: var(--rf-r-s);
-  background: rgba(32, 43, 55, 0.045);
+  background: var(--rf-surface-fine);
   text-align: center;
 }
 .nowBtns .btn {

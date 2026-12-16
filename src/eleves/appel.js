@@ -10,11 +10,12 @@
      Tirage.rendreTags, Cantine.rendre, rafraichirEleves, puis l'accroche « appel:ecrit » (les rituels redessinent
      l'onglet « présents » s'il est ouvert, rituels/problemes.js) ; un élève absent n'est plus « préparé » au tirage.
    Pourquoi ainsi : boucle écrite avec panneau-eleves.js, tirage.js et cantine.js : l'appel prévient les écrans
-     voisins, et ceux-ci lisent les absents (elle fait partie de la grande boucle des écrans, dette connue ; demiCourante est dans eleves-et-appel.js, pour éviter une boucle entre les deux
+     voisins, et ceux-ci lisent les absents (elle fait partie de la grande boucle des écrans, dette connue ;
+     demiCourante est dans eleves-et-appel.js, pour éviter une boucle entre les deux
      modules). */
 import { Crochets } from "../coeur/crochets.js";
 import { rafraichirEntete } from "../coeur/application.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { dateTexte, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -129,24 +130,23 @@ const apHeure = horodatage => {
 };
 /* les deux boutons Matin / Après-midi, celui d'en ce moment marqué « maintenant » */
 const apBoutonsDemi = (demi, cour) =>
-  Object.entries(DEMI)
-    .map(
-      ([cle, valeur]) =>
-        `<button class="btn${demi === cle ? " on" : ""}" data-demi-journee="${cle}">${valeur}${cle === cour ? ' <span class="etiquetteEnCours">maintenant</span>' : ""}</button>`
-    )
-    .join("");
+  Object.entries(DEMI).map(
+    ([cle, valeur]) =>
+      html`<button class="btn${demi === cle ? " on" : ""}" data-demi-journee="${cle}">${valeur}${cle === cour ? html` <span class="etiquetteEnCours">maintenant</span>` : ""}</button>`
+  );
 /* « du matin » ou « de l'après-midi » */
 const apDeLaDemi = demi => (demi === "matin" ? "du matin" : "de l'après-midi");
 /* l'appel validé (avec l'heure) ou le bouton pour le valider */
 const apBoutonValider = (x, demi, vide) => {
-  if (x.valide) return `<span class="cn-statut ok">✓ Appel ${apDeLaDemi(demi)} validé à ${apHeure(x.valide)}</span>`;
-  const bloque = vide ? ' disabled title="Aucun élève dans la classe"' : "";
-  return `<button class="btn actionPrincipale" id="appelValider"${bloque}>${svg("coche")} Valider l'appel ${apDeLaDemi(demi)}</button>`;
+  if (x.valide)
+    return html`<span class="cn-statut ok">✓ Appel ${apDeLaDemi(demi)} validé à ${apHeure(x.valide)}</span>`;
+  const bloque = vide ? html` disabled title="Aucun élève dans la classe"` : "";
+  return html`<button class="btn actionPrincipale" id="appelValider"${bloque}>${html.brut(svg("coche"))} Valider l'appel ${apDeLaDemi(demi)}</button>`;
 };
 /* présents par niveau (cours double seulement) */
 const apDecompteNiveaux = (ins, abs) =>
   coursDouble()
-    ? `<span class="small">${niveauxClasse()
+    ? html`<span class="small">${niveauxClasse()
         .map(niveau => {
           const elevesDuNiveau = duNiveau(ins, niveau);
           return `${niveau} : ${elevesDuNiveau.length - elevesDuNiveau.filter(eleve => abs.includes(eleve)).length}/${elevesDuNiveau.length}`;
@@ -155,53 +155,49 @@ const apDecompteNiveaux = (ins, abs) =>
     : "";
 /* un bouton par élève inscrit : absent et en retard marqués */
 const apTagsNoms = (ins, abs, ret) =>
-  ins
-    .map(
-      eleve =>
-        `<button class="tag${abs.includes(eleve) ? " absent" : ""}${ret.includes(eleve) ? " retard" : ""}" data-n="${esc(eleve)}">${esc(eleve)}${badgeDuNiveau(eleve)}</button>`
-    )
-    .join("");
+  ins.map(
+    eleve =>
+      html`<button class="tag${abs.includes(eleve) ? " absent" : ""}${ret.includes(eleve) ? " retard" : ""}" data-n="${eleve}">${eleve}${badgeDuNiveau(eleve)}</button>`
+  );
 /* la liste des motifs d'absence, celui de l'élève choisi */
 const apOptionsMotif = choisi =>
-  MOTIFS.map(motif => `<option ${choisi === motif ? "selected" : ""}>${esc(motif)}</option>`).join("");
+  MOTIFS.map(motif => html`<option ${choisi === motif ? html`selected` : ""}>${motif}</option>`);
 /* un absent par ligne : motif à choisir, bouton « Arrivé·e » */
 const apLignesAbsents = (abs, appelJour) =>
-  abs
-    .map(eleve => {
-      const motifs = apOptionsMotif(appelJour.motifs[eleve]?.motif || "Non précisé"),
-        horloge = svg("horloge", "iconeSvg iconeDansTexte");
-      const arrive = `<button class="btn mini" data-ret="${esc(eleve)}" title="L'élève est arrivé après l'appel">${horloge}Arrivé·e</button>`;
-      return `<div class="appelLigneEleve"><b>${esc(eleve)}</b><select data-motif-eleve="${esc(eleve)}">${motifs}</select>
+  abs.map(eleve => {
+    const motifs = apOptionsMotif(appelJour.motifs[eleve]?.motif || "Non précisé"),
+      horloge = html.brut(svg("horloge", "iconeSvg iconeDansTexte"));
+    const arrive = html`<button class="btn mini" data-ret="${eleve}" title="L'élève est arrivé après l'appel">${horloge}Arrivé·e</button>`;
+    return html`<div class="appelLigneEleve"><b>${eleve}</b><select data-motif-eleve="${eleve}">${motifs}</select>
             ${arrive}</div>`;
-    })
-    .join("");
+  });
 /* les élèves arrivés en retard : présents, avec un bouton pour annuler le retard */
 const apLignesRetards = ret => {
   if (!ret.length) return "";
   const lignes = ret.map(
     eleve =>
-      `<div class="appelLigneEleve"><b>${esc(eleve)}</b><span class="small">présent·e, arrivé·e en retard</span><button class="btn mini" data-ann="${esc(eleve)}">Annuler</button></div>`
+      html`<div class="appelLigneEleve"><b>${eleve}</b><span class="small">présent·e, arrivé·e en retard</span><button class="btn mini" data-ann="${eleve}">Annuler</button></div>`
   );
-  return `<h4>En retard (${ret.length})</h4>${lignes.join("")}`;
+  return html`<h4>En retard (${ret.length})</h4>${lignes}`;
 };
 /* le titre de la colonne des absents : leur nombre, « Tout le monde est là ! » ou, sans élève, de quoi en ajouter */
 const apTitreAbsents = (ins, abs) => {
   if (!ins.length) {
-    const ajouter = `<button class="btn actionPrincipale" id="apEleves">${svg("eleves")}Ajouter les élèves</button>`;
-    return `<h4>Aucun élève dans la classe</h4><p class="small">Ajoutez les prénoms pour faire l'appel.</p>${ajouter}`;
+    const ajouter = html`<button class="btn actionPrincipale" id="apEleves">${html.brut(svg("eleves"))}Ajouter les élèves</button>`;
+    return html`<h4>Aucun élève dans la classe</h4><p class="small">Ajoutez les prénoms pour faire l'appel.</p>${ajouter}`;
   }
-  if (!abs.length) return `<h4>Tout le monde est là !</h4>`;
-  return `<h4>Absent${abs.length > 1 ? "s" : ""} (${abs.length})</h4>`;
+  if (!abs.length) return html`<h4>Tout le monde est là !</h4>`;
+  return html`<h4>Absent${abs.length > 1 ? "s" : ""} (${abs.length})</h4>`;
 };
 /* la barre de l'appel : demi-journées, validation, « Refaire l'appel », présents, prévoir une absence, historique */
 const apBarre = ({ demi, cour, x, ins, abs, touche }) => {
   const bulle = "Tout le monde redevient présent pour cette demi-journée, appel à valider de nouveau";
   const refaire = touche
-    ? `<button class="btn" id="appelRefaire" title="${bulle}">${svg("actualiser")} Refaire l'appel</button>`
+    ? html`<button class="btn" id="appelRefaire" title="${bulle}">${html.brut(svg("actualiser"))} Refaire l'appel</button>`
     : "";
-  const presents = ins.length ? `<b class="apCpt">${ins.length - abs.length} présents</b>` : "";
-  const prevoir = `<button class="btn" id="apPrevoir">${svg("calendrier")}Prévoir une absence…</button>`;
-  return `<div class="apBar" data-tour="appel.barre"><div class="groupeTroisBoutons">${apBoutonsDemi(demi, cour)}</div>
+  const presents = ins.length ? html`<b class="apCpt">${ins.length - abs.length} présents</b>` : "";
+  const prevoir = html`<button class="btn" id="apPrevoir">${html.brut(svg("calendrier"))}Prévoir une absence…</button>`;
+  return html`<div class="apBar" data-tour="appel.barre"><div class="groupeTroisBoutons">${apBoutonsDemi(demi, cour)}</div>
         ${apBoutonValider(x, demi, !ins.length)}
         ${refaire}
         <span style="flex:1"></span>${presents}${apDecompteNiveaux(ins, abs)}${prevoir}<button class="btn" id="apHist">Historique…</button></div>`;
@@ -209,20 +205,20 @@ const apBarre = ({ demi, cour, x, ins, abs, touche }) => {
 /* la fenêtre « Prévoir une absence » : élève, dates, moment, motif, note */
 function apHtmlPrevoir(noms, debut) {
   const aujourdhui = texteDeLaDate(maintenant()),
-    choixEleve = noms.map(eleve => `<option>${esc(eleve)}</option>`).join(""),
+    choixEleve = noms.map(eleve => html`<option>${eleve}</option>`),
     choixMotif = MOTIFS.map(
-      motif => `<option${motif === "Absence prévenue" ? " selected" : ""}>${esc(motif)}</option>`
-    ).join("");
-  const ligneEleve = `<label>Élève <select id="appNom">${choixEleve}</select></label>`,
-    champDebut = `<label>Du <input type="date" id="appDebut" min="${aujourdhui}" value="${debut}"></label>`,
-    champFin = `<label>Au <input type="date" id="appFin" min="${aujourdhui}" value="${debut}"></label>`;
-  const moments = `<option value="jour">Toute la journée</option><option value="matin">Matin</option><option value="apm">Après-midi</option>`,
-    ligneMoment = `<label>Moment <select id="appDemi">${moments}</select></label>`,
-    ligneMotif = `<label>Motif <select id="appMotif">${choixMotif}</select></label>`,
-    ligneNote = `<label>Note <input type="text" id="appNote" placeholder="Facultatif"></label>`;
-  const aide = `<p class="small">Seuls les jours de classe sont retenus. L’appel reste à vérifier et à valider le jour venu. Une absence prévue se corrige depuis la grille du mois.</p>`,
-    boutons = `<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
-  return `<h3>Prévoir une absence</h3>${ligneEleve}<div class="ligne">${champDebut}${champFin}</div>${ligneMoment}${ligneMotif}${ligneNote}${aide}<p id="appErreur" role="alert"></p>${boutons}`;
+      motif => html`<option${motif === "Absence prévenue" ? html` selected` : ""}>${motif}</option>`
+    );
+  const ligneEleve = html`<label>Élève <select id="appNom">${choixEleve}</select></label>`,
+    champDebut = html`<label>Du <input type="date" id="appDebut" min="${aujourdhui}" value="${debut}"></label>`,
+    champFin = html`<label>Au <input type="date" id="appFin" min="${aujourdhui}" value="${debut}"></label>`;
+  const moments = html`<option value="jour">Toute la journée</option><option value="matin">Matin</option><option value="apm">Après-midi</option>`,
+    ligneMoment = html`<label>Moment <select id="appDemi">${moments}</select></label>`,
+    ligneMotif = html`<label>Motif <select id="appMotif">${choixMotif}</select></label>`,
+    ligneNote = html`<label>Note <input type="text" id="appNote" placeholder="Facultatif"></label>`;
+  const aide = html`<p class="small">Seuls les jours de classe sont retenus. L’appel reste à vérifier et à valider le jour venu. Une absence prévue se corrige depuis la grille du mois.</p>`,
+    boutons = html`<div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Enregistrer</button></div>`;
+  return html`<h3>Prévoir une absence</h3>${ligneEleve}<div class="ligne">${champDebut}${champFin}</div>${ligneMoment}${ligneMotif}${ligneNote}${aide}<p id="appErreur" role="alert"></p>${boutons}`;
 }
 /** les demi-journées à compter pour un jour du registre : aucune s'il est à venir, les deux s'il est passé ;
    aujourd'hui, celles qui ont commencé (8 h 30, 13 h 45) */
@@ -244,11 +240,11 @@ function apAppelDeLaDemi(x, demiJournee) {
 /** « 3 arrivées », « 1 départ » : un nombre et son nom, au pluriel s'il le faut */
 const apPluriel = (nombre, mot) => `${nombre} ${mot}${nombre > 1 ? "s" : ""}`;
 /* une case de nombre des tableaux du registre (« marque » : une classe de plus) */
-const apCellule = (valeur, marque = "") => `<td class="celluleNombreRegistre${marque}">${valeur}</td>`;
+const apCellule = (valeur, marque = "") => html`<td class="celluleNombreRegistre${marque}">${valeur}</td>`;
 /* une case de compte qui s'efface à zéro (« · », grisée) ; « marque » s'il y a un compte (« sm » : sans motif) */
 const apCompte = (nombre, marque = "") => apCellule(nombre || "·", nombre ? marque : " zero");
 /* une ligne d'en-tête de tableau */
-const apEntete = colonnes => `<tr>${colonnes.map(colonne => `<th>${colonne}</th>`).join("")}</tr>`;
+const apEntete = colonnes => html`<tr>${colonnes.map(colonne => html`<th>${colonne}</th>`)}</tr>`;
 /* les chiffres du mois en tête des statistiques : élèves, demi-journées, présences possibles, absences */
 function apChiffresDuMois(bilan, jours) {
   const arrivees = bilan.arrivees ? ` · ${apPluriel(bilan.arrivees, "arrivée")}` : "",
@@ -256,14 +252,14 @@ function apChiffresDuMois(bilan, jours) {
     joursDeClasse = jours.filter(donneesJour => donneesJour.demis.length).length,
     sansAppel = bilan.sansAppel ? ` · ${bilan.sansAppel} sans appel` : "";
   const effectifs = `${bilan.debutMois} au début · ${bilan.finMois} en fin de mois${arrivees}${departs}`;
-  const inscrits = `<span><b>${bilan.noms.length}</b>élèves inscrits au mois<small>${effectifs}</small></span>`,
-    demis = `<span><b>${bilan.demis}</b>demi-journées de classe<small>${apPluriel(joursDeClasse, "jour")}${sansAppel}</small></span>`,
-    possibles = `<span><b>${bilan.possibles}</b>présences possibles<small>en demi-journées</small></span>`;
+  const inscrits = html`<span><b>${bilan.noms.length}</b>élèves inscrits au mois<small>${effectifs}</small></span>`,
+    demis = html`<span><b>${bilan.demis}</b>demi-journées de classe<small>${apPluriel(joursDeClasse, "jour")}${sansAppel}</small></span>`,
+    possibles = html`<span><b>${bilan.possibles}</b>présences possibles<small>en demi-journées</small></span>`;
   const motivees = `${apPluriel(bilan.mot, "motivée")} · ${bilan.sansMotif} sans motif`,
-    absences = `<span class="rouge"><b>${bilan.abs}</b>demi-journées d'absence<small>${motivees}</small></span>`,
-    absence = `<span class="rouge"><b>${apPct(bilan.abs, bilan.possibles)}</b>d'absence effective</span>`,
-    presence = `<span class="vert"><b>${apPct(bilan.possibles - bilan.abs, bilan.possibles)}</b>de présence effective</span>`;
-  return `<div class="appelStatistiquesChiffres">${inscrits}
+    absences = html`<span class="rouge"><b>${bilan.abs}</b>demi-journées d'absence<small>${motivees}</small></span>`,
+    absence = html`<span class="rouge"><b>${apPct(bilan.abs, bilan.possibles)}</b>d'absence effective</span>`,
+    presence = html`<span class="vert"><b>${apPct(bilan.possibles - bilan.abs, bilan.possibles)}</b>de présence effective</span>`;
+  return html`<div class="appelStatistiquesChiffres">${inscrits}
           ${demis}
           ${possibles}
           ${absences}
@@ -287,12 +283,12 @@ function apLigneNiveau(bilan, niveau) {
   const absences = [
     apCellule(totaux.motivees),
     apCellule(totaux.sansMotif, totaux.sansMotif ? " sm" : ""),
-    apCellule(`<b>${totaux.absences}</b>`),
-  ].join("");
-  const taux =
-    apCellule(apPct(totaux.absences, totaux.possibles)) +
-    apCellule(apPct(totaux.possibles - totaux.absences, totaux.possibles));
-  return `<tr><td><b>${niveau}</b></td>${apCellule(nomsDuNiveau.length)}${apCellule(totaux.possibles)}${absences}${taux}</tr>`;
+    apCellule(html`<b>${totaux.absences}</b>`),
+  ];
+  const taux = html`${apCellule(apPct(totaux.absences, totaux.possibles))}${apCellule(
+    apPct(totaux.possibles - totaux.absences, totaux.possibles)
+  )}`;
+  return html`<tr><td><b>${niveau}</b></td>${apCellule(nomsDuNiveau.length)}${apCellule(totaux.possibles)}${absences}${taux}</tr>`;
 }
 /* le tableau par niveau des statistiques (cours double) */
 function apTableauNiveaux(bilan) {
@@ -306,10 +302,8 @@ function apTableauNiveaux(bilan) {
     "Absence effective",
     "Présence effective",
   ]);
-  const lignes = niveauxClasse()
-    .map(niveau => apLigneNiveau(bilan, niveau))
-    .join("");
-  return `<table class="tableauRegistre appelStatistiquesTableau"><thead>${entete}</thead><tbody>
+  const lignes = niveauxClasse().map(niveau => apLigneNiveau(bilan, niveau));
+  return html`<table class="tableauRegistre appelStatistiquesTableau"><thead>${entete}</thead><tbody>
           ${lignes}</tbody></table>`;
 }
 /* la période d'inscription d'un élève dans le mois : « tout le mois », « depuis le 12 », « jusqu'au 20 »… */
@@ -327,9 +321,9 @@ function apLigneStatsEleve(bilan, eleve, debut, fin) {
     periode = apPeriodeInscrite(eleve, debut, fin),
     ancien = !eleves().includes(eleve);
   const presence = apCellule(apPct(statsEleve.possibles - statsEleve.abs, statsEleve.possibles)),
-    absences = apCellule(`<b>${statsEleve.abs || "·"}</b>`);
-  const debutDeLigne = `<tr class="${ancien ? "ancien" : ""}"><td><b>${esc(eleve)}</b>${badgeDuNiveau(eleve)}</td><td class="small">${periode}</td>`;
-  return `${debutDeLigne}${apCellule(statsEleve.possibles)}${apCompte(statsEleve.mot)}
+    absences = apCellule(html`<b>${statsEleve.abs || "·"}</b>`);
+  const debutDeLigne = html`<tr class="${ancien ? "ancien" : ""}"><td><b>${eleve}</b>${badgeDuNiveau(eleve)}</td><td class="small">${periode}</td>`;
+  return html`${debutDeLigne}${apCellule(statsEleve.possibles)}${apCompte(statsEleve.mot)}
             ${apCompte(statsEleve.sansMotif, " sm")}${absences}${presence}${apCompte(statsEleve.ret)}</tr>`;
 }
 /* la ligne « Classe » des statistiques : les totaux du mois */
@@ -342,7 +336,7 @@ function apLigneStatsClasse(bilan) {
     apPct(bilan.possibles - bilan.abs, bilan.possibles),
     bilan.ret,
   ];
-  return `<tr class="apsTot"><td><b>Classe</b></td><td></td>${totaux.map(total => apCellule(`<b>${total}</b>`)).join("")}</tr>`;
+  return html`<tr class="apsTot"><td><b>Classe</b></td><td></td>${totaux.map(total => apCellule(html`<b>${total}</b>`))}</tr>`;
 }
 /* « ✓✓ », « ✓– »… : l'appel validé le matin et l'après-midi ; « — » si l'appel n'a pas été fait */
 function apAppelValide(appelJour) {
@@ -366,14 +360,13 @@ function apChoixDeCorrection(futur) {
 function apLigneCorrection(demiJournee, nomDeLaDemi, choisi, futur) {
   const boutons = apChoixDeCorrection(futur).map(
     ([valeur, nomDuChoix]) =>
-      `<button class="btn${choisi === valeur ? " on" : ""}" data-demi-journee="${demiJournee}" data-valeur-choisie="${valeur}">${nomDuChoix}</button>`
+      html`<button class="btn${choisi === valeur ? " on" : ""}" data-demi-journee="${demiJournee}" data-valeur-choisie="${valeur}">${nomDuChoix}</button>`
   );
-  return `<div class="ligne"><b style="width:7rem">${nomDeLaDemi}</b><div class="groupeTroisBoutons">${boutons.join("")}</div></div>`;
+  return html`<div class="ligne"><b style="width:7rem">${nomDeLaDemi}</b><div class="groupeTroisBoutons">${boutons}</div></div>`;
 }
 /* la légende des couleurs de la grille du mois */
-const LEGENDE_GRILLE =
-  `<span class="aphLeg"><i class="abs"></i> absent <i class="prevue"></i> prévu <i class="ret"></i> retard ` +
-  `<i class="appelSansAppel"></i> pas d'appel <i class="appelNonInscrit"></i> non inscrit</span>`;
+const LEGENDE_GRILLE = html`<span class="aphLeg"><i class="abs"></i> absent <i class="prevue"></i> prévu <i class="ret"></i> retard <i
+  class="appelSansAppel"></i> pas d'appel <i class="appelNonInscrit"></i> non inscrit</span>`;
 /* les phrases d'aide sous les statistiques et sous la grille du mois */
 const AIDE_STATISTIQUES =
   "Tout est compté en demi-journées. Absence motivée : un motif est indiqué (maladie, rendez-vous, raison familiale, " +
@@ -412,11 +405,11 @@ const Appel = {
     const touche = !propose && (x.valide || x.absents.length || appelJour.retards[demi].length);
     const horsClasse = ecole
         ? ""
-        : `<p class="small">Pas de classe aujourd'hui d'après le calendrier : l'appel reste possible.</p>`,
+        : html`<p class="small">Pas de classe aujourd'hui d'après le calendrier : l'appel reste possible.</p>`,
       proposition = propose
-        ? `<p class="apProp">Proposition : les absents du matin. Vérifiez qui est revenu, puis validez.</p>`
+        ? html`<p class="apProp">Proposition : les absents du matin. Vérifiez qui est revenu, puis validez.</p>`
         : "";
-    zone.innerHTML = `<div class="appelOnglet">
+    zone.innerHTML = html`<div class="appelOnglet">
       ${apBarre({ demi, cour, x, ins, abs, touche })}
       ${horsClasse}
       ${proposition}
@@ -611,56 +604,44 @@ const Appel = {
     if (x.prevu) return "";
     return x.appel.retards[demiJournee].includes(n) ? "ret" : "ok";
   },
+  /** Compte une demi-journée pour chaque élève inscrit ce jour-là (dans son total « par » et dans ceux de la classe) :
+   *  présence possible, absence motivée ou non (sansMotif), retard. */
+  compterDemiJournee(x, demiJournee, noms, par, totaux) {
+    for (const n of noms) {
+      // un élève n'est compté que les jours où il est inscrit (entrée ou sortie en cours de période)
+      if (!inscritLe(n, texteDeLaDate(x.date))) continue;
+      const statsEleve = (par[n] ||= { possibles: 0, abs: 0, mot: 0, sansMotif: 0, ret: 0 });
+      const compter = cle => {
+        statsEleve[cle]++;
+        totaux[cle]++;
+      };
+      compter("possibles");
+      const e = this.etat(x, n, demiJournee);
+      // une absence est motivée ou non d'après son motif
+      if (e === "abs") compter("abs");
+      if (e === "abs") compter(this.motivee(x.appel.motifs[n]?.motif) ? "mot" : "sansMotif");
+      if (e === "ret") compter("ret");
+    }
+  },
   /* statistiques du registre d'appel (en demi-journées) */
   stats(jours, debut, fin) {
     // les élèves de la période, avec un total par élève (par) et des totaux pour la classe
     const noms = elevesEntre(debut, fin),
-      par = {};
-    let possibles = 0,
-      abs = 0,
-      mot = 0,
-      sm = 0,
-      ret = 0,
-      sansAppel = 0;
+      par = {},
+      totaux = { possibles: 0, abs: 0, mot: 0, sansMotif: 0, ret: 0 };
+    let sansAppel = 0;
     // les demi-journées de classe déjà commencées ; celles dont l'appel n'est pas fait sont comptées à part (sansAppel)
     for (const x of jours)
       for (const demiJournee of x.demis) {
         if (!x.fait || (demiJournee === "apm" && !x.appel.apm && x.j?.appel)) sansAppel++;
-        for (const n of noms) {
-          // un élève n'est compté que les jours où il est inscrit (entrée ou sortie en cours de période)
-          if (!inscritLe(n, texteDeLaDate(x.date))) continue;
-          const statsEleve = (par[n] ||= { possibles: 0, abs: 0, mot: 0, sansMotif: 0, ret: 0 });
-          statsEleve.possibles++;
-          possibles++;
-          const e = this.etat(x, n, demiJournee);
-          // une absence est motivée ou non d'après son motif (sm : sans motif)
-          if (e === "abs") {
-            statsEleve.abs++;
-            abs++;
-            if (this.motivee(x.appel.motifs[n]?.motif)) {
-              statsEleve.mot++;
-              mot++;
-            } else {
-              statsEleve.sansMotif++;
-              sm++;
-            }
-          }
-          if (e === "ret") {
-            statsEleve.ret++;
-            ret++;
-          }
-        }
+        this.compterDemiJournee(x, demiJournee, noms, par, totaux);
       }
     // les effectifs au début et à la fin de la période
     const inscritsAu = k => noms.filter(eleve => inscritLe(eleve, k)).length;
     return {
       noms,
       par,
-      possibles,
-      abs,
-      mot,
-      sansMotif: sm,
-      ret,
+      ...totaux,
       sansAppel,
       demis: jours.reduce((somme, donneesJour) => somme + donneesJour.demis.length, 0),
       debutMois: inscritsAu(debut),
@@ -689,23 +670,23 @@ const Appel = {
       mois = this.mois.getMonth(),
       debut = texteDeLaDate(new Date(y, mois, 1)),
       fin = texteDeLaDate(new Date(y, mois + 1, 0));
-    const nav = `<div class="enTeteNavigation"><button class="btn" data-m="-1">‹</button><b>${majuscule(MOIS[mois])} ${y}</b><button class="btn" data-m="1">›</button>
+    const nav = html`<div class="enTeteNavigation"><button class="btn" data-m="-1">‹</button><b>${majuscule(MOIS[mois])} ${y}</b><button class="btn" data-m="1">›</button>
       <div class="groupeTroisBoutons">${this.boutonVueHist("grille", "Grille du mois")}${this.boutonVueHist("stats", "Statistiques du mois")}</div>`;
-    conteneur.innerHTML = nav + `<span class="small">Chargement…</span></div>`;
+    conteneur.innerHTML = html`${nav}<span class="small">Chargement…</span></div>`;
     const jours = await this.charger(y, mois, this.vueH === "grille");
     if (!conteneur.isConnected || rendu !== this._renduHist) return;
     const bilan = this.stats(jours, debut, fin);
     const corps =
       this.vueH === "stats" ? this.corpsStats(bilan, jours, debut, fin, auj) : this.corpsGrille(bilan, jours, auj);
     const legendeHtml = this.vueH === "grille" ? LEGENDE_GRILLE : "";
-    conteneur.innerHTML = `<div class="appelHistoriqueContenu">${nav}<span style="flex:1"></span>
+    conteneur.innerHTML = html`<div class="appelHistoriqueContenu">${nav}<span style="flex:1"></span>
         ${legendeHtml}
         <button class="btn" id="aphCsv">Télécharger (.csv)</button></div>${corps}</div>`;
     this.brancherHist(conteneur, y, mois, bilan, jours);
   },
   /* le bouton d'une vue de l'historique (grille ou statistiques), allumé si c'est la vue affichée */
   boutonVueHist(vue, nomDuBouton) {
-    return `<button class="btn${this.vueH === vue ? " on" : ""}" data-vue-historique="${vue}">${nomDuBouton}</button>`;
+    return html`<button class="btn${this.vueH === vue ? " on" : ""}" data-vue-historique="${vue}">${nomDuBouton}</button>`;
   },
   /* statistiques du mois : indicateurs, tableau par niveau (cours double) et tableau par élève */
   corpsStats(bilan, jours, debut, fin, auj) {
@@ -719,9 +700,9 @@ const Appel = {
       "Présence effective",
       "Retards",
     ]);
-    const lignes = bilan.noms.map(eleve => apLigneStatsEleve(bilan, eleve, debut, fin)).join(""),
+    const lignes = bilan.noms.map(eleve => apLigneStatsEleve(bilan, eleve, debut, fin)),
       moisEnCours = texteDeLaDate(auj) <= fin ? " Mois en cours : compté jusqu'à aujourd'hui." : "";
-    return `<div class="appelStatistiques">
+    return html`<div class="appelStatistiques">
         ${apChiffresDuMois(bilan, jours)}
         ${coursDouble() ? apTableauNiveaux(bilan) : ""}
         <table class="tableauRegistre appelStatistiquesTableau"><thead>${entete}</thead><tbody>
@@ -732,16 +713,14 @@ const Appel = {
   },
   /* grille du mois : une case par élève et par jour (matin à gauche, après-midi à droite) */
   corpsGrille(bilan, jours, auj) {
-    const joursHtml = jours
-      .map(donneesJour => {
-        const classe = texteDeLaDate(donneesJour.date) === texteDeLaDate(auj) ? "auj" : "";
-        return `<th class="${classe}">${apJourCourt(donneesJour.date)}</th>`;
-      })
-      .join("");
-    const comptes = `<th title="Demi-journées d'absence motivées">Mot.</th><th title="Demi-journées d'absence sans motif">S.m.</th><th title="Retards">Ret.</th>`;
-    const lignes = bilan.noms.map(eleve => this.ligneGrille(eleve, bilan, jours)).join(""),
-      validees = jours.map(donneesJour => `<td class="small">${apAppelValide(donneesJour.appel)}</td>`).join("");
-    return `<div class="appelHistoriqueDefilement"><table class="appelHistoriqueTableau"><thead><tr><th>Élève</th>${joursHtml}${comptes}</tr></thead><tbody>
+    const joursHtml = jours.map(donneesJour => {
+      const classe = texteDeLaDate(donneesJour.date) === texteDeLaDate(auj) ? "auj" : "";
+      return html`<th class="${classe}">${apJourCourt(donneesJour.date)}</th>`;
+    });
+    const comptes = html`<th title="Demi-journées d'absence motivées">Mot.</th><th title="Demi-journées d'absence sans motif">S.m.</th><th title="Retards">Ret.</th>`;
+    const lignes = bilan.noms.map(eleve => this.ligneGrille(eleve, bilan, jours)),
+      validees = jours.map(donneesJour => html`<td class="small">${apAppelValide(donneesJour.appel)}</td>`);
+    return html`<div class="appelHistoriqueDefilement"><table class="appelHistoriqueTableau"><thead><tr><th>Élève</th>${joursHtml}${comptes}</tr></thead><tbody>
         ${lignes}
         <tr class="appelHistoriqueLigneValidee"><td class="small">Appel validé</td>${validees}<td></td><td></td><td></td></tr>
         </tbody></table></div>
@@ -750,28 +729,26 @@ const Appel = {
   /* une ligne de la grille du mois : l'élève, une case par jour, puis ses absences et retards du mois */
   ligneGrille(eleve, bilan, jours) {
     const statsEleve = bilan.par[eleve] || {};
-    const cases = jours.map(donneesJour => this.caseGrille(donneesJour, eleve)).join(""),
-      comptes = `${apCompte(statsEleve.mot)}${apCompte(statsEleve.sansMotif, " sm")}${apCompte(statsEleve.ret)}`;
-    return `<tr class="${eleves().includes(eleve) ? "" : "ancien"}"><td><b>${esc(eleve)}</b></td>${cases}
+    const cases = jours.map(donneesJour => this.caseGrille(donneesJour, eleve)),
+      comptes = html`${apCompte(statsEleve.mot)}${apCompte(statsEleve.sansMotif, " sm")}${apCompte(statsEleve.ret)}`;
+    return html`<tr class="${eleves().includes(eleve) ? "" : "ancien"}"><td><b>${eleve}</b></td>${cases}
           ${comptes}</tr>`;
   },
   /* la case d'un élève pour un jour : matin à gauche, après-midi à droite ; un clic ouvre sa correction */
   caseGrille(donneesJour, eleve) {
     const k = texteDeLaDate(donneesJour.date);
     if (!inscritLe(eleve, k)) {
-      const vide = `<i class="appelNonInscrit"></i><i class="appelNonInscrit"></i>`;
-      return `<td><span class="appelHistoriqueCase appelNonInscrit" title="Pas encore (ou plus) inscrit·e">${vide}</span></td>`;
+      const vide = html`<i class="appelNonInscrit"></i><i class="appelNonInscrit"></i>`;
+      return html`<td><span class="appelHistoriqueCase appelNonInscrit" title="Pas encore (ou plus) inscrit·e">${vide}</span></td>`;
     }
     const motifJour = donneesJour.appel?.motifs[eleve]?.motif,
-      infobulle = `${esc(eleve)} · ${majuscule(dateTexte(donneesJour.date))}${motifJour ? " · " + motifJour : ""}`;
+      infobulle = `${eleve} · ${majuscule(dateTexte(donneesJour.date))}${motifJour ? " · " + motifJour : ""}`;
     // une demi-journée sans appel fait reste grise
-    const demis = ["matin", "apm"]
-      .map(demiJournee => {
-        const etat = (donneesJour.fait && this.etat(donneesJour, eleve, demiJournee)) || "appelSansAppel";
-        return `<i class="${etat}"></i>`;
-      })
-      .join("");
-    return `<td><button class="appelHistoriqueCase" data-d="${k}" data-n="${esc(eleve)}" title="${infobulle}">${demis}</button></td>`;
+    const demis = ["matin", "apm"].map(demiJournee => {
+      const etat = (donneesJour.fait && this.etat(donneesJour, eleve, demiJournee)) || "appelSansAppel";
+      return html`<i class="${etat}"></i>`;
+    });
+    return html`<td><button class="appelHistoriqueCase" data-d="${k}" data-n="${eleve}" title="${infobulle}">${demis}</button></td>`;
   },
   /* gestes de l'historique : mois précédent ou suivant, grille ou statistiques, correction d'une case, export .csv */
   brancherHist(conteneur, y, mois, bilan, jours) {
@@ -917,12 +894,12 @@ const Appel = {
          *  note. */
         const rendre = () => {
           // une ligne par demi-journée (présent, absent, en retard), puis le motif et la note ; pour un jour à venir, il n'y a pas de retard et les mots deviennent « absence prévue »
-          const lignes = Object.entries(DEMI)
-            .map(([demiJournee, nomDeLaDemi]) => apLigneCorrection(demiJournee, nomDeLaDemi, choix[demiJournee], futur))
-            .join("");
-          conteneur.innerHTML = `<div class="appelEditionJour">${lignes}
+          const lignes = Object.entries(DEMI).map(([demiJournee, nomDeLaDemi]) =>
+            apLigneCorrection(demiJournee, nomDeLaDemi, choix[demiJournee], futur)
+          );
+          conteneur.innerHTML = html`<div class="appelEditionJour">${lignes}
           <div class="ligne"><b style="width:7rem">Motif</b><select id="appelEditionMotif">${apOptionsMotif(motif)}</select></div>
-          <div class="ligne"><b style="width:7rem">Note</b><input type="text" id="apeNote" value="${esc(note)}" placeholder="Ex. : certificat médical reçu" style="flex:1"></div>
+          <div class="ligne"><b style="width:7rem">Note</b><input type="text" id="apeNote" value="${note}" placeholder="Ex. : certificat médical reçu" style="flex:1"></div>
           <div class="boutonsDialogue"><button class="btn" id="apeAnn">Annuler</button><button class="btn actionPrincipale" id="appelEditionEnregistrer">Enregistrer</button></div></div>`;
           // un clic change le choix, mais garde d'abord le motif et la note déjà tapés : la fenêtre est redessinée
           conteneur.querySelectorAll("[data-demi-journee]").forEach(

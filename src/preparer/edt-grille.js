@@ -27,7 +27,7 @@
    Accroches : écoute « vue:quitter » (ferme le panneau). */
 import { EDITION } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { heureTexte, maintenant, minutesDepuisMinuit } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { Store } from "../coeur/stockage.js";
@@ -72,9 +72,9 @@ function styleCarte(bloc, top, h) {
 
 /* la bulle d'une carte : titre, horaire, période particulière, chevauchement */
 function bulleDeCarte(item, bloc, plage) {
-  const periode = item.variante ? ` · période particulière « ${esc(item.variante)} »` : "",
+  const periode = item.variante ? ` · période particulière « ${item.variante} »` : "",
     conflit = bloc.conflit ? " · chevauche une autre activité" : "";
-  return `${esc(item.titre)} · ${plage}${periode}${conflit}`;
+  return `${item.titre} · ${plage}${periode}${conflit}`;
 }
 
 /* le titre d'une activité pour un niveau : le premier niveau a le titre de l'activité, les autres le leur s'il existe */
@@ -87,48 +87,46 @@ function titreDuNiveau(item, niveau, niveaux) {
 function pastilleDocuments(documents) {
   if (!documents?.length) return "";
   const pluriel = documents.length > 1 ? "s" : "";
-  return `<span class="grilleCarteRessources" title="${documents.length} document${pluriel} joint${pluriel}">📎</span>`;
+  return html`<span class="grilleCarteRessources" title="${documents.length} document${pluriel} joint${pluriel}">📎</span>`;
 }
 
 /* une récréation ou la pause méridienne : une bande sur toute la largeur de la grille */
 function htmlBande(bande, indice, y) {
   const positionDebut = y(bande.debut),
     hauteur = y(bande.fin) - positionDebut - 3;
-  const bulle = "Glisser pour déplacer (tous les jours) · clic : modifier",
-    horaire = `${heureTexte(bande.debut)} – ${heureTexte(bande.fin)}`;
-  const ouverture = `<div class="grilleBande${bande.midi ? " midi" : ""}" data-bande="${indice}" tabindex="0" title="${bulle}"`;
-  const contenuHtml = `${svg(bande.creneau.icone || "soleil")}<b>${esc(bande.creneau.titre)}</b><span>${horaire}</span>`;
-  return `${ouverture} style="top:${positionDebut + 1}px;height:${hauteur}px">${contenuHtml}</div>`;
+  const horaire = `${heureTexte(bande.debut)} – ${heureTexte(bande.fin)}`;
+  const ouverture = html`<div class="grilleBande${bande.midi ? " midi" : ""}" data-bande="${indice}" tabindex="0" title="Glisser pour déplacer (tous les jours) · clic : modifier"`;
+  const contenuHtml = html`${html.brut(svg(bande.creneau.icone || "soleil"))}<b>${bande.creneau.titre}</b><span>${horaire}</span>`;
+  return html`${ouverture} style="top:${positionDebut + 1}px;height:${hauteur}px">${contenuHtml}</div>`;
 }
 
 /* le trait « maintenant » : l'heure sur l'axe et un trait sur le jour d'aujourd'hui */
 function traitMaintenant(position, minutes, rangDuJour, nombreDeJours) {
-  const trait = `<i style="left:calc(${rangDuJour} * (100% + .5rem) / ${nombreDeJours})"></i>`;
-  return `<div class="egMaint" style="top:${position}px"><span class="egMaintH">${heureTexte(minutes)}</span>${trait}</div>`;
+  if (position == null) return "";
+  return html`<div class="egMaint" style="top:${position}px"><span class="egMaintH">${heureTexte(minutes)}</span><i style="left:calc(${rangDuJour} * (100% + .5rem) / ${nombreDeJours})"></i></div>`;
 }
 
 /* le bouton du coin de la grille : ajouter ou retirer une colonne de niveau (cours double, cours triple) */
 function boutonColonnes() {
   const bulle =
     "Colonnes de l'emploi du temps : une par niveau de la classe (cours double, cours triple) ; en ajouter ou en retirer";
-  return `<button type="button" class="btn mini egCols" data-cols title="${bulle}">${svg("ajouter")}<span>Colonne</span></button>`;
+  return html`<button type="button" class="btn mini egCols" data-cols title="${bulle}">${html.brut(svg("ajouter"))}<span>Colonne</span></button>`;
 }
 
 /* le titre d'un jour en tête de la grille : son nom, ses outils et, pour un cours double, un bouton « + » par niveau */
 function enteteDuJour(colonne, numeroColonne, niveaux) {
   const classes = `grilleJourEntete${colonne.auj ? " auj" : ""}${colonne.off ? " off" : ""}`;
-  const boutons = niveaux.map(niveau => boutonVoie(colonne, numeroColonne, niveau)).join("");
-  const voies = niveaux.length > 1 && !colonne.off ? `<span class="egVoies">${boutons}</span>` : "";
-  const sousTitreHtml = colonne.sousTitre ? ` <small class="egPerN">${esc(colonne.sousTitre)}</small>` : "";
-  const titreHtml = `<div class="grilleJourTitre"><b>${esc(colonne.titre)}${sousTitreHtml}</b>${colonne.outils || ""}</div>`;
-  return `<div class="${classes}" ${colonne.attr || ""} data-col="${numeroColonne}">${titreHtml}${colonne.sous || ""}${voies}</div>`;
+  const boutons = niveaux.map(niveau => boutonVoie(colonne, numeroColonne, niveau));
+  const voies = niveaux.length > 1 && !colonne.off ? html`<span class="egVoies">${boutons}</span>` : "";
+  const sousTitreHtml = colonne.sousTitre ? html` <small class="egPerN">${colonne.sousTitre}</small>` : "";
+  const titreHtml = html`<div class="grilleJourTitre"><b>${colonne.titre}${sousTitreHtml}</b>${colonne.outils || ""}</div>`;
+  return html`<div class="${classes}" ${colonne.attr || ""} data-col="${numeroColonne}">${titreHtml}${colonne.sous || ""}${voies}</div>`;
 }
 
 /* le bouton « + » d'un niveau en tête d'un jour : ajoute une activité de ce niveau à la fin du jour */
 function boutonVoie(colonne, numeroColonne, niveau) {
-  const niveauHtml = esc(niveau),
-    bulle = `Colonne du ${niveauHtml} : ajouter une activité du ${niveauHtml} à la fin du ${esc(colonne.nomJour || colonne.titre)}`;
-  return `<button type="button" class="egVoie" data-voie="${numeroColonne}" data-voie-niveau="${niveauHtml}" title="${bulle}">${niveauHtml}${svg("ajouter")}</button>`;
+  const bulle = `Colonne du ${niveau} : ajouter une activité du ${niveau} à la fin du ${colonne.nomJour || colonne.titre}`;
+  return html`<button type="button" class="egVoie" data-voie="${numeroColonne}" data-voie-niveau="${niveau}" title="${bulle}">${niveau}${html.brut(svg("ajouter"))}</button>`;
 }
 
 /** La grille horaire de Préparer (emploi du temps, semaine) : axe du temps, cartes, gestes et panneau d'édition commun. */
@@ -344,13 +342,13 @@ const EdtGrille = {
       item.variantesParNiveau && bloc.w > 1 && niveaux.slice(1).some(niveau => item.variantesParNiveau[niveau]);
     const corps = this.titreDeCarte(item, bloc, niveaux, deux),
       texteDetail = detail(item);
-    const ouverture = `<div class="grilleCarte${taille}${marquesDeCarte(item, bloc)}" data-col="${numeroColonne}" data-carte-rang="${bloc.i}" tabindex="0"
+    const ouverture = html`<div class="grilleCarte${taille}${marquesDeCarte(item, bloc)}" data-col="${numeroColonne}" data-carte-rang="${bloc.i}" tabindex="0"
       style="${styleCarte(bloc, top, h)}" title="${bulleDeCarte(item, bloc, plage)}">`;
-    const icone = `<span class="grilleIcone">${svg(item.icone || "etoile")}</span>`,
-      horaire = `<span class="grilleCarteHoraire">${plage}</span>`,
-      poignee = `<span class="egPoi" title="Tirer pour changer la durée"></span>`;
+    const icone = html`<span class="grilleIcone">${html.brut(svg(item.icone || "etoile"))}</span>`,
+      horaire = html`<span class="grilleCarteHoraire">${plage}</span>`,
+      poignee = html`<span class="egPoi" title="Tirer pour changer la durée"></span>`;
     // le détail n'a pas de place sous les titres d'un cours double
-    return `${ouverture}
+    return html`${ouverture}
       ${icone}${corps}${horaire}${this.pastillesDuHaut(item, taille, deux ? "" : texteDetail)}
       ${this.pastillesDuBas(item, taille)}${poignee}</div>`;
   },
@@ -359,35 +357,35 @@ const EdtGrille = {
     if (deux) {
       const titres = niveaux
         .slice(bloc.groupe, bloc.groupe + bloc.w)
-        .map(niveau => `<span><small>${esc(niveau)}</small>${esc(titreDuNiveau(item, niveau, niveaux))}</span>`);
-      return `<span class="egPar">${titres.join("")}</span>`;
+        .map(niveau => html`<span><small>${niveau}</small>${titreDuNiveau(item, niveau, niveaux)}</span>`);
+      return html`<span class="egPar">${titres}</span>`;
     }
     const semaineB = this.montreSemaineB(item)
-      ? ` <i class="grilleCarteTitreSemaineB">/ ${esc(item.enSemaineB.titre)}</i>`
+      ? html` <i class="grilleCarteTitreSemaineB">/ ${item.enSemaineB.titre}</i>`
       : "";
-    return `<span class="grilleCarteTitre">${esc(item.titre)}${semaineB}</span>`;
+    return html`<span class="grilleCarteTitre">${item.titre}${semaineB}</span>`;
   },
   /* la fin de la première ligne d'une carte : la puce du rituel (volume horaire), le détail, les documents joints */
   pastillesDuHaut(item, taille, texteDetail) {
     const puce = this.quoi === "type" && item.type === "rituel" && taille !== " xs" ? EdtSemaine.puce(item) : "";
-    const ligneDetail = texteDetail ? `<span class="grilleCarteDetail">${esc(texteDetail)}</span>` : "";
-    return `${puce}${ligneDetail}${pastilleDocuments(item.ressources)}`;
+    const ligneDetail = texteDetail ? html`<span class="grilleCarteDetail">${texteDetail}</span>` : "";
+    return html`${puce}${ligneDetail}${pastilleDocuments(item.ressources)}`;
   },
   /* la seconde ligne d'une carte : la période particulière, le lieu et la pastille de la semaine A ou B */
   pastillesDuBas(item, taille) {
     const montrePeriode = item.variante && taille !== " xs" && this.quoi === "semaine";
-    const periode = montrePeriode ? `<span class="egVar">${esc(item.variante)}</span>` : "";
+    const periode = montrePeriode ? html`<span class="egVar">${item.variante}</span>` : "";
     const montreLieu = (item.lieu || item.intervenant) && taille === "";
-    const lieu = montreLieu ? `<span class="grilleCarteLieu">${esc(lieuTexte(item))}</span>` : "";
-    return `${periode}${lieu}${this.pastilleSemaine(item)}`;
+    const lieu = montreLieu ? html`<span class="grilleCarteLieu">${lieuTexte(item)}</span>` : "";
+    return html`${periode}${lieu}${this.pastilleSemaine(item)}`;
   },
   /* la pastille de l'alternance : « A/B » si l'activité change la semaine B, « B » si elle n'a lieu qu'en semaine B */
   pastilleSemaine(item) {
     if (this.montreSemaineB(item)) {
-      const bulle = `Semaine A : ${esc(item.titre)} · semaine B : ${esc(item.enSemaineB.titre)}`;
-      return `<span class="grilleSemaineAB" title="${bulle}">A/B</span>`;
+      const bulle = `Semaine A : ${item.titre} · semaine B : ${item.enSemaineB.titre}`;
+      return html`<span class="grilleSemaineAB" title="${bulle}">A/B</span>`;
     }
-    if (item.lettreSemaine === "B") return `<span class="grilleSemaineAB b" title="Semaine B">B</span>`;
+    if (item.lettreSemaine === "B") return html`<span class="grilleSemaineAB b" title="Semaine B">B</span>`;
     return "";
   },
   /** Vrai si la carte montre aussi l'activité de la semaine B (emploi du temps, alternance des semaines activée). */
@@ -401,9 +399,9 @@ const EdtGrille = {
       estPause = item.type === "pause";
     const classes = `grilleCarte fond${h < 52 ? " xs" : ""}${estPause ? " pz" : ""}`,
       action = estPause ? "" : " : cliquer pour la remplacer pendant la période",
-      bulle = `${esc(item.titre)} · ${plage} · emploi du temps de l'année${action}`;
-    const contenuHtml = `<span class="grilleIcone">${svg(item.icone || "etoile")}</span><span class="grilleCarteTitre">${esc(item.titre)}</span>`;
-    return `<div class="${classes}" data-col="${numeroColonne}" data-bloc-indice="${bloc.i}" style="${styleCarte(bloc, top, h)}"
+      bulle = `${item.titre} · ${plage} · emploi du temps de l'année${action}`;
+    const contenuHtml = html`<span class="grilleIcone">${html.brut(svg(item.icone || "etoile"))}</span><span class="grilleCarteTitre">${item.titre}</span>`;
+    return html`<div class="${classes}" data-col="${numeroColonne}" data-bloc-indice="${bloc.i}" style="${styleCarte(bloc, top, h)}"
       title="${bulle}">${contenuHtml}<span class="grilleCarteHoraire">${plage}</span></div>`;
   },
   /* ---------- dessiner ----------
@@ -413,27 +411,16 @@ const EdtGrille = {
    *  @param {HTMLElement} z la zone @param {string} quoi « type » (emploi du temps) ou « semaine »
    *  @param {object[]} cols les colonnes (jours) @param {{detail?: function, reserve?: number}} [options] */
   dessiner(zone, quoi, colonnesDeLaGrille, { detail = item => item.detail, reserve = 0 } = {}) {
-    this.quoi = quoi;
-    this.cols = colonnesDeLaGrille;
-    this.detail = detail;
+    Object.assign(this, { quoi, cols: colonnesDeLaGrille, detail });
     const niveaux = niveauxClasse(),
       auj = maintenant();
     const chrono = EdtChrono.actif(); // la jauge de vigilance le long de chaque jour (preparer/edt-chrono.js)
-    const conteneurGrille = el("div", {
-      class:
-        "card grilleSemaine" +
-        (colonnesDeLaGrille.length === 1 && colonnesDeLaGrille[0].un ? " edtUnique" : "") +
-        (chrono ? " chrono" : ""),
-      id: quoi === "type" ? "egType" : "egSem",
-    });
-    conteneurGrille.style.setProperty("--n", colonnesDeLaGrille.length);
-    conteneurGrille.innerHTML = this.htmlTete(quoi, colonnesDeLaGrille, niveaux);
+    const conteneurGrille = this.creerConteneur(quoi, colonnesDeLaGrille, chrono);
+    conteneurGrille.innerHTML = html.brut(this.teteHtml(quoi, colonnesDeLaGrille, niveaux));
     zone.append(conteneurGrille);
     const corps = $(".egCorps", conteneurGrille);
     const hauteurTotale = this.hauteurDispo(conteneurGrille, corps, reserve);
-    const estValide = item => item?.debut && item.fin && (!item.niveau || niveaux.includes(item.niveau));
-    const plans = colonnesDeLaGrille.map(colonne => (colonne.off ? [] : (colonne.plan || []).filter(estValide))),
-      fonds = colonnesDeLaGrille.map(colonne => (colonne.off ? [] : (colonne.fond || []).filter(estValide)));
+    const { plans, fonds } = this.activitesVisibles(colonnesDeLaGrille, niveaux);
     const vus = plans
         .map((plan, indice) => [...plan, ...fonds[indice]])
         .filter((plan, indice) => !colonnesDeLaGrille[indice].off && plan.length),
@@ -444,39 +431,54 @@ const EdtGrille = {
       positionMaintenant =
         iAuj >= 0 && minutesActuelles > mise.debut && minutesActuelles < mise.fin ? y(minutesActuelles) : null;
     const { lab, lignes } = this.htmlAxe(mise, positionMaintenant);
-    const colonnes = this.htmlColonnes(colonnesDeLaGrille, plans, fonds, niveaux, chrono, detail);
-    const bandes = mise.bandes.map((bande, indice) => htmlBande(bande, indice, y)).join("");
-    const maint =
-      positionMaintenant != null
-        ? traitMaintenant(positionMaintenant, minutesActuelles, iAuj, colonnesDeLaGrille.length)
-        : "";
+    const colonnesHtml = this.htmlColonnes(colonnesDeLaGrille, plans, fonds, niveaux, chrono, detail);
+    const bandesHtml = mise.bandes.map((bande, indice) => htmlBande(bande, indice, y)).join("");
+    const maintHtml = traitMaintenant(positionMaintenant, minutesActuelles, iAuj, colonnesDeLaGrille.length);
     corps.style.height = mise.total + "px";
-    const zoneHtml = `<div class="egLignes">${lignes.join("")}</div><div class="egJours">${colonnes}</div><div class="egBandes">${bandes}</div>${maint}`;
-    corps.innerHTML = `<div class="egAxe">${lab.join("")}</div><div class="egZone">${zoneHtml}</div>`;
+    corps.innerHTML = html`<div class="egAxe">${lab}</div><div class="egZone"><div class="egLignes">${lignes}</div><div class="egJours">${html.brut(colonnesHtml)}</div>\
+<div class="egBandes">${html.brut(bandesHtml)}</div>${html.brut(maintHtml)}</div>`;
     /* une carte d'une ligne garde son titre entier : l'horaire (lisible sur l'axe) s'efface s'il manque de place */
-    corps.querySelectorAll(".grilleCarte.xs:not(.fond)").forEach(colonne => {
-      const titre = $(".grilleCarteTitre, .egPar", colonne),
-        h = $(".grilleCarteHoraire", colonne);
+    corps.querySelectorAll(".grilleCarte.xs:not(.fond)").forEach(carte => {
+      const titre = $(".grilleCarteTitre, .egPar", carte),
+        h = $(".grilleCarteHoraire", carte);
       if (h && (titre.scrollWidth > titre.clientWidth + 1 || h.scrollWidth > h.clientWidth + 1))
-        colonne.classList.add("sansH");
+        carte.classList.add("sansH");
     });
     this.brancherGrille(conteneurGrille, corps, mise);
+    this.rouvrirLePanneau(mise);
+  },
+  /* le cadre de la grille : sa classe (une seule colonne, vigilance) et sa largeur en colonnes */
+  creerConteneur(quoi, colonnes, chrono) {
+    const unique = colonnes.length === 1 && colonnes[0].un ? " edtUnique" : "";
+    const conteneur = el("div", {
+      class: "card grilleSemaine" + unique + (chrono ? " chrono" : ""),
+      id: quoi === "type" ? "egType" : "egSem",
+    });
+    conteneur.style.setProperty("--n", colonnes.length);
+    return conteneur;
+  },
+  /* les activités et les activités de fond de chaque colonne : celles qui ont des horaires et un niveau de la classe */
+  activitesVisibles(colonnes, niveaux) {
+    const estValide = item => item?.debut && item.fin && (!item.niveau || niveaux.includes(item.niveau));
+    const parColonne = cle => colonnes.map(colonne => (colonne.off ? [] : (colonne[cle] || []).filter(estValide)));
+    return { plans: parColonne("plan"), fonds: parColonne("fond") };
+  },
+  /* après le dessin : le panneau de l'activité choisie (ou de la bande choisie) se rouvre, sinon il se ferme */
+  rouvrirLePanneau(mise) {
     /* pendant les écritures d'un geste sur une bande (un jour après l'autre), la bande peut manquer : le panneau revient ensuite */
-    if (this.selection?.bande) {
-      const bande = mise.bandes.find(
-        bande => bande.creneau.debut === this.selection.debut && bande.creneau.fin === this.selection.fin
-      );
-      if (bande) this.panneauBande(bande);
-      else $("#panneauEdit")?.remove();
-    } else if (this.selection) this.panneau();
+    const choix = this.selection;
+    const bande =
+      choix?.bande &&
+      mise.bandes.find(candidate => candidate.creneau.debut === choix.debut && candidate.creneau.fin === choix.fin);
+    if (bande) this.panneauBande(bande);
+    else if (choix && !choix.bande) this.panneau();
     else $("#panneauEdit")?.remove();
   },
   /* l'en-tête de la grille : le coin (colonnes de niveau) et le titre de chaque jour, avec ses outils et ses voies */
-  htmlTete(quoi, colonnes, niveaux) {
+  teteHtml(quoi, colonnes, niveaux) {
     const coin = EDITION === "remplacant" ? "" : boutonColonnes();
-    const titres = colonnes.map((colonne, numeroColonne) => enteteDuJour(colonne, numeroColonne, niveaux)).join("");
-    const etape = quoi === "type" ? "type.activites" : "semaine.activites";
-    return `<div class="egTete"><span class="egCoin">${coin}</span>${titres}</div><div class="egCorps" data-tour="${etape}"></div>`;
+    const titres = colonnes.map((colonne, numeroColonne) => enteteDuJour(colonne, numeroColonne, niveaux));
+    return html`<div class="egTete"><span class="egCoin">${coin}</span>${titres}</div><div class="egCorps" data-tour="${quoi}.activites"></div>`;
   },
   /* la hauteur (px) que la grille peut prendre : jusqu'au bas de la zone qui défile, moins la réserve */
   hauteurDispo(conteneurGrille, corps, reserve) {
@@ -507,13 +509,13 @@ const EdtGrille = {
         mise.bandes.some(bande => bande.midi && instant > bande.debut && instant < bande.fin)
       )
         continue;
-      lab.push(`<span style="top:${position}px">${heureTexte(instant)}</span>`);
+      lab.push(html`<span style="top:${position}px">${heureTexte(instant)}</span>`);
       der = position;
     }
     const lignes = [];
     for (let h = Math.ceil(mise.debut / 60) * 60; h < mise.fin; h += 60)
       if (!mise.bandes.some(bande => bande.midi && h > bande.debut && h < bande.fin))
-        lignes.push(`<i style="top:${y(h)}px"></i>`);
+        lignes.push(html`<i style="top:${y(h)}px"></i>`);
     return { lab, lignes };
   },
   /* les colonnes des jours : séparations des niveaux, activités de l'année en fond, cartes des activités */
@@ -524,44 +526,33 @@ const EdtGrille = {
     const enBande = item =>
       item.type === "pause" &&
       mise.bandes.some(bande => bande.creneau.debut === item.debut && bande.creneau.fin === item.fin);
-    return colonnes
-      .map((colonne, numeroColonne) => {
-        if (colonne.off)
-          return `<div class="grilleJour off" data-col="${numeroColonne}" ${colonne.attr || ""}><p class="small">${colonne.vide || "Pas de classe."}</p></div>`;
-        const sep =
-          n > 1
-            ? niveaux
-                .slice(1)
-                .map((valeur, indice) => `<i class="egSep" style="left:${((indice + 1) * 100) / n}%"></i>`)
-                .join("")
-            : "";
-        // d'abord les activités de l'année (en fond), puis celles du plan, chacune avec sa hauteur selon l'axe du temps
-        const fond = this.places(fonds[numeroColonne], niveaux, enBande)
-          .map(bloc => {
-            const positionDebut = y(bloc.debut);
-            return this.carteFond(
-              bloc,
-              positionDebut + 1,
-              Math.max(14, y(bloc.fin) - positionDebut - 3),
-              numeroColonne
-            );
-          })
-          .join("");
-        const cartes = this.places(plans[numeroColonne], niveaux, enBande)
-          .map(bloc => {
-            const positionDebut = y(bloc.debut);
-            return this.carte(
-              bloc,
-              positionDebut + 1,
-              Math.max(14, y(bloc.fin) - positionDebut - 3),
-              numeroColonne,
-              detail
-            );
-          })
-          .join("");
-        return `<div class="grilleJour${colonne.auj ? " auj" : ""}" data-col="${numeroColonne}" ${colonne.attr || ""}>${chrono ? EdtChrono.jauge(mise, colonne.cle) : ""}${sep}${fond}${cartes}</div>`;
-      })
-      .join("");
+    return html`${colonnes.map((colonne, numeroColonne) => {
+      if (colonne.off)
+        return html`<div class="grilleJour off" data-col="${numeroColonne}" ${colonne.attr || ""}><p class="small">${colonne.vide || "Pas de classe."}</p></div>`;
+      const sep =
+        n > 1
+          ? html`${niveaux
+              .slice(1)
+              .map((valeur, indice) => html`<i class="egSep" style="left:${((indice + 1) * 100) / n}%"></i>`)}`
+          : "";
+      // d'abord les activités de l'année (en fond), puis celles du plan, chacune avec sa hauteur selon l'axe du temps
+      const fond = this.places(fonds[numeroColonne], niveaux, enBande).map(bloc => {
+        const positionDebut = y(bloc.debut);
+        return this.carteFond(bloc, positionDebut + 1, Math.max(14, y(bloc.fin) - positionDebut - 3), numeroColonne);
+      });
+      const cartes = this.places(plans[numeroColonne], niveaux, enBande).map(bloc => {
+        const positionDebut = y(bloc.debut);
+        return this.carte(
+          bloc,
+          positionDebut + 1,
+          Math.max(14, y(bloc.fin) - positionDebut - 3),
+          numeroColonne,
+          detail
+        );
+      });
+      return html`<div class="grilleJour${colonne.auj ? " auj" : ""}" data-col="${numeroColonne}" \
+${colonne.attr || ""}>${chrono ? EdtChrono.jauge(mise, colonne.cle) : ""}${sep}${fond}${cartes}</div>`;
+    })}`;
   },
   /* les gestes de la grille dessinée (edt-grille-gestes.js) : « + », voies, colonnes, appui, Entrée */
   brancherGrille(conteneurGrille, corps, mise) {

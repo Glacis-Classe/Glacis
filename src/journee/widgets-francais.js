@@ -11,7 +11,7 @@
      RitLecture, ecrireMotDuJour, cursiveSeyes, analyseHtml) et le jour de l'élève (eleves/).
    Données : lit la section « rituel » des fichiers du jour ; l'écrit par ecrireMotDuJour (rituels/problemes.js).
    Accroches : se déclare auprès du moteur (Widgets.declarer). */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { jour } from "../eleves/eleves-et-appel.js";
 import { ritPrefs } from "../rituels/rituels.js";
@@ -44,7 +44,11 @@ function wgChampRituel(element, champ, fini) {
     maxlength: champ === "mot" ? 60 : 240,
   });
   zoneTexte.value = wgRituelLire()[champ] || "";
-  const boutonOk = el("button", { type: "button", class: "wgPetitB wgEdOk" }, `${svg("coche")}<span>Terminé</span>`);
+  const boutonOk = el(
+    "button",
+    { type: "button", class: "wgPetitB wgEdOk" },
+    html`${html.brut(svg("coche"))}<span>Terminé</span>`
+  );
   const finir = () => {
     wgRituelEcrire(champ, zoneTexte.value);
     fini();
@@ -67,16 +71,14 @@ function wgChampRituel(element, champ, fini) {
 /* le mot du jour en grand (avec sa case d'écriture en grande taille) et son défi ; sans mot, quoi faire */
 function corpsDuMotHtml(mot, taille, niveau) {
   if (!mot)
-    return `<div class="wgVide"><span>Aucun mot aujourd'hui : « Écrire » ou « Piocher » dans la liste de lecture.</span></div>`;
-  return (
-    `<div class="wgMotT" style="--n:${Math.min(mot.length, 20)}">${esc(mot)}</div>${taille === "grand" ? `<div class="wgMotC"></div>` : ""}<div ` +
-    `class="wgRiDefi">${esc(DEFI_MOT[niveau] || "")}</div>`
-  );
+    return html`<div class="wgVide"><span>Aucun mot aujourd'hui : « Écrire » ou « Piocher » dans la liste de lecture.</span></div>`;
+  const cursive = taille === "grand" ? html`<div class="wgMotC"></div>` : "";
+  return html`<div class="wgMotT" style="--n:${Math.min(mot.length, 20)}">${mot}</div>${cursive}<div class="wgRiDefi">${DEFI_MOT[niveau] || ""}</div>`;
 }
 
 /* « Effacer » les marques des mots (grisé s'il n'y en a aucune) */
 function boutonEffacerHtml(nombre) {
-  return `<button type="button" class="wgPetitB wgPhEff" title="Retirer toutes les marques"${nombre ? "" : " disabled"}>${svg("gomme")}<span>Effacer</span></button>`;
+  return html`<button type="button" class="wgPetitB wgPhEff" title="Retirer toutes les marques"${nombre ? "" : html` disabled`}>${html.brut(svg("gomme"))}<span>Effacer</span></button>`;
 }
 
 /* vérification du déchiffrage : seulement en CP, si elle est activée et s'il y a une phrase */
@@ -126,25 +128,20 @@ const WidgetMot = {
       ]);
     if (!force && cle === this.cle) return;
     this.cle = cle;
-    carte.innerHTML =
-      `<div class="wgNbTete">${svg("abc")}<b>Mot du jour</b>${wgNivBadge()}
-        ${
-          RitLecture.liste().length
-            ? `<button type="button" class="wgPetitB wgRiPioche" ` +
-              `title="Piocher un mot dans la liste de la Lecture flash de votre niveau" ` +
-              `aria-label="Piocher un mot">${svg("de")}<span>Piocher</span></button>`
-            : ""
-        }
-        <button type="button" class="wgPetitB wgRiEcrire" title="Écrire le mot du jour (le même que dans ` +
-      `l'onglet Rituels)" aria-label="Écrire le mot">${svg("crayon")}<span>Écrire</span></button></div>
+    const piocher = html`<button type="button" class="wgPetitB wgRiPioche" title="Piocher un mot dans la liste de la Lecture flash de votre niveau" \
+aria-label="Piocher un mot">${html.brut(svg("de"))}<span>Piocher</span></button>`;
+    const ecrire = html`<button type="button" class="wgPetitB wgRiEcrire" title="Écrire le mot du jour (le même que dans l'onglet Rituels)" \
+aria-label="Écrire le mot">${html.brut(svg("crayon"))}<span>Écrire</span></button></div>`;
+    carte.innerHTML = html`<div class="wgNbTete">${html.brut(svg("abc"))}<b>Mot du jour</b>${wgNivBadge()}
+        ${RitLecture.liste().length ? piocher : ""}
+        ${ecrire}
       <div class="wgRiCorps">${corpsDuMotHtml(mot, taille, niveau)}</div>`;
     if (mot && taille === "grand") this.cursive(carte, mot, cle);
   },
   /* cursive Marelle sur Seyès : attend la police ; ne dessine que si le widget n'a pas changé entre-temps */
   async cursive(element, mot, cle) {
-    try {
-      await document.fonts.load("40px Marelle");
-    } catch {}
+    // sans conséquence si la police ne se charge pas : le dessin prend la police de secours
+    await document.fonts.load("40px Marelle").catch(() => null);
     const zone = $(".wgMotC", element);
     if (!zone || this.cle !== cle || !element.isConnected) return;
     const larg = Math.floor(zone.clientWidth),
@@ -232,37 +229,39 @@ const WidgetPhrase = {
   },
   /* la légende : en mode « compter », le total des mots comptés ; sinon, les puces des marques */
   legendeHtml(modeActuel, nombre) {
-    if (modeActuel.compte)
-      return `<span class="wgPhLeg">Un clic sur chaque mot pour les compter${nombre ? ` : <b>${Math.max(...Object.values(this.marques))}</b>` : ""}</span>`;
-    return (
-      `<span class="wgPhLeg">${modeActuel.cycle.map(mode => `<span class="wgPhPuce" data-marque="${mode}"><i></i>${WG_LEGENDE[mode]}</span>`).join("")}<small>un ` +
-      `clic : mot suivant dans l'ordre</small></span>`
+    if (modeActuel.compte) {
+      const total = nombre ? html` : <b>${Math.max(...Object.values(this.marques))}</b>` : "";
+      return html`<span class="wgPhLeg">Un clic sur chaque mot pour les compter${total}</span>`;
+    }
+    const puces = modeActuel.cycle.map(
+      mode => html`<span class="wgPhPuce" data-marque="${mode}"><i></i>${WG_LEGENDE[mode]}</span>`
     );
+    return html`<span class="wgPhLeg">${puces}<small>un clic : mot suivant dans l'ordre</small></span>`;
   },
   /* le bouton « Déchiffrable » (CP, vérification activée) */
   boutonDechiffrableHtml() {
-    return (
-      `<button type="button" class="wgPetitB wgPhDec${this.decod ? " on" : ""}" ` +
-      `aria-pressed="${this.decod}" ` +
-      `title="Montrer ce qui est déchiffrable avec les sons étudiés">${svg(this.decod ? "masque" : "oeil")}<span>Déchiffrable</span></button>`
-    );
+    const debut = html`<button type="button" class="wgPetitB wgPhDec${this.decod ? " on" : ""}" aria-pressed="${this.decod}" `;
+    return html`${debut}title="Montrer ce qui est déchiffrable avec les sons étudiés">${html.brut(svg(this.decod ? "masque" : "oeil"))}<span>Déchiffrable</span></button>`;
   },
   /* un mot cliquable de la phrase : son numéro (compter) ou sa marque (verbe, sujet…) */
   motHtml(mot, i, modeActuel) {
     const marque = this.marques[i];
-    return (
-      `<button type="button" class="wgPhM${marque ? " on" : ""}" ` +
-      `data-indice="${i}"${modeActuel.compte ? "" : ` data-marque="${marque || ""}"`} ` +
-      `title="${modeActuel.compte ? "Compter ce mot" : "Marquer ce mot"}">${modeActuel.compte && marque ? `<span class="wgPhN">${marque}</span>` : ""}<span ` +
-      `class="wgPhX">${esc(mot)}</span>${!modeActuel.compte && marque ? `<small>${esc(WG_LEGENDE[marque])}</small>` : ""}</button>`
-    );
+    const compte = modeActuel.compte;
+    const debut = html`<button type="button" class="wgPhM${marque ? " on" : ""}" data-indice="${i}"${compte ? "" : html` data-marque="${marque || ""}"`} `;
+    const numero = compte && marque ? html`<span class="wgPhN">${marque}</span>` : "";
+    const legende = !compte && marque ? html`<small>${WG_LEGENDE[marque]}</small>` : "";
+    return html`${debut}title="${compte ? "Compter ce mot" : "Marquer ce mot"}">${numero}<span class="wgPhX">${mot}</span>${legende}</button>`;
   },
   /* le corps du widget : rien sans phrase, l'analyse « déchiffrable », ou les mots cliquables avec la légende */
   corpsHtml(phrase, mots, modeActuel, legendeHtml, niveau) {
-    if (!phrase) return `<div class="wgVide"><span>Aucune phrase aujourd'hui : « Écrire » pour la saisir.</span></div>`;
-    if (this.decod) return `<div class="wgPhAn">${analyseHtml(phrase)}</div>`;
-    return `<div class="wgPhMots" style="--n:${Math.min(phrase.length, 120)}">${mots.map((mot, i) => this.motHtml(mot, i, modeActuel)).join(" ")}</div>
-          ${legendeHtml}<div class="wgRiDefi">${esc(DEFI_PHRASE[niveau] || "")}</div>`;
+    if (!phrase)
+      return html`<div class="wgVide"><span>Aucune phrase aujourd'hui : « Écrire » pour la saisir.</span></div>`;
+    if (this.decod) return html`<div class="wgPhAn">${html.brut(analyseHtml(phrase))}</div>`;
+    const motsHtml = mots.flatMap((mot, i) =>
+      i ? [" ", this.motHtml(mot, i, modeActuel)] : [this.motHtml(mot, i, modeActuel)]
+    );
+    return html`<div class="wgPhMots" style="--n:${Math.min(phrase.length, 120)}">${motsHtml}</div>
+          ${legendeHtml}<div class="wgRiDefi">${DEFI_PHRASE[niveau] || ""}</div>`;
   },
   /** Met à jour le widget de la phrase. */
   maj(force) {
@@ -300,12 +299,12 @@ const WidgetPhrase = {
     const nombre = Object.keys(this.marques).length;
     const legendeHtml = this.legendeHtml(modeActuel, nombre);
     // le widget : en-tête avec ses boutons, puis les mots cliquables (ou l'analyse « déchiffrable »)
-    carte.innerHTML =
-      `<div class="wgNbTete">${svg("motPhrase")}<b>Phrase du jour</b>${wgNivBadge()}
+    const ecrire = html`<button type="button" class="wgPetitB wgRiEcrire" title="Écrire la phrase du jour (la même que dans l'onglet Rituels)" \
+aria-label="Écrire la phrase">${html.brut(svg("crayon"))}<span>Écrire</span></button></div>`;
+    carte.innerHTML = html`<div class="wgNbTete">${html.brut(svg("motPhrase"))}<b>Phrase du jour</b>${wgNivBadge()}
         ${verif ? this.boutonDechiffrableHtml() : ""}
         ${phrase && !this.decod ? boutonEffacerHtml(nombre) : ""}
-        <button type="button" class="wgPetitB wgRiEcrire" title="Écrire la phrase du jour (la même que dans ` +
-      `l'onglet Rituels)" aria-label="Écrire la phrase">${svg("crayon")}<span>Écrire</span></button></div>
+        ${ecrire}
       <div class="wgRiCorps">${this.corpsHtml(phrase, mots, modeActuel, legendeHtml, niveau)}</div>`;
   },
 };

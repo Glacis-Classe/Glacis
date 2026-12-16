@@ -17,7 +17,7 @@
    Pourquoi ainsi : l'adaptation du fichier Excel aux niveaux (EdtNiveaux) est dans edt-excel-export.js : ce module et Excel ne s'emploient pas l'un l'autre. */
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { toutRafraichir } from "../coeur/application.js";
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
@@ -34,6 +34,15 @@ import { Resultats } from "../resultats/resultats.js";
 import { EdtNiveaux } from "./edt-excel-export.js";
 
 const CONF_NOMS = { 1: "Classe à un niveau", 2: "Cours double", 3: "Cours triple" };
+/* une case à cocher de la fenêtre des réglages proposés : cochée d'avance si le réglage est conseillé, grisée s'il n'est
+   pas possible (par exemple sans fichier Excel ni dossier relié) */
+function caseDeReglageHtml(item) {
+  const coche = item.oui && !item.off ? html` checked` : "";
+  const grise = item.off ? html` disabled` : "";
+  return html`<label class="ligneProprieteConfiguration${item.off ? " off" : ""}">\
+<input type="checkbox" data-cle-propriete="${item.k}"${coche}${grise}>\
+<span><b>${item.titre}</b><small>${item.texte}</small></span></label>`;
+}
 /* ce que la configuration fera du fichier Excel de l'emploi du temps : colonnes ajustées, export, ou rien sans dossier */
 function texteDeLEmploiDuTemps(fichierExcel, multi, niveaux) {
   if (fichierExcel && multi)
@@ -66,23 +75,20 @@ const ConfigClasse = {
         nomC = Prefs.lire().classe || "";
       const boutonsDeNiveau = NIVEAUX.map(
         niveau =>
-          `<button class="btn${selection.includes(niveau) ? " on" : ""}" data-niveau-configuration="${niveau}">${niveau}</button>`
-      ).join("");
-      const aideHtml = diff
+          html`<button class="btn${selection.includes(niveau) ? " on" : ""}" data-niveau-configuration="${niveau}">${niveau}</button>`
+      );
+      const aide = diff
         ? "Glacis vous proposera les réglages utiles ; vous choisirez lesquels appliquer."
-        : `Configuration actuelle : ${esc(this.nom(niveauxActuels))}. Cliquez sur les niveaux pour la changer (trois au plus).`;
+        : `Configuration actuelle : ${this.nom(niveauxActuels)}. Cliquez sur les niveaux pour la changer (trois au plus).`;
       // la section : boutons des niveaux, « Appliquer cette configuration… », nom de la classe
-      contexte.innerHTML =
-        `<p class="small" style="margin-top:0">Une classe à un niveau, un cours double ou ` +
-        `un cours triple : la journée se partage en couloirs par niveau, le fichier Excel de l'emploi du temps reçoit ` +
-        (`une colonne par niveau, les rituels, les outils et les résultats s'adaptent.</p>
-        <div class="ligne cfNiv">${boutonsDeNiveau}<b ` +
-          `class="cfNom">${esc(this.nom(selection))}</b></div>
-        <div class="ligne"><button class="btn actionPrincipale" id="boutonAppliquerConfiguration"${diff ? "" : " disabled"}>Appliquer cette configuration…</button>
-          <span class="small">${aideHtml}</span></div>
-        <div class="ligne"><label class="small" for="cfClasse">Nom de la classe</label>`) +
-        `<input type="text" id="cfClasse" value="${esc(nomC)}" placeholder="${esc(niveauxActuels.join("-"))} B" maxlength="30">` +
-        `<span class="small">Affiché dans le cahier journal et le livret.</span></div>`;
+      contexte.innerHTML = html`<p class="small" style="margin-top:0">Une classe à un niveau, un cours double ou un cours triple : \
+la journée se partage en couloirs par niveau, le fichier Excel de l'emploi du temps reçoit une colonne par niveau, \
+les rituels, les outils et les résultats s'adaptent.</p>
+        <div class="ligne cfNiv">${boutonsDeNiveau}<b class="cfNom">${this.nom(selection)}</b></div>
+        <div class="ligne"><button class="btn actionPrincipale" id="boutonAppliquerConfiguration"${diff ? "" : html` disabled`}>Appliquer cette configuration…</button>
+          <span class="small">${aide}</span></div>
+        <div class="ligne"><label class="small" for="cfClasse">Nom de la classe</label>\
+<input type="text" id="cfClasse" value="${nomC}" placeholder="${niveauxActuels.join("-")} B" maxlength="30"><span class="small">Affiché dans le cahier journal et le livret.</span></div>`;
       // un clic sur un niveau l'ajoute ou le retire : un niveau au moins, trois au plus
       contexte.querySelectorAll("[data-niveau-configuration]").forEach(
         bouton =>
@@ -157,17 +163,10 @@ const ConfigClasse = {
     ].filter(Boolean);
     // la fenêtre : une case par réglage ; la réponse est l'ensemble des cases cochées, ou null si on annule
     const reponse = await Dialogue.ouvrir(
-      `<h3>${esc(this.nom(niveaux))} : réglages proposés</h3>
-      <p class="small">${niveauxActuels.join() === niveaux.join() ? "" : `Aujourd'hui : ${esc(this.nom(niveauxActuels))}. `}Cochez ` +
-        `ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction par fonction.</p>
-      <div class="cfProps">${items
-        .map(
-          item =>
-            `<label class="ligneProprieteConfiguration${item.off ? " off" : ""}">` +
-            `<input type="checkbox" data-cle-propriete="${item.k}"${item.oui && !item.off ? " checked" : ""}${item.off ? " disabled" : ""}>` +
-            `<span><b>${esc(item.titre)}</b><small>${esc(item.texte)}</small></span></label>`
-        )
-        .join("")}</div>
+      html`<h3>${this.nom(niveaux)} : réglages proposés</h3>
+      <p class="small">${niveauxActuels.join() === niveaux.join() ? "" : `Aujourd'hui : ${this.nom(niveauxActuels)}. `}Cochez \
+ce que Glacis doit régler pour vous ; tout reste modifiable ensuite, fonction par fonction.</p>
+      <div class="cfProps">${items.map(caseDeReglageHtml)}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><span style="flex:1"></span><button class="btn actionPrincipale" data-ok>Appliquer</button></div>`,
       (dialogue, fermer) => {
         dialogue.classList.add("cfDlg");
@@ -225,7 +224,9 @@ const ConfigClasse = {
     Profils.appliquer(prof(niveaux[0]));
     try {
       Tableau.bandeNiveau(reglagesNumeration().rang);
-    } catch {}
+    } catch {
+      // sans conséquence : le tableau de numération n'est pas ouvert, il lira les niveaux à son ouverture
+    }
   },
   /* Résultats : la banque des attendus suit les niveaux */
   appliquerAuxResultats(niveaux, faits) {

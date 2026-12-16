@@ -70,7 +70,7 @@ async def verifier_apercu_d_un_autre_jour(remp, page, resultat):
 
     # ----- écran de préparation : boutons Word et « Voir en classe »
     resultat = await page.evaluate(
-        """(() => { const d = new Date(2026, 10, 6), h = Apres.htmlPrep(d), v0 = vue; afficherVue('prep', {force: true}); const h2 = Apres.htmlPrep(d); afficherVue(v0, {force: true});
+        """(() => { const d = new Date(2026, 10, 6), h = String(Apres.htmlPrep(d)), v0 = vue; afficherVue('prep', {force: true}); const h2 = String(Apres.htmlPrep(d)); afficherVue(v0, {force: true});
       return [h.includes('id="apWord"'), h.includes('id="apVoir"'), h2.includes('id="apWord"'), h2.includes('id="apVoir"')]; })()"""
     )
     assert resultat == [True, True, False, True], f"boutons de l'écran de préparation : {resultat}"
@@ -79,7 +79,7 @@ async def verifier_apercu_d_un_autre_jour(remp, page, resultat):
     resultat = await page.evaluate(
         """(() => { const s = {debut:'08:30', fin:'08:50', titre:'Rituel', type:'rituel', icone:'calendrier', compte:'maths'}, z = document.createElement('div');
       z.innerHTML = '<div class="rangeeCartesCreneaux"></div>'; GlisserC.brancher(z, {lire:() => [], ecrire:() => {}});
-      return [EdtSemaine.puce(s).includes('Maths'), typeof EdtGrille.dessiner, typeof EdtSemaine.copierJour, typeof ArchivesCJ.boutonSemaine, typeof Preparer.carteCol]; })()"""
+      return [String(EdtSemaine.puce(s)).includes('Maths'), typeof EdtGrille.dessiner, typeof EdtSemaine.copierJour, typeof ArchivesCJ.boutonSemaine, typeof Preparer.carteCol]; })()"""
     )
     assert resultat == [True, "function", "function", "function", "undefined"], f"grille et glisser : {resultat}"
     if not remp:

@@ -20,7 +20,7 @@
    · « Écrire l'égalité » : 3 + 5 = 8 au-dessus de la balance (=, < ou >), les termes dans l'ordre où les poids ont été
      accrochés ; un côté vide vaut 0.
    État : prefs.manipuler.balance = {gauche:[n…], droite:[n…], cale, voir} (crochets des poids, dans l'ordre d'accrochage). */
-import { $ } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { Mouv } from "../coeur/animations.js";
 import { Physique } from "../coeur/physique.js";
@@ -80,17 +80,15 @@ const BalanceNb = {
   },
   /* un poids : anneau, corps arrondi, reflet ; (0, 0) = haut de l'anneau */
   dessinPoids() {
-    return (
-      `<circle cx="0" cy="5" r="4.6" fill="none" stroke="#5d6673" stroke-width="2.6"/>` +
-      `<rect x="-15" y="9.5" width="30" height="31" rx="7" fill="url(#blMetal)" stroke="#3b434e" stroke-width="1.6"/>
-    <rect x="-10" y="13" width="5" height="22" rx="2.5" fill="#fff" opacity=".35"/><circle cx="0" cy="42.5" r="2.6" fill="none" stroke="#5d6673" stroke-width="2"/>`
-    );
+    return html`<circle cx="0" cy="5" r="4.6" fill="none" stroke="#5d6673" stroke-width="2.6"/><rect x="-15" y="9.5" width="30" height="31" rx="7" fill="url(#blMetal)" stroke="#3b434e"
+      stroke-width="1.6"/>
+    <rect x="-10" y="13" width="5" height="22" rx="2.5" fill="#fff" opacity=".35"/><circle cx="0" cy="42.5" r="2.6" fill="none" stroke="#5d6673" stroke-width="2"/>`;
   },
   /* une cale sous un bout du fléau (côté -1 : à gauche, 1 : à droite) */
   dessinCale(cote) {
     const bout = MESURES_BALANCE.pivotX + cote * 455,
       basY = MESURES_BALANCE.pivotY + 15;
-    return `<path d="M${bout - 16} 588 L${bout + 16} 588 L${bout + 7} ${basY} L${bout - 7} ${basY} Z"/>`;
+    return html`<path d="M${bout - 16} 588 L${bout + 16} 588 L${bout + 7} ${basY} L${bout - 7} ${basY} Z"/>`;
   },
   /* le pied de la balance, du pivot jusqu'au socle */
   traceDuPied() {
@@ -106,30 +104,28 @@ const BalanceNb = {
   rendre(conteneur) {
     const etat = this.lireReglages(),
       numero = n =>
-        `<g class="balanceCrochet" data-balance-crochet="${n}">` +
-        `<circle cx="${n * MESURES_BALANCE.pas}" cy="0" r="17" fill="transparent"/>` +
-        `<text x="${n * MESURES_BALANCE.pas}" y="7" text-anchor="middle">${Math.abs(n)}</text></g>`;
-    conteneur.innerHTML =
-      `<div class="blZone" data-tour="manipuler.balance">
+        html`<g class="balanceCrochet" data-balance-crochet="${n}"><circle cx="${n * MESURES_BALANCE.pas}" cy="0" r="17" fill="transparent"/><text x="${n * MESURES_BALANCE.pas}" y="7"
+          text-anchor="middle">${Math.abs(n)}</text></g>`;
+    conteneur.innerHTML = html`<div class="blZone" data-tour="manipuler.balance">
       <div class="balanceEgalite${etat.voir ? "" : " cache"}" aria-live="polite">${etat.voir ? this.egalite() : ""}</div>
       <svg class="blSvg" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Balance des nombres">
         <defs><linearGradient id="blMetal" x1="0" x2="1"><stop offset="0" stop-color="#9aa4b1"/><stop offset=".45" stop-color="#d9dee5"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
           <linearGradient id="blBois" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f7fc4"/><stop offset="1" stop-color="#2d5a99"/></linearGradient></defs>
-        <g class="blCales">${[-1, 1].map(cote => this.dessinCale(cote)).join("")}</g>
+        <g class="blCales">${[-1, 1].map(cote => this.dessinCale(cote))}</g>
         <path class="blPied" d="${this.traceDuPied()}"/>
         <rect class="blSocle" x="${MESURES_BALANCE.pivotX - 150}" y="566" width="300" height="26" rx="13"/>
-        <path class="blCadran" d="M${MESURES_BALANCE.pivotX - 70} ${MESURES_BALANCE.pivotY - 58} A 90 90 0 0 1 ${MESURES_BALANCE.pivotX + 70} ${MESURES_BALANCE.pivotY - 58}"/>` +
-      `<path class="blRepere" d="M${MESURES_BALANCE.pivotX} ${MESURES_BALANCE.pivotY - 92}v12"/>
+        <path class="blCadran" d="M${MESURES_BALANCE.pivotX - 70} ${MESURES_BALANCE.pivotY - 58} A 90 90 0 0 1 ${MESURES_BALANCE.pivotX + 70} ${MESURES_BALANCE.pivotY - 58}"/><path
+          class="blRepere" d="M${MESURES_BALANCE.pivotX} ${MESURES_BALANCE.pivotY - 92}v12"/>
         <g class="blFleau">
           <path class="blAiguille" d="${this.traceDeLAiguille()}"/>
           <rect class="blBarre" x="${MESURES_BALANCE.pivotX - MESURES_BALANCE.demi}" y="${MESURES_BALANCE.pivotY - 15}" width="${2 * MESURES_BALANCE.demi}" height="30" rx="15"/>
-          <g transform="translate(${MESURES_BALANCE.pivotX} ${MESURES_BALANCE.pivotY})">${Array.from({ length: 10 }, (_, i) => numero(-(i + 1)) + numero(i + 1)).join("")}
-            ${Array.from({ length: 10 }, (_, i) => [-1, 1].map(cote => `<path class="blCrochet" d="M${cote * (i + 1) * MESURES_BALANCE.pas} 15v6"/>`).join("")).join("")}</g>
+          <g transform="translate(${MESURES_BALANCE.pivotX} ${MESURES_BALANCE.pivotY})">${Array.from({ length: 10 }, (_, i) => [numero(-(i + 1)), numero(i + 1)])}
+            ${Array.from({ length: 10 }, (_, i) => [-1, 1].map(cote => html`<path class="blCrochet" d="M${cote * (i + 1) * MESURES_BALANCE.pas} 15v6"/>`))}</g>
           <circle class="blAxe" cx="${MESURES_BALANCE.pivotX}" cy="${MESURES_BALANCE.pivotY}" r="13"/><circle cx="${MESURES_BALANCE.pivotX}" cy="${MESURES_BALANCE.pivotY}" r="4" class="blVis"/>
         </g>
         <g class="blPiles"></g>
         <g class="blRes" role="button" aria-label="Réserve de poids : en faire glisser un jusqu'à un crochet"><rect x="40" y="560" width="170" height="66" rx="16" class="blResF"/>
-          ${[0, 1, 2].map(i => `<g transform="translate(${80 + i * 45} 572)">${this.dessinPoids()}</g>`).join("")}<text x="125" y="636" text-anchor="middle" class="blResN">Poids</text></g>
+          ${[0, 1, 2].map(i => html`<g transform="translate(${80 + i * 45} 572)">${this.dessinPoids()}</g>`)}<text x="125" y="636" text-anchor="middle" class="blResN">Poids</text></g>
       </svg></div>`;
     this.svg = $(".blSvg", conteneur);
     /* à l'ouverture (et à la réouverture) : fléau et poids immobiles, déjà à leur place */
@@ -170,15 +166,14 @@ const BalanceNb = {
     if (!groupe) return;
     const effectifs = this.comptes();
     for (const k of [...this.piles.keys()]) if (!effectifs.has(k)) this.piles.delete(k);
-    groupe.innerHTML = [...effectifs]
-      .map(([poids, effectif]) => {
-        if (!this.piles.has(poids)) this.piles.set(poids, this.pendule());
-        return (
-          `<g class="blPile" data-valeur-poids="${poids}">` +
-          `<path class="blFil"/>${Array.from({ length: effectif }, (_, j) => `<g class="blPoids" data-valeur-poids="${poids}" data-rang-poids="${j}">${this.dessinPoids()}</g>`).join("")}</g>`
-        );
-      })
-      .join("");
+    groupe.innerHTML = html`${[...effectifs].map(([poids, effectif]) => {
+      if (!this.piles.has(poids)) this.piles.set(poids, this.pendule());
+      return html`<g class="blPile" data-valeur-poids="${poids}"><path class="blFil"/>${Array.from(
+        { length: effectif },
+        (_, j) => html`<g class="blPoids" data-valeur-poids="${poids}"
+        data-rang-poids="${j}">${this.dessinPoids()}</g>`
+      )}</g>`;
+    })}`;
   },
   /* une pile de poids : pendule amorti, au repos à la verticale */
   pendule() {
@@ -255,7 +250,7 @@ const BalanceNb = {
   poidsHtml() {
     const e = this.echelle();
     return {
-      html: `<svg viewBox="-17 -2 34 48" style="width:100%;height:100%;overflow:visible">${this.dessinPoids()}</svg>`,
+      html: html`<svg viewBox="-17 -2 34 48" style="width:100%;height:100%;overflow:visible">${this.dessinPoids()}</svg>`,
       w: 34 * e * 1.05,
       h: 48 * e * 1.05,
     };
@@ -347,11 +342,8 @@ const BalanceNb = {
       [gauche, droite] = this.sommes(etat),
       cote = liste => (liste.length ? liste.join(" + ") : "0"),
       rel = signeEntre(gauche, droite);
-    return (
-      `<span class="balanceTexteCote">${cote(etat.gauche)}</span>` +
-      `<span class="blRel${gauche === droite ? " signeEgal" : ""}">${rel}</span>` +
-      `<span class="balanceTexteCote">${cote(etat.droite)}</span>`
-    );
+    return html`<span class="balanceTexteCote">${cote(etat.gauche)}</span><span class="blRel${gauche === droite ? " signeEgal" : ""}">${rel}</span><span
+      class="balanceTexteCote">${cote(etat.droite)}</span>`;
   },
   /** Montre ou cache l'égalité écrite, selon le réglage. */
   majEgalite() {

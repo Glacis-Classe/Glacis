@@ -6,7 +6,7 @@
    Pourquoi ainsi : sorti de geometrie.js ; figure() (157 lignes) est coupé en forme, instrument,
      ronds de la figure sélectionnée et bouton « Supprimer », dans le même ordre qu'avant (une forme peut être remplacée
      par la suivante : un triangle par ses sommets). Membres ajoutés à Geometrie par declarerPartie. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 import { GEO_MARGE, Geometrie } from "./geometrie.js";
 import { HistoTab } from "./historique.js";
@@ -255,18 +255,13 @@ Geometrie.declarerPartie({
       zone = this.zone;
     surface.classList.toggle("geoDessine", ["dessin", "gomme"].includes(this.outil));
     surface.style.cursor = curseurDeLaSurface(this.outil, geo);
-    surface.innerHTML =
-      `<defs><pattern id="geoGrille" width="25" height="25" patternUnits="userSpaceOnUse">` +
-      `<path d="M25 0H0V25" fill="none" stroke="var(--rf-trait)" stroke-width="1"/></pattern>` +
-      `</defs>${
+    const figuresHtml = figures.map(figure => this.figure(figure)).join("");
+    surface.innerHTML = html`<defs><pattern id="geoGrille" width="25" height="25"
+      patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="var(--rf-trait)" stroke-width="1"/></pattern></defs>${
         geo.quadrillage
-          ? `<rect x="${boite.x - boite.w}" y="${boite.y - boite.h}" ` +
-            `width="${3 * boite.w}" ` +
-            `height="${3 * boite.h}" fill="url(#geoGrille)"/>`
+          ? html`<rect x="${boite.x - boite.w}" y="${boite.y - boite.h}" width="${3 * boite.w}" height="${3 * boite.h}" fill="url(#geoGrille)"/>`
           : ""
-      }${figures.map(figure => this.figure(figure)).join("")}${
-        zone ? `<rect class="geoZone" x="${zone.x}" ` + `y="${zone.y}" width="${zone.w}" height="${zone.h}"/>` : ""
-      }`;
+      }${html.brut(figuresHtml)}${zone ? html`<rect class="geoZone" x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${zone.h}"/>` : ""}`;
     HistoTab.maj();
     $("#geoTourner")?.toggleAttribute("disabled", !this.choisies.size);
     $("#geoSupprimer")?.toggleAttribute("disabled", !this.choisies.size);

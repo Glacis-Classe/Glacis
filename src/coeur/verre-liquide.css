@@ -40,7 +40,7 @@ body.projectionContrastee {
   background: var(--verre-fond);
   -webkit-backdrop-filter: var(--verre-filtre);
   backdrop-filter: var(--verre-filtre);
-  border-radius: 1.6rem;
+  border-radius: var(--rf-r-xl);
   box-shadow: var(--verre-ombre);
   isolation: isolate;
 }
@@ -155,8 +155,8 @@ body.projectionContrastee {
     0 0.15rem 0.4rem -0.15rem rgba(0, 0, 0, 0.3);
 }
 .panel.verre .phead button.outGear.on {
-  background: #2f6fd6;
-  color: #fff;
+  background: var(--rf-sel);
+  color: var(--rf-blanc);
 }
 
 /* boutons et contrôles : des gouttes de verre */
@@ -179,8 +179,8 @@ body.projectionContrastee {
     0 0.2rem 0.7rem -0.35rem rgba(10, 20, 40, 0.35);
 }
 .panel.verre .btn.actionPrincipale {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
-  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, var(--rf-blanc)), var(--accent));
+  color: var(--rf-blanc);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 -1px 0 rgba(0, 0, 0, 0.12),
@@ -199,7 +199,7 @@ body.projectionContrastee {
   background: rgba(255, 255, 255, 0.92);
   color: var(--rf-texte);
   box-shadow:
-    inset 0 1px 0 #fff,
+    inset 0 1px 0 var(--rf-blanc),
     0 0.15rem 0.5rem rgba(10, 20, 40, 0.18);
 }
 /* hors du tiroir ⚙ (papier opaque) : là, le champ commun de composants.css */
@@ -226,7 +226,7 @@ body.projectionContrastee {
 }
 /* icônes « verre liquide » : couleur adoucie, reflet bombé, liseré, pictogramme en relief */
 .panel.verre .dessinOutil.outTuile {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--g1) 85%, #fff), var(--g2));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g1) 85%, var(--rf-blanc)), var(--g2));
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.75),
     inset 0 0 0 1px rgba(255, 255, 255, 0.4),
@@ -265,7 +265,7 @@ body.projectionContrastee {
 .panel.verre .boutonModifierOutil {
   background: rgba(255, 255, 255, 0.75);
   box-shadow:
-    inset 0 1px 0 #fff,
+    inset 0 1px 0 var(--rf-blanc),
     0 0.15rem 0.4rem rgba(0, 0, 0, 0.2);
 }
 .panel.verre .carteOutil:active .dessinOutil {

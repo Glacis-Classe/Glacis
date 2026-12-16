@@ -468,20 +468,23 @@ const Panneaux = {
   /** Retient la place et la taille d'un panneau. */
   retenir(panneau, id) {
     if (!id) return;
-    const memoire = this.memoire();
     if (/^doc-/.test(id)) id = "doc"; // toutes les fenêtres de documents partagent la même taille et la même place
-    memoire[id] = { w: panneau.offsetWidth, h: panneau.offsetHeight, x: panneau.offsetLeft, y: panneau.offsetTop };
+    this.noter(id, { w: panneau.offsetWidth, h: panneau.offsetHeight, x: panneau.offsetLeft, y: panneau.offsetTop });
+  },
+  /** Note la place d'un panneau dans le navigateur ; sans place (undefined), l'oublie : JSON.stringify omet une valeur
+   *  undefined. @param {string} id @param {object} [place] */
+  noter(id, place) {
+    const memoire = this.memoire();
+    memoire[id] = place;
     try {
       localStorage.setItem(this.CLE, JSON.stringify(memoire));
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : la place sera oubliée au prochain lancement
+    }
   },
   /** Rend à un panneau sa place et sa taille d'origine. */
   reinitialiser(panneau, id) {
-    const memoire = this.memoire();
-    delete memoire[id];
-    try {
-      localStorage.setItem(this.CLE, JSON.stringify(memoire));
-    } catch {}
+    this.noter(id, undefined);
     panneau.classList.remove("grand");
     delete panneau.dataset.avant;
     Object.assign(panneau.style, JSON.parse(panneau.dataset.defaut));

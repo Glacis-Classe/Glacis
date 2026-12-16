@@ -1,4 +1,21 @@
 /* ---------- Préparer › Structure d'école ---------- */
+/* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
+:root {
+  --se-vert-texte: #1d7a43; /* vert texte */
+  --se-vert-fond: #e7f5ec; /* vert fond */
+  --se-brun: #8a4d00; /* brun */
+  --se-creme: #fff3dc; /* creme */
+  --se-rouge: #c23b3b; /* rouge */
+  --se-rose-fond: #fdecec; /* rose fond */
+  --se-rose-trait: #e9a7a7; /* rose trait */
+  --se-blanc: #fff; /* blanc */
+  --se-r-04: 0.4rem;
+  --se-r-06: 0.6rem;
+  --se-r-08: 0.8rem;
+  --se-r-045: 0.45rem;
+  --se-r-07: 0.7rem;
+  --se-r-05: 0.5rem;
+}
 .structureGrille {
   flex: 1;
   min-height: 0;
@@ -49,25 +66,25 @@
 .structureReste {
   font-weight: 700;
   padding: 0.05rem 0.45rem;
-  border-radius: 0.4rem;
+  border-radius: var(--se-r-04);
 }
 .structureReste.ok {
-  color: #1d7a43;
-  background: #e7f5ec;
+  color: var(--se-vert-texte);
+  background: var(--se-vert-fond);
 }
 .structureReste.reste {
-  color: #8a4d00;
-  background: #fff3dc;
+  color: var(--se-brun);
+  background: var(--se-creme);
 }
 .structureReste.structureTrop {
-  color: #c23b3b;
-  background: #fdecec;
+  color: var(--se-rouge);
+  background: var(--se-rose-fond);
 }
 .seResume {
   margin-top: 0.6rem;
   padding: 0.5rem 0.7rem;
   background: var(--soft);
-  border-radius: 0.6rem;
+  border-radius: var(--se-r-06);
 }
 .structureRepartition {
   display: flex;
@@ -87,7 +104,7 @@
 }
 .structureClasse {
   border: 2px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--se-r-08);
   padding: 0.55rem 0.65rem;
   background: var(--paper);
   display: flex;
@@ -95,7 +112,7 @@
   gap: 0.35rem;
 }
 .structureClasse.lourd {
-  border-color: #e9a7a7;
+  border-color: var(--se-rose-trait);
   background: #fff7f7;
 }
 .structureClasseEntete {
@@ -108,7 +125,7 @@
   font-size: 1.15rem;
   font-weight: 700;
   border: 1.5px solid transparent;
-  border-radius: 0.4rem;
+  border-radius: var(--se-r-04);
   padding: 0.1rem 0.3rem;
   background: transparent;
   min-width: 0;
@@ -118,24 +135,24 @@
 .seEns:hover,
 .seEns:focus {
   border-color: var(--line);
-  background: #fff;
+  background: var(--se-blanc);
 }
 .seTot {
   font-size: 1.5rem;
   font-weight: 800;
   min-width: 2.6rem;
   text-align: center;
-  border-radius: 0.6rem;
+  border-radius: var(--se-r-06);
   background: var(--soft);
 }
 .structureClasse.lourd .seTot {
-  background: #fdecec;
-  color: #c23b3b;
+  background: var(--se-rose-fond);
+  color: var(--se-rouge);
 }
 .seEns {
   font-size: 0.92rem;
   border: 1.5px solid transparent;
-  border-radius: 0.4rem;
+  border-radius: var(--se-r-04);
   padding: 0.1rem 0.3rem;
   background: transparent;
   color: var(--muted);
@@ -152,14 +169,14 @@
   font-size: max(0.85rem, 13px);
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: var(--se-r-045);
   padding: 0.05rem 0.1rem 0.05rem 0.35rem;
 }
 .seRep label.on {
   color: var(--ink);
   font-weight: 700;
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, #fff);
+  background: color-mix(in srgb, var(--accent) 8%, var(--se-blanc));
 }
 .seRep input {
   width: 2.9rem;
@@ -185,7 +202,7 @@
 }
 .seVue .btn.on {
   background: var(--accent);
-  color: #fff;
+  color: var(--se-blanc);
   border-color: var(--accent);
 }
 .seGen {
@@ -194,7 +211,7 @@
   gap: 0.15rem;
   padding: 0.4rem 0.6rem 0.5rem;
   background: var(--soft);
-  border-radius: 0.7rem;
+  border-radius: var(--se-r-07);
   margin-bottom: 0.6rem;
 }
 .structureGenerationLigne {
@@ -221,7 +238,7 @@
   text-align: center;
 }
 .seAlerte {
-  color: #c23b3b;
+  color: var(--se-rouge);
   font-weight: 700;
 }
 .seSeuls {
@@ -230,9 +247,9 @@
   gap: 0.25rem;
 }
 .seSeuls .btn.on {
-  background: #fdecec;
-  border-color: #e9a7a7;
-  color: #c23b3b;
+  background: var(--se-rose-fond);
+  border-color: var(--se-rose-trait);
+  color: var(--se-rouge);
   font-weight: 700;
 }
 .seProps {
@@ -247,7 +264,7 @@
 }
 .seProp {
   border: 2px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--se-r-08);
   padding: 0.5rem 0.65rem;
   background: var(--paper);
   display: flex;
@@ -271,18 +288,18 @@
 .seTag {
   font-size: max(0.82rem, 13px);
   padding: 0.05rem 0.45rem;
-  border-radius: 0.4rem;
-  background: #fff3dc;
-  color: #8a4d00;
+  border-radius: var(--se-r-04);
+  background: var(--se-creme);
+  color: var(--se-brun);
   font-weight: 600;
 }
 .seTag.ok {
-  background: #e7f5ec;
-  color: #1d7a43;
+  background: var(--se-vert-fond);
+  color: var(--se-vert-texte);
 }
 .seTag.structureTrop {
-  background: #fdecec;
-  color: #c23b3b;
+  background: var(--se-rose-fond);
+  color: var(--se-rouge);
 }
 .seProp table {
   width: 100%;
@@ -309,7 +326,7 @@
   color: var(--accent);
 }
 .seProp tr.lourd td.n {
-  color: #c23b3b;
+  color: var(--se-rouge);
 }
 .seVide {
   grid-column: 1/-1;
@@ -321,16 +338,16 @@
   justify-self: center;
 }
 .seVoulus .btn.on {
-  background: #e7f5ec;
+  background: var(--se-vert-fond);
   border-color: #8cc9a3;
-  color: #1d7a43;
+  color: var(--se-vert-texte);
 }
 .seAvert {
   margin: 0 0 0.5rem;
   padding: 0.4rem 0.7rem;
-  border-radius: 0.6rem;
-  background: #fff3dc;
-  color: #8a4d00;
+  border-radius: var(--se-r-06);
+  background: var(--se-creme);
+  color: var(--se-brun);
   font-weight: 600;
 }
 .structureVoulu {
@@ -338,11 +355,11 @@
   align-items: center;
   gap: 0.15rem;
   padding: 0.05rem 0.2rem;
-  border-radius: 0.5rem;
-  background: #e7f5ec;
+  border-radius: var(--se-r-05);
+  background: var(--se-vert-fond);
 }
 .structureVoulu b {
-  color: #1d7a43;
+  color: var(--se-vert-texte);
   min-width: 1.6rem;
   text-align: center;
 }

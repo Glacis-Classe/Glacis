@@ -1,17 +1,41 @@
 /* Illustrations OpenMoji CC BY-SA 4.0, embarquées à la construction (vendor/banque-cp).
    Catalogue français : mots, thèmes et actions. Aucun téléchargement au moment de l'utilisation.
    Couche : fonctions (tableaux/), données de la banque : coeur/construction.js.
-   Données : rien de lu ni d'écrit dans le dossier : les images sont dans la page.
+   Données : rien de lu ni d'écrit dans le dossier : les images sont dans la page. Le catalogue (nom, thème, code) arrive
+     par coeur/construction.js ; les dessins SVG sont rangés compressés dans la page (paquet « paquet-banque-cp ») et
+     posés dans chaque illustration (src) par BanqueImages.preparer, lancé dès la page lue.
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html, paquetDeLaPage } from "../coeur/page.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { CONSTRUCTION } from "../coeur/construction.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { Tableau } from "./tableaux.js";
 
-/** Les illustrations de la banque (OpenMoji), intégrées à la construction. */
-const BANQUE_CP = CONSTRUCTION.banqueCP; // images intégrées à la construction (coeur/construction.js)
+/** Les illustrations de la banque (OpenMoji), intégrées à la construction : { nom, categorie, code, src }, src posé
+ *  par BanqueImages.preparer. */
+const BANQUE_CP = CONSTRUCTION.banqueCP; // catalogue reçu à la construction (coeur/construction.js)
+/** Un dessin SVG en adresse d'image intégrée (« data:image/svg+xml;base64,… »), la seule forme qu'acceptent les fichiers
+ *  du tableau blanc relus plus tard (imageIntegree). @param {string} dessin le texte SVG @returns {string} */
+const imageSvgIntegree = dessin => {
+  let binaire = "";
+  for (const octet of new TextEncoder().encode(dessin)) binaire += String.fromCharCode(octet);
+  return "data:image/svg+xml;base64," + btoa(binaire);
+};
 /** La banque d'images du tableau blanc : recherche par mot, thème ou action, et choix d'une image à poser. */
 const BanqueImages = {
+  /** @type {?Promise<void>} la préparation des images, lancée une fois */
+  _preparation: null,
+  /** vrai quand chaque illustration a son image */
+  pretes: false,
+  /** Pose l'image (src) de chaque illustration, une seule fois, depuis le paquet de la page. Lancé au chargement de ce
+   *  module : les images sont prêtes bien avant qu'on ouvre la banque ou un tutoriel. @returns {Promise<void>} */
+  preparer() {
+    return (this._preparation ||= paquetDeLaPage("paquet-banque-cp").then(texte => {
+      const dessins = JSON.parse(texte);
+      for (const image of BANQUE_CP) image.src = imageSvgIntegree(dessins[image.code]);
+      this.pretes = true;
+    }));
+  },
   /** Met un texte en minuscules sans accents pour la recherche. */
   normaliser(texte) {
     return texte
@@ -19,8 +43,10 @@ const BanqueImages = {
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
   },
-  /** Ouvre la banque d'images : recherche par mot, filtre par thème, clic pour poser l'image. */
+  /** Ouvre la banque d'images : recherche par mot, filtre par thème, clic pour poser l'image. Les images sont prêtes
+   *  dès le démarrage : la fenêtre s'ouvre alors tout de suite (une visite guidée la cherche aussitôt après). */
   ouvrir() {
+    if (!this.pretes) return this.preparer().then(() => this.ouvrir());
     return Dialogue.ouvrir(
       `<h3>Banque d’images</h3><div class="banqueFiltres">` +
         `<input id="banqueRecherche" type="search" placeholder="Chat, voir, maison…" aria-label="Rechercher une image">` +
@@ -45,13 +71,13 @@ const BanqueImages = {
           $("#banqueCompte", dialogue).textContent =
             items.length + " images · " + BANQUE_CP.length + " mots dans la banque";
           const grille = $("#banqueGrille", dialogue);
-          grille.innerHTML =
-            items
-              .map(
-                item =>
-                  `<button type="button" class="banqueCarte" data-mot="${esc(item.nom)}"><img src="${item.src}" alt="" loading="lazy"><span>${esc(item.nom)}</span></button>`
-              )
-              .join("") || '<p class="banqueVide">Aucune image : essayez un autre mot ou un autre thème.</p>';
+          const cartes = items.map(
+            item =>
+              html`<button type="button" class="banqueCarte" data-mot="${item.nom}"><img src="${item.src}" alt="" loading="lazy"><span>${item.nom}</span></button>`
+          );
+          grille.innerHTML = cartes.length
+            ? html`${cartes}`
+            : html`<p class="banqueVide">Aucune image : essayez un autre mot ou un autre thème.</p>`;
           grille.querySelectorAll("[data-mot]").forEach(
             bouton =>
               (bouton.onclick = () => {
@@ -95,5 +121,7 @@ const BanqueImages = {
     });
   },
 };
+// les dessins sont lus dès que la page est lue jusqu'au bout (ils sont rangés après le programme)
+BanqueImages.preparer().catch(erreur => JournalErreurs.rattrapee(erreur, "banque d'images : lecture des dessins"));
 
 export { BANQUE_CP, BanqueImages };

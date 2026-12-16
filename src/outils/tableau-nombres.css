@@ -1,6 +1,10 @@
 /* =====================================================================
    TABLEAU DES NOMBRES (outil)
    ===================================================================== */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --tableau-nombres-blanc: #ffffff;
+}
 #p-tabnombres > .pbody.tableauNombresCorps {
   container-type: size;
   padding: 0.6rem 0.8rem 4.6rem;
@@ -30,7 +34,7 @@
 }
 .tableauNombresCouleur.on {
   box-shadow:
-    0 0 0 2px #fff,
+    0 0 0 2px var(--tableau-nombres-blanc),
     0 0 0 4px var(--accent);
 }
 .tnZone {
@@ -57,7 +61,7 @@
 .tableauNombresCase,
 .tableauNombresEntete {
   border: 0;
-  border-radius: 0.35rem;
+  border-radius: var(--rf-r-s);
   display: grid;
   place-items: center;
   font: inherit;
@@ -68,7 +72,7 @@
   line-height: 1;
 }
 .tableauNombresCase {
-  background: var(--fc, #fff);
+  background: var(--fc, var(--tableau-nombres-blanc));
   color: #1d2733;
   box-shadow: inset 0 0 0 1.5px rgba(29, 39, 51, 0.22);
   transition:
@@ -94,12 +98,12 @@
   cursor: default;
 }
 .tableauNombresEntete {
-  background: color-mix(in srgb, var(--accent) 14%, #fff);
+  background: color-mix(in srgb, var(--accent) 14%, var(--tableau-nombres-blanc));
   color: color-mix(in srgb, var(--accent) 85%, var(--ink));
   font-size: 0.62em;
 }
 .tableauNombresEntete:hover {
-  background: color-mix(in srgb, var(--accent) 26%, #fff);
+  background: color-mix(in srgb, var(--accent) 26%, var(--tableau-nombres-blanc));
 }
 .tnCoin {
   font-size: 0.5em;

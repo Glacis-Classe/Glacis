@@ -6,7 +6,7 @@
      impression par A4, PDF par ExportPdf.
    Données : lit et écrit reglages/preferences.json, sections « modeleEcriture » et « modelesEcritureSauves » (par Prefs).
    Accroches : aucune. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -69,11 +69,8 @@ function contourGras(gros, couleur, epaisseur) {
 /* la ligne sous l'aperçu : combien de modèles par page, leur taille, et l'alerte d'un texte trop long */
 function infoDeLaPageHtml(geometrie, trop) {
   const pluriel = geometrie.nombreDeModeles > 1 ? "s" : "";
-  const alerte = trop.some(Boolean) ? ` · <span class="meTrop">texte trop long (en rouge)</span>` : "";
-  return (
-    `${geometrie.nombreDeModeles} modèle${pluriel} par page ` +
-    `· ${geometrie.w.toFixed(0)} × ${geometrie.h.toFixed(0)} mm${alerte}`
-  );
+  const alerte = trop.some(Boolean) && html` · <span class="meTrop">texte trop long (en rouge)</span>`;
+  return html`${geometrie.nombreDeModeles} modèle${pluriel} par page · ${geometrie.w.toFixed(0)} × ${geometrie.h.toFixed(0)} mm${alerte}`;
 }
 
 /** L'outil « Modèles d'écriture » de Préparer : bandes de Seyès à l'échelle réelle, à imprimer et coller. */
@@ -98,9 +95,10 @@ const ModelesEcriture = {
   /* ----- mesures ----- */
   async polices() {
     if (this._ok) return;
-    try {
-      await Promise.all([document.fonts.load("40px Marelle"), document.fonts.load("40px Glacis Lecture")]);
-    } catch {}
+    // sans conséquence si une police ne se charge pas : les mesures prennent la police de secours
+    await Promise.all([document.fonts.load("40px Marelle"), document.fonts.load("40px Glacis Lecture")]).catch(
+      () => null
+    );
     Ecriture.retablir({ charge: true });
     this._ok = true;
   },
@@ -266,7 +264,7 @@ const ModelesEcriture = {
     return elements.join("");
   },
   /** Dessine une page de modèles en SVG. */
-  svgPage(modele, imprimer) {
+  svgPageHtml(modele, imprimer) {
     const geometrie = this.page(modele),
       unite = geometrie.U,
       [largeurPage, hauteurPage] = geometrie.P,
@@ -305,11 +303,9 @@ const ModelesEcriture = {
   /** ----- écran ----- */
   async rendre(zone) {
     this.zone = zone;
-    zone.innerHTML =
-      `<div class="editeurDisposition"><div class="card editeurFormulaire" id="meForm"></div>` +
-      `<div class="card editeurApercu"><div class="editeurApercuEntete"><b id="meInfo"></b><span style="flex:1">` +
-      `</span>${BarreSortie.imprimer("meImp", "Imprimer", "Modèles d'écriture")}</div>` +
-      `<div class="meZone" id="meZone"></div></div></div>`;
+    const imprimerHtml = BarreSortie.imprimer("meImp", "Imprimer", "Modèles d'écriture");
+    zone.innerHTML = html`<div class="editeurDisposition"><div class="card editeurFormulaire" id="meForm"></div><div class="card editeurApercu"><div class="editeurApercuEntete"><b id="meInfo">\
+</b><span style="flex:1"></span>${html.brut(imprimerHtml)}</div><div class="meZone" id="meZone"></div></div></div>`;
     $("#meImp", zone).onclick = () => this.imprimer();
     await this.polices();
     if (!zone.isConnected) return;
@@ -319,9 +315,8 @@ const ModelesEcriture = {
   /* une rangée de boutons exclusifs pour le réglage cle de m (opts : [valeur, libellé]) */
   seg(modele, cle, options) {
     const bouton = ([valeur, texte]) =>
-      `<button class="btn${String(modele[cle]) === String(valeur) ? " on" : ""}" ` +
-      `data-cle-reglage="${cle}" data-valeur-reglage="${valeur}">${esc(texte)}</button>`;
-    return `<div class="boutonsSegmentes">${options.map(bouton).join("")}</div>`;
+      html`<button class="btn${String(modele[cle]) === String(valeur) ? " on" : ""}" data-cle-reglage="${cle}" data-valeur-reglage="${valeur}">${texte}</button>`;
+    return html`<div class="boutonsSegmentes">${options.map(bouton)}</div>`;
   },
   /** Dessine le formulaire de réglages. */
   formulaire() {
@@ -335,8 +330,16 @@ const ModelesEcriture = {
   },
   /* le formulaire : le cahier, l'écriture, les lignes du modèle, la page A4, mes modèles */
   htmlFormulaire(modele) {
-    return (
-      `<h3>1. Le cahier</h3>
+    // les réglages à boutons, puis la police, les lignes du modèle, la page et les modèles enregistrés
+    const polices = Object.entries(ME_POLICES).map(
+      ([cle, texte]) => html`<option value="${cle}"${modele.police === cle ? html` selected` : ""}>${texte}</option>`
+    );
+    const sauves = this.sauves().map(
+      (modeleSauve, i) =>
+        html`<span class="modeleSauvegarde"><button class="btn mini" data-ouvrir-modele="${i}">${modeleSauve.nom}</button><button class="btn mini" data-supprimer-modele="${i}" \
+title="Supprimer">${html.brut(svg("fermer"))}</button></span>`
+    );
+    return html`<h3>1. Le cahier</h3>
       <div class="editeurLigne"><span>Lignage Seyès</span>${this.seg(modele, "lignage", [
         [2, "2 mm"],
         [2.5, "2,5 mm"],
@@ -348,15 +351,9 @@ const ModelesEcriture = {
         "seyes",
         Object.entries(ME_SEYES).map(([cle, seyes]) => [cle, seyes.nom])
       )}</div>
-      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" data-option-reglage="marge"${modele.marge ? " checked" : ""}> Marge rouge</label></div>
+      <div class="editeurLigne"><span></span><label class="caseACocher"><input type="checkbox" data-option-reglage="marge"${modele.marge ? html` checked` : ""}> Marge rouge</label></div>
       <h3>2. L'écriture</h3>
-      <div class="editeurLigne"><span>Police</span><select aria-label="Police" data-liste-reglage="police">${Object.entries(
-        ME_POLICES
-      )
-        .map(
-          ([cle, texte]) => `<option value="${cle}"${modele.police === cle ? " selected" : ""}>${esc(texte)}</option>`
-        )
-        .join("")}</select></div>
+      <div class="editeurLigne"><span>Police</span><select aria-label="Police" data-liste-reglage="police">${polices}</select></div>
       <div class="editeurLigne"><span>Tracé</span>${this.seg(modele, "trace", [
         ["fin", "Fin"],
         ["gros", "Gros"],
@@ -369,12 +366,11 @@ const ModelesEcriture = {
         [1, "Une ligne sur chaque grande ligne"],
         [2, "Une ligne sur deux"],
       ])}</div>
-      <div class="editeurLigne"><span>Lignes</span><div class="boutonsSegmentes">` +
-      `<button class="btn" data-ecart-lignes="-1" aria-label="Une ligne de moins" title="Une ligne de moins">${svg("moins")}</button>` +
-      `<b class="modeleNombreLignes">${modele.n}</b>` +
-      `<button class="btn" data-ecart-lignes="1" aria-label="Une ligne de plus" title="Une ligne de plus">${svg("ajouter")}</button></div>
-        <button class="btn mini" id="modeleRecopierPremiereLigne" title="Recopier le texte de la 1re ligne en gris sur toutes les lignes, pour repasser">1re ligne en gris partout</button>` +
-      `<button class="btn mini" id="meVide" title="Garder la 1re ligne, vider les autres">Vider le reste</button></div>
+      <div class="editeurLigne"><span>Lignes</span><div class="boutonsSegmentes"><button class="btn" data-ecart-lignes="-1" aria-label="Une ligne de moins" \
+title="Une ligne de moins">${html.brut(svg("moins"))}</button><b class="modeleNombreLignes">${modele.n}</b><button class="btn" data-ecart-lignes="1" aria-label="Une ligne de plus" \
+title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
+        <button class="btn mini" id="modeleRecopierPremiereLigne" title="Recopier le texte de la 1re ligne en gris sur toutes les lignes, pour repasser">1re ligne en gris partout</button>\
+<button class="btn mini" id="meVide" title="Garder la 1re ligne, vider les autres">Vider le reste</button></div>
       <div class="modeleLignes">${this.lignesDuModeleHtml(modele)}</div>
       <h3>4. La page A4</h3>
       <div class="editeurLigne"><span>Orientation</span>${this.seg(modele, "orient", [
@@ -386,37 +382,23 @@ const ModelesEcriture = {
         "cols",
         [1, 2, 3, 4, 5, 6].map(nombre => [nombre, nombre])
       )}</div>
-      <div class="editeurLigne"><span>Modèles</span>` +
-      `<select aria-label="Modèles" data-liste-reglage="nombreParPage" id="modeleNombreParPage"></select>` +
-      `<label class="caseACocher">` +
-      `<input type="checkbox" data-option-reglage="bordure"${modele.bordure ? " checked" : ""}> Bordure (à découper)</label></div>
+      <div class="editeurLigne"><span>Modèles</span><select aria-label="Modèles" data-liste-reglage="nombreParPage" id="modeleNombreParPage"></select><label class="caseACocher">\
+<input type="checkbox" data-option-reglage="bordure"${modele.bordure ? html` checked` : ""}> Bordure (à découper)</label></div>
       <h3>Mes modèles</h3>
       <div class="editeurLigne"><input type="text" id="modeleNom" placeholder="Nom du modèle (ex. : le son [ou])"><button class="btn" id="meSauve">Enregistrer</button></div>
-      <div class="modelesSauvegardes">${
-        this.sauves()
-          .map(
-            (modeleSauve, i) =>
-              `<span class="modeleSauvegarde"><button class="btn mini" data-ouvrir-modele="${i}">${esc(modeleSauve.nom)}</button>` +
-              `<button class="btn mini" data-supprimer-modele="${i}" title="Supprimer">${svg("fermer")}</button></span>`
-          )
-          .join("") || `<span class="small">Aucun modèle enregistré.</span>`
-      }</div>`
-    );
+      <div class="modelesSauvegardes">${sauves.length ? sauves : html`<span class="small">Aucun modèle enregistré.</span>`}</div>`;
   },
   /* les lignes du modèle : numéro, pastilles de couleur et texte de chaque ligne */
   lignesDuModeleHtml(modele) {
-    return modele.lignes
-      .map(
-        (ligne, i) => `<div class="modeleLigne" data-ligne-modele="${i}"><span class="modeleLigneNumero">${i + 1}</span>
-          <span class="pastillesTeintes">${Object.entries(ME_COUL)
-            .map(
-              ([cle, [nom, teinte]]) =>
-                `<button class="pastilleTeinte${ligne.couleur === cle ? " on" : ""}" data-teinte-ligne="${cle}" title="${esc(nom)}" style="background:${teinte}"></button>`
-            )
-            .join("")}</span>
-          <input type="text" value="${esc(ligne.texte)}" placeholder="Ligne vide (l'élève écrit)" spellcheck="false"></div>`
-      )
-      .join("");
+    return modele.lignes.map((ligne, i) => {
+      const pastilles = Object.entries(ME_COUL).map(
+        ([cle, [nom, teinte]]) =>
+          html`<button class="pastilleTeinte${ligne.couleur === cle ? " on" : ""}" data-teinte-ligne="${cle}" title="${nom}" style="background:${teinte}"></button>`
+      );
+      return html`<div class="modeleLigne" data-ligne-modele="${i}"><span class="modeleLigneNumero">${i + 1}</span>
+          <span class="pastillesTeintes">${pastilles}</span>
+          <input type="text" value="${ligne.texte}" placeholder="Ligne vide (l'élève écrit)" spellcheck="false"></div>`;
+    });
   },
   /* les réglages (boutons, cases, listes, nombre de lignes) */
   brancherReglages(formulaire) {
@@ -555,22 +537,21 @@ const ModelesEcriture = {
     if (!zone) return;
     const modele = this.reglages(),
       geometrie = this.page(modele);
-    zone.innerHTML = this.svgPage(modele);
+    zone.innerHTML = html.brut(this.svgPageHtml(modele));
     const champNombre = $("#modeleNombreParPage", this.zone);
     if (champNombre)
-      champNombre.innerHTML =
-        `<option value="0"${!modele.nombreParPage || modele.nombreParPage > geometrie.max ? " selected" : ""}>Page pleine (${geometrie.max})</option>` +
-        Array.from(
-          { length: Math.max(0, geometrie.max - 1) },
-          (_, k) => `<option value="${k + 1}"${modele.nombreParPage === k + 1 ? " selected" : ""}>${k + 1}</option>`
-        ).join("");
+      champNombre.innerHTML = html`<option value="0"${!modele.nombreParPage || modele.nombreParPage > geometrie.max ? html` selected` : ""}>Page pleine (${geometrie.max})</option>${Array.from(
+        { length: Math.max(0, geometrie.max - 1) },
+        (_, k) =>
+          html`<option value="${k + 1}"${modele.nombreParPage === k + 1 ? html` selected` : ""}>${k + 1}</option>`
+      )}`;
     const trop = this.tropLongs(modele);
     this.zone
       .querySelectorAll(".modeleLigne")
       .forEach((rangee, i) => rangee.classList.toggle("modeleLigneTrop", !!trop[i]));
     $("#meInfo", this.zone).innerHTML = geometrie.max
       ? infoDeLaPageHtml(geometrie, trop)
-      : `<span class="meTrop">Le modèle est trop haut pour la page : moins de lignes ou un lignage plus petit.</span>`;
+      : html`<span class="meTrop">Le modèle est trop haut pour la page : moins de lignes ou un lignage plus petit.</span>`;
   },
   /* si un PDF est demandé (export-pdf.js), le document est préparé sans partir à l'imprimante, puis remis à ExportPdf */
   imprimer(...options) {
@@ -613,7 +594,7 @@ const ModelesEcriture = {
     docImpression.write(
       `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Modèles d'écriture</title>` +
         `<style>${polices}@page{size:A4 ${modele.orient === "paysage" ? "landscape" : "portrait"};margin:0}html,body{margin:0;padding:0}svg{display:block}</style>` +
-        `</head><body>${this.svgPage(modele, true)}</body></html>`
+        `</head><body>${this.svgPageHtml(modele, true)}</body></html>`
     );
     docImpression.close();
     this.dernier = docImpression;

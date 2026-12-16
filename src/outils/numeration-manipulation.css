@@ -47,7 +47,7 @@
   cursor: crosshair;
   background: repeating-linear-gradient(45deg, transparent 0 14px, rgba(242, 183, 5, 0.06) 14px 28px);
   border: 2px dashed #e0a21e;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
 }
 .pieceManipulable {
   position: absolute;
@@ -95,16 +95,16 @@
   filter: drop-shadow(0 0 0.35rem #e07a26);
 }
 .pieceManipulable.elementChoisi {
-  filter: drop-shadow(0 0 0.1rem #2f6fd6) drop-shadow(0 0 0.3rem #2f6fd6);
-  outline: 2px dashed #2f6fd6;
+  filter: drop-shadow(0 0 0.1rem var(--rf-sel)) drop-shadow(0 0 0.3rem var(--rf-sel));
+  outline: 2px dashed var(--rf-sel);
   outline-offset: 3px;
   border-radius: 3px;
 }
 .mnpCadre {
   position: fixed;
-  border: 2px dashed #2f6fd6;
+  border: 2px dashed var(--rf-sel);
   background: rgba(47, 111, 214, 0.08);
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
   pointer-events: none;
   z-index: var(--rf-z-objet);
 }
@@ -113,7 +113,7 @@
   pointer-events: none;
   z-index: 4;
   background: rgba(255, 255, 255, 0.75);
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   padding: 0 0.8rem;
 }
 .manipulationAnnonce {
@@ -128,7 +128,7 @@
   max-width: min(34rem, 90%);
   background: #fff8e1;
   border: 3px solid #f2b705;
-  border-radius: 1.2rem;
+  border-radius: var(--rf-r-l);
   padding: 1rem 1.4rem;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
   font-size: 1.4rem;

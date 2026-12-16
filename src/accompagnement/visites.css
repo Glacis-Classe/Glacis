@@ -1,6 +1,13 @@
 /* Visites guidées : fond, trou, bulle, main, choix de la visite.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs et rayons de cette feuille, écrits une seule fois (le reste de la feuille les cite par leur nom) */
+:root {
+  --vi-jaune: #ffd34d; /* jaune */
+  --vi-r-09: 0.9rem;
+  --vi-r-11: 1.1rem;
+  --vi-r-1: 1rem;
+}
 .tourFond {
   position: fixed;
   inset: 0;
@@ -14,9 +21,9 @@ body:has(#tourFond) .dlgFond {
 .tourTrou {
   position: fixed;
   z-index: calc(var(--rf-z-aide) + 51);
-  border-radius: 0.9rem;
+  border-radius: var(--vi-r-09);
   box-shadow: 0 0 0 9999px rgba(12, 18, 28, 0.62);
-  border: 3px solid #ffd34d;
+  border: 3px solid var(--vi-jaune);
   pointer-events: none;
   transition: all 0.45s ease;
 }
@@ -25,7 +32,7 @@ body:has(#tourFond) .dlgFond {
   z-index: calc(var(--rf-z-aide) + 53);
   background: var(--paper);
   border: 3px solid var(--accent);
-  border-radius: 1.1rem;
+  border-radius: var(--vi-r-11);
   padding: 1rem 1.2rem;
   box-shadow: 0 0.8rem 2.4rem rgba(0, 0, 0, 0.4);
   transition:
@@ -79,7 +86,7 @@ body:has(#tourFond) .dlgFond {
   width: 1.8rem;
   height: 1.8rem;
   border-radius: 50%;
-  border: 4px solid #ffd34d;
+  border: 4px solid var(--vi-jaune);
   opacity: 0;
 }
 .tourMain.visiteClicEnCours svg {
@@ -134,7 +141,7 @@ body:has(#tourFond) .dlgFond {
   align-items: center;
   gap: 0.35rem;
   border: 2px solid var(--line);
-  border-radius: 1rem;
+  border-radius: var(--vi-r-1);
   background: var(--paper);
   padding: 0.8rem 0.5rem;
   font-family: inherit;

@@ -6,7 +6,7 @@
    Pourquoi ainsi : sortie de rituels-multi-niveaux.js, qui ne garde que ce que tout le dossier emploie et n'importe plus
      aucun rituel (voir son en-tête). */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -22,6 +22,8 @@ import {
 import { Rituels } from "./onglet-rituels.js";
 import { ritImprimer, RitMemo } from "./garder-imprimer.js";
 
+/** Une case vide de la grille d'une liste à plastifier : complète la dernière ligne. */
+const CASE_VIDE = html`<span></span>`;
 /* ---------- SOCLE COMMUN DES RITUELS EN CARTES ----------
    Calcul mental, Fluence calcul, Nombre du jour et Date du jour partagent :
    · les RÉGLAGES DE LA SÉRIE, dans ritPrefs().series[id] : n (nombre d'éléments : Calcul, Fluence), minuteur (secondes,
@@ -88,14 +90,10 @@ const RitSerie = {
     if (!zone) return;
     const reglagesSerie = this.reglages(id),
       n = reglagesSerie.n && parametres.valeurs?.includes(reglagesSerie.n) ? reglagesSerie.n : parametres.defaut;
-    let h = "";
-    if (parametres.valeurs)
-      h += `<label title="${esc(parametres.titre || "")}">${esc(parametres.nom)} <select id="rituelNombreCartesChoix">${parametres.valeurs.map(valeur => `<option value="${valeur}"${valeur === n ? " selected" : ""}>${parametres.libelles?.[valeur] ?? valeur}</option>`).join("")}</select></label>`;
-    if (parametres.questions)
-      h += `<button class="btn" id="rituelQuestionsBouton" title="Choisir les questions affichées pour ce niveau">${svg("liste", "iconeSvg iconeDansTexte")}<span>Questions…</span></button>`;
-    if (parametres.minuteur !== false)
-      h += `<label title="Un minuteur part avec chaque nouvelle série (le dé)">Minuteur <select id="rituelMinuteurChoix">${RIT_MINUTEURS.map(secondes => `<option value="${secondes}"${secondes === reglagesSerie.minuteur ? " selected" : ""}>${secondes ? ritDuree(secondes) : "sans"}</option>`).join("")}</select></label>`;
-    zone.insertAdjacentHTML("beforeend", h);
+    zone.insertAdjacentHTML(
+      "beforeend",
+      html`${parametres.valeurs ? html`<label title="${parametres.titre || ""}">${parametres.nom} <select id="rituelNombreCartesChoix">${parametres.valeurs.map(valeur => html`<option value="${valeur}"${valeur === n ? html` selected` : ""}>${parametres.libelles?.[valeur] ?? valeur}</option>`)}</select></label>` : ""}${parametres.questions ? html`<button class="btn" id="rituelQuestionsBouton" title="Choisir les questions affichées pour ce niveau">${html.brut(svg("liste", "iconeSvg iconeDansTexte"))}<span>Questions…</span></button>` : ""}${parametres.minuteur !== false ? html`<label title="Un minuteur part avec chaque nouvelle série (le dé)">Minuteur <select id="rituelMinuteurChoix">${RIT_MINUTEURS.map(secondes => html`<option value="${secondes}"${secondes === reglagesSerie.minuteur ? html` selected` : ""}>${secondes ? ritDuree(secondes) : "sans"}</option>`)}</select></label>` : ""}`
+    );
     $("#rituelNombreCartesChoix", zone)?.addEventListener("change", evenement => {
       this.regler(id, reglagesSerie => {
         reglagesSerie.n = +evenement.target.value;
@@ -123,9 +121,9 @@ const RitSerie = {
     { titre, listeQuestions: questions, actives, parDefaut, hors, apres = () => Rituels.rendre() }
   ) {
     const reponse = await Dialogue.ouvrir(
-      `<h3>${svg("liste", "iconeSvg iconeDansTexte")} ${esc(titre)} · questions du ${esc(niveau)}</h3>
+      html`<h3>${html.brut(svg("liste", "iconeSvg iconeDansTexte"))} ${titre} · questions du ${niveau}</h3>
       <p class="small">Les questions cochées s'affichent au tableau, dans cet ordre, chacune avec son numéro et sa couleur ; le plan à plastifier reprend les mêmes encadrés.</p>
-      <div class="rituelQuestionsChoix">${questions.map(([question, nom], i) => `<label class="caseACocher"><input type="checkbox" data-question-active="${question}"${actives.includes(question) ? " checked" : ""}> ${esc(nom)}${parDefaut.includes(question) || !hors ? "" : ` <span class="small">(${esc(hors)})</span>`}</label>`).join("")}</div>
+      <div class="rituelQuestionsChoix">${questions.map(([question, nom]) => html`<label class="caseACocher"><input type="checkbox" data-question-active="${question}"${actives.includes(question) ? html` checked` : ""}> ${nom}${parDefaut.includes(question) || !hors ? "" : html` <span class="small">(${hors})</span>`}</label>`)}</div>
       <div class="boutonsDialogue"><button class="btn" data-def>Celles de la période</button><span style="flex:1"></span><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Garder</button></div>`,
       (boite, fermer) => {
         $("[data-annuler]", boite).onclick = () => fermer(null);
@@ -153,9 +151,9 @@ const RitSerie = {
   /* LE PLAN À PLASTIFIER ; description = {titre, grille:n} (cases réponse) ou {titre, encadres:[{question, cases?, grand?}], centre?} */
   async plan(description) {
     const reponse = await Dialogue.ouvrir(
-      `<h3>${svg("grille", "iconeSvg iconeDansTexte")} Plan à plastifier : ${esc(description.titre.toLowerCase())}</h3>
+      html`<h3>${html.brut(svg("grille", "iconeSvg iconeDansTexte"))} Plan à plastifier : ${description.titre.toLowerCase()}</h3>
       <p class="small">${description.grille ? "La même grille qu'au tableau : des lignes de couleurs et des cases numérotées." : "Les mêmes questions qu'au tableau : un encadré numéroté de couleur par question."} Plastifié, chaque élève y écrit au feutre effaçable, jour après jour ; on corrige ensemble.</p>
-      ${description.grille ? `<label>Nombre de cases <select id="planNombreCases">${(description.valeurs || [4, 5, 6, 7, 8, 9, 10, 11, 12]).map(nombre => `<option value="${nombre}"${nombre === description.grille ? " selected" : ""}>${nombre}</option>`).join("")}</select></label>` : ""}
+      ${description.grille ? html`<label>Nombre de cases <select id="planNombreCases">${(description.valeurs || [4, 5, 6, 7, 8, 9, 10, 11, 12]).map(nombre => html`<option value="${nombre}"${nombre === description.grille ? html` selected` : ""}>${nombre}</option>`)}</select></label>` : ""}
       <label class="caseACocher"><input type="checkbox" id="plDeux"> deux plans par feuille (format A5, à couper)</label>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Imprimer</button></div>`,
       (boite, fermer) => {
@@ -179,10 +177,13 @@ const RitSerie = {
   },
   /* une LISTE à lire, en lignes de couleurs numérotées, avec le total au bout de chaque ligne (Lecture flash) */
   planListe(titre, mots, colonnes, niveau = ritNiveau()) {
-    let grille = "";
+    const lignes = [];
     for (let i = 0, k = 0; i < mots.length; i += colonnes, k++) {
-      const ligne = mots.slice(i, i + colonnes);
-      grille += `<div class="planLigneCouleur" style="background:${RIT_LIGNES[k % RIT_LIGNES.length]}"><b>${k + 1}</b>${ligne.map(mot => `<span>${esc(mot)}</span>`).join("")}${"<span></span>".repeat(colonnes - ligne.length)}<i>${i + ligne.length}</i></div>`;
+      const ligne = mots.slice(i, i + colonnes),
+        casesVides = Array.from({ length: colonnes - ligne.length }, () => CASE_VIDE);
+      lignes.push(
+        html`<div class="planLigneCouleur" style="background:${RIT_LIGNES[k % RIT_LIGNES.length]}"><b>${k + 1}</b>${ligne.map(mot => html`<span>${mot}</span>`)}${casesVides}<i>${i + ligne.length}</i></div>`
+      );
     }
     const css = `.page.plans{height:276mm}.plan{flex:1;display:flex;flex-direction:column;gap:3mm;min-height:0}
       .planLignes{flex:1;display:flex;flex-direction:column;gap:2mm;min-height:0}.planLigneCouleur{flex:1;max-height:22mm;display:grid;grid-template-columns:9mm repeat(${colonnes},1fr) 12mm;align-items:center;border-radius:3mm;border:1px solid #c7ced5;padding:0 2mm;font-size:${colonnes > 4 ? 18 : 22}pt;font-weight:700}
@@ -192,7 +193,9 @@ const RitSerie = {
       titre: `${titre} · plan à plastifier`,
       page: "A4 portrait",
       css,
-      html: `<div class="page plans"><div class="plan"><div class="ficheEnTete"><h1>${esc(titre)}<span class="ficheNiveau">${esc(niveau)}</span></h1></div><div class="planLignes">${grille}</div></div></div>`,
+      html: String(
+        html`<div class="page plans"><div class="plan"><div class="ficheEnTete"><h1>${titre}<span class="ficheNiveau">${niveau}</span></h1></div><div class="planLignes">${lignes}</div></div></div>`
+      ),
     };
   },
   /* des bandes SEYÈS agrandies aux couleurs ciel, herbe, terre (Mot et phrase du jour) : bandes = [[titre, lignes]] */
@@ -203,27 +206,35 @@ const RitSerie = {
       /** Dessine une bande de lignes Seyès de la hauteur demandée. */
       bande = (nom, n) => {
         const hauteur = 5 * interligne + (n - 1) * pas + 3 * interligne;
-        let dessin = `<svg viewBox="0 0 ${largeur} ${hauteur}" width="${largeur}mm" height="${hauteur}mm">`;
+        const traits = [];
         if (couleurs)
           for (let k = 0; k < n; k++) {
             const ligneBase = 4 * interligne + k * pas;
-            dessin += `<rect x="0" y="${ligneBase - 3 * interligne}" width="${largeur}" height="${2 * interligne}" fill="${RIT_SEYES.ciel}"/><rect x="0" y="${ligneBase - interligne}" width="${largeur}" height="${interligne}" fill="${RIT_SEYES.herbe}"/><rect x="0" y="${ligneBase}" width="${largeur}" height="${2 * interligne}" fill="${RIT_SEYES.terre}"/>`;
+            traits.push(
+              html`<rect x="0" y="${ligneBase - 3 * interligne}" width="${largeur}" height="${2 * interligne}" fill="${RIT_SEYES.ciel}"/><rect x="0" y="${ligneBase - interligne}" width="${largeur}" height="${interligne}" fill="${RIT_SEYES.herbe}"/><rect x="0" y="${ligneBase}" width="${largeur}" height="${2 * interligne}" fill="${RIT_SEYES.terre}"/>`
+            );
           }
         for (let y = interligne; y <= hauteur; y += interligne) {
           const fort = Math.round(y / interligne) % 4 === 0;
-          dessin += `<line x1="0" x2="${largeur}" y1="${y}" y2="${y}" stroke="${fort ? "#6f8fcf" : "#b9c8e8"}" stroke-width="${fort ? 0.45 : 0.25}"/>`;
+          traits.push(
+            html`<line x1="0" x2="${largeur}" y1="${y}" y2="${y}" stroke="${fort ? "#6f8fcf" : "#b9c8e8"}" stroke-width="${fort ? 0.45 : 0.25}"/>`
+          );
         }
         for (let x = 4 * interligne; x < largeur; x += 4 * interligne)
-          dessin += `<line x1="${x}" x2="${x}" y1="0" y2="${hauteur}" stroke="#d3ddf0" stroke-width=".25"/>`;
-        dessin += `<line x1="${2 * interligne}" x2="${2 * interligne}" y1="0" y2="${hauteur}" stroke="#d6454f" stroke-width=".5"/></svg>`;
-        return `<div class="planSymetrie"><div class="plSyT">${esc(nom)}</div>${dessin}</div>`;
+          traits.push(html`<line x1="${x}" x2="${x}" y1="0" y2="${hauteur}" stroke="#d3ddf0" stroke-width=".25"/>`);
+        traits.push(
+          html`<line x1="${2 * interligne}" x2="${2 * interligne}" y1="0" y2="${hauteur}" stroke="#d6454f" stroke-width=".5"/>`
+        );
+        return html`<div class="planSymetrie"><div class="plSyT">${nom}</div><svg viewBox="0 0 ${largeur} ${hauteur}" width="${largeur}mm" height="${hauteur}mm">${traits}</svg></div>`;
       };
     const css = `.page.plans{height:188mm}.plan{flex:1;display:flex;flex-direction:column;gap:4mm;min-height:0}.planSymetrie{display:flex;flex-direction:column;gap:1.5mm}.plSyT{font-size:13pt;font-weight:700}.planSymetrie svg{border:1px solid #c7ced5;border-radius:3mm;background:#fff}`;
     return {
       titre: `${titre} · plan à plastifier`,
       page: "A4 landscape",
       css,
-      html: `<div class="page plans"><div class="plan"><div class="ficheEnTete"><h1>${esc(titre)}<span class="ficheNiveau">${esc(niveau)}</span></h1></div>${bandes.map(([bandeCourante, ligne]) => bande(bandeCourante, ligne)).join("")}</div></div>`,
+      html: String(
+        html`<div class="page plans"><div class="plan"><div class="ficheEnTete"><h1>${titre}<span class="ficheNiveau">${niveau}</span></h1></div>${bandes.map(([bandeCourante, ligne]) => bande(bandeCourante, ligne))}</div></div>`
+      ),
     };
   },
   /** Le style CSS du plan à imprimer (une feuille ou deux plans par feuille). */
@@ -245,12 +256,14 @@ const RitSerie = {
   },
   /** Assemble la feuille imprimable : un plan, ou deux plans par feuille à couper. */
   feuille(titre, premier, deux, niveau = ritNiveau()) {
-    const tete = `<div class="ficheEnTete"><h1>${esc(titre)}<span class="ficheNiveau">${esc(niveau)}</span></h1></div>`;
+    const tete = html`<div class="ficheEnTete"><h1>${titre}<span class="ficheNiveau">${niveau}</span></h1></div>`;
     return {
       titre: `${titre} · plan à plastifier`,
       page: deux ? "A4 portrait" : "A4 landscape",
       css: this.cssPlan(deux),
-      html: `<div class="page plans${deux ? " pageDeuxFiches" : ""}"><div class="plan">${tete}${premier}</div>${deux ? `<div class="plan">${tete}${premier}</div>` : ""}</div>`,
+      html: String(
+        html`<div class="page plans${deux ? " pageDeuxFiches" : ""}"><div class="plan">${tete}${premier}</div>${deux ? html`<div class="plan">${tete}${premier}</div>` : ""}</div>`
+      ),
     };
   },
   /* la grille du tableau (mêmes colonnes, mêmes couleurs de lignes, mêmes numéros), cases réponse vides */
@@ -259,7 +272,7 @@ const RitSerie = {
       lignes = Math.ceil(n / colonnes);
     return this.feuille(
       titre,
-      `<div class="grillePlan" style="--c:${colonnes};--l:${lignes}">${Array.from({ length: n }, (_, i) => `<div class="planCelluleNumerotee" style="background:${ritCouleurLigne(i, colonnes)}"><span class="planCelluleNumero">${i + 1}</span><span class="plR"></span></div>`).join("")}</div>`,
+      html`<div class="grillePlan" style="--c:${colonnes};--l:${lignes}">${Array.from({ length: n }, (_, i) => html`<div class="planCelluleNumerotee" style="background:${ritCouleurLigne(i, colonnes)}"><span class="planCelluleNumero">${i + 1}</span><span class="plR"></span></div>`)}</div>`,
       deux
     );
   },
@@ -284,12 +297,15 @@ const RitSerie = {
     const n = cases.reduce((total, boite) => total + (boite.x?.large ? 2 : 1), 0);
     return { cols: 3, lignes: Math.max(1, Math.ceil(n / 3)), cases };
   },
-  /* des encadrés numérotés de couleurs différentes, une question par encadré ; centre : la case du nombre du jour */
+  /* des encadrés numérotés de couleurs différentes, une question par encadré ; centre : la case du nombre du jour.
+     Chaque question est déjà du HTML : le rituel qui la donne l'écrit et l'échappe. */
   planEncadres(titre, encadres, centre, deux, niveau) {
     const { cols: colonnes, lignes, cases } = this.disposition(encadres, centre);
-    const boite = (x, i) =>
-      `<div class="planExercice" style="background:${ritCouleurQuestion(i + 1)}${x.large ? ";grid-column:span 2" : ""}"><div class="planQuestion"><b>${i + 1}</b><span>${x.question}</span></div>${x.cases ? `<div class="planCasesReponses">${x.cases.map(cellule => `<span>${esc(cellule)}<i></i></span>`).join("")}</div>` : '<span class="plR"></span>'}</div>`;
-    const grille = `<div class="grillePlan" style="--c:${colonnes};--l:${lignes};grid-auto-flow:row dense">${cases.map(cellule => (cellule.type === "centre" ? `<div class="plCentre"><span>${esc(centre)}</span><i></i></div>` : boite(cellule.x, cellule.i))).join("")}</div>`;
+    const boite = (x, i) => {
+      const { question: questionHtml } = x;
+      return html`<div class="planExercice" style="background:${ritCouleurQuestion(i + 1)}${x.large ? ";grid-column:span 2" : ""}"><div class="planQuestion"><b>${i + 1}</b><span>${html.brut(questionHtml)}</span></div>${x.cases ? html`<div class="planCasesReponses">${x.cases.map(cellule => html`<span>${cellule}<i></i></span>`)}</div>` : html`<span class="plR"></span>`}</div>`;
+    };
+    const grille = html`<div class="grillePlan" style="--c:${colonnes};--l:${lignes};grid-auto-flow:row dense">${cases.map(cellule => (cellule.type === "centre" ? html`<div class="plCentre"><span>${centre}</span><i></i></div>` : boite(cellule.x, cellule.i)))}</div>`;
     return this.feuille(titre, grille, deux, niveau);
   },
   /* LE CORRIGÉ DU PLAN, au tableau (option « Corrigé ») : la même disposition que le plan, avec seulement ce que les élèves
@@ -297,18 +313,28 @@ const RitSerie = {
      zone : la zone (le tableau des rituels par défaut) ; retour : revenir aux cartes */
   corrige(description, zone = $("#ritZone"), retour = () => Rituels.rendre(), { bouton = "Revenir", entete } = {}) {
     if (!zone) return;
+    // les réponses, questions et cases du corrigé sont déjà du HTML (chaque rituel les écrit et les échappe)
     let corps;
     if (description.grille) {
       const n = description.grille.length,
         colonnes = ritColonnes(n);
-      corps = `<div class="rsCorG" style="grid-template-columns:repeat(${colonnes},1fr);grid-template-rows:repeat(${Math.ceil(n / colonnes)},1fr)">${description.grille.map((reponse, i) => `<div class="rsCorC" style="--lg:${ritCouleurLigne(i, colonnes)}"><span class="rsCorN">${i + 1}</span><b>${reponse}</b></div>`).join("")}</div>`;
+      corps = html`<div class="rsCorG" style="grid-template-columns:repeat(${colonnes},1fr);grid-template-rows:repeat(${Math.ceil(n / colonnes)},1fr)">${description.grille.map((reponseHtml, i) => html`<div class="rsCorC" style="--lg:${ritCouleurLigne(i, colonnes)}"><span class="rsCorN">${i + 1}</span><b>${html.brut(reponseHtml)}</b></div>`)}</div>`;
     } else {
       const { cols: colonnes, lignes, cases } = this.disposition(description.encadres, description.centre);
-      const boite = (x, i) =>
-        `<div class="rsCorE" style="--lg:${ritCouleurQuestion(i + 1)}${x.large ? ";grid-column:span 2" : ""}"><div class="rsCorQ"><i>${i + 1}</i><span>${x.question}</span></div>${x.cases ? `<div class="rsCorCs">${x.cases.map((cellule, indice) => `<span>${cellule ? `<small>${esc(cellule)}</small>` : ""}<b>${x.reps?.[indice] ?? ""}</b></span>`).join("")}</div>` : `<div class="rsCorR"><span>${x.rep ?? ""}</span></div>`}</div>`;
-      corps = `<div class="rsCorG" style="grid-template-columns:repeat(${colonnes},1fr);grid-template-rows:repeat(${lignes},1fr);grid-auto-flow:row dense">${cases.map(cellule => (cellule.type === "centre" ? `<div class="rsCorCentre"><small>${esc(description.centre)}</small><b>${description.valeur ?? ""}</b></div>` : boite(cellule.x, cellule.i))).join("")}</div>`;
+      /** Un encadré du corrigé : sa question, puis ses cases (une réponse par case) ou sa réponse unique. */
+      const boite = (x, i) => {
+        const { question: questionHtml, rep: reponseUnique, reps: reponses } = x,
+          reponseHtml = reponseUnique ?? "";
+        const cellules = x.cases?.map((cellule, indice) => {
+          const celluleHtml = reponses?.[indice] ?? "";
+          return html`<span>${cellule ? html`<small>${cellule}</small>` : ""}<b>${html.brut(celluleHtml)}</b></span>`;
+        });
+        return html`<div class="rsCorE" style="--lg:${ritCouleurQuestion(i + 1)}${x.large ? ";grid-column:span 2" : ""}"><div class="rsCorQ"><i>${i + 1}</i><span>${html.brut(questionHtml)}</span></div>${x.cases ? html`<div class="rsCorCs">${cellules}</div>` : html`<div class="rsCorR"><span>${html.brut(reponseHtml)}</span></div>`}</div>`;
+      };
+      const valeurHtml = description.valeur ?? "";
+      corps = html`<div class="rsCorG" style="grid-template-columns:repeat(${colonnes},1fr);grid-template-rows:repeat(${lignes},1fr);grid-auto-flow:row dense">${cases.map(cellule => (cellule.type === "centre" ? html`<div class="rsCorCentre"><small>${description.centre}</small><b>${html.brut(valeurHtml)}</b></div>` : boite(cellule.x, cellule.i)))}</div>`;
     }
-    zone.innerHTML = `<div class="rsCor"><div class="rsCorT"><b>${svg("coche", "iconeSvg iconeDansTexte")} ${esc(entete || `Corrigé du plan · ${description.titre}`)}</b><span style="flex:1"></span><button class="btn actionPrincipale" id="rsCorX">${bouton === "Revenir" ? svg("precedent", "iconeSvg iconeDansTexte") : svg("suivant", "iconeSvg iconeDansTexte")}<span>${esc(bouton)}</span></button></div>${corps}</div>`;
+    zone.innerHTML = html`<div class="rsCor"><div class="rsCorT"><b>${html.brut(svg("coche", "iconeSvg iconeDansTexte"))} ${entete || `Corrigé du plan · ${description.titre}`}</b><span style="flex:1"></span><button class="btn actionPrincipale" id="rsCorX">${html.brut(svg(bouton === "Revenir" ? "precedent" : "suivant", "iconeSvg iconeDansTexte"))}<span>${bouton}</span></button></div>${corps}</div>`;
     $("#rsCorX", zone).onclick = () => retour();
   },
 };

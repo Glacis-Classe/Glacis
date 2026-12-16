@@ -91,8 +91,8 @@ const Tirage = {
     /* l'action principale et « Nouveau tour » : la capsule en bas de la fenêtre (charte § 14, article 5) */
     Panneaux.capsule(
       conteneur.closest(".panel"),
-      html`<button class="btn actionPrincipale" id="btnTirer">${html.brut(svg("de"))}Tirer au sort</button><span class="filet"></span>` +
-        html`<button type="button" class="btnIc" id="tirageNouveauTour" title="Nouveau tour : tout le monde peut repasser" aria-label="Nouveau tour">${html.brut(svg("actualiser"))}</button>`
+      html`<button class="btn actionPrincipale" id="btnTirer">${html.brut(svg("de"))}Tirer au sort</button><span class="filet"></span><button
+        type="button" class="btnIc" id="tirageNouveauTour" title="Nouveau tour : tout le monde peut repasser" aria-label="Nouveau tour">${html.brut(svg("actualiser"))}</button>`
     );
     conteneur.querySelectorAll("[data-n]").forEach(
       element =>

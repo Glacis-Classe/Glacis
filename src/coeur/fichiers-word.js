@@ -42,7 +42,7 @@ function enfantsCorps(body) {
 /** Ouvre un document Word : son zip, l'arbre de word/document.xml et son corps (w:body, absent d'un document abîmé).
  *  @param {ArrayBuffer} octets le fichier .docx
  *  @param {string} [messageIllisible] le message de l'erreur quand le fichier n'a pas de texte
- *  @returns {Promise<{zip: object, arbre: Document, corps: (Element|undefined)}>} */
+ *  @returns {Promise<{zip: import("./xlsx-lecture.js").ArchiveZip, arbre: Document, corps: (Element|undefined)}>} */
 async function ouvrirWord(octets, messageIllisible = "document Word illisible") {
   const zip = await lireZip(octets),
     xml = await zip.texte("word/document.xml");
@@ -52,14 +52,15 @@ async function ouvrirWord(octets, messageIllisible = "document Word illisible") 
 }
 
 /** Les liens du document (word/_rels/document.xml.rels) : identifiant → chemin (une image, par exemple).
- *  @param {object} zip le fichier ouvert par ouvrirWord @returns {Promise<Object<string, string>>} */
+ *  @param {import("./xlsx-lecture.js").ArchiveZip} zip le fichier ouvert par ouvrirWord
+ *  @returns {Promise<Object<string, string>>} */
 async function liensWord(zip) {
   /** @type {Object<string, string>} */
   const liens = {};
   const xml = await zip.texte("word/_rels/document.xml.rels");
   if (!xml) return liens;
   for (const relation of new DOMParser().parseFromString(xml, "application/xml").getElementsByTagName("Relationship"))
-    liens[relation.getAttribute("Id")] = relation.getAttribute("Target");
+    liens[String(relation.getAttribute("Id"))] = /** @type {string} */ (relation.getAttribute("Target"));
   return liens;
 }
 
@@ -78,7 +79,7 @@ function enfantWord(noeud, nomLocal) {
 }
 
 /** L'enveloppe d'un document Word à écrire : types des parties, lien vers le document et vers ses styles, images.
- *  @param {{documentXml: string, stylesXml: string, liensXml?: string, images?: Object<string, Uint8Array>}} parties
+ *  @param {{documentXml: string, stylesXml: string, liensXml?: string, images?: ?Object<string, Uint8Array>}} parties
  *    liensXml : les liens des images (<Relationship…/>) ; images : leur chemin dans le zip → octets (au format PNG)
  *  @returns {Blob} le fichier .docx */
 function paquetWord({ documentXml, stylesXml, liensXml = "", images = null }) {

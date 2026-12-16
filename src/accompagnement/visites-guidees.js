@@ -11,7 +11,7 @@
 import { DEMO, MC } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
 import { declarerVisite, ordonnerVisites, ORDRE_VISITE, Visites, VISITES } from "../coeur/visites.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Prefs } from "../coeur/preferences.js";
@@ -56,15 +56,17 @@ const Reperes = {
   css(repere) {
     return repere.startsWith("@") ? `[data-tour="${repere.slice(1)}"]` : repere;
   },
-  /** Rend les éléments visibles à l'écran qui correspondent au repère. */
-  visibles(repere) {
-    let elements;
+  /** Rend tous les éléments qui correspondent au repère ; aucun si le repère n'est pas un sélecteur valide. */
+  tous(repere) {
     try {
-      elements = [...document.querySelectorAll(this.css(repere))];
+      return [...document.querySelectorAll(this.css(repere))];
     } catch {
       return [];
     }
-    return elements
+  },
+  /** Rend les éléments visibles à l'écran qui correspondent au repère. */
+  visibles(repere) {
+    return this.tous(repere)
       .map(element => (element.classList.contains("hCache") ? element.nextElementSibling : element))
       .filter(
         element => element && element.getClientRects().length && getComputedStyle(element).visibility !== "hidden"
@@ -82,11 +84,7 @@ const Reperes = {
       if (trouves.length) return { element: trouves[0], rang: i, nombre: trouves.length, selecteur: alts[i] };
     }
     /* rien de visible : le premier élément présent mais caché (languette fermée, navigation repliée…) que l'étape peut révéler */
-    let cache = null;
-    try {
-      cache = document.querySelector(this.css(alts[0]));
-    } catch {}
-    return { element: null, cache, rang: -1, nombre: 0, selecteur: alts[0] };
+    return { element: null, cache: this.tous(alts[0])[0] ?? null, rang: -1, nombre: 0, selecteur: alts[0] };
   },
 };
 /* les visites de base (rituels, documents, rappels et message : visites-rituels-documents.js) ; Préparer et
@@ -479,11 +477,9 @@ function placerLeTrou(trou, rectangle, marge) {
 
 /* « Fais-le pour moi », « Précédent », puis « Suivant » ou « Terminer » */
 function boutonsDeNavigationHtml(essai, rang, total) {
-  return (
-    `${essai ? `<button class="btn" data-t="f">Fais-le pour moi</button>` : ""}` +
-    `${rang > 1 ? `<button class="btn" data-t="p">${svg("precedent")} Précédent</button>` : ""}` +
-    `<button class="btn actionPrincipale" data-t="n">${rang === total ? "Terminer" : `Suivant ${svg("suivant")}`}</button>`
-  );
+  return html`${essai ? html`<button class="btn" data-t="f">Fais-le pour moi</button>` : ""}\
+${rang > 1 ? html`<button class="btn" data-t="p">${html.brut(svg("precedent"))} Précédent</button>` : ""}\
+<button class="btn actionPrincipale" data-t="n">${rang === total ? "Terminer" : html`Suivant ${html.brut(svg("suivant"))}`}</button>`;
 }
 
 /* ferme ce que le tutoriel a ouvert : « Modifier l'accueil », la fenêtre de fluence, Explorer */
@@ -512,7 +508,9 @@ const Tour = {
     let rubrique = null;
     try {
       rubrique = sessionStorage.getItem(MC + "-rg-rubrique");
-    } catch {}
+    } catch {
+      // stockage de session inaccessible : aucune rubrique à remettre
+    }
     // tout ce que la visite peut déplacer, pour tout remettre en place à la fin
     return {
       vue,
@@ -592,7 +590,7 @@ const Tour = {
         el(
           "div",
           { id: "tourMain", class: "tourMain" },
-          `<svg viewBox="0 0 32 40"><path d="M4 2l22 20-10 1.6 6.6 12.6-4.6 2.4-6.6-12.8L4 33z" fill="#fff" stroke="#1d2733" stroke-width="2.4" stroke-linejoin="round"/></svg><i></i>`
+          html`<svg viewBox="0 0 32 40"><path d="M4 2l22 20-10 1.6 6.6 12.6-4.6 2.4-6.6-12.8L4 33z" fill="#fff" stroke="#1d2733" stroke-width="2.4" stroke-linejoin="round"/></svg><i></i>`
         )
       );
       $("#tourMain").style.cssText = `left:${innerWidth / 2}px;top:${innerHeight / 2}px`;
@@ -728,7 +726,7 @@ const Tour = {
   /* afficher, 3 bis : un libellé cité « … » qui n'est plus écrit à l'écran (bouton devenu icône, nom au survol) est
      suivi, dans la bulle, du pictogramme de ce bouton : le texte reste juste quand une commande change de forme
      (harmonisation, 29 novembre 2026 ; vérifié par le scénario assistant_tutoriels) */
-  textePicto(texte) {
+  textePictoHtml(texte) {
     /** Met un texte en minuscules sans accents ni signes, pour comparer des libellés. */
     const norm = x =>
       (x || "")
@@ -745,14 +743,14 @@ const Tour = {
         (bouton.querySelector("svg") || /^\S{1,2}$/u.test((bouton.innerText ?? bouton.textContent ?? "").trim()))
     );
     try {
-      return this.textePictoSur(texte, boutons, norm);
+      return this.textePictoSurHtml(texte, boutons, norm);
     } catch (e) {
       JournalErreurs.rattrapee(e, "tutoriel : pictogrammes de la bulle");
       return esc(texte);
     }
   },
   /** Ajoute à chaque libellé cité « … » le dessin du bouton correspondant. */
-  textePictoSur(texte, boutons, norm) {
+  textePictoSurHtml(texte, boutons, norm) {
     return esc(texte).replace(/«\s*([^»]+?)\s*»/g, (tout, cite) => {
       const n = norm(cite.replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&"));
       if (!n) return tout;
@@ -776,21 +774,19 @@ const Tour = {
   },
   /* afficher, 3 : le texte de la bulle (titre, texte, essai possible, boutons) */
   htmlBulle(e, essai, rectangle, trouvee, rang, total) {
-    return (
-      `<div class="visiteTitreVisite">${esc(e.visite)} · ${rang} / ${total}</div><h3>${esc(e.titre)}</h3>` +
-      `<p>${this.textePicto(essai ? e.texte.replace(/\s+(?:Le|Ce) tutoriel ne [^.]*\.\s*$/, "") : e.texte)}</p>
+    return html`<div class="visiteTitreVisite">${e.visite} · ${rang} / ${total}</div><h3>${e.titre}</h3>\
+<p>${html.brut(this.textePictoHtml(essai ? e.texte.replace(/\s+(?:Le|Ce) tutoriel ne [^.]*\.\s*$/, "") : e.texte))}</p>
       ${this.indisponibleHtml(e, rectangle)}
-      ${this.detaille && rectangle && trouvee.rang > 0 ? `<p class="tourRepli">L’élément précis n’est pas affiché pour le moment : la zone qui le contient est mise en évidence.</p>` : ""}
-      ${essai ? `<p class="tourEssai" id="tourEssai"><b>À vous :</b> ${esc(essai.consigne)} <span class="tourFait" hidden>C’est fait.</span></p>` : ""}
+      ${this.detaille && rectangle && trouvee.rang > 0 ? html`<p class="tourRepli">L’élément précis n’est pas affiché pour le moment : la zone qui le contient est mise en évidence.</p>` : ""}
+      ${essai ? html`<p class="tourEssai" id="tourEssai"><b>À vous :</b> ${essai.consigne} <span class="tourFait" hidden>C’est fait.</span></p>` : ""}
       ${this.lectureHtml(e, essai)}
-      <div class="visiteBoutons"><button class="btn" data-t="x">Quitter</button>${this.boutonDemonstrationHtml(e)}<span style="flex:1">` +
-      `</span>${boutonsDeNavigationHtml(essai, rang, total)}</div>`
-    );
+      <div class="visiteBoutons"><button class="btn" data-t="x">Quitter</button>${this.boutonDemonstrationHtml(e)}<span style="flex:1">\
+</span>${boutonsDeNavigationHtml(essai, rang, total)}</div>`;
   },
   /* afficher, 3 : le repère absent de l'écran (visite détaillée) */
   indisponibleHtml(e, rectangle) {
     if (!this.detaille || rectangle) return "";
-    return `<p class="tourIndisponible">${esc(e.absente || "Ce repère apparaît lorsque cette fonction est disponible. Le tutoriel continue sans modifier votre contenu.")}</p>`;
+    return html`<p class="tourIndisponible">${e.absente || "Ce repère apparaît lorsque cette fonction est disponible. Le tutoriel continue sans modifier votre contenu."}</p>`;
   },
   /* afficher, 3 : l'étape a un geste à essayer pour de vrai dans la classe de démonstration (hors remplacement) */
   essaiPossible(e) {
@@ -800,16 +796,14 @@ const Tour = {
   lectureHtml(e, essai) {
     if (!this.detaille) return "";
     if (DEMO)
-      return `<p class="tourLecture">Classe de démonstration : ${essai ? "vos clics sont réels, rien n’est enregistré." : "rien n’est enregistré."}</p>`;
-    return (
-      `<p class="tourLecture">Démonstration visuelle : aucun clic n’est effectué à votre place.` +
-      `${this.essaiPossible(e) ? " Ce geste peut s’essayer pour de vrai dans la classe de démonstration." : ""}</p>`
-    );
+      return html`<p class="tourLecture">Classe de démonstration : ${essai ? "vos clics sont réels, rien n’est enregistré." : "rien n’est enregistré."}</p>`;
+    return html`<p class="tourLecture">Démonstration visuelle : aucun clic n’est effectué à votre place.\
+${this.essaiPossible(e) ? " Ce geste peut s’essayer pour de vrai dans la classe de démonstration." : ""}</p>`;
   },
   /* afficher, 3 : « Essayer en démonstration », hors de la classe de démonstration */
   boutonDemonstrationHtml(e) {
     if (!(this.detaille && !DEMO && this.essaiPossible(e))) return "";
-    return `<button class="btn" data-t="d">Essayer en démonstration</button>`;
+    return html`<button class="btn" data-t="d">Essayer en démonstration</button>`;
   },
   /* afficher, 4 : les boutons de la bulle (quitter, précédent, suivant, essayer en démonstration, fais-le pour moi) */
   brancherBulle(bulle, main, essai) {
@@ -853,7 +847,9 @@ const Tour = {
       let reussi = false;
       try {
         reussi = !!essai.fait(depart);
-      } catch {}
+      } catch {
+        // l'essai échoue : l'étape n'est pas réussie
+      }
       if (!reussi) return;
       clearInterval(this._essai);
       bulle.dataset.essai = "fait";
@@ -933,7 +929,9 @@ const Tour = {
     if (document.querySelector(".dlgFond")) Dialogue.fermer?.(null);
     try {
       document.querySelectorAll(":popover-open").forEach(fenetre => fenetre.hidePopover());
-    } catch {}
+    } catch {
+      // fenêtres flottantes non gérées par ce navigateur : rien à fermer
+    }
   },
   /** Termine la visite et remet l'écran comme avant. */
   fin(revenir = true) {
@@ -987,9 +985,10 @@ const Tour = {
     Rappels.poserOnglet(origine.ecrans.rappels);
     Rappels.editer(origine.ecrans.edition);
     try {
-      if (origine.ecrans.rubrique == null) sessionStorage.removeItem(MC + "-rg-rubrique");
-      else sessionStorage.setItem(MC + "-rg-rubrique", origine.ecrans.rubrique);
-    } catch {}
+      sessionStorage.setItem(MC + "-rg-rubrique", origine.ecrans.rubrique ?? "");
+    } catch {
+      // stockage de session inaccessible : la rubrique n'est pas remise
+    }
     if ($("#p-rappels")) Rappels.rendre(true);
     /* aperçu d'un autre jour ouvert par le tutoriel : refermé (ou remis sur le jour d'avant) */
     if (!origine.ecrans.apercu && Apercu.date) Apercu.fermer();
@@ -1045,21 +1044,18 @@ function nombreDEtapes(nomVisite) {
 }
 /* la carte d'une visite dans la liste : icône, titre, nombre d'étapes */
 function carteDeVisiteHtml(nomVisite) {
-  return (
-    `<button class="visiteChoixCarte" data-v="${nomVisite}"><span class="dessinOutil">${svg(VISITES[nomVisite].icone)}</span>` +
-    `<b>${esc(VISITES[nomVisite].titre)}</b><span class="small">${nombreDEtapes(nomVisite)} ` +
-    `étape${nombreDEtapes(nomVisite) > 1 ? "s" : ""}</span></button>`
-  );
+  return html`<button class="visiteChoixCarte" data-v="${nomVisite}"><span class="dessinOutil">${html.brut(svg(VISITES[nomVisite].icone))}</span>\
+<b>${VISITES[nomVisite].titre}</b><span class="small">${nombreDEtapes(nomVisite)} \
+étape${nombreDEtapes(nomVisite) > 1 ? "s" : ""}</span></button>`;
 }
 /* liste des visites (onglet « Utiliser Glacis ») */
 function menuVisites(conteneur, retour) {
   const dispo = ORDRE_VISITE.filter(nomVisite => !VISITES[nomVisite].si || VISITES[nomVisite].si());
-  conteneur.innerHTML =
-    `<div class="tvTop"><button class="btn actionPrincipale tvAll" id="visiteCompleteBouton">${svg("lectureMedia")} ` +
-    `Visite complète ` +
-    `<span>${dispo.reduce((total, nomVisite) => total + nombreDEtapes(nomVisite), 0)} étapes · environ 4 min</span></button>
+  conteneur.innerHTML = html`<div class="tvTop"><button class="btn actionPrincipale tvAll" id="visiteCompleteBouton">${html.brut(svg("lectureMedia"))} \
+Visite complète \
+<span>${dispo.reduce((total, nomVisite) => total + nombreDEtapes(nomVisite), 0)} étapes · environ 4 min</span></button>
       <p class="small">Un pointeur animé montre chaque bouton sur le vrai écran, sans rien modifier. Avancez avec « Suivant » (ou la flèche →), quittez avec Échap.</p></div>
-    <div class="visiteChoixGrille">${dispo.map(carteDeVisiteHtml).join("")}</div>`;
+    <div class="visiteChoixGrille">${dispo.map(carteDeVisiteHtml)}</div>`;
   $("#visiteCompleteBouton", conteneur).onclick = () => Tour.lancer(dispo, retour);
   conteneur
     .querySelectorAll("[data-v]")

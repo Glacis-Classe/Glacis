@@ -18,7 +18,7 @@
      fiche dans l'emploi du temps (EdtDonnees.ecrireEdt) ou dans un jour préparé (CJ.enregistrerPlan).
    Accroches : écoute « journee:rendu » (« En ce moment ») et « edt:change ». */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import {
   dateTexte,
   heureTexte,
@@ -75,21 +75,17 @@ const fpMin = minutes => (minutes >= 60 ? heureTexte(minutes) : `${minutes} min`
 /* les modalités de travail proposées pour une phase (et la sienne si elle a été écrite autrement) */
 function optionsDesModalitesHtml(phase) {
   const autre = phase.modalite && !FP_MODALITES.includes(phase.modalite) ? [phase.modalite] : [];
-  return ["", ...FP_MODALITES, ...autre]
-    .map(
-      modalite =>
-        `<option value="${esc(modalite)}"${(phase.modalite || "") === modalite ? " selected" : ""}>` +
-        `${esc(modalite || "Modalité")}</option>`
-    )
-    .join("");
+  return html`${["", ...FP_MODALITES, ...autre].map(
+    modalite =>
+      html`<option value="${modalite}"${(phase.modalite || "") === modalite ? html` selected` : ""}>\
+${modalite || "Modalité"}</option>`
+  )}`;
 }
 
 /* le bouton qui pose les quatre phases d'une séance dans une fiche qui n'en a pas encore */
 function boutonDesQuatrePhasesHtml() {
-  return (
-    `<button type="button" class="btn" id="fpQuatre" title="Découverte, manipulation, institutionnalisation, entraînement">` +
-    `${svg("liste", "iconeSvg iconeDansTexte")}Les quatre phases d'une séance</button>`
-  );
+  return html`<button type="button" class="btn" id="fpQuatre" title="Découverte, manipulation, institutionnalisation, entraînement">\
+${html.brut(svg("liste", "iconeSvg iconeDansTexte"))}Les quatre phases d'une séance</button>`;
 }
 
 /* la durée tapée pour une phase : vide, ou un nombre entier de minutes entre 0 et 180 */
@@ -102,18 +98,16 @@ function dureeSaisie(valeur) {
 function dateDeLaSeanceHtml(usage) {
   if (!usage) return "";
   const dateIso = dateDuTexte(usage.date);
-  return `${majuscule(dateTexte(dateIso))}<br>${plage(usage.activite)}`;
+  return html`${majuscule(dateTexte(dateIso))}<br>${plage(usage.activite)}`;
 }
 
 /* sur la fiche imprimée : l'objectif (« à préciser » s'il manque) et la compétence du programme */
 function objectifImprimeHtml(fiche, ligneHtml) {
   const competence = fiche.competence
-    ? `<div class="fpComp"><b>Compétence du programme ` + `:</b> ${ligneHtml(fiche.competence)}</div>`
+    ? html`<div class="fpComp"><b>Compétence du programme :</b> ${ligneHtml(fiche.competence)}</div>`
     : "";
-  return (
-    `<div class="ficheBloc fpObj"><b>Objectif</b>${ligneHtml(fiche.objectif) || `<span class="fpVideT">à préciser</span>`}` +
-    `${competence}</div>`
-  );
+  return html`<div class="ficheBloc fpObj"><b>Objectif</b>${ligneHtml(fiche.objectif) || html`<span class="fpVideT">à préciser</span>`}\
+${competence}</div>`;
 }
 
 /* « · 3 phases » sur la carte d'une fiche (rien sans phase) */
@@ -126,7 +120,7 @@ function nombreDePhasesTexte(n) {
 function avertirDesLiens(usages) {
   if (!usages.length) return "";
   const pluriel = usages.length > 1 ? "s" : "";
-  return `<br><span class="small">Elle est liée à ${usages.length} activité${pluriel} : ces liens seront retirés.</span>`;
+  return html`<br><span class="small">Elle est liée à ${usages.length} activité${pluriel} : ces liens seront retirés.</span>`;
 }
 
 /** Les fiches de préparation : liste, éditeur, aperçu A4, liens aux activités, extrait sur l'Accueil et consignes. */
@@ -279,7 +273,7 @@ const FichesPrep = {
     const usages = this.usages(id);
     if (
       !(await Dialogue.confirmer(
-        `Supprimer la fiche « ${esc(fiche.titre || "Sans titre")} » ?${avertirDesLiens(usages)}`,
+        html`Supprimer la fiche « ${fiche.titre || "Sans titre"} » ?${avertirDesLiens(usages)}`,
         { ok: "Supprimer", danger: true }
       ))
     )
@@ -326,19 +320,17 @@ const FichesPrep = {
         (seconde.modifie || 0) - (premiere.modifie || 0)
     );
     const k = await Dialogue.ouvrir(
-      `<h3>Fiche de préparation : ${esc(activite.titre)}</h3>
+      html`<h3>Fiche de préparation : ${activite.titre}</h3>
       <p class="small">« En ce moment » et l'écran « Consignes » de l'Accueil liront cette fiche pendant l'activité.</p>
-      <button type="button" class="btn actionPrincipale fpChN" data-k="nouvelle">${svg("ajouter")}<span>Nouvelle fiche pour cette activité</span></button>
+      <button type="button" class="btn actionPrincipale fpChN" data-k="nouvelle">${html.brut(svg("ajouter"))}<span>Nouvelle fiche pour cette activité</span></button>
       ${
         liste.length
-          ? `<h4 class="fpChT">Ou une fiche déjà écrite</h4>` +
-            `<div class="slListe fpChL">${liste
-              .map(
-                fiche =>
-                  `<button type="button" class="slChoix" data-k="${esc(fiche.id)}">` +
-                  `<i style="--c:${couleur(fiche.type)}">${svg(this.matiere(fiche).icone)}</i><span>${esc(fiche.titre || "Sans titre")}</span></button>`
-              )
-              .join("")}</div>`
+          ? html`<h4 class="fpChT">Ou une fiche déjà écrite</h4>\
+<div class="slListe fpChL">${liste.map(
+              fiche =>
+                html`<button type="button" class="slChoix" data-k="${fiche.id}">\
+<i style="--c:${couleur(fiche.type)}">${html.brut(svg(this.matiere(fiche).icone))}</i><span>${fiche.titre || "Sans titre"}</span></button>`
+            )}</div>`
           : ""
       }
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
@@ -430,48 +422,45 @@ const FichesPrep = {
     const usages = this.usages(fiche.id),
       total = this.total(fiche),
       n = (fiche.phases || []).length;
-    return (
-      `<div class="fpCarte" data-identifiant-fiche="${esc(fiche.id)}" style="--c:${couleur(fiche.type)}" tabindex="0" role="button" aria-label="Ouvrir ` +
-      `la fiche ${esc(fiche.titre || "sans titre")}">
-          <span class="ficheCarteIcone">${svg(this.matiere(fiche).icone)}</span>
-          <div class="ficheCarteTitre"><b>${esc(fiche.titre || "Sans titre")}</b>` +
-      `<span>${esc(this.matiere(fiche).nom)}${fiche.seance ? ` · ${esc(fiche.seance)}` : ""}${nombreDePhasesTexte(n)}${total ? ` · ${fpMin(total)}` : ""}</span>
+    return html`<div class="fpCarte" data-identifiant-fiche="${fiche.id}" style="--c:${couleur(fiche.type)}" tabindex="0" role="button" aria-label="Ouvrir \
+la fiche ${fiche.titre || "sans titre"}">
+          <span class="ficheCarteIcone">${html.brut(svg(this.matiere(fiche).icone))}</span>
+          <div class="ficheCarteTitre"><b>${fiche.titre || "Sans titre"}</b>\
+<span>${this.matiere(fiche).nom}${fiche.seance ? html` · ${fiche.seance}` : ""}${nombreDePhasesTexte(n)}${total ? ` · ${fpMin(total)}` : ""}</span>
             <small class="${usages.length ? "lie" : ""}">${this.liensDeLaFicheHtml(usages)}</small></div>
-          <span class="ficheCarteActions">` +
-      `<button type="button" class="btn mini" data-dup title="Dupliquer cette fiche" aria-label="Dupliquer">${svg("dupliquer")}</button>` +
-      `<button type="button" class="btn mini" data-sup title="Supprimer cette fiche" aria-label="Supprimer">${svg("corbeille")}</button></span></div>`
-    );
+          <span class="ficheCarteActions">\
+<button type="button" class="btn mini" data-dup title="Dupliquer cette fiche" aria-label="Dupliquer">${html.brut(svg("dupliquer"))}</button>\
+<button type="button" class="btn mini" data-sup title="Supprimer cette fiche" aria-label="Supprimer">${html.brut(svg("corbeille"))}</button></span></div>`;
   },
   /* les activités où la fiche est liée (la première, puis combien d'autres) */
   liensDeLaFicheHtml(usages) {
     if (!usages.length) return "Pas encore liée à une activité";
     const autres = usages.length > 1 ? ` (+ ${usages.length - 1})` : "";
-    return `${svg("lien")} ${esc(this.usageTexte(usages[0]))}${autres}`;
+    return html`${html.brut(svg("lien"))} ${this.usageTexte(usages[0])}${autres}`;
   },
   /** Dessine la liste des fiches. */
   rendreListe(zone, barre) {
     const tous = this.liste(),
       types = typesActivites();
-    barre.innerHTML = `<button class="btn actionPrincipale" id="fpNouv">${svg("ajouter", "iconeSvg iconeDansTexte")}Nouvelle fiche</button>`;
+    barre.innerHTML = html`<button class="btn actionPrincipale" id="fpNouv">${html.brut(svg("ajouter", "iconeSvg iconeDansTexte"))}Nouvelle fiche</button>`;
     $("#fpNouv", barre).onclick = () => this.creer();
     if (!tous.length) {
-      zone.innerHTML =
-        `<div class="card fpVide"><span class="fpVideI">${svg("fichePrep")}</span><h2>Pas encore de fiche de préparation</h2>
+      zone.innerHTML = html`<div class="card fpVide"><span class="fpVideI">${html.brut(svg("fichePrep"))}</span><h2>Pas encore de fiche de préparation</h2>
         <p>Une fiche décrit une séance : son objectif, le matériel, les phases avec leur durée et la consigne des élèves, la différenciation et le bilan.</p>
-        <p class="small">Liée à une activité, elle s'affiche dans « En ce moment » sur l'Accueil, phase par ` +
-        `phase, et le bouton « Consignes » montre en grand la consigne de la phase en cours. ` +
-        `Elle s'imprime ou s'enregistre en PDF.</p>
-        <button class="btn actionPrincipale" id="fpNouv2">${svg("ajouter", "iconeSvg iconeDansTexte")}Écrire ma première fiche</button></div>`;
+        <p class="small">Liée à une activité, elle s'affiche dans « En ce moment » sur l'Accueil, phase par phase, et le bouton « Consignes » montre en grand la consigne de la phase en cours. \
+Elle s'imprime ou s'enregistre en PDF.</p>
+        <button class="btn actionPrincipale" id="fpNouv2">${html.brut(svg("ajouter", "iconeSvg iconeDansTexte"))}Écrire ma première fiche</button></div>`;
       $("#fpNouv2", zone).onclick = () => this.creer();
       return;
     }
     const presents = [...new Set(tous.map(fiche => fiche.type))].filter(type => types[type]);
     if (this.filtreMat && !presents.includes(this.filtreMat)) this.filtreMat = "";
-    zone.innerHTML =
-      `<div class="ficheListeEntete"><h2>Fiches de préparation <small>${tous.length}</small></h2><span style="flex:1"></span>
-        <input type="search" id="ficheRecherche" placeholder="Chercher une fiche" aria-label="Chercher une fiche" value="${esc(this.filtre)}">
-        <select id="ficheFiltreMatiere" aria-label="Matière"><option value="">Toutes les ` +
-      `matières</option>${presents.map(type => `<option value="${esc(type)}"${this.filtreMat === type ? " selected" : ""}>${esc(types[type].nom)}</option>`).join("")}</select></div>
+    const matieres = presents.map(
+      type => html`<option value="${type}"${this.filtreMat === type ? html` selected` : ""}>${types[type].nom}</option>`
+    );
+    zone.innerHTML = html`<div class="ficheListeEntete"><h2>Fiches de préparation <small>${tous.length}</small></h2><span style="flex:1"></span>
+        <input type="search" id="ficheRecherche" placeholder="Chercher une fiche" aria-label="Chercher une fiche" value="${this.filtre}">
+        <select id="ficheFiltreMatiere" aria-label="Matière"><option value="">Toutes les matières</option>${matieres}</select></div>
       <div class="fpGrille" id="fpGrille"></div>`;
     /** Dessine les cartes des fiches selon le filtre. */
     const dessiner = () => {
@@ -480,9 +469,9 @@ const FichesPrep = {
           .filter(fiche => this.passeLeFiltre(fiche, requete))
           .sort((premiere, seconde) => (seconde.modifie || 0) - (premiere.modifie || 0));
       const cartes = $("#fpGrille", zone);
-      cartes.innerHTML =
-        liste.map(fiche => this.carteDeFicheHtml(fiche)).join("") ||
-        `<p class="small fpRien">Aucune fiche ne correspond.</p>`;
+      cartes.innerHTML = liste.length
+        ? html`${liste.map(fiche => html.brut(this.carteDeFicheHtml(fiche)))}`
+        : html`<p class="small fpRien">Aucune fiche ne correspond.</p>`;
       cartes.querySelectorAll(".fpCarte").forEach(carte => {
         const id = carte.dataset.identifiantFiche,
           ouvrir = () => {
@@ -522,10 +511,9 @@ const FichesPrep = {
   /** Dessine l'éditeur d'une fiche. */
   rendreEditeur(zone, barre) {
     const id = this.courante;
-    barre.innerHTML =
-      `<button class="btn" id="ficheDupliquer" title="Dupliquer cette fiche" aria-label="Dupliquer cette fiche">${svg("dupliquer")}</button>` +
-      `<button class="btn" id="ficheSupprimer" title="Supprimer cette fiche" aria-label="Supprimer cette fiche">${svg("corbeille")}</button>
-      <button class="btn" id="fpRetour" title="Revenir à la liste des fiches">${svg("precedent", "iconeSvg iconeDansTexte")}Toutes les fiches</button>`;
+    barre.innerHTML = html`<button class="btn" id="ficheDupliquer" title="Dupliquer cette fiche" aria-label="Dupliquer cette fiche">${html.brut(svg("dupliquer"))}</button><button class="btn" \
+id="ficheSupprimer" title="Supprimer cette fiche" aria-label="Supprimer cette fiche">${html.brut(svg("corbeille"))}</button>
+      <button class="btn" id="fpRetour" title="Revenir à la liste des fiches">${html.brut(svg("precedent", "iconeSvg iconeDansTexte"))}Toutes les fiches</button>`;
     $("#fpRetour", barre).onclick = () => {
       this.courante = null;
       Preparer.rendre();
@@ -540,11 +528,10 @@ const FichesPrep = {
     $("#ficheSupprimer", barre).onclick = async () => {
       if (await this.supprimer(id)) Preparer.rendre();
     };
-    zone.innerHTML =
-      `<div class="editeurDisposition ficheGrille">` +
-      `<div class="card editeurFormulaire fpForm" id="fpForm"></div><div class="card editeurApercu">` +
-      `<div class="editeurApercuEntete"><b id="fpInfo"></b><span style="flex:1"></span>
-      ${BarreSortie.imprimer("fpImp", "Imprimer", this.trouver(id).titre || "Fiche de préparation")}</div><div class="meZone a4Zone" id="fpApercu"></div></div></div>`;
+    const imprimerHtml = BarreSortie.imprimer("fpImp", "Imprimer", this.trouver(id).titre || "Fiche de préparation");
+    zone.innerHTML = html`<div class="editeurDisposition ficheGrille"><div class="card editeurFormulaire fpForm" id="fpForm"></div><div class="card editeurApercu">\
+<div class="editeurApercuEntete"><b id="fpInfo"></b><span style="flex:1"></span>
+      ${html.brut(imprimerHtml)}</div><div class="meZone a4Zone" id="fpApercu"></div></div></div>`;
     $("#fpImp", zone).onclick = () => {
       const fiche = this.trouver(id);
       A4.imprimer(fiche.titre || "Fiche de préparation", this.pages(fiche), { css: this.CSS });
@@ -567,62 +554,61 @@ const FichesPrep = {
   },
   /* une phase dans l'éditeur : nom, durée, modalité, Monter, Descendre, Retirer, ce que je fais et la consigne */
   phaseDeLEditeurHtml(phase, i, fiche) {
-    return (
-      `<div class="fichePhase" data-identifiant-phase="${esc(phase.id)}">
-        <div class="fpPhH"><i>${i + 1}</i>` +
-      `<input type="text" data-champ-phase="nom" list="fpNoms" value="${esc(phase.nom)}" placeholder="Nom de la phase" aria-label="Nom de la phase ${i + 1}">
-          <label class="ficheDuree" title="Durée de la phase, en minutes">` +
-      `<input type="number" data-champ-phase="duree" min="0" max="180" step="1" value="${esc(phase.duree)}" aria-label="Durée en minutes"><span>min</span></label>
+    return html`<div class="fichePhase" data-identifiant-phase="${phase.id}">
+        <div class="fpPhH"><i>${i + 1}</i>\
+<input type="text" data-champ-phase="nom" list="fpNoms" value="${phase.nom}" placeholder="Nom de la phase" aria-label="Nom de la phase ${i + 1}">
+          <label class="ficheDuree" title="Durée de la phase, en minutes">\
+<input type="number" data-champ-phase="duree" min="0" max="180" step="1" value="${phase.duree}" aria-label="Durée en minutes"><span>min</span></label>
           <select data-champ-phase="modalite" aria-label="Modalité de travail">${optionsDesModalitesHtml(phase)}</select>
-          <span class="fpPhB">` +
-      `<button type="button" class="btn mini" data-deplacer-phase="-1" title="Monter cette phase" aria-label="Monter"${i ? "" : " disabled"}>${svg("haut")}</button>` +
-      `<button type="button" class="btn mini" data-deplacer-phase="1" title="Descendre cette phase" aria-label="Descendre"${i < fiche.phases.length - 1 ? "" : " disabled"}>${svg("bas")}</button>` +
-      `<button type="button" class="btn mini" data-supprimer-phase title="Retirer cette phase" aria-label="Retirer la phase">${svg("corbeille")}</button></span></div>
-        <div class="fpPhC"><label><span>Ce que je fais</span>` +
-      `<textarea data-champ-phase="role" rows="2" placeholder="Déroulé, questions posées, points de vigilance…">${esc(phase.role)}</textarea></label>
-          <label><span>Consigne pour les élèves</span>` +
-      `<textarea data-champ-phase="consigne" rows="2" placeholder="Une consigne par ligne : elle s'affiche en grand avec le bouton « Consignes »">${esc(phase.consigne)}</textarea></label></div></div>`
-    );
+          <span class="fpPhB">\
+<button type="button" class="btn mini" data-deplacer-phase="-1" title="Monter cette phase" aria-label="Monter"${i ? "" : html` disabled`}>${html.brut(svg("haut"))}</button>\
+<button type="button" class="btn mini" data-deplacer-phase="1" title="Descendre cette phase" \
+aria-label="Descendre"${i < fiche.phases.length - 1 ? "" : html` disabled`}>${html.brut(svg("bas"))}</button>\
+<button type="button" class="btn mini" data-supprimer-phase title="Retirer cette phase" aria-label="Retirer la phase">${html.brut(svg("corbeille"))}</button></span></div>
+        <div class="fpPhC"><label><span>Ce que je fais</span>\
+<textarea data-champ-phase="role" rows="2" placeholder="Déroulé, questions posées, points de vigilance…">${phase.role}</textarea></label>
+          <label><span>Consigne pour les élèves</span>\
+<textarea data-champ-phase="consigne" rows="2" placeholder="Une consigne par ligne : elle s'affiche en grand avec le bouton « Consignes »">${phase.consigne}</textarea></label></div></div>`;
   },
   /* les activités où la fiche est liée, chacune avec son bouton pour retirer le lien */
   liensDeLEditeurHtml(usages) {
     const lienHtml = (usage, i) =>
-      `<span class="fpLien">${svg(usage.quoi === "type" ? "calendrier" : "cahierJ")}<span>${esc(this.usageTexte(usage))}</span>` +
-      `<button type="button" data-delier-usage="${i}" title="Retirer ce lien" aria-label="Retirer ce lien">${svg("fermer")}</button></span>`;
-    return (
-      usages.map(lienHtml).join("") ||
-      `<span class="small">Cette fiche n'est liée à aucune activité : « En ce moment » ne peut pas encore l'afficher.</span>`
-    );
+      html`<span class="fpLien">${html.brut(svg(usage.quoi === "type" ? "calendrier" : "cahierJ"))}<span>${this.usageTexte(usage)}</span>\
+<button type="button" data-delier-usage="${i}" title="Retirer ce lien" aria-label="Retirer ce lien">${html.brut(svg("fermer"))}</button></span>`;
+    return html`${
+      usages.length
+        ? usages.map(lienHtml)
+        : html`<span class="small">Cette fiche n'est liée à aucune activité : « En ce moment » ne peut pas encore l'afficher.</span>`
+    }`;
   },
   /* le formulaire de la fiche : titre, matière, objectif, matériel, phases, différenciation, bilan, activités liées */
   htmlFormulaire(fiche, types, usages, total) {
     const zone = (k, valeur, indication, rows = 2) =>
-      `<textarea data-champ-fiche="${k}" rows="${rows}" placeholder="${esc(indication)}">${esc(valeur || "")}</textarea>`;
-    return (
-      `<label class="ficheChamp ficheChampTitre"><span>Titre de la séance</span>` +
-      `<input type="text" id="fpTitre" data-champ-fiche="titre" value="${esc(fiche.titre)}" placeholder="Ex. : Le son [ou], découverte"></label>
-      <div class="fpLigne"><label class="ficheChamp"><span>Matière</span>` +
-      `<select data-champ-fiche="type">${types.map(([type, x]) => `<option value="${esc(type)}"${fiche.type === type ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</select></label>
-        <label class="ficheChamp"><span>Séance</span><input type="text" data-champ-fiche="seance" value="${esc(fiche.seance)}" placeholder="Ex. : séance 2 sur 5"></label>
+      html`<textarea data-champ-fiche="${k}" rows="${rows}" placeholder="${indication}">${valeur || ""}</textarea>`;
+    return html`<label class="ficheChamp ficheChampTitre"><span>Titre de la séance</span>\
+<input type="text" id="fpTitre" data-champ-fiche="titre" value="${fiche.titre}" placeholder="Ex. : Le son [ou], découverte"></label>
+      <div class="fpLigne"><label class="ficheChamp"><span>Matière</span>\
+<select data-champ-fiche="type">${types.map(([type, x]) => html`<option value="${type}"${fiche.type === type ? html` selected` : ""}>${x.nom}</option>`)}</select></label>
+        <label class="ficheChamp"><span>Séance</span><input type="text" data-champ-fiche="seance" value="${fiche.seance}" placeholder="Ex. : séance 2 sur 5"></label>
         ${
           coursDouble()
-            ? `<label class="ficheChamp"><span>Niveau</span><select data-champ-fiche="niveau"><option value="">Tous</option>${niveauxClasse()
-                .map(niveau => `<option${fiche.niveau === niveau ? " selected" : ""}>${esc(niveau)}</option>`)
-                .join("")}</select></label>`
+            ? html`<label class="ficheChamp"><span>Niveau</span><select data-champ-fiche="niveau"><option value="">Tous</option>${niveauxClasse().map(
+                niveau => html`<option${fiche.niveau === niveau ? html` selected` : ""}>${niveau}</option>`
+              )}</select></label>`
             : ""
         }</div>
       <label class="ficheChamp"><span>Objectif <small>ce que les élèves apprennent</small></span>${zone("objectif", fiche.objectif, "À la fin de la séance, les élèves savent…")}</label>
-      <label class="ficheChamp"><span>Compétence du programme <small>facultatif</small></span>` +
-      `<input type="text" data-champ-fiche="competence" value="${esc(fiche.competence)}" placeholder="Ex. : identifier des mots de manière de plus en plus aisée"></label>
+      <label class="ficheChamp"><span>Compétence du programme <small>facultatif</small></span>\
+<input type="text" data-champ-fiche="competence" value="${fiche.competence}" placeholder="Ex. : identifier des mots de manière de plus en plus aisée"></label>
       <label class="ficheChamp"><span>Matériel</span>${zone("materiel", fiche.materiel, "Ardoises, étiquettes, fichier page 24…", 1)}</label>
       <h3>Déroulement <small id="fpTotal">${total ? `${fpMin(total)} en tout` : ""}</small></h3>
-      <div class="fpPhases" id="fpPhases">${(fiche.phases || [])
-        .map((phase, i) => this.phaseDeLEditeurHtml(phase, i, fiche))
-        .join("")}</div>
-      <datalist id="fpNoms">${FP_PHASES.map(phase => `<option value="${phase}">`).join("")}</datalist>
-      <div class="fpPhAdd"><button type="button" class="btn" id="fpAddP">${svg("ajouter", "iconeSvg iconeDansTexte")}Ajouter ` +
-      `une ` +
-      `phase</button>${(fiche.phases || []).length ? "" : boutonDesQuatrePhasesHtml()}</div>
+      <div class="fpPhases" id="fpPhases">${(fiche.phases || []).map((phase, i) =>
+        this.phaseDeLEditeurHtml(phase, i, fiche)
+      )}</div>
+      <datalist id="fpNoms">${FP_PHASES.map(phase => html`<option value="${phase}">`)}</datalist>
+      <div class="fpPhAdd"><button type="button" class="btn" id="fpAddP">${html.brut(svg("ajouter", "iconeSvg iconeDansTexte"))}Ajouter \
+une \
+phase</button>${(fiche.phases || []).length ? "" : boutonDesQuatrePhasesHtml()}</div>
       <h3>Différenciation</h3>
       <div class="fpLigne"><label class="ficheChamp"><span>Pour aider</span>${zone("aide", fiche.aide, "Étayage : groupe avec l'adulte, support allégé, matériel…")}</label>
         <label class="ficheChamp"><span>Pour aller plus loin</span>${zone("plus", fiche.plus, "Enrichissement : défi, tâche plus complexe, tutorat…")}</label></div>
@@ -630,8 +616,7 @@ const FichesPrep = {
       <label class="ficheChamp">${zone("bilan", fiche.bilan, "Ce qui a marché, ce qui est à reprendre, les élèves à revoir…")}</label>
       <h3>Activités liées</h3>
       <div class="fpLiens">${this.liensDeLEditeurHtml(usages)}
-        <button type="button" class="btn" id="fpLier">${svg("lien", "iconeSvg iconeDansTexte")}Lier à une activité</button></div>`
-    );
+        <button type="button" class="btn" id="fpLier">${html.brut(svg("lien", "iconeSvg iconeDansTexte"))}Lier à une activité</button></div>`;
   },
   /* la saisie : Échap, hauteur des zones de texte, total des durées, enregistrement à chaque changement */
   brancherSaisie(form, fiche) {
@@ -742,7 +727,7 @@ const FichesPrep = {
   async dialogueLier(fiche) {
     const defaut = prochainJourDeClasse(ajouterJours(maintenant(), -1)) || maintenant();
     const reponse = await Dialogue.ouvrir(
-      `<h3>Lier la fiche à une activité</h3><p class="small">Pendant cette activité, « En ce moment » et l'écran « Consignes » liront la fiche « ${esc(fiche.titre || "Sans titre")} ».</p>
+      html`<h3>Lier la fiche à une activité</h3><p class="small">Pendant cette activité, « En ce moment » et l'écran « Consignes » liront la fiche « ${fiche.titre || "Sans titre"} ».</p>
       <label>Jour <input type="date" id="ficheLierJour" value="${texteDeLaDate(defaut)}"></label> <label>Activité <select id="ficheLierActivite"></select></label>
       <p class="small">Pour qu'une fiche revienne chaque semaine, joignez-la à l'activité dans « Emploi du temps » (Joindre › Fiche).</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Lier</button></div>`,
@@ -757,14 +742,12 @@ const FichesPrep = {
             seances.find(seance => seance.seance.type === fiche.type && !this.lien(seance.seance)) ||
             seances.find(seance => seance.seance.type === fiche.type);
           $("#ficheLierActivite", dialogue).innerHTML = seances.length
-            ? seances
-                .map(
-                  seance =>
-                    `<option value="${seance.i}"${pref === seance ? " selected" : ""}>${plage(seance.seance)} ` +
-                    `· ${esc(seance.seance.titre)}${seance.seance.niveau ? ` (${esc(seance.seance.niveau)})` : ""}</option>`
-                )
-                .join("")
-            : `<option value="">Pas de classe ce jour-là</option>`;
+            ? html`${seances.map(
+                seance =>
+                  html`<option value="${seance.i}"${pref === seance ? html` selected` : ""}>${plage(seance.seance)} · \
+${seance.seance.titre}${seance.seance.niveau && html` (${seance.seance.niveau})`}</option>`
+              )}`
+            : html`<option value="">Pas de classe ce jour-là</option>`;
         };
         remplir();
         $("#ficheLierJour", dialogue).onchange = remplir;
@@ -814,7 +797,13 @@ const FichesPrep = {
   },
   /* les blocs de la fiche, dans l'ordre : l'en-tête, les informations, le déroulement (une ligne par phase), la fin */
   blocs(fiche) {
-    const ligneHtml = texte => esc(texte || "").replace(/\n/g, "<br>"),
+    /* un texte de la fiche, ses retours à la ligne gardés (rien s'il est vide) */
+    const ligneHtml = texte =>
+        texte
+          ? html`${String(texte)
+              .split("\n")
+              .flatMap((ligne, i) => [i ? html`<br>` : "", ligne])}`
+          : "",
       matiere = this.matiere(fiche),
       total = this.total(fiche),
       usage = this.usages(fiche.id).find(usage => usage.quoi === "jour");
@@ -822,49 +811,47 @@ const FichesPrep = {
     const quand = dateDeLaSeanceHtml(usage);
     const sous = [fiche.seance, fiche.niveau || (coursDouble() ? "" : niveauxClasse()[0]), total ? fpMin(total) : ""]
       .filter(Boolean)
-      .map(esc)
       .join(" · ");
-    const tete =
-      `<div class="ficheTete"><div class="ficheTeteMatiere" style="background:${this.couleurImp(fiche.type)}">${esc(matiere.nom)}</div>` +
-      `<h1>${esc(fiche.titre || "Fiche de préparation")}${sous ? `<small>${sous}</small>` : ""}</h1>${quand ? `<div class="ficheTeteDate">${quand}</div>` : ""}</div>`;
+    const tete = html`<div class="ficheTete"><div class="ficheTeteMatiere" style="background:${this.couleurImp(fiche.type)}">${matiere.nom}</div>\
+<h1>${fiche.titre || "Fiche de préparation"}${sous ? html`<small>${sous}</small>` : ""}</h1>${quand ? html`<div class="ficheTeteDate">${quand}</div>` : ""}</div>`;
     const avant = [tete];
     // avant le tableau : l'objectif (et la compétence), le matériel
     if (fiche.objectif || fiche.competence) avant.push(objectifImprimeHtml(fiche, ligneHtml));
-    if (fiche.materiel) avant.push(`<div class="ficheBloc"><b>Matériel</b>${ligneHtml(fiche.materiel)}</div>`);
+    if (fiche.materiel) avant.push(html`<div class="ficheBloc"><b>Matériel</b>${ligneHtml(fiche.materiel)}</div>`);
     // le déroulement : une ligne du tableau par phase
     const lignes = (fiche.phases || []).map(
       (phase, i) =>
-        `<tr><td class="c1"><b>${i + 1}. ${esc(phase.nom || "Phase")}</b>` +
-        `<span>${[+phase.duree ? fpMin(+phase.duree) : "", phase.modalite].filter(Boolean).map(esc).join(" · ")}</span>` +
-        `</td><td class="ficheColonneRole">${ligneHtml(phase.role)}</td>` +
-        `<td class="ficheColonneConsigne">${ligneHtml(phase.consigne)}</td></tr>`
+        html`<tr><td class="c1"><b>${i + 1}. ${phase.nom || "Phase"}</b>\
+<span>${[+phase.duree ? fpMin(+phase.duree) : "", phase.modalite].filter(Boolean).join(" · ")}</span>\
+</td><td class="ficheColonneRole">${ligneHtml(phase.role)}</td>\
+<td class="ficheColonneConsigne">${ligneHtml(phase.consigne)}</td></tr>`
     );
     // après le tableau : la différenciation, puis le bilan (des lignes à remplir s'il n'est pas écrit)
     const apres = [];
     if (fiche.aide || fiche.plus)
       apres.push(
-        `<div class="ficheBloc"><div class="ficheBlocTitre">Différenciation</div><div class="fpDeux"><div>` +
-          `<b>Pour aider</b>${ligneHtml(fiche.aide)}</div><div>` +
-          `<b>Pour aller plus loin</b>${ligneHtml(fiche.plus)}</div></div></div>`
+        html`<div class="ficheBloc"><div class="ficheBlocTitre">Différenciation</div><div class="fpDeux"><div>\
+<b>Pour aider</b>${ligneHtml(fiche.aide)}</div><div>\
+<b>Pour aller plus loin</b>${ligneHtml(fiche.plus)}</div></div></div>`
       );
     apres.push(
-      `<div class="ficheBloc"><b>Bilan</b>` +
-        `${fiche.bilan ? ligneHtml(fiche.bilan) : `<div class="ficheLigneBilan"></div>`.repeat(3)}</div>`
+      html`<div class="ficheBloc"><b>Bilan</b>\
+${fiche.bilan ? ligneHtml(fiche.bilan) : html`${[0, 1, 2].map(() => html`<div class="ficheLigneBilan"></div>`)}`}</div>`
     );
     return { avant, lignes, apres };
   },
-  TETE_TAB: `<thead><tr><th class="c1">Phase</th><th class="ficheColonneRole">Ce que je fais</th><th class="ficheColonneConsigne">Consigne pour les élèves</th></tr></thead>`,
+  TETE_TAB: html`<thead><tr><th class="c1">Phase</th><th class="ficheColonneRole">Ce que je fais</th><th class="ficheColonneConsigne">Consigne pour les élèves</th></tr></thead>`,
   /* mise en pages : les blocs sont mesurés à la largeur d'une page A4, puis répartis (le tableau se coupe entre deux phases) */
   pages(fiche) {
     const { avant, lignes, apres } = this.blocs(fiche),
       tab = lignes =>
-        lignes.length ? `<table class="fpTab">${this.TETE_TAB}<tbody>${lignes.join("")}</tbody></table>` : "";
+        lignes.length ? html`<table class="fpTab">${this.TETE_TAB}<tbody>${lignes}</tbody></table>` : "";
     const mesure = el("div");
     mesure.style.cssText = "position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none";
-    mesure.innerHTML =
-      `<style>${A4.CSS}${this.CSS}.fpMes .pageA4{height:auto;overflow:visible}</style>` +
-      `<div class="fpMes">` +
-      `<section class="pageA4">${avant.map(bloc => `<div data-bloc>${bloc}</div>`).join("")}${tab(lignes)}${apres.map(bloc => `<div data-bloc>${bloc}</div>`).join("")}</section></div>`;
+    const styleHtml = `${A4.CSS}${this.CSS}.fpMes .pageA4{height:auto;overflow:visible}`;
+    mesure.innerHTML = html`<style>${html.brut(styleHtml)}</style>\
+<div class="fpMes">\
+<section class="pageA4">${avant.map(bloc => html`<div data-bloc>${bloc}</div>`)}${tab(lignes)}${apres.map(bloc => html`<div data-bloc>${bloc}</div>`)}</section></div>`;
     document.body.append(mesure);
     /** Mesure la hauteur d'un élément. */
     const haut = x => {
@@ -915,7 +902,7 @@ const FichesPrep = {
     const n = pages.length;
     return pages.map((page, i) =>
       A4.page(
-        `${page.join("")}<div class="a4Pied">Fiche de préparation${fiche.titre ? " · " + esc(fiche.titre) : ""}${n > 1 ? ` · page ${i + 1} sur ${n}` : ""}</div>`
+        html`${page}<div class="a4Pied">Fiche de préparation${fiche.titre ? html` · ${fiche.titre}` : ""}${n > 1 ? ` · page ${i + 1} sur ${n}` : ""}</div>`
       )
     );
   },
@@ -923,7 +910,9 @@ const FichesPrep = {
   apercu(zone, fiche) {
     const pages = this.pages(fiche);
     zone.classList.add("a4Zone");
-    zone.innerHTML = `<style>${A4.CSS}${this.CSS}</style><div class="a4Pile">${pages.join("")}</div>`;
+    const styleHtml = A4.CSS + this.CSS,
+      pagesHtml = pages.join("");
+    zone.innerHTML = html`<style>${html.brut(styleHtml)}</style><div class="a4Pile">${html.brut(pagesHtml)}</div>`;
     const pile = $(".a4Pile", zone),
       ajuster = () => {
         if (!pile.isConnected) return zone._ro?.disconnect();

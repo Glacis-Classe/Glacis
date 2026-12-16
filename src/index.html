@@ -164,10 +164,12 @@
 "use strict";   // tout le script en mode strict (lot F de l'audit, 13 novembre 2026)
 /*@@JS@@*/
 </script>
-<!-- pdf.js et son fil (1,7 Mo de texte, lus à la première ouverture d'un PDF) : APRÈS le programme, pour qu'il démarre
-     sans attendre qu'ils soient lus (20 novembre 2026, accueil figé dans l'aperçu de l'iPad) -->
+<!-- pdf.js et son fil (lus à la première ouverture d'un PDF), puis les paquets (pages des applis intégrées, dessins de
+     la banque CP) : APRÈS le programme, pour qu'il démarre sans attendre qu'ils soient lus (20 novembre 2026, accueil
+     figé dans l'aperçu de l'iPad). Le fil et les paquets sont compressés (paquetDeLaPage, coeur/page.js). -->
 <script type="text/plain" id="pdfLib">@@PDFJS@@</script>
-<script type="text/plain" id="pdfWorker">@@PDFWORKER@@</script>
+<script type="text/plain" id="pdfWorker" data-paquet="gzip">@@PDFWORKER@@</script>
+@@PAQUETS@@
 <i id="finPage" hidden></i>
 </body>
 </html>

@@ -10,7 +10,7 @@
      du tableau avec lignages (lignes-modele.js) en sont sortis, sans rien changer ; outils() (273 lignes) est coupé en
      une fonction par partie du dock. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { ICONES, svg } from "../coeur/icones.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
@@ -26,6 +26,9 @@ import { OutilsLignes } from "./outils-lignes.js";
 import { EncreTab } from "./encre-tableaux.js";
 import { HistoTab } from "./historique.js";
 
+/* la tuile d'un outil du dock : du HTML fabriqué ici, posé tel quel */
+const tuileOutilHtml = dessin => tuileOutil(dessin);
+
 /* une action de la barre, en mots ; inactif : le bouton reste à sa place, grisé (il n'y a rien sur quoi agir) */
 const fabriqueAction = (id, contenuHtml, title, actif, inactif) => ({ id, contenuHtml, title, on: actif, inactif });
 /* une action du lexique (charte § 14.2, article 3) : un bouton-icône, son nom dans l'infobulle et pour les lecteurs d'écran */
@@ -34,13 +37,9 @@ const fabriqueIcone = (id, icone, nom, title, actif) => ({ id, icone, nom, title
 /* le bouton d'une action, en haut : un bouton-icône (avec son état enfoncé s'il en a un) ou un bouton en mots */
 function boutonDActionHtml(action) {
   if (!action.icone)
-    return `<button class="btn ac${action.on ? " on" : ""}" id="${action.id}" title="${esc(action.title)}"${action.inactif ? " disabled" : ""}>${action.contenuHtml}</button>`;
-  const enfonce = action.on !== undefined ? ` aria-pressed="${!!action.on}"` : "";
-  return (
-    `<button type="button" class="btnIc ac${action.on ? " on" : ""}" id="${action.id}" ` +
-    `title="${esc(action.title)}" ` +
-    `aria-label="${esc(action.nom)}"${enfonce}>${svg(action.icone)}</button>`
-  );
+    return html`<button class="btn ac${action.on ? " on" : ""}" id="${action.id}" title="${action.title}"${action.inactif ? html` disabled` : ""}>${html.brut(action.contenuHtml)}</button>`;
+  const enfonce = action.on !== undefined ? html` aria-pressed="${!!action.on}"` : "";
+  return html`<button type="button" class="btnIc ac${action.on ? " on" : ""}" id="${action.id}" title="${action.title}" aria-label="${action.nom}"${enfonce}>${html.brut(svg(action.icone))}</button>`;
 }
 
 /* les bornes du nombre mystère selon le rang choisi : dizaines, centaines ou milliers */
@@ -61,19 +60,15 @@ Tableau.declarerPartie({
   outilBlanc: null,
   /* zoom d'un tableau, dans son dock : − pourcentage + ; un clic sur le pourcentage revient à 100 %.
      id : préfixe des boutons (mnp : Numération, geo : Géométrie) ; t : {nom, moins, plus} pour les infobulles */
-  htmlZoom(id, zoom, titre) {
+  zoomHtml(id, zoom, titre) {
     const i = ZOOMS_TAB.indexOf(zoom),
       pourcentage = Math.round(zoom * 100) + " %";
     const boutonZoom = (k, icone, titre, off) =>
-      `<button class="dockBouton" id="${id}${k}" type="button" title="${esc(titre)}" aria-label="${esc(titre)}"${off ? " disabled" : ""}>` +
-      `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${ICONES[icone]}</svg></button>`;
-    return (
-      `<span class="dkSep"></span><span class="dkZoom" role="group" aria-label="${esc(titre.nom)}"><span class="dockZoomBoutons">${boutonZoom("Zm", "zoomMoins", titre.moins, i <= 0)}
-      <button class="dockZoomRevenir" id="${id}Zv" type="button" title="Revenir à 100 ` +
-      `%" aria-label="${esc(titre.nom)} : ${pourcentage} (revenir à 100 ` +
-      `%)">${pourcentage}</button>${boutonZoom("Zp", "zoomPlus", titre.plus, i >= ZOOMS_TAB.length - 1)}</span>` +
-      `<span class="dockLibelle">Zoom</span></span>`
-    );
+      html`<button class="dockBouton" id="${id}${k}" type="button" title="${titre}" aria-label="${titre}"${off ? html` disabled` : ""}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round">${html.brut(ICONES[icone])}</svg></button>`;
+    return html`<span class="dkSep"></span><span class="dkZoom" role="group" aria-label="${titre.nom}"><span class="dockZoomBoutons">${boutonZoom("Zm", "zoomMoins", titre.moins, i <= 0)}
+      <button class="dockZoomRevenir" id="${id}Zv" type="button" title="Revenir à 100 %" aria-label="${titre.nom} : ${pourcentage} (revenir à 100 \
+%)">${pourcentage}</button>${boutonZoom("Zp", "zoomPlus", titre.plus, i >= ZOOMS_TAB.length - 1)}</span><span class="dockLibelle">Zoom</span></span>`;
   },
   /** Branche les boutons de zoom (moins, plus, rétablir). */
   brancherZoom(conteneur, id, action) {
@@ -206,7 +201,7 @@ Tableau.declarerPartie({
                 },
               ]),
         ],
-        apres: Manip.htmlDock(),
+        apres: Manip.zoomDockHtml(),
         brancher: conteneur => Manip.brancherDock(conteneur),
       };
     }
@@ -313,7 +308,7 @@ Tableau.declarerPartie({
       this.majCurseur();
     }
     /* mode TBI/ENI : « Écrire » et « Effacer » (tableaux/encre-tableaux.js) en tête du dock remplacent « Dessiner » */
-    const encre = EncreTab.htmlDock();
+    const encre = EncreTab.dockHtml();
     if (tbi && this.dessin) {
       this.dessin = false;
       this.outil = "main";
@@ -376,87 +371,74 @@ Tableau.declarerPartie({
   dockActionsHaut(options, acts) {
     options?.querySelector(".tbActs")?.remove();
     if (acts.length && options) {
-      options.append(el("span", { class: "tbActs" }, acts.map(boutonDActionHtml).join("")));
+      options.append(el("span", { class: "tbActs" }, html`${acts.map(boutonDActionHtml)}`));
     }
   },
   /* le dock en verre, en bas du tableau (façon Dock d'Apple) : pointeur, cache, dessin, et les outils propres au tableau ;
      la palette de dessin s'ouvre dans le dock, au-dessus. La Numération n'a que ses trois outils de manipulation. */
   dockHtml(outils, propres, enPlus, encre, tbi, teintes) {
     const tuile = (id, nom, dessin, actif, title) =>
-      `<button class="dockOutil${actif ? " on" : ""}" id="${id}" title="${esc(title)}" aria-pressed="${!!actif}">${tuileOutil(dessin)}<span class="dockLibelle">${esc(nom)}</span></button>`;
-    const icone = (nomIcone, label, attrs, actif) =>
-      `<button class="dockBouton${actif ? " on" : ""}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true">${nomIcone}</svg></button>`;
+      html`<button class="dockOutil${actif ? " on" : ""}" id="${id}" title="${title}" aria-pressed="${!!actif}">${html.brut(tuileOutilHtml(dessin))}<span class="dockLibelle">${nom}</span></button>`;
+    const icone = (iconeHtml, label, attrs, actif) =>
+      html`<button class="dockBouton${actif ? " on" : ""}" ${attrs} title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true">${html.brut(iconeHtml)}</svg></button>`;
     const icones = DOCK_ICONES;
-    const boutonEpingle =
-      `<button class="dkEpingle" id="tbEpingle" type="button" aria-pressed="${!!Prefs.lire().dockEpingle}" title="Garder ` +
-      `les outils visibles en bas du tableau" aria-label="Garder les outils visibles en ` +
-      `bas du tableau">${svg("epingle")}</button>`;
+    const boutonEpingle = html`<button class="dkEpingle" id="tbEpingle" type="button" aria-pressed="${!!Prefs.lire().dockEpingle}" title="Garder les outils visibles en bas du tableau"
+      aria-label="Garder les outils visibles en bas du tableau">${html.brut(svg("epingle"))}</button>`;
     /* deux rangées quand on dessine : la palette au-dessus, les outils et les actions dessous (le dock garde la largeur de la plus longue) */
     if (propres)
-      return (
-        `<span class="dkRang">${encre}<span class="dockGroupeOutils" ` +
-        `id="tbActG">${propres.map(propre => tuile(propre.id, propre.nom, propre.dessin, propre.on, propre.title)).join("")}</span>${outils.apres || ""}${boutonEpingle}</span>`
-      );
+      return html`<span class="dkRang">${encre}<span class="dockGroupeOutils"
+        id="tbActG">${propres.map(propre => tuile(propre.id, propre.nom, propre.dessin, propre.on, propre.title))}</span>${outils.apres || ""}${boutonEpingle}</span>`;
     /* la palette de dessin : main, stylo, gomme, puis les couleurs et les épaisseurs */
-    const outilsDuStylo =
+    const outilsDuStylo = [
       icone(
         icones.main,
         "Main : écrire dans les cases, déplacer les étiquettes",
-        'data-o="main"',
+        html`data-o="main"`,
         this.outil === "main"
-      ) +
-      icone(icones.stylo, "Stylo", 'data-o="stylo"', this.outil === "stylo") +
-      icone(icones.gomme, "Gomme", 'data-o="gomme"', this.outil === "gomme");
-    const echantillons = teintes
-      .map(
-        teinte =>
-          `<button class="echantillonCouleur${this.couleur === teinte ? " on" : ""}" data-couleur-choix="${teinte}" ` +
-          `style="--sw:${teinte}" title="Couleur" aria-label="Couleur"></button>`
-      )
-      .join("");
+      ),
+      icone(icones.stylo, "Stylo", html`data-o="stylo"`, this.outil === "stylo"),
+      icone(icones.gomme, "Gomme", html`data-o="gomme"`, this.outil === "gomme"),
+    ];
+    const echantillons = teintes.map(
+      teinte =>
+        html`<button class="echantillonCouleur${this.couleur === teinte ? " on" : ""}" data-couleur-choix="${teinte}" style="--sw:${teinte}" title="Couleur" aria-label="Couleur"></button>`
+    );
     /* les outils de tous les tableaux : pointeur, cache et (hors mode TBI) dessin */
-    const tuilesCommunes =
+    const tuilesCommunes = [
       tuile(
         "tbPtr",
         "Pointeur",
         icones.pointeur,
         this.pointeur,
         "Pointeur géant : un gros rond suit la souris pour montrer un endroit à la classe"
-      ) +
+      ),
       tuile(
         "tbRid",
         "Cache",
         icones.cache,
         this.rideau,
         "Cache coulissant : masque le bas du tableau, à faire glisser pour découvrir"
-      ) +
-      (tbi ? "" : tuile("tbDes", "Dessiner", icones.dessin, this.dessin, "Stylo, gomme, couleurs"));
-    return (
-      `${
-        this.dessin
-          ? `<span class="dkPal">
+      ),
+      tbi ? "" : tuile("tbDes", "Dessiner", icones.dessin, this.dessin, "Stylo, gomme, couleurs"),
+    ];
+    const palette = this.dessin
+      ? html`<span class="dkPal">
         ${outilsDuStylo}<span class="dockPointe"></span>
         ${echantillons}<span class="dockPointe"></span>
-        ${[3, 6, 12]
-          .map(
-            epaisseur =>
-              `<button class="dockBouton ep${this.epaisseur === epaisseur ? " on" : ""}" data-epaisseur-trait="${epaisseur}" title="Épaisseur" aria-label="Épaisseur">` +
-              `<i style="width:${epaisseur + 3}px;height:${epaisseur + 3}px"></i></button>`
-          )
-          .join("")}</span>`
-          : ""
-      }
-      <span class="dkRang">${encre}<span class="dockGroupeOutils" ` +
-      `id="tbActG">${tuilesCommunes}</span>
-      ${
-        enPlus.length
-          ? `<span class="dkSep"></span><span class="dockGroupeOutils" role="group" aria-label="Outils ` +
-            `du ` +
-            `tableau">${enPlus.map(enPlu => tuile(enPlu.id, enPlu.nom, enPlu.dessin, enPlu.on, enPlu.title)).join("")}</span>`
-          : ""
-      }
-      ${boutonEpingle}</span>`
-    );
+        ${[3, 6, 12].map(
+          epaisseur =>
+            html`<button class="dockBouton ep${this.epaisseur === epaisseur ? " on" : ""}" data-epaisseur-trait="${epaisseur}" title="Épaisseur" aria-label="Épaisseur"><i
+              style="width:${epaisseur + 3}px;height:${epaisseur + 3}px"></i></button>`
+        )}</span>`
+      : "";
+    const outilsEnPlus = enPlus.length
+      ? html`<span class="dkSep"></span><span class="dockGroupeOutils" role="group" aria-label="Outils du \
+tableau">${enPlus.map(enPlu => tuile(enPlu.id, enPlu.nom, enPlu.dessin, enPlu.on, enPlu.title))}</span>`
+      : "";
+    return html`${palette}
+      <span class="dkRang">${encre}<span class="dockGroupeOutils" id="tbActG">${tuilesCommunes}</span>
+      ${outilsEnPlus}
+      ${boutonEpingle}</span>`;
   },
   /* le dock est caché tout en bas de l'écran : seule dépasse une petite lèvre de verre.
      Quand la souris arrive sur la lèvre, le dock en jaillit ; il y rentre peu après le départ de la souris.

@@ -30,11 +30,13 @@ const ModeLeger = {
   actif() {
     return this.choix() === true;
   },
-  /** Allume ou éteint le mode léger. */
+  /** Allume ou éteint le mode léger. @param {boolean} actif */
   regler(actif) {
     try {
       localStorage.setItem(this.cle, actif ? "1" : "0");
-    } catch {}
+    } catch {
+      // stockage du navigateur refusé (navigation privée) : le mode léger vaut pour cette séance seulement
+    }
     this.appliquer();
   },
   appliquer() {
@@ -60,7 +62,10 @@ const ModeLeger = {
      appel à animate devrait demander le mode léger. build/couches-autorisees.txt la garde, et elle seule. */
   const animer = Element.prototype.animate;
   /** Remplace les animations par un changement immédiat en mode léger. */
-  Element.prototype.animate = function (images, options) {
+  Element.prototype.animate = function (
+    /** @type {Keyframe[] | PropertyIndexedKeyframes | null} */ images,
+    /** @type {number | KeyframeAnimationOptions} */ options
+  ) {
     if (document.body?.classList.contains("leger")) {
       const reglages = typeof options === "number" ? {} : { ...(options || {}) };
       reglages.duration = 0;

@@ -8,7 +8,7 @@
    Pourquoi ainsi : sorti de actions.js, sans rien changer : la saisie d'une ligne
      (editerBulleLigne, 91 lignes) et la bulle (rendreBulle, 82 lignes) sont coupées en fin de saisie, touches, coin de
      taille. Membres ajoutés à Tableau par declarerPartie. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { Tableau } from "./tableaux.js";
@@ -87,7 +87,7 @@ Tableau.declarerPartie({
     };
   },
   /* le texte écrit sur les lignes (la réglure est le fond CSS du corps de la bulle) ; ed : ligne en cours de saisie */
-  svgBulle(e, edition = null) {
+  svgBulleHtml(e, edition = null) {
     const geometrie = this.geoBulle(e),
       n = Math.max(1, e.lignes || 1),
       lignes = (e.texte || "").split("\n");
@@ -136,9 +136,12 @@ Tableau.declarerPartie({
     corps.append(champ);
     element.classList.add("saisie");
     const suivi = { fini: false };
+    // redessine les lignes d'écriture avec le texte en cours de frappe
     const rendre = () => {
       if (!suivi.fini)
-        corps.querySelector("svg").outerHTML = this.svgBulle(e, { n, texte: champ.value, caret: champ.selectionStart });
+        corps.querySelector("svg").outerHTML = html.brut(
+          this.svgBulleHtml(e, { n, texte: champ.value, caret: champ.selectionStart })
+        );
     };
     const surSel = () => {
       if (document.activeElement === champ) rendre();
@@ -180,7 +183,7 @@ Tableau.declarerPartie({
       const corps = element.querySelector(".tbBulleCorps");
       corps.style.height = geometrie.haut(e.lignes) + "px";
     }
-    corps.querySelector("svg").outerHTML = this.svgBulle(e);
+    corps.querySelector("svg").outerHTML = html.brut(this.svgBulleHtml(e));
     /* la ligne suivante s'ouvre tout de suite : une frappe rapide ne part pas dans les raccourcis de l'appli */
     if (suite != null) this.editerBulleLigne(element, e, suite);
   },
@@ -221,13 +224,13 @@ Tableau.declarerPartie({
       n = Math.max(1, e.lignes || 1);
     element.style.width = (e.largeur || 34) + "rem";
     // la bulle : barre de déplacement avec ses boutons (écriture plus petite, plus grande, fermer), lignes d'écriture, poignée de taille
-    element.innerHTML =
-      `<div class="tbBulleTete" title="Déplacer la bulle"><span class="tbBulleGrip" aria-hidden="true"></span><span class="tbBulleBtns">
-        <button type="button" data-bulle-action="moins" title="Écriture plus petite" aria-label="Écriture plus petite">A−</button>` +
-      `<button type="button" data-bulle-action="plus" title="Écriture plus grande" aria-label="Écriture plus grande">A+</button>
-        <button type="button" class="tbBulleX" data-bulle-action="x" title="Fermer la bulle" aria-label="Fermer la bulle">${svg("fermer")}</button></span></div>
-      <div class="tbBulleCorps lg-${this.reglureBulles()}" tabindex="0" role="button" aria-label="Écrire dans ` +
-      `la bulle" style="--ls:${geometrie.R}px;height:${geometrie.haut(n)}px">${this.svgBulle(e)}</div>
+    element.innerHTML = html`<div class="tbBulleTete" title="Déplacer la bulle"><span class="tbBulleGrip" aria-hidden="true"></span><span class="tbBulleBtns">
+        <button type="button" data-bulle-action="moins" title="Écriture plus petite"
+          aria-label="Écriture plus petite">A−</button><button type="button" data-bulle-action="plus"
+          title="Écriture plus grande" aria-label="Écriture plus grande">A+</button>
+        <button type="button" class="tbBulleX" data-bulle-action="x" title="Fermer la bulle" aria-label="Fermer la bulle">${html.brut(svg("fermer"))}</button></span></div>
+      <div class="tbBulleCorps lg-${this.reglureBulles()}" tabindex="0" role="button" aria-label="Écrire dans la bulle"
+        style="--ls:${geometrie.R}px;height:${geometrie.haut(n)}px">${html.brut(this.svgBulleHtml(e))}</div>
       <span class="tbBulleTaille" title="Agrandir ou rapetisser la bulle (largeur et nombre de lignes)" aria-hidden="true"></span>`;
     const corps = $(".tbBulleCorps", element);
     // clic sur une ligne : on écrit à cet endroit ; Entrée ou Espace au clavier : sur la première ligne
@@ -291,7 +294,7 @@ Tableau.declarerPartie({
         );
         element.style.width = w + "px";
         corps.style.height = geometrie.haut(k) + "px";
-        corps.querySelector("svg").outerHTML = this.svgBulle({ ...e, lignes: k });
+        corps.querySelector("svg").outerHTML = html.brut(this.svgBulleHtml({ ...e, lignes: k }));
       };
       /** Termine l'étirement et enregistre la nouvelle taille. */
       const fin = mouvement => {
@@ -300,7 +303,7 @@ Tableau.declarerPartie({
         if (mouvement.type === "pointercancel") {
           element.style.width = largeurDepart + "px";
           corps.style.height = geometrie.haut(tailleDepart) + "px";
-          corps.querySelector("svg").outerHTML = this.svgBulle(e);
+          corps.querySelector("svg").outerHTML = html.brut(this.svgBulleHtml(e));
           return;
         }
         this.regBlanc(objets => {
@@ -320,21 +323,17 @@ Tableau.declarerPartie({
      textes en cursive */
   optionsBlanc(conteneur, etat) {
     const reglure = this.reglureBulles(etat);
-    conteneur.innerHTML =
-      `<label title="Bulles d'écriture et textes en cursive : au CP, les majuscules ` +
-      `s'écrivent en bâtons ; ensuite, en cursive">Niveau <select id="tableauxNiveauEcritureBlanc">${Object.entries(
-        Ecriture.NIVEAUX
-      )
-        .map(
-          ([cle, texte]) =>
-            `<option value="${cle}"${Ecriture.niveau() === cle ? " selected" : ""}>${esc(texte)}</option>`
-        )
-        .join("")}</select></label>
-        <label title="Lignes des bulles d'écriture, comme sur le tableau avec lignages">Réglure <select id="tableauxReglureBlanc">${Object.entries(
-          REGLURES_BULLE
-        )
-          .map(([cle, valeur]) => `<option value="${cle}"${reglure === cle ? " selected" : ""}>${valeur}</option>`)
-          .join("")}</select></label>`;
+    const niveaux = Object.entries(Ecriture.NIVEAUX).map(
+      ([cle, texte]) =>
+        html`<option value="${cle}"${Ecriture.niveau() === cle ? html` selected` : ""}>${texte}</option>`
+    );
+    const reglures = Object.entries(REGLURES_BULLE).map(
+      ([cle, valeur]) => html`<option value="${cle}"${reglure === cle ? html` selected` : ""}>${valeur}</option>`
+    );
+    conteneur.innerHTML = html`<label
+      title="Bulles d'écriture et textes en cursive : au CP, les majuscules s'écrivent en bâtons ; ensuite, en cursive"
+      >Niveau <select id="tableauxNiveauEcritureBlanc">${niveaux}</select></label>
+        <label title="Lignes des bulles d'écriture, comme sur le tableau avec lignages">Réglure <select id="tableauxReglureBlanc">${reglures}</select></label>`;
     $("#tableauxNiveauEcritureBlanc", conteneur).onchange = evenement => {
       Ecriture.regler(evenement.target.value);
       this.fond(this.prefs());

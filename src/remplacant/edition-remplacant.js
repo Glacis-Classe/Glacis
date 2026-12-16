@@ -17,7 +17,7 @@ import { Edition, EDITION, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
 import { demarre, toutRafraichir } from "../coeur/application.js";
 import { retirerVisite } from "../coeur/visites.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
 import { changerDefaut, DEFAUTS, Store } from "../coeur/stockage.js";
@@ -30,6 +30,15 @@ import { Classe } from "../eleves/classe.js";
 import { Remplacant } from "./mode-remplacant.js";
 import { Rappels } from "../entete/rappels.js";
 
+/* l'accueil de l'édition Remplaçant : aucune donnée de classe dans cette page */
+const SANS_DONNEES_DE_CLASSE =
+  "elle ne contient aucune donnée de classe. Tout ce que vous tapez reste sur cet ordinateur (ou dans le dossier " +
+  "« Données » de la clé, si vous le choisissez dans Réglages).";
+/* les deux choix de « Je suis remplaçant·e » sur une page sans classe */
+const CHOIX_MODE_DE_LA_CLASSE = "Mode remplaçant de la classe : la journée, la notice et les outils de l'enseignant·e.";
+const CHOIX_VERSION_REMPLACANT =
+  "Version remplaçant, sans données de classe : vos prénoms, programmes et réglages restent à part, sur cet " +
+  "ordinateur ou dans le dossier de votre choix.";
 /** L'édition « Remplaçant » : `EditionRemp.actif` dit si la page est cette édition ; `choisir()` traite le bouton «
  *  Je suis remplaçant·e » ; `accueil()` demande les prénoms ; `nouvelleClasse()` remet la classe à zéro ; `EDT` est
  *  la journée type du remplaçant. */
@@ -61,14 +70,14 @@ const EditionRemp = {
     if (!force && (eleves().length || sessionStorage.getItem("mcrAccueil"))) return;
     try {
       sessionStorage.setItem("mcrAccueil", "1");
-    } catch {}
+    } catch {
+      // stockage de session refusé (navigation privée stricte) : l'accueil reviendra simplement à la prochaine page
+    }
     const reponse = await Dialogue.ouvrir(
-      `<h3>Bienvenue !</h3>
-      <p>Cette version de <b>Glacis</b> est faite pour les <b>remplacements</b> : elle ne contient aucune ` +
-        `donnée de classe. Tout ce que vous tapez reste sur cet ordinateur (ou dans le dossier « Données » de la clé, ` +
-        `si vous le choisissez dans Réglages).</p>
-      <label><b>Prénoms des élèves</b> (facultatif : pour le tirage au sort et les groupes)<br>` +
-        `<textarea id="champPrenomsRemplacant" rows="7" style="width:100%" placeholder="Un prénom par ligne, ou séparés par des virgules">${esc(eleves().join("\n"))}</textarea></label>
+      html`<h3>Bienvenue !</h3>
+      <p>Cette version de <b>Glacis</b> est faite pour les <b>remplacements</b> : ${SANS_DONNEES_DE_CLASSE}</p>
+      <label><b>Prénoms des élèves</b> (facultatif : pour le tirage au sort et les groupes)<br><textarea
+        id="champPrenomsRemplacant" rows="7" style="width:100%" placeholder="Un prénom par ligne, ou séparés par des virgules">${eleves().join("\n")}</textarea></label>
       <p class="small">Le programme de la journée : onglet Accueil, bouton « ✎ Programme du jour ». Un cahier journal Word (.docx) peut y être importé.</p>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Plus tard</button><button class="btn actionPrincipale" data-ok>Commencer</button></div>`,
       (dialogue, fermer) => {
@@ -100,14 +109,13 @@ const EditionRemp = {
     if (this.actif || !REMPLACANT_DISPONIBLE || AppliBureau.actif || eleves().length || Store.dir)
       return Remplacant.demarrer(); // édition Remplaçant hors 6.0 : le mode remplaçant de la classe seulement
     const reponse = await Dialogue.ouvrir(
-      `<h3>Je suis remplaçant·e</h3>
+      html`<h3>Je suis remplaçant·e</h3>
       <p>Cette page ne contient pas encore de classe.</p>
       <div class="edChoix">
-        <button class="btn" data-choix-fonctionnement="classe"><b>Je remplace dans cette classe</b>` +
-        `<span>Mode remplaçant de la classe : la journée, la notice et les outils de l'enseignant·e.</span></button>
-        <button class="btn" data-choix-fonctionnement="remp">` +
-        `<b>J'utilise cette page pour mes remplacements</b>` +
-        `<span>Version remplaçant, sans données de classe : vos prénoms, programmes et réglages restent à part, sur cet ordinateur ou dans le dossier de votre choix.</span></button>
+        <button class="btn" data-choix-fonctionnement="classe"><b>Je remplace dans cette classe</b><span
+          >${CHOIX_MODE_DE_LA_CLASSE}</span></button>
+        <button class="btn" data-choix-fonctionnement="remp"><b>J'utilise cette page pour mes remplacements</b><span
+          >${CHOIX_VERSION_REMPLACANT}</span></button>
       </div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button></div>`,
       (dialogue, fermer) => {
@@ -148,7 +156,7 @@ if (EditionRemp.actif) {
     if (titre && !titre.querySelector(".mentionRemplacant"))
       (titre.querySelector("small") || titre).insertAdjacentHTML(
         "beforeend",
-        ' <span class="mentionRemplacant">remplaçant</span>'
+        html` <span class="mentionRemplacant">remplaçant</span>`
       );
     const boutonDossier = $("#btnStartDossier");
     if (boutonDossier) boutonDossier.textContent = "Choisir le dossier « Données »";
@@ -190,7 +198,7 @@ if (EditionRemp.actif) {
   Crochets.sur("journee:rendu", etat => {
     if (etat.type === "apres" && !etat.apercu)
       $("#nowHint").innerHTML =
-        `<span class="small">Bonne fin de journée ! « ◀ Revenir à la dernière activité » si besoin.</span>`;
+        html`<span class="small">Bonne fin de journée ! « ◀ Revenir à la dernière activité » si besoin.</span>`;
   });
   /* au démarrage : l'accueil (prénoms) une fois par session */
   {

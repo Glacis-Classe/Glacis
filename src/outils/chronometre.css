@@ -1,6 +1,10 @@
 /* Chronomètre : carte, chiffres, boutons.
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --chronometre-vert: #1d8a4b;
+}
 /* chronomètre */
 #p-chrono > .pbody {
   container-type: size;
@@ -42,7 +46,7 @@
   color: var(--muted);
 }
 .chronometreCarte.chronometreEnMarche .chNum {
-  color: #1d8a4b;
+  color: var(--chronometre-vert);
 }
 .chronometreCarte.pause .chNum {
   color: #d9601f;
@@ -98,5 +102,5 @@
   font-size: 0.8em;
 }
 .chTours li.best {
-  color: #1d8a4b;
+  color: var(--chronometre-vert);
 }

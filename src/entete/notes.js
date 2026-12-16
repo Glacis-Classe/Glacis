@@ -10,7 +10,7 @@
      l'Accueil).
    Pourquoi ainsi : l'éditeur est coupé en méthodes (formulaire, lecture, liste, options, actions) qui se passent le
      brouillon (x) : il se redessine entier à chaque changement (refaire), et la saisie est relue avant (lireFormulaire). */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -38,34 +38,36 @@ const QUAND_DU_RAPPEL = [
   ["semaine", "Chaque semaine"],
   ["classe", "Chaque jour de classe"],
 ];
-/* l'onglet, en archives : le bandeau qui explique les archives et ramène aux notes */
+/* l'onglet, en archives : le bandeau qui explique les archives et ramène aux notes (la page ferme le bloc : fermerArchivesHtml) */
 function enTeteDesArchivesHtml() {
   const explication =
     "elles n'allument plus le « ! » ; la flèche de retour sur une note pour la remettre avec les autres";
-  return (
-    `<div class="ntArchZ"><div class="ntArchH"><b>${svg("archives", "iconeSvg iconeDansTexte")}Notes archivées</b>` +
-    `<span class="small">${explication}</span><button class="btn mini" data-ntretour>${svg("annuler")} Revenir aux notes</button></div>`
-  );
+  const titre = html`<div class="ntArchZ"><div class="ntArchH"><b>${html.brut(svg("archives", "iconeSvg iconeDansTexte"))}Notes archivées</b>`;
+  const retour = html`<span class="small">${explication}</span><button class="btn mini" data-ntretour>${html.brut(svg("annuler"))} Revenir aux notes</button></div>`;
+  return html`${titre}${retour}`;
 }
+/* l'onglet, en archives : la fin du bloc ouvert par le bandeau */
+const fermerArchivesHtml = html.brut("</div>");
 /* l'onglet : les notes à cocher aujourd'hui (celles dont le rappel visuel tombe ce jour) */
 function aNePasOublierHtml(duJour) {
   // une case par note du jour, cochée si elle est déjà faite
   const ligne = ({ x, e: etat }) => {
     const fait = etat === "fait";
-    return (
-      `<label class="ligneRappel note${fait ? " fait" : ""}"><input type="checkbox" data-cocher="${x.id}"${fait ? " checked" : ""}>` +
-      `<span class="texteRappel">${esc(Rappels.libelle(x))}</span></label>`
-    );
+    const debut = html`<label class="ligneRappel note${fait ? " fait" : ""}"><input type="checkbox" data-cocher="${x.id}"${fait && html` checked`}>`;
+    return html`${debut}<span class="texteRappel">${Rappels.libelle(x)}</span></label>`;
   };
-  return `<div class="ntAuj"><b>À ne pas oublier aujourd'hui</b>${duJour.map(ligne).join("")}</div>`;
+  return html`<div class="ntAuj"><b>À ne pas oublier aujourd'hui</b>${duJour.map(ligne)}</div>`;
 }
 /* une carte en liste à cocher : ses 12 premiers éléments, puis combien il en reste */
 function listeDeLaCarteHtml(x) {
-  const element = (item, indice) =>
-    `<li class="${item.ok ? "ok" : ""}"><label class="elementCochableNote">` +
-    `<input type="checkbox" data-element-liste="${x.id}|${indice}"${item.ok ? " checked" : ""}> <span>${esc(item.texte)}</span></label></li>`;
-  const reste = x.items.length > 12 ? `<li class="small">… ${x.items.length - 12} de plus</li>` : "";
-  return `<ul class="ntItems">${x.items.slice(0, 12).map(element).join("")}${reste}</ul>`;
+  /* un élément : sa case à cocher et son texte */
+  const element = (item, indice) => {
+    const debut = html`<li class="${item.ok ? "ok" : ""}"><label class="elementCochableNote">`;
+    const caseACocher = html`<input type="checkbox" data-element-liste="${x.id}|${indice}"${item.ok && html` checked`}>`;
+    return html`${debut}${caseACocher} <span>${item.texte}</span></label></li>`;
+  };
+  const reste = x.items.length > 12 ? html`<li class="small">… ${x.items.length - 12} de plus</li>` : "";
+  return html`<ul class="ntItems">${x.items.slice(0, 12).map(element)}${reste}</ul>`;
 }
 /* une carte : la pastille du rappel visuel (allumée aujourd'hui, ou déjà faite) */
 function pastilleDuRappelHtml(x, etat) {
@@ -73,53 +75,56 @@ function pastilleDuRappelHtml(x, etat) {
   if (etat === "actif") classe = " on";
   else if (etat === "fait") classe = " fait";
   const fait = etat === "fait" ? " · fait" : "";
-  return `<span class="pastilleRappelNote${classe}" title="Rappel visuel : le « ! » devient jaune ces jours-là">🔔 ${esc(Rappels.resume(x))}${fait}</span>`;
+  return html`<span class="pastilleRappelNote${classe}" title="Rappel visuel : le « ! » devient jaune ces jours-là">🔔 ${Rappels.resume(x)}${fait}</span>`;
 }
 /* une carte : épingler, archiver (ou sortir des archives), supprimer */
 function boutonsDeLaCarteHtml(x) {
   const infoEpingle = x.epingle ? "Désépingler" : "Épingler en haut";
   const infoArchive = x.archive ? "Sortir des archives" : "Archiver";
-  return `<span class="ntAct"><button class="boutonActionNote${x.epingle ? " on" : ""}" data-epingler="${x.id}" title="${infoEpingle}">${svg("epingle")}</button>
-        <button class="boutonActionNote" data-archiver="${x.id}" title="${infoArchive}">${svg(x.archive ? "annuler" : "archives")}</button>
-        <button class="boutonActionNote" data-nsup="${x.id}" title="Supprimer">${svg("corbeille")}</button></span>`;
+  return html`<span class="ntAct"><button class="boutonActionNote${x.epingle ? " on" : ""}" data-epingler="${x.id}" title="${infoEpingle}">${html.brut(svg("epingle"))}</button>
+        <button class="boutonActionNote" data-archiver="${x.id}" title="${infoArchive}">${html.brut(svg(x.archive ? "annuler" : "archives"))}</button>
+        <button class="boutonActionNote" data-nsup="${x.id}" title="Supprimer">${html.brut(svg("corbeille"))}</button></span>`;
 }
 /* l'éditeur d'une liste à cocher : une ligne par élément (case, texte, retirer), puis « ＋ Élément » */
 function elementsDeLaListeHtml(x) {
-  const element = (item, indice) =>
-    `<div class="ntLiR"><input type="checkbox" data-iok="${indice}"${item.ok ? " checked" : ""}>` +
-    `<input type="text" data-element-liste="${indice}" value="${esc(item.texte)}" placeholder="Élément de la liste" maxlength="200">` +
-    `<button class="btn mini" data-isup="${indice}" title="Retirer">${svg("fermer")}</button></div>`;
-  return `<div class="listeElementsNote">${x.items.map(element).join("")}
+  /* un élément : case, texte, retirer */
+  const element = (item, indice) => {
+    const caseACocher = html`<div class="ntLiR"><input type="checkbox" data-iok="${indice}"${item.ok && html` checked`}>`;
+    const texte = html`<input type="text" data-element-liste="${indice}" value="${item.texte}" placeholder="Élément de la liste" maxlength="200">`;
+    return html`${caseACocher}${texte}<button class="btn mini" data-isup="${indice}" title="Retirer">${html.brut(svg("fermer"))}</button></div>`;
+  };
+  return html`<div class="listeElementsNote">${x.items.map(element)}
           <button class="btn mini" id="ntAddI">＋ Élément</button></div>`;
 }
 /* l'éditeur : une pastille par couleur de note */
 function couleursHtml(x) {
-  const pastille = ([teinte, nomCouleur]) =>
-    `<button class="pastilleCouleurNote${(x.couleur || "") === teinte ? " on" : ""}" data-coul="${teinte}" ` +
-    `style="--c:${teinte || "#fff"}" title="${nomCouleur}" aria-label="${nomCouleur}"></button>`;
-  return `<span class="ntCoul" role="group" aria-label="Couleur">${NT_COULEURS.map(pastille).join("")}</span>`;
+  const pastille = ([teinte, nomCouleur]) => {
+    const debut = html`<button class="pastilleCouleurNote${(x.couleur || "") === teinte ? " on" : ""}" data-coul="${teinte}" `;
+    return html`${debut}style="--c:${teinte || "#fff"}" title="${nomCouleur}" aria-label="${nomCouleur}"></button>`;
+  };
+  return html`<span class="ntCoul" role="group" aria-label="Couleur">${NT_COULEURS.map(pastille)}</span>`;
 }
 /* l'éditeur, « Un jour précis » : la date, les raccourcis (aujourd'hui, demain…), « rester en jaune » */
 function jourPrecisHtml(x) {
   const jour = x.date || texteDeLaDate(maintenant());
   const raccourci = ([libelle, valeur]) =>
-    `<button class="btn mini${jour === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${esc(libelle)}</button>`;
-  const coche = x.garder === false ? "" : " checked";
-  return `<div class="rpJour"><label>Le <input type="date" id="rpDate" value="${esc(jour)}"></label>
-          <span class="boutonsSegmentes">${Rappels.raccourcis().map(raccourci).join("")}</span></div>
+    html`<button class="btn mini${jour === valeur ? " on" : ""}" data-jour-rapide="${valeur}">${libelle}</button>`;
+  const coche = x.garder === false ? "" : html` checked`;
+  return html`<div class="rpJour"><label>Le <input type="date" id="rpDate" value="${jour}"></label>
+          <span class="boutonsSegmentes">${Rappels.raccourcis().map(raccourci)}</span></div>
           <label class="caseACocher"><input type="checkbox" id="rpGarder"${coche}> si elle n'est pas cochée ce jour-là, rester en jaune les jours suivants</label>`;
 }
 /* l'éditeur, « Chaque semaine » : une case par jour de classe */
 function joursDuRappelHtml(x) {
   const jour = ([j, nomDuJour]) =>
-    `<label class="caseACocher"><input type="checkbox" data-jour-semaine="${j}"${(x.jours || []).includes(j) ? " checked" : ""}> ${nomDuJour}</label>`;
-  return `<div class="joursSemaineRappel">${RP_JOURS.map(jour).join("")}</div>`;
+    html`<label class="caseACocher"><input type="checkbox" data-jour-semaine="${j}"${(x.jours || []).includes(j) && html` checked`}> ${nomDuJour}</label>`;
+  return html`<div class="joursSemaineRappel">${RP_JOURS.map(jour)}</div>`;
 }
 /* l'éditeur : le rappel visuel déplié (quand il revient, puis le jour ou les jours) */
 function rappelVisuelHtml(x) {
   const quand = ([cle, libelle]) =>
-    `<button class="btn${x.quand === cle ? " on" : ""}" data-quand="${cle}">${esc(libelle)}</button>`;
-  return `<div class="ntRpO"><div class="boutonsSegmentes">${QUAND_DU_RAPPEL.map(quand).join("")}</div>
+    html`<button class="btn${x.quand === cle ? " on" : ""}" data-quand="${cle}">${libelle}</button>`;
+  return html`<div class="ntRpO"><div class="boutonsSegmentes">${QUAND_DU_RAPPEL.map(quand)}</div>
         ${x.quand === "date" ? jourPrecisHtml(x) : ""}
         ${x.quand === "semaine" ? joursDuRappelHtml(x) : ""}</div>`;
 }
@@ -127,11 +132,9 @@ function rappelVisuelHtml(x) {
 function boutonsDuBasHtml(nouveau) {
   const supprimer = nouveau
     ? ""
-    : `<button class="btn danger" id="boutonSupprimerNote">Supprimer</button><span style="flex:1"></span>`;
-  const annulerEnregistrer =
-    `<button class="btn" id="boutonAnnulerNote">Annuler</button>` +
-    `<button class="btn actionPrincipale" id="boutonEnregistrerNote">Enregistrer</button>`;
-  return `<div class="boutonsDialogue">${supprimer}${annulerEnregistrer}</div>`;
+    : html`<button class="btn danger" id="boutonSupprimerNote">Supprimer</button><span style="flex:1"></span>`;
+  const annulerEnregistrer = html`<button class="btn" id="boutonAnnulerNote">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerNote">Enregistrer</button>`;
+  return html`<div class="boutonsDialogue">${supprimer}${annulerEnregistrer}</div>`;
 }
 /* avant d'enregistrer : retire les blancs en trop et les éléments vides de la liste */
 function nettoyerLaNote(x, liste) {
@@ -228,40 +231,39 @@ const Notes = {
     let explication = AUCUNE_NOTE;
     if (requete) explication = "Aucune note ne contient ce texte.";
     if (this.archives) explication = "Aucune note archivée.";
-    return `${this.barreHtml(nombreArch)}
+    return html`${this.barreHtml(nombreArch)}
       ${this.archives ? enTeteDesArchivesHtml() : ""}
       ${!this.archives && auj.length ? aNePasOublierHtml(auj) : ""}
       ${epinglees.length ? this.epingleesHtml(epinglees, autres, jourIso) : ""}
-      <div class="ntGrille">${autres.map(autre => this.carte(autre, jourIso)).join("")}</div>
-      ${vis.length ? "" : `<p class="small ntVide">${explication}</p>`}${this.archives ? "</div>" : ""}`;
+      <div class="ntGrille">${autres.map(autre => this.carte(autre, jourIso))}</div>
+      ${vis.length ? "" : html`<p class="small ntVide">${explication}</p>`}${this.archives ? fermerArchivesHtml : ""}`;
   },
   /* la barre du haut : nouvelle note, nouvelle liste, recherche, archives (avec leur nombre) */
   barreHtml(nombreArch) {
-    const nouvelles =
-      `<button class="btn actionPrincipale" data-ntnv>＋ Nouvelle note</button>` +
-      `<button class="btn" data-ntnv="liste" title="Nouvelle liste à cocher">${svg("coche")} Liste</button>`;
-    const archives =
-      `<button class="btn mini${this.archives ? " on" : ""}" id="ntArch" title="Voir les notes archivées">` +
-      `${svg("archives", "iconeSvg iconeDansTexte")}Archives${nombreArch ? ` (${nombreArch})` : ""}</button>`;
-    return `<div class="ntBar">${nouvelles}
-        <input type="search" id="champRechercheNotes" placeholder="Rechercher dans les notes" value="${esc(this.recherche)}">
+    const nouvelle = html`<button class="btn actionPrincipale" data-ntnv>＋ Nouvelle note</button>`;
+    const liste = html`<button class="btn" data-ntnv="liste" title="Nouvelle liste à cocher">${html.brut(svg("coche"))} Liste</button>`;
+    const debutArchives = html`<button class="btn mini${this.archives ? " on" : ""}" id="ntArch" title="Voir les notes archivées">`;
+    const iconeArchives = html.brut(svg("archives", "iconeSvg iconeDansTexte"));
+    const archives = html`${debutArchives}${iconeArchives}Archives${nombreArch ? ` (${nombreArch})` : ""}</button>`;
+    return html`<div class="ntBar">${nouvelle}${liste}
+        <input type="search" id="champRechercheNotes" placeholder="Rechercher dans les notes" value="${this.recherche}">
         ${archives}</div>`;
   },
   /* les notes épinglées, en premier, puis le titre « Autres » s'il en reste */
   epingleesHtml(epinglees, autres, jourIso) {
-    const cartes = epinglees.map(epinglee => this.carte(epinglee, jourIso)).join("");
-    const titreAutres = autres.length ? `<div class="ntSec">Autres</div>` : "";
-    return `<div class="ntSec">📌 Épinglées</div><div class="ntGrille">${cartes}</div>${titreAutres}`;
+    const cartes = epinglees.map(epinglee => this.carte(epinglee, jourIso));
+    const titreAutres = autres.length ? html`<div class="ntSec">Autres</div>` : "";
+    return html`<div class="ntSec">📌 Épinglées</div><div class="ntGrille">${cartes}</div>${titreAutres}`;
   },
   /** Dessine la carte d'une note : titre, texte ou liste à cocher, rappel et boutons. */
   carte(x, jourIso) {
     const e = Rappels.etat(x);
     let corps = "";
     if (x.items?.length) corps = listeDeLaCarteHtml(x);
-    else if (x.texte) corps = `<div class="texteCarteNote">${esc(x.texte)}</div>`;
+    else if (x.texte) corps = html`<div class="texteCarteNote">${x.texte}</div>`;
     const style = x.couleur ? `--ntc:${x.couleur}` : "";
-    const enTete = x.titre ? `<b class="ntT">${esc(x.titre)}</b>` : "";
-    return `<div class="carteNote${e === "actif" ? " rpOn" : ""}" data-note-identifiant="${x.id}" style="${style}" tabindex="0" title="Cliquer pour modifier">
+    const enTete = x.titre ? html`<b class="ntT">${x.titre}</b>` : "";
+    return html`<div class="carteNote${e === "actif" ? " rpOn" : ""}" data-note-identifiant="${x.id}" style="${style}" tabindex="0" title="Cliquer pour modifier">
       ${enTete}${corps}
       ${this.aRappel(x) ? pastilleDuRappelHtml(x, e) : ""}
       ${boutonsDeLaCarteHtml(x)}</div>`;
@@ -408,17 +410,16 @@ const Notes = {
   htmlEditeur(x, nouveau, liste) {
     const contenuHtml = liste
       ? elementsDeLaListeHtml(x)
-      : `<textarea id="champTexteNote" rows="6" placeholder="Créer une note…">${esc(x.texte || "")}</textarea>`;
-    const caseRappel =
-      `<label class="caseACocher ntRpCk"><input type="checkbox" id="caseRappelNote"${this.aRappel(x) ? " checked" : ""}> ` +
-      `🔔 Rappel visuel : le « ! » devient jaune ce jour-là, jusqu'à ce que la note soit cochée</label>`;
-    return `<div class="panneauEnColonne formulaireRappel editionNote" style="${x.couleur ? `--ntc:${x.couleur}` : ""}">
+      : html`<textarea id="champTexteNote" rows="6" placeholder="Créer une note…">${x.texte || ""}</textarea>`;
+    const debutRappel = html`<label class="caseACocher ntRpCk"><input type="checkbox" id="caseRappelNote"${this.aRappel(x) && html` checked`}> `;
+    const caseRappel = html`${debutRappel}🔔 Rappel visuel : le « ! » devient jaune ce jour-là, jusqu'à ce que la note soit cochée</label>`;
+    return html`<div class="panneauEnColonne formulaireRappel editionNote" style="${x.couleur ? `--ntc:${x.couleur}` : ""}">
       <h4>${nouveau ? "Nouvelle note" : "Modifier la note"}</h4>
-      <input type="text" id="champTitreNote" class="ntTiI" maxlength="120" value="${esc(x.titre || "")}" placeholder="Titre">
+      <input type="text" id="champTitreNote" class="ntTiI" maxlength="120" value="${x.titre || ""}" placeholder="Titre">
       ${contenuHtml}
-      <div class="ntOpts"><button class="btn mini" id="ntMode">${liste ? "¶ Texte" : `${svg("coche")} Liste à cocher`}</button>
+      <div class="ntOpts"><button class="btn mini" id="ntMode">${liste ? "¶ Texte" : html`${html.brut(svg("coche"))} Liste à cocher`}</button>
         ${couleursHtml(x)}
-        <label class="caseACocher"><input type="checkbox" id="caseEpinglerNote"${x.epingle ? " checked" : ""}> 📌 épinglée</label></div>
+        <label class="caseACocher"><input type="checkbox" id="caseEpinglerNote"${x.epingle && html` checked`}> 📌 épinglée</label></div>
       ${caseRappel}
       ${this.aRappel(x) ? rappelVisuelHtml(x) : ""}
       ${boutonsDuBasHtml(nouveau)}</div>`;

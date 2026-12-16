@@ -32,7 +32,7 @@ const PETITS_NOMBRES = [
  * @returns {string}
  */
 function enLettres(n, feminin = false) {
-  const auFeminin = mot => (feminin ? mot.replace(/(^|[ -])un$/, "$1une") : mot);
+  const auFeminin = (/** @type {string} */ mot) => (feminin ? mot.replace(/(^|[ -])un$/, "$1une") : mot);
   if (n < 0) return "moins " + enLettres(-n, feminin);
   if (!Number.isFinite(n)) return String(n);
   if (n >= 1000) return nombreEnLettres(Math.floor(n));
@@ -48,7 +48,8 @@ function enLettres(n, feminin = false) {
   const cent = centaines === 1 ? "cent" : PETITS_NOMBRES[centaines] + "-cent" + pluriel;
   return cent + (reste ? "-" + enLettres(reste, feminin) : "");
 }
-/* de 20 à 69 : la dizaine, puis « -et-un » ou « -deux »… (« un » s'accorde au féminin) */
+/** De 20 à 69 : la dizaine, puis « -et-un » ou « -deux »… (« un » s'accorde au féminin).
+ *  @param {number} n @param {(mot: string) => string} auFeminin */
 function deVingtASoixanteNeuf(n, auFeminin) {
   const dizaine = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"][Math.floor(n / 10)],
     unite = n % 10;

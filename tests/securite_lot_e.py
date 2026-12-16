@@ -105,7 +105,7 @@ async def verifier_atelier(page):
     resultat = await page.evaluate(f"""() => {{
           const propre = Atelier.fichePropre(structuredClone({FICHE_PIEGEE}));
           const els = propre.pages[0].elements;
-          const html = Atelier.htmlPage(propre.pages[0]);
+          const html = Atelier.pageHtml(propre.pages[0]);
           return {{
             format: propre.format,
             types: els.map(e => e.type),

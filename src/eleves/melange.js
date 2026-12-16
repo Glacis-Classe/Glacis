@@ -22,7 +22,7 @@ function melanger(liste) {
 /** Répartit des élèves au hasard en groupes de même taille (à un élève près).
  *  @param {string[]} liste @param {number} nombre le nombre de groupes @returns {string[][]} */
 function repartirAuHasard(liste, nombre) {
-  const groupes = Array.from({ length: nombre }, () => []);
+  const groupes = Array.from({ length: nombre }, () => /** @type {string[]} */ ([]));
   melanger(liste).forEach((eleve, rang) => groupes[rang % nombre].push(eleve));
   return groupes;
 }

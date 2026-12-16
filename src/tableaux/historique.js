@@ -20,7 +20,7 @@
    Données : rien d'écrit à lui : il rétablit les réglages du tableau (prefs.tableau, par Tableau.regler) ; la pile reste en mémoire.
    Accroches : écoute « tableau:rendu » ; Ctrl+Z et Ctrl+Y au clavier de la page. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { vue } from "../coeur/vues.js";
 import { Tableau } from "./tableaux.js";
@@ -348,15 +348,12 @@ const HistoTab = {
     this.verifier(type, true);
   },
   /** Le HTML des boutons annuler, rétablir et tout supprimer. */
-  html() {
+  barreHtml() {
     const boutonHisto = (id, icone, titre, cls = "") =>
-      `<button class="btn tbHistoB${cls}" id="${id}" type="button" title="${esc(titre)}" aria-label="${esc(titre)}">${svg(icone)}</button>`;
-    return (
-      `<span class="tbHisto" role="group" aria-label="Annuler, rétablir, tout ` +
-      `supprimer">${boutonHisto("tbAnnuler", "annuler", "Annuler (Ctrl+Z)")}` +
-      `${boutonHisto("tbRetablir", "retablir", "Rétablir (Ctrl+Y)")}` +
-      `${boutonHisto("tbVider", "corbeille", "Tout supprimer sur ce tableau (↶ remet tout)", " tbVider")}</span>`
-    );
+      html`<button class="btn tbHistoB${cls}" id="${id}" type="button" title="${titre}" aria-label="${titre}">${html.brut(svg(icone))}</button>`;
+    return html`<span class="tbHisto" role="group" aria-label="Annuler, rétablir, tout \
+supprimer">${boutonHisto("tbAnnuler", "annuler", "Annuler (Ctrl+Z)")}${boutonHisto("tbRetablir", "retablir", "Rétablir (Ctrl+Y)")}\
+${boutonHisto("tbVider", "corbeille", "Tout supprimer sur ce tableau (↶ remet tout)", " tbVider")}</span>`;
   },
   /** Branche les boutons annuler, rétablir et tout supprimer. */
   brancher(conteneur) {

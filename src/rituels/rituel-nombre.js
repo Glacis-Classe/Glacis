@@ -7,7 +7,7 @@
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { Calendrier } from "../calendrier/calendrier.js";
@@ -76,6 +76,8 @@ const NB_CARTES = {
   ],
   arrMil: n => ["Arrondis-le au million", nombreALaFrancaise(Math.round(n / 1e6) * 1e6)],
 };
+/** Au-delà de ce nombre, la question « Son double » n'est pas posée à ce niveau (pas de limite aux autres niveaux). */
+const NOMBRE_MAXIMUM_DU_DOUBLE = { GS: 5, CP: 10, CE1: 49 };
 /** les cases à remplir dans l'encadré d'une question, sur le plan à plastifier */
 const NB_CASES = {
   avap: ["avant", "après"],
@@ -182,14 +184,7 @@ const RitNombre = {
             pm10: n < 10,
             pm100: n < 100,
             pm1000: n < 1000,
-            double:
-              contexte.niveau === "GS"
-                ? n > 5
-                : contexte.niveau === "CP"
-                  ? n > 10
-                  : contexte.niveau === "CE1"
-                    ? n > 49
-                    : false,
+            double: n > (NOMBRE_MAXIMUM_DU_DOUBLE[contexte.niveau] ?? Infinity),
             moitie: contexte.niveau === "CE1" && n > 100,
           }[question]
       );
@@ -280,7 +275,7 @@ const RitNombre = {
     );
     const chips = $("#ritOpts .flrChips");
     if (chips) {
-      const petales = el("details", { class: "rePetales" }, "<summary>Pétales</summary>");
+      const petales = el("details", { class: "rePetales" }, html`<summary>Pétales</summary>`);
       chips.before(petales);
       petales.append(chips);
     }
@@ -292,7 +287,7 @@ const RitNombre = {
       prefs = ritPrefs(),
       src = prefs.sourceDuNombre || "auto";
     $("#ritOpts").innerHTML =
-      `<label>Nombre <select id="nombreSource"><option value="auto"${src === "auto" ? " selected" : ""}>Proposé pour la période</option>${["GS", "CP"].includes(contexte.niveau) ? `<option value="jours"${src === "jours" ? " selected" : ""}>Jours d'école</option>` : ""}<option value="choisi"${src === "choisi" ? " selected" : ""}>Choisi</option></select></label>${src === "choisi" ? `<input id="nombreValeur" type="text" value="${esc(prefs.nombreChoisi || "")}" aria-label="Nombre choisi" style="width:8rem">` : ""}`;
+      html`<label>Nombre <select id="nombreSource"><option value="auto"${src === "auto" ? html` selected` : ""}>Proposé pour la période</option>${["GS", "CP"].includes(contexte.niveau) ? html`<option value="jours"${src === "jours" ? html` selected` : ""}>Jours d'école</option>` : ""}<option value="choisi"${src === "choisi" ? html` selected` : ""}>Choisi</option></select></label>${src === "choisi" ? html`<input id="nombreValeur" type="text" value="${prefs.nombreChoisi || ""}" aria-label="Nombre choisi" style="width:8rem">` : ""}`;
     $("#nombreSource").onchange = e => {
       ritRegler(reglages => (reglages.sourceDuNombre = e.target.value));
       Rituels.rendre();
@@ -310,7 +305,7 @@ const RitNombre = {
       lance = RitSerie.arme("nombre") && minuteur > 0;
     RitSerie.options("nombre", { questions: Number.isInteger(n) ? () => this.choisir() : null });
     RitCartes.monter($("#ritZone"), {
-      tete: `<div class="rituelNombreGrand">${nombreALaFrancaise(n)}</div>`,
+      tete: html`<div class="rituelNombreGrand">${nombreALaFrancaise(n)}</div>`,
       cartes,
       taillePolice: 1.9,
       memo: "nombre",
@@ -330,7 +325,7 @@ const RitNombre = {
           titre: "Nombre du jour",
           consigne: "Complète.",
           cartes,
-          tete: `<p>${nombreALaFrancaise(n)}</p>`,
+          tete: html`<p>${nombreALaFrancaise(n)}</p>`,
         }),
     });
     if (lance) RitCartes.chrono();

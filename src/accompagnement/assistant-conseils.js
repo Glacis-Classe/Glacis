@@ -10,7 +10,7 @@
    Pourquoi ainsi : sorti de assistant.js (plus de 1 000 lignes) ; le volet, ses gestes et le journal des
      actions restent dans assistant.js, qui appelle ces membres par this (aucun import en retour). */
 
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { dateTexte, heureTexte, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { Store } from "../coeur/stockage.js";
@@ -128,14 +128,14 @@ function ligneDuMoment(sonde) {
     if (!jourVise.activites) return ["calendrier", "Pas de classe aujourd’hui."];
     return [
       "calendrier",
-      `Pas de classe aujourd’hui. Prochain jour de classe : <b>${esc(dateTexte(dateDuTexte(jourVise.date)))}</b>, ` +
-        `de ${heureDuPoint(jourVise.debut)} à ${heureDuPoint(jourVise.fin)}.`,
+      html`Pas de classe aujourd’hui. Prochain jour de classe : <b>${dateTexte(dateDuTexte(jourVise.date))}</b>, \
+de ${heureDuPoint(jourVise.debut)} à ${heureDuPoint(jourVise.fin)}.`,
     ];
   }
   if (sonde.moment === "avant")
     return [
       "horloge",
-      `La classe commence à <b>${heureDuPoint(jourVise.debut)}</b>${e.activite ? ` : ${esc(e.activite.titre)}` : ""}.`,
+      html`La classe commence à <b>${heureDuPoint(jourVise.debut)}</b>${e.activite ? ` : ${e.activite.titre}` : ""}.`,
     ];
   if (sonde.moment === "apres") return ["horloge", `La classe est terminée pour aujourd’hui.`];
   if (e.activite) return ["horloge", texteEnCeMoment(e)];
@@ -150,25 +150,23 @@ function decalageTexte(e) {
 
 /* l'activité en cours : jusqu'à quand, temps dépassé, avance ou retard, et la suivante */
 function texteEnCeMoment(e) {
-  return (
-    `En ce moment : <b>${esc(e.activite.titre)}</b>, ` +
-    `jusqu’à ${heureDuPoint(e.activite.fin)}${e.reste > 0 ? ` (encore ${e.reste} min)` : ""}.` +
-    `${e.commencee && e.retard >= 5 ? ` Le temps prévu est dépassé de ${e.retard} min.` : ""}${decalageTexte(e)}` +
-    `${e.ensuite ? ` Ensuite : ${esc(e.ensuite.titre)} à ${heureDuPoint(e.ensuite.debut)}.` : ""}`
-  );
+  return html`En ce moment : <b>${e.activite.titre}</b>, \
+jusqu’à ${heureDuPoint(e.activite.fin)}${e.reste > 0 ? ` (encore ${e.reste} min)` : ""}.\
+${e.commencee && e.retard >= 5 ? ` Le temps prévu est dépassé de ${e.retard} min.` : ""}${decalageTexte(e)}\
+${e.ensuite ? ` Ensuite : ${e.ensuite.titre} à ${heureDuPoint(e.ensuite.debut)}.` : ""}`;
 }
 
 /* les périodes particulières du jour (rien s'il n'y en a pas) */
 function texteDesPeriodes(periodes) {
   if (!periodes.length) return "";
-  return `Période${periodes.length > 1 ? "s" : ""} particulière${periodes.length > 1 ? "s" : ""} : <b>${periodes.map(esc).join(", ")}</b>.`;
+  return html`Période${periodes.length > 1 ? "s" : ""} particulière${periodes.length > 1 ? "s" : ""} : <b>${periodes.join(", ")}</b>.`;
 }
 
 /* la semaine A ou B et les périodes particulières */
 function texteDeLaSemaine(jourVise) {
-  return [jourVise.semaine ? `Semaine ${jourVise.semaine}.` : "", texteDesPeriodes(jourVise.periodes)]
-    .filter(Boolean)
-    .join(" ");
+  const semaine = jourVise.semaine ? `Semaine ${jourVise.semaine}.` : "";
+  const periodes = texteDesPeriodes(jourVise.periodes);
+  return html`${semaine}${semaine && periodes ? " " : ""}${periodes}`;
 }
 
 /* l'appel d'une demi-journée : validé (présents sur inscrits) ou à valider (absences déjà notées) */
@@ -207,12 +205,10 @@ function texteDesDocumentsJoints(documentsJour) {
 /* les gestes du moment (place « point ») en boutons, sous le point du jour */
 function gestesDuPointHtml(gestes) {
   if (!gestes.length) return "";
-  return `<div class="asGestes asGestesPoint">${gestes
-    .map(
-      (geste, indice) =>
-        `<button class="btn" data-as-point="${indice}">${geste.icone ? svg(geste.icone) + " " : ""}${esc(geste.nom)}</button>`
-    )
-    .join("")}</div>`;
+  return html`<div class="asGestes asGestesPoint">${gestes.map(
+    (geste, indice) =>
+      html`<button class="btn" data-as-point="${indice}">${geste.icone && html`${html.brut(svg(geste.icone))} `}${geste.nom}</button>`
+  )}</div>`;
 }
 
 Assistant.declarerPartie({
@@ -487,7 +483,7 @@ Assistant.declarerPartie({
      cantine, documents joints, rappels), en HTML */
   lignesPoint(contexte, sonde) {
     const lignes = [],
-      noter = (icone, html) => lignes.push(`<li>${svg(icone)}<span>${html}</span></li>`);
+      noter = (icone, contenu) => lignes.push(html`<li>${html.brut(svg(icone))}<span>${contenu}</span></li>`);
     const jourVise = sonde.jour;
     // où en est la journée : pas de classe, avant, après, ou l'activité en cours
     const moment = ligneDuMoment(sonde);
@@ -496,10 +492,7 @@ Assistant.declarerPartie({
     if (jourVise.semaine || jourVise.periodes.length) noter("calendrier", texteDeLaSemaine(jourVise));
     // lieux et intervenants : trois lignes au plus, le reste est résumé en une
     for (const x of jourVise.ailleurs.slice(0, 3))
-      noter(
-        "groupe",
-        `${heureDuPoint(x.debut)} · ${esc(x.titre)} : ${esc([x.lieu, x.intervenant].filter(Boolean).join(" · "))}`
-      );
+      noter("groupe", `${heureDuPoint(x.debut)} · ${x.titre} : ${[x.lieu, x.intervenant].filter(Boolean).join(" · ")}`);
     if (jourVise.ailleurs.length > 3)
       noter(
         "groupe",
@@ -532,7 +525,7 @@ Assistant.declarerPartie({
       .filter(proposition => proposition.definition.place === "point")
       .flatMap(proposition => proposition.gestes || []));
     zone.hidden = !lignes.length;
-    zone.innerHTML = `<h3>Le point du jour</h3><ul>${lignes.join("")}</ul>${gestesDuPointHtml(gestes)}`;
+    zone.innerHTML = html`<h3>Le point du jour</h3><ul>${lignes}</ul>${gestesDuPointHtml(gestes)}`;
     zone.querySelectorAll("[data-as-point]").forEach(
       element =>
         (element.onclick = () => {

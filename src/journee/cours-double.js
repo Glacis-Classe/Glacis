@@ -9,7 +9,7 @@
    Pourquoi ainsi : les profils de niveau (Profils, PROFIL_DEFAUT) sont dans rituels/profils-niveaux.js et les consignes
      (étapes, pictogrammes) dans documents/consignes.js : les rituels et la fenêtre des documents les
      emploient, et ce module emploie les rituels et les documents. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { heureTexte, maintenant, minutesDepuisMinuit, plage } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
@@ -77,23 +77,21 @@ function etatDeLaVoie(voie) {
 function avecQuiHtml(voie) {
   const etat = etatDeLaVoie(voie);
   if (etat === "avec")
-    return `<i class="couloirAvecEnseignant">${svg("personne", "iconeSvg iconeDansTexte")}avec l'enseignant</i>`;
+    return html`<i class="couloirAvecEnseignant">${html.brut(svg("personne", "iconeSvg iconeDansTexte"))}avec l'enseignant</i>`;
   if (etat === "auto")
-    return (
-      `<button class="btn mini" data-auto="${voie.v}" title="Afficher ` +
-      `les consignes de ce niveau en grand">${svg("ecran", "iconeSvg iconeDansTexte")}Autonomie</button>`
-    );
+    return html`<button class="btn mini" data-auto="${voie.v}" title="Afficher \
+les consignes de ce niveau en grand">${html.brut(svg("ecran", "iconeSvg iconeDansTexte"))}Autonomie</button>`;
   return "";
 }
 
 /* sous le titre de la voie : son horaire s'il diffère, ce qui se fait, puis la suite */
 function detailsDeLaVoieHtml(voie) {
-  const horaire = voie.plage ? `<small class="couloirHoraire">${voie.plage}</small>` : "",
-    detail = voie.detail ? `<span class="couloirDetail">${esc(voie.detail)}</span>` : "",
-    suite = voie.suite
-      ? `<span class="couloirSuite">puis, à ${heureTexte(minutesDepuisMinuit(voie.suite.debut))} : ${esc(voie.suite.titre)}</span>`
-      : "";
-  return horaire + detail + suite;
+  const horaire = voie.plage && html`<small class="couloirHoraire">${voie.plage}</small>`,
+    detail = voie.detail && html`<span class="couloirDetail">${voie.detail}</span>`,
+    suite =
+      voie.suite &&
+      html`<span class="couloirSuite">puis, à ${heureTexte(minutesDepuisMinuit(voie.suite.debut))} : ${voie.suite.titre}</span>`;
+  return html`${horaire}${detail}${suite}`;
 }
 
 /** les couloirs de l'activité en cours : un par niveau. Un niveau peut avoir ses propres créneaux, avec
@@ -117,15 +115,13 @@ function couloirs(creneau, jourD = maintenant()) {
   const bloc = el(
     "div",
     { class: `couloirs${lanes.length > 1 ? " couloirsEnColonnes" : ""}`, style: `--nl:${lanes.length}` },
-    lanes
-      .map(
-        voie =>
-          `<div class="couloirNiveau ${etatDeLaVoie(voie)}" style="--c:${couleur(voie.type)}">
+    html`${lanes.map(
+      voie =>
+        html`<div class="couloirNiveau ${etatDeLaVoie(voie)}" style="--c:${couleur(voie.type)}">
       <div class="cl2Tete"><span class="pastilleNiveau${voie.v !== premierNiveau ? " n2" : ""}">${voie.v}</span>${avecQuiHtml(voie)}</div>
-      <div class="couloirTitre"><b><span class="cl2Ic" ` +
-          `style="background:${couleur(voie.type)}">${svg(voie.icone || "etoile")}</span>${esc(voie.titre)}</b>${detailsDeLaVoieHtml(voie)}</div></div>`
-      )
-      .join("")
+      <div class="couloirTitre"><b><span class="cl2Ic" style="background:${couleur(voie.type)}">${html.brut(svg(voie.icone || "etoile"))}</span>\
+${voie.titre}</b>${detailsDeLaVoieHtml(voie)}</div></div>`
+    )}`
   );
   bloc
     .querySelectorAll("[data-auto]")
@@ -135,7 +131,7 @@ function couloirs(creneau, jourD = maintenant()) {
 /* la pastille du niveau affiché (rien : les consignes de toute la classe) */
 function pastilleDuNiveauHtml(niveau) {
   if (!niveau) return "";
-  return `<span class="pastilleNiveau grand${niveau !== niveauxClasse()[0] ? " n2" : ""}">${niveau}</span>`;
+  return html`<span class="pastilleNiveau grand${niveau !== niveauxClasse()[0] ? " n2" : ""}">${niveau}</span>`;
 }
 
 /* le temps qui reste à l'activité, ou son horaire prévu quand elle n'a pas encore commencé */
@@ -147,49 +143,43 @@ function tempsAutonomieTexte(temps, reste, creneau) {
 
 /* le nom de la phase en cours, sous le titre, quand une fiche de préparation est liée */
 function phaseDeLaFicheHtml(fiche) {
-  return fiche ? `<small class="autonomiePhase">${esc(fiche.sous)}</small>` : "";
+  return fiche ? html`<small class="autonomiePhase">${fiche.sous}</small>` : "";
 }
 
 /* l'activité suivante, en bas de l'écran */
 function ensuiteHtml(suite) {
-  return suite ? `<b>Ensuite :</b> ${esc(suite.titre)}` : "";
+  return suite ? html`<b>Ensuite :</b> ${suite.titre}` : "";
 }
 
 /* les consignes, une par ligne avec son pictogramme ; sans consigne, comment en écrire */
 function etapesHtml(etapes, fiche) {
-  return (
-    etapes
-      .map(
-        etape =>
-          `<li><span class="pictoEtapeAutonomie">${svg(pictoConsigne(etape))}</span>` +
-          `<span>${esc(etape)}</span></li>`
-      )
-      .join("") ||
-    `<li class="vide">${fiche ? "Pas de consigne écrite pour cette phase" : "Pas encore de consignes"} ` +
-      `: cliquez sur « ✎ Consignes » pour les écrire (une par ligne).</li>`
+  if (!etapes.length)
+    return html`<li class="vide">${fiche ? "Pas de consigne écrite pour cette phase" : "Pas encore de consignes"} \
+: cliquez sur « ✎ Consignes » pour les écrire (une par ligne).</li>`;
+  return etapes.map(
+    etape =>
+      html`<li><span class="pictoEtapeAutonomie">${html.brut(svg(pictoConsigne(etape)))}</span><span>${etape}</span></li>`
   );
 }
 
 /* en cours double, un bouton par niveau pour passer de l'un à l'autre */
 function boutonsDesNiveauxHtml(niveauAffiche) {
   if (!coursDouble()) return "";
-  return niveauxClasse()
-    .map(
-      niveau =>
-        `<button class="btn${(niveauAffiche || niveauxClasse()[0]) === niveau ? " on" : ""}" data-niveau-autonomie="${niveau}">${niveau}</button>`
-    )
-    .join("");
+  return niveauxClasse().map(
+    niveau =>
+      html`<button class="btn${(niveauAffiche || niveauxClasse()[0]) === niveau ? " on" : ""}" data-niveau-autonomie="${niveau}">${niveau}</button>`
+  );
 }
 
 /* une fiche en plusieurs phases : phase précédente, numéro de la phase, phase suivante */
 function phasesHtml(fiche) {
   if (!(fiche && fiche.n > 1)) return "";
-  return (
-    `<span class="auPhN" role="group" aria-label="Phases de la séance">` +
-    `<button class="btn" data-aph="${fiche.k - 1}" title="Phase précédente" aria-label="Phase précédente"${fiche.k ? "" : " disabled"}>${svg("precedent")}</button>` +
-    `<b>Phase ${fiche.k + 1} sur ${fiche.n}</b>` +
-    `<button class="btn" data-aph="${fiche.k + 1}" title="Phase suivante" aria-label="Phase suivante"${fiche.k < fiche.n - 1 ? "" : " disabled"}>${svg("suivant")}</button></span>`
-  );
+  const precedent = fiche.k ? "" : html` disabled`,
+    suivant = fiche.k < fiche.n - 1 ? "" : html` disabled`;
+  return html`<span class="auPhN" role="group" aria-label="Phases de la séance">\
+<button class="btn" data-aph="${fiche.k - 1}" title="Phase précédente" aria-label="Phase précédente"${precedent}>${html.brut(svg("precedent"))}</button>\
+<b>Phase ${fiche.k + 1} sur ${fiche.n}</b>\
+<button class="btn" data-aph="${fiche.k + 1}" title="Phase suivante" aria-label="Phase suivante"${suivant}>${html.brut(svg("suivant"))}</button></span>`;
 }
 
 /** L'écran des consignes en autonomie (vue « auto ») : les consignes de l'activité en cours, en grand, pour un niveau (ouvrir(niv)). */
@@ -246,19 +236,18 @@ const Autonomie = {
     const etapes = fiche ? fiche.etapes : etapesConsigne(perso ?? activiteChoisie.detail);
     const temps = e.debut ? tempsActivite(creneau, e.debut) : null,
       reste = temps ? Math.ceil(temps.reste) : null;
-    ecran.innerHTML =
-      `<div class="ecranAutonomie">
-      <div class="autonomieEntete">${pastilleDuNiveauHtml(this.niv)}<span ` +
-      `class="autonomieMention">${this.niv ? "En autonomie" : "Consignes"}</span><span style="flex:1"></span>
+    const pictogramme = html.brut(svg(activiteChoisie.icone || "etoile"));
+    ecran.innerHTML = html`<div class="ecranAutonomie">
+      <div class="autonomieEntete">${pastilleDuNiveauHtml(this.niv)}<span class="autonomieMention">${this.niv ? "En autonomie" : "Consignes"}</span><span style="flex:1"></span>
         <div class="tempsAutonomie${temps && temps.reste < 0 ? " dep" : ""}">${tempsAutonomieTexte(temps, reste, creneau)}</div></div>
-      <div class="auTitre"><span class="autonomiePictogramme" style="background:${couleur(activiteChoisie.type)}">${svg(activiteChoisie.icone || "etoile")}</span>` +
-      `<span class="auTiT">${esc(activiteChoisie.titre)}${phaseDeLaFicheHtml(fiche)}</span></div>
+      <div class="auTitre"><span class="autonomiePictogramme" style="background:${couleur(activiteChoisie.type)}">${pictogramme}</span>\
+<span class="auTiT">${activiteChoisie.titre}${phaseDeLaFicheHtml(fiche)}</span></div>
       <ol class="etapesAutonomie">${etapesHtml(etapes, fiche)}</ol>
       <div class="auBas"><span>${ensuiteHtml(suite)}</span><span style="flex:1"></span>
         ${boutonsDesNiveauxHtml(this.niv)}
         ${phasesHtml(fiche)}
-        <button class="btn" id="boutonConsignesAutonomie">${svg("crayonEdit")} Consignes</button>` +
-      `<button class="btn actionPrincipale" id="boutonRetourJournee">${svg("fermer")} Retour à la journée</button></div></div>`;
+        <button class="btn" id="boutonConsignesAutonomie">${html.brut(svg("crayonEdit"))} Consignes</button>\
+<button class="btn actionPrincipale" id="boutonRetourJournee">${html.brut(svg("fermer"))} Retour à la journée</button></div></div>`;
     $("#boutonRetourJournee", ecran).onclick = () => montrerJournee();
     ecran.querySelectorAll("[data-niveau-autonomie]").forEach(
       bouton =>
@@ -277,10 +266,8 @@ const Autonomie = {
   },
   /* aucune activité en cours : seulement le retour à la journée */
   rendreSansActivite(ecran) {
-    ecran.innerHTML =
-      `<div class="ecranAutonomie"><div class="auTitre">Pas d'activité en cours</div>` +
-      `<div class="auBas"><span style="flex:1"></span>` +
-      `<button class="btn" id="boutonRetourJournee">${svg("fermer")} Retour à la journée</button></div></div>`;
+    ecran.innerHTML = html`<div class="ecranAutonomie"><div class="auTitre">Pas d'activité en cours</div>\
+<div class="auBas"><span style="flex:1"></span><button class="btn" id="boutonRetourJournee">${html.brut(svg("fermer"))} Retour à la journée</button></div></div>`;
     $("#boutonRetourJournee", ecran).onclick = () => montrerJournee();
   },
   /* « Consignes » : celle de la phase dans la fiche de préparation, sinon les consignes du jour (une par ligne) */

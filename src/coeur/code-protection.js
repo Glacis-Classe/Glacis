@@ -50,7 +50,8 @@ const AttenteCode = {
   effacer() {
     this.ecrire(null);
   },
-  /** Garde l'attente dans le navigateur (null : la retire) ; un navigateur qui refuse l'écriture n'arrête rien. */
+  /** Garde l'attente dans le navigateur (null : la retire) ; un navigateur qui refuse l'écriture n'arrête rien.
+   *  @param {?object} valeur */
   ecrire(valeur) {
     try {
       if (valeur) localStorage.setItem(this.cle, JSON.stringify(valeur));
@@ -62,7 +63,8 @@ const AttenteCode = {
 };
 
 /** L'ancienne empreinte courte (« f » suivi de 8 chiffres hexadécimaux au plus), que calculait une page sans SHA-256 : elle
- *  sert seulement à vérifier un code enregistré ainsi ; aucune nouvelle empreinte ne prend cette forme. */
+ *  sert seulement à vérifier un code enregistré ainsi ; aucune nouvelle empreinte ne prend cette forme.
+ *  @param {string} texte */
 function empreinteAncienne(texte) {
   let melange = 2166136261;
   for (const caractere of texte) {
@@ -72,7 +74,7 @@ function empreinteAncienne(texte) {
   return "f" + (melange >>> 0).toString(16);
 }
 
-/** Durée lisible pour le message d'attente : « 45 s », « 2 min ». */
+/** Durée lisible pour le message d'attente : « 45 s », « 2 min ». @param {number} secondes */
 function dureeTexte(secondes) {
   return secondes < 60 ? `${secondes} s` : `${Math.ceil(secondes / 60)} min`;
 }
@@ -89,13 +91,13 @@ const Code = {
   defini() {
     return !!Prefs.lire().codeHash;
   },
-  /** Calcule l'empreinte d'un code (pour ne pas garder le code lui-même). */
+  /** Calcule l'empreinte d'un code (pour ne pas garder le code lui-même). @param {string} code */
   empreinte(code) {
     return Empreinte.sha256(MC + ":" + code);
   },
   /** Vrai si le code tapé est celui dont l'empreinte est enregistrée. Une empreinte enregistrée ne change jamais : celle
    *  d'une page qui ne savait pas calculer SHA-256 (ancienne forme courte « f… ») se vérifie toujours avec son calcul.
-   *  @param {string} code @param {string} enregistree l'empreinte gardée dans les préférences */
+   *  @param {string} code @param {string} [enregistree] l'empreinte gardée dans les préférences */
   async codeJuste(code, enregistree) {
     if (/^f[0-9a-f]{1,8}$/.test(enregistree || "")) return empreinteAncienne(MC + ":" + code) === enregistree;
     return (await this.empreinte(code)) === enregistree;

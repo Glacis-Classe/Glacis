@@ -93,13 +93,14 @@ else:
         "– mise en forme Python non vérifiée : « pip install -r tests/requirements.txt » une fois pour installer black"
     )
 
-# Application (Tauri) : mise en forme de cargo fmt (rustfmt.toml : largeur 120) et tests Rust des modules sans
-# dépendance à Tauri (chemins.rs, appli.rs), compilés seuls par rustc comme sur un poste de développement. lib.rs, qui dépend
-# de Tauri, ne se compile pas ici : seule la validation GitHub de l'application (Windows) le compile.
+# Application (Tauri) : mise en forme de cargo fmt (rustfmt.toml : largeur 120) sur tous les fichiers .rs, et tests Rust
+# des modules sans dépendance à Tauri (chemins, appli, ecriture, rendu_linux), compilés seuls par rustc comme sur un
+# poste de développement. lib.rs et installation.rs, qui dépendent de Tauri, ne se compilent pas ici : seule la validation
+# GitHub de l'application les compile.
 SRC_RUST = ICI.parent / "tauri" / "src-tauri" / "src"
 if shutil.which("rustc") and shutil.which("rustfmt"):
     controle_forme = subprocess.run(
-        ["rustfmt", "--check", "--edition", "2021", str(SRC_RUST / "lib.rs"), str(SRC_RUST / "main.rs")],
+        ["rustfmt", "--check", "--edition", "2021", *map(str, sorted(SRC_RUST.glob("*.rs")))],
         cwd=SRC_RUST.parent,
         capture_output=True,
         text=True,
@@ -110,7 +111,7 @@ if shutil.which("rustc") and shutil.which("rustfmt"):
         ("✓ " if controle_forme.returncode == 0 else "✗ ")
         + "mise en forme › Rust de l'application identique à ce que cargo fmt écrirait"
     )
-    for module in ("chemins", "appli"):
+    for module in ("chemins", "appli", "ecriture", "rendu_linux"):
         with tempfile.TemporaryDirectory() as dossier_temp:
             binaire = pathlib.Path(dossier_temp) / module
             compilation = subprocess.run(
@@ -409,161 +410,6 @@ if (ICI.parent / "node_modules" / "eslint").exists():
         + "code › en Python aussi, un nom d'une lettre ou une fonction sans docstring est refusé"
     )
 
-    # Renommage prouvé (build/renommer.mjs) : dans un dépôt minuscule, un plan sain est appliqué (le nom
-    # change partout, « { t } » garde sa propriété) ; un plan dont le nouveau nom serait capturé par une variable
-    # intérieure est refusé et le fichier reste tel quel.
-    def depot_renommer(plan):
-        depot = pathlib.Path(tempfile.mkdtemp())
-        (depot / "build").mkdir()
-        (depot / "src" / "z").mkdir(parents=True)
-        code = "function f(t) {\n  const g = () => {\n    const pas = 2;\n    return t * pas;\n  };\n  return { t, v: g() };\n}\nf(1);\n"
-        (depot / "src" / "z" / "a.js").write_text(code, encoding="utf-8")
-        execution = subprocess.run(
-            ["node", "build/renommer.mjs", "--racine", str(depot), "z/a.js", "-"],
-            cwd=ICI.parent,
-            capture_output=True,
-            text=True,
-            input=plan,
-        )
-        apres = (depot / "src" / "z" / "a.js").read_text(encoding="utf-8")
-        shutil.rmtree(depot, ignore_errors=True)
-        return execution.returncode, execution.stdout + execution.stderr, apres, code
-
-    renommage_sain = depot_renommer("1:11 temps\n1 # Le double du temps.\n")
-    renommage_capture = depot_renommer("1:11 pas\n")
-    reussi = (
-        renommage_sain[0] == 0
-        and "function f(temps)" in renommage_sain[2]
-        and "{ t: temps," in renommage_sain[2]
-        and "/** Le double du temps. */" in renommage_sain[2]
-        and renommage_capture[0] == 1
-        and "liaisons" in renommage_capture[1]
-        and renommage_capture[2] == renommage_capture[3]
-    )
-    if not reussi:
-        erreurs.append(
-            f"renommage prouvé : plan sain {renommage_sain[0]} (attendu 0), capture {renommage_capture[0]} (attendu 1) : {(renommage_sain[1] + renommage_capture[1]).strip()[:300]}"
-        )
-    print(
-        ("✓ " if reussi else "✗ ")
-        + "code › un renommage garde les liaisons et les propriétés ; un nom capturé par une autre variable est refusé"
-    )
-
-    # Renommage prouvé des propriétés (build/renommer-proprietes.mjs) : dans un dépôt minuscule, un plan sain renomme
-    # l'accès, la clé, le raccourci (« { c } » → « { couleur: c } ») et la déstructuration ; un plan qui écrirait deux
-    # fois la même propriété dans un objet, ou une position qui ne porte pas l'ancien nom, est refusé sans rien écrire.
-    def depot_proprietes(plan):
-        """Applique un plan de renommage des propriétés dans un dépôt minuscule ; rend le code de sortie, les messages, le
-        fichier après et le fichier avant."""
-        depot = pathlib.Path(tempfile.mkdtemp())
-        (depot / "build").mkdir()
-        (depot / "src" / "z").mkdir(parents=True)
-        code = "const c = 1;\nconst o = { c, d: 2 };\nconst { c: valeur } = o;\nconst q = { c: 1, couleur: 2 };\nf(o.c, valeur, q);\n"
-        (depot / "src" / "z" / "a.js").write_text(code, encoding="utf-8")
-        resultat = subprocess.run(
-            ["node", "build/renommer-proprietes.mjs", "--racine", str(depot), "-"],
-            cwd=ICI.parent,
-            capture_output=True,
-            text=True,
-            input=plan,
-        )
-        apres = (depot / "src" / "z" / "a.js").read_text(encoding="utf-8")
-        shutil.rmtree(depot, ignore_errors=True)
-        return resultat.returncode, resultat.stdout + resultat.stderr, apres, code
-
-    sain = depot_proprietes("src/z/a.js 2:12 c couleur\nsrc/z/a.js 3:8 c couleur\nsrc/z/a.js 5:4 c couleur\n")
-    double = depot_proprietes("src/z/a.js 4:12 c couleur\n")
-    ailleurs = depot_proprietes("src/z/a.js 1:6 c couleur\n")
-    reussi = (
-        sain[0] == 0
-        and "{ couleur: c, d: 2 }" in sain[2]
-        and "const { couleur: valeur } = o;" in sain[2]
-        and "f(o.couleur, valeur, q)" in sain[2]
-        and "const q = { c: 1, couleur: 2 }" in sain[2]
-        and double[0] == 1
-        and "deux fois" in double[1]
-        and double[2] == double[3]
-        and ailleurs[0] == 1
-        and ailleurs[2] == ailleurs[3]
-    )
-    if not reussi:
-        erreurs.append(
-            f"renommage des propriétés : plan sain {sain[0]} (attendu 0), doublon {double[0]}, position fausse {ailleurs[0]} (attendus 1) : {(sain[1] + double[1] + ailleurs[1]).strip()[:300]}"
-        )
-    print(
-        ("✓ " if reussi else "✗ ")
-        + "code › un renommage de propriétés ne change que les noms prévus ; un doublon ou une position fausse est refusé"
-    )
-
-    # Preuve sur le programme minifié (décision du 4 décembre 2026) : le nom local d'un import ou d'un export
-    # peut être raccourci autrement par esbuild, mais le nom importé ou exporté, une valeur, une liaison ou une propriété
-    # non prévue restent refusés ; sans minifier, le nom local doit rester le même.
-    essai_preuve = """
-import { comparerArbres, lireArbre } from "./build/renommer-proprietes.mjs";
-const avant = 'import{esc as f}from"./t.js";export{f as Esc};g(f(1),f.c)';
-const cas = [
-  [true, 'import{esc as b}from"./t.js";export{b as Esc};g(b(1),b.c)'],
-  [true, 'import{esc as b}from"./t.js";export{b as Esc};g(b(1),b.couleur)'],
-  [false, 'import{autre as b}from"./t.js";export{b as Esc};g(b(1),b.c)'],
-  [false, 'import{esc as b}from"./t.js";export{b as Autre};g(b(1),b.c)'],
-  [false, 'import{esc as b}from"./t.js";export{b as Esc};g(b(2),b.c)'],
-  [false, 'import{esc as b}from"./t.js";export{b as Esc};g(b(1),h.c)'],
-  [false, 'import{esc as b}from"./t.js";export{b as Esc};g(b(1),b.d)'],
-];
-const accepte = (apres, variables) => {
-  try { comparerArbres(lireArbre(avant), lireArbre(apres), (a, n) => a === "c" && n === "couleur", variables); return true; }
-  catch { return false; }
-};
-const ecarts = cas.filter(([attendu, apres]) => accepte(apres, [new Map(), new Map()]) !== attendu).length
-  + (accepte(cas[0][1], null) ? 1 : 0);
-console.log("ecarts=" + ecarts);
-"""
-    preuve = subprocess.run(
-        ["node", "--input-type=module", "-e", essai_preuve], cwd=ICI.parent, capture_output=True, text=True
-    )
-    reussi = preuve.returncode == 0 and "ecarts=0" in preuve.stdout
-    if not reussi:
-        erreurs.append(f"preuve des renommages : {(preuve.stdout + preuve.stderr).strip()[:300]}")
-    print(
-        ("✓ " if reussi else "✗ ")
-        + "code › la preuve minifiée admet un autre nom local d'import, refuse tout autre écart"
-    )
-
-    # Renommage prouvé des noms du HTML (build/renommer-html.mjs) : une classe est trouvée dans un gabarit (même collée à
-    # un « ${ … } » qui commence par une espace), un sélecteur, une liste de classes et une feuille de style ; une
-    # propriété du JavaScript, un commentaire ou un mot isolé ne sont pas renommés d'office ; un nom fabriqué par
-    # morceaux est signalé ; les preuves refusent une variable changée ou un écart hors des noms prévus.
-    essai_html = r"""
-import { emploisDuJavaScript, emploisDeLaFeuille, nomsFabriques, prouverInverse, prouverMemeProgramme } from "./build/renommer-html.mjs";
-const js = 'const x = `<b class="btn prim${on ? " on" : ""}">`; $(".btn.prim"); objet.prim; f({ classe: "prim" }); g("prim"); h("voir x.prim");';
-const trouve = emploisDuJavaScript(js, "classe", "prim");
-const css = ".btn.prim { color: red } /* .prim */ a { fill: url(#prim) }";
-const fabriques = nomsFabriques("a.js", "const a = `pr${x}`; const b = \"pr\" + y; const c = `x ${y}`;", "prim");
-const refuse = f => { try { f(); return false; } catch { return true; } };
-const ecarts = [
-  trouve.emplois.length === 3,
-  trouve.aRelire.length === 2,
-  emploisDeLaFeuille(css, "classe", "prim").length === 1,
-  emploisDeLaFeuille(css, "id", "prim").length === 1,
-  fabriques.length === 2,
-  !refuse(() => prouverMemeProgramme('f("prim")', 'f("nomDEssaiRenomme")')),
-  refuse(() => prouverMemeProgramme("const prim = 1", "const nomDEssaiRenomme = 1")),
-  !refuse(() => prouverInverse(".prim{}", ".nomDEssaiRenomme{}", { genre: "classe", ancien: "prim", nouveau: "nomDEssaiRenomme" })),
-  refuse(() => prouverInverse(".prim{}", ".nomDEssaiRenomme{ }", { genre: "classe", ancien: "prim", nouveau: "nomDEssaiRenomme" })),
-].filter(bon => !bon).length;
-console.log("ecarts=" + ecarts);
-"""
-    html = subprocess.run(
-        ["node", "--input-type=module", "-e", essai_html], cwd=ICI.parent, capture_output=True, text=True
-    )
-    reussi = html.returncode == 0 and "ecarts=0" in html.stdout
-    if not reussi:
-        erreurs.append(f"renommage des noms du HTML : {(html.stdout + html.stderr).strip()[:300]}")
-    print(
-        ("✓ " if reussi else "✗ ")
-        + "code › un renommage de nom du HTML trouve gabarits, sélecteurs et styles, signale le reste, refuse tout autre écart"
-    )
-
     ordre_refuse, ordre_accepte, ordre_boucle = (
         depot_ordre(["a", "b"]),
         depot_ordre(["b", "a"]),
@@ -582,52 +428,6 @@ else:
     print("– code non vérifié : « npm install » une fois pour installer ESLint")
 
 
-# Renommage prouvé des noms locaux du Python (build/renommer-python.py) : un nom local, une fonction rangée dedans et une
-# classe locale se renomment ; un nom qui en masquerait un autre, un paramètre passé par son nom, un module importé et
-# une fonction qui appelle eval() sont refusés.
-def _essayer_renommer_python():
-    """Rend la liste des cas qui ne donnent pas le résultat attendu (vide si tout va bien)."""
-    import importlib.util
-
-    chargeur = importlib.util.spec_from_file_location("renommer_python", ICI.parent / "build" / "renommer-python.py")
-    outil = importlib.util.module_from_spec(chargeur)
-    chargeur.loader.exec_module(outil)
-    source = (
-        "def lancer():\n    return 1\n\n\n"
-        "def ouvrir(pg, p):\n    import os\n\n    class H:\n        pass\n\n"
-        '    def f():\n        return pg + lancer()\n\n    return f(), H, os, f"{pg}"\n\n\n'
-        "def lire(texte):\n    return eval(texte)\n"
-    )
-    cas = [
-        ([("", "pg", "page"), ("", "f", "faire"), ("", "H", "Gestionnaire")], True),
-        ([("", "pg", "lancer")], False),
-        ([("", "p", "valeur")], False),
-        ([("", "os", "systeme")], False),
-        ([("", "texte", "phrase")], False),
-    ]
-    rates = []
-    with tempfile.TemporaryDirectory() as dossier:
-        chemin = pathlib.Path(dossier) / "essai.py"
-        chemin.write_text(source, encoding="utf-8")
-        for consignes, accepte in cas:
-            try:
-                avant, apres, _ = outil.renommer_un_fichier(chemin, consignes, {("ouvrir", "p")})
-                outil.prouver(chemin, avant, apres, consignes)
-                reussi = True
-            except outil.Refus:
-                reussi = False
-            if reussi != accepte:
-                rates.append(f"{consignes[0][1]} → {consignes[0][2]} : {'accepté' if reussi else 'refusé'}")
-    return rates
-
-
-rates_python = _essayer_renommer_python()
-if rates_python:
-    erreurs.append("renommage du Python : " + " ; ".join(rates_python))
-print(
-    ("✓ " if not rates_python else "✗ ")
-    + "code › un renommage du Python garde le même programme, refuse un masquage, un paramètre passé par son nom, un module et eval()"
-)
 versions = next((e["versions"] for e in exports if "versions" in e), None)
 if not versions:
     erreurs.append("versions : rien reçu de versions.test.js")

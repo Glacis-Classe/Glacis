@@ -46,7 +46,7 @@
   right: 0;
   top: 0.38rem;
   height: 0.3rem;
-  border-radius: 9rem;
+  border-radius: var(--rf-r-rond);
   background: color-mix(in srgb, var(--ink) 24%, transparent);
   transition:
     background 0.2s,
@@ -180,8 +180,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: #fff;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent));
+  color: var(--rf-blanc);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 62%, var(--rf-blanc)), var(--accent));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 .fenPI svg {
@@ -206,7 +206,7 @@
   height: 1.2rem;
   border-radius: 50%;
   background: #ec6a5c;
-  color: #fff;
+  color: var(--rf-blanc);
   font-style: normal;
   font-size: max(0.6rem, 13px);
   font-weight: 900;
@@ -237,7 +237,7 @@ body.modeImpression #fenRed,
   min-height: 0;
   position: relative;
   background: color-mix(in srgb, var(--ink) 6%, transparent);
-  border-radius: 0 0 1.1rem 1.1rem;
+  border-radius: 0 0 var(--rf-r-l) var(--rf-r-l);
   overflow: hidden;
 }
 .fdZone .vzPdf {
@@ -272,7 +272,7 @@ body.modeImpression #fenRed,
 .fdImg img {
   height: auto;
   box-shadow: 0 0.3rem 1rem -0.3rem rgba(0, 0, 0, 0.3);
-  background: #fff;
+  background: var(--rf-blanc);
 }
 .fdCons {
   position: absolute;
@@ -338,7 +338,7 @@ body.modeImpression #fenRed,
 }
 .fdBar button.on {
   background: var(--accent);
-  color: #fff;
+  color: var(--rf-blanc);
 }
 .fdBar .fdPct {
   font-size: max(0.85rem, 13px);

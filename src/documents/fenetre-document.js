@@ -14,7 +14,7 @@
      (relue par ce contrôle, une toile de la carte graphique est recopiée par Chrome et la page clignote).
    Boucle admise avec documents.js et presentation.js : voir documents.js. */
 import { Cadence } from "../coeur/cadence.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
@@ -59,6 +59,10 @@ const BULLES_DOCUMENT = [
   },
   { sur: '[data-fd="suiv"]', texte: "Le document suivant de la liste." },
 ];
+/* les infobulles des boutons les plus bavards de la barre */
+const PRESENTER = "Présenter : une page par écran, en plein écran (F5)",
+  PLEIN_CADRE = "Plein cadre : la fenêtre occupe tout l'écran (un 2e clic la remet en place)",
+  AU_TABLEAU = "Afficher le texte dans Tableau › Lecture : syllabes en couleur, ponts, lettres muettes, fluence";
 /** Les documents en fenêtre : PDF (pages dessinées au fil du défilement), Word, image, consignes ; zoom, pages,
  *  présentation, « Lire en couleur ». `FenDoc.ouvrir(d)` ouvre ou ramène la fenêtre du document `d`. */
 const FenDoc = {
@@ -115,7 +119,7 @@ const FenDoc = {
       { titre: this.libelle(doc), icone: nomIcone, largeur: largeurFenetre, h, x, y },
       conteneur => {
         conteneur.classList.add("fenetreDocumentCorps");
-        conteneur.innerHTML = `<div class="fdZone"><div class="docMsg">Ouverture…</div></div><div class="fdBar"></div>`;
+        conteneur.innerHTML = html`<div class="fdZone"><div class="docMsg">Ouverture…</div></div><div class="fdBar"></div>`;
       }
     );
     if (!panneau) return;
@@ -170,19 +174,19 @@ const FenDoc = {
         return await this.rendrePdf(fenetre, retaille);
       if (/\.docx$/i.test(nom)) return await this.rendreWord(fenetre, zone, retaille);
       if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(nom)) return await this.rendreImage(fenetre, zone, nom);
-      zone.innerHTML = `<div class="docMsg">Ce type de fichier ne peut pas être affiché ici.</div>`;
+      zone.innerHTML = html`<div class="docMsg">Ce type de fichier ne peut pas être affiché ici.</div>`;
     } catch (e) {
       const deplace = doc.chemin ? " Il a peut-être été déplacé du dossier de la classe." : "";
-      zone.innerHTML = `<div class="docMsg">Document introuvable ou illisible (${esc(doc.nom || "")}).${deplace}</div>`;
+      zone.innerHTML = html`<div class="docMsg">Document introuvable ou illisible (${doc.nom || ""}).${deplace}</div>`;
     }
   },
   /* des consignes : une étape par ligne, chacune avec son pictogramme */
   rendreConsignes(fenetre, zone) {
     const etapes = etapesConsigne(fenetre.d.texte || "");
     const etape = texteDeLEtape =>
-      `<li><span class="pictoEtapeAutonomie">${svg(pictoConsigne(texteDeLEtape))}</span><span>${esc(texteDeLEtape)}</span></li>`;
-    const lignes = etapes.map(etape).join("") || `<li class="vide">Pas de consigne écrite.</li>`;
-    zone.innerHTML = `<div class="fdCons" style="--vz:${fenetre.z}"><ol class="etapesAutonomie">${lignes}</ol></div>`;
+      html`<li><span class="pictoEtapeAutonomie">${html.brut(svg(pictoConsigne(texteDeLEtape)))}</span><span>${texteDeLEtape}</span></li>`;
+    const lignes = etapes.length ? etapes.map(etape) : html`<li class="vide">Pas de consigne écrite.</li>`;
+    zone.innerHTML = html`<div class="fdCons" style="--vz:${fenetre.z}"><ol class="etapesAutonomie">${lignes}</ol></div>`;
   },
   /* un PDF : ouvert une seule fois, puis ses pages dessinées au fil du défilement */
   async rendrePdf(fenetre, retaille) {
@@ -202,7 +206,8 @@ const FenDoc = {
     const box0 = $(".fdWord", zone),
       position = box0 && box0.scrollHeight ? box0.scrollTop / box0.scrollHeight : 0;
     fenetre.wordH ??= await docxHtml(await (await this.lireFichier(fenetre.d)).arrayBuffer());
-    zone.innerHTML = `<div class="vzWordF fdWord"><div class="vzWord" style="--vz:${fenetre.z}">${fenetre.wordH}</div></div>`;
+    const documentHtml = fenetre.wordH; // déjà en HTML : chaque texte du .docx y est échappé (word-html.js)
+    zone.innerHTML = html`<div class="vzWordF fdWord"><div class="vzWord" style="--vz:${fenetre.z}">${html.brut(documentHtml)}</div></div>`;
     this.paginerWord(fenetre);
     const box = $(".fdWord", zone);
     box.scrollTop = position * box.scrollHeight;
@@ -217,7 +222,7 @@ const FenDoc = {
     if (!image) {
       const adresse = URL.createObjectURL(await this.lireFichier(fenetre.d));
       (fenetre.urls ||= []).push(adresse);
-      zone.innerHTML = `<div class="fdImg"><img src="${adresse}" alt="${esc(nom)}"></div>`;
+      zone.innerHTML = html`<div class="fdImg"><img src="${adresse}" alt="${nom}"></div>`;
       image = $(".fdImg img", zone);
     }
     image.style.width = 100 * fenetre.z + "%";
@@ -388,7 +393,9 @@ const FenDoc = {
           box.classList.add("glisse");
           try {
             box.setPointerCapture(e.pointerId);
-          } catch {}
+          } catch {
+            // pointeur déjà relâché : le glissé continue sans capture
+          }
         }
         box.scrollLeft = departGauche - dx;
         box.scrollTop = departHaut - dy;
@@ -503,42 +510,28 @@ const FenDoc = {
       pdf = fenetre.pdf,
       liste = doc.liste?.length > 1,
       nombre = this.nbPages(fenetre);
-    const bouton = (attr, contenuHtml, tit) =>
-      `<button ${attr} title="${tit}" aria-label="${tit}">${contenuHtml}</button>`;
+    // un bouton de la barre : son pictogramme, puis son libellé s'il en a un
+    const bouton = (attr, icone, tit, libelle = "") =>
+      html`<button ${attr} title="${tit}" aria-label="${tit}">${html.brut(svg(icone))}${libelle && html`<span>${libelle}</span>`}</button>`;
     // les groupes de boutons : présenter, pages, taille, plein cadre, au tableau
-    const separation = `<span class="fdSep"></span>`;
-    const presenter =
-      bouton(
-        'data-fd="pres" class="fdPres"',
-        svg("presenter") + "<span>Présenter</span>",
-        "Présenter : une page par écran, en plein écran (F5)"
-      ) + separation;
-    const pages =
-      bouton('data-fd="pp"', svg("precedent"), "Page précédente") +
-      `<span class="fenetreDocumentPage">${fenetre.page || 1} / ${nombre}</span>` +
-      bouton('data-fd="ps"', svg("suivant"), "Page suivante") +
-      separation;
-    const taille =
-      bouton('data-fd="moins"', svg("zoomMoins"), "Plus petit") +
-      `<button data-fd="z0" class="fdPct" title="Taille d'origine (toute la largeur de la fenêtre)">${Math.round(fenetre.z * 100)} %</button>` +
-      bouton('data-fd="plus"', svg("zoomPlus"), "Plus grand");
-    const pleinCadre = bouton(
-      'data-fd="grand"',
-      svg("pleinEcran"),
-      "Plein cadre : la fenêtre occupe tout l'écran (un 2e clic la remet en place)"
-    );
-    const auTableau = bouton(
-      'data-fd="lec" class="fdLec"',
-      svg("abc") + "<span>Au tableau</span>",
-      "Afficher le texte dans Tableau › Lecture : syllabes en couleur, ponts, lettres muettes, fluence"
-    );
-    barre.innerHTML = `${liste ? bouton('data-fd="prec"', svg("precedent"), "Document précédent") : ""}
-      ${pdf ? presenter : ""}
-      ${nombre ? pages : ""}
+    const separation = html`<span class="fdSep"></span>`;
+    const presenter = bouton(html`data-fd="pres" class="fdPres"`, "presenter", PRESENTER, "Présenter");
+    const numero = html`<span class="fenetreDocumentPage">${fenetre.page || 1} / ${nombre}</span>`;
+    const pages = html`${bouton(html`data-fd="pp"`, "precedent", "Page précédente")}${numero}${bouton(html`data-fd="ps"`, "suivant", "Page suivante")}`;
+    const pourcentage = html`<button data-fd="z0" class="fdPct" title="Taille d'origine (toute la largeur de la fenêtre)"
+      >${Math.round(fenetre.z * 100)} %</button>`;
+    const taille = html`${bouton(html`data-fd="moins"`, "zoomMoins", "Plus petit")}${pourcentage}${bouton(html`data-fd="plus"`, "zoomPlus", "Plus grand")}`;
+    const pleinCadre = bouton(html`data-fd="grand"`, "pleinEcran", PLEIN_CADRE);
+    const auTableau = bouton(html`data-fd="lec" class="fdLec"`, "abc", AU_TABLEAU, "Au tableau");
+    const precedent = bouton(html`data-fd="prec"`, "precedent", "Document précédent"),
+      suivant = bouton(html`data-fd="suiv"`, "suivant", "Document suivant");
+    barre.innerHTML = html`${liste ? precedent : ""}
+      ${pdf ? html`${presenter}${separation}` : ""}
+      ${nombre ? html`${pages}${separation}` : ""}
       ${taille}
       ${separation}${pleinCadre}
       ${/\.(pdf|docx)$/i.test(doc.nom || "") ? auTableau : ""}
-      ${liste ? bouton('data-fd="suiv"', svg("suivant"), "Document suivant") : ""}`;
+      ${liste ? suivant : ""}`;
     // chaque bouton fait son action
     barre.querySelectorAll("[data-fd]").forEach(
       element =>

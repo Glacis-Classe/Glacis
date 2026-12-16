@@ -1,6 +1,11 @@
 /* Table de multiplication : grille, lignes, colonnes, produits.
    Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt : elle complète les feuilles lues avant
    elle. La déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --multiplication-blanc: #ffffff;
+  --multiplication-bleu-fonce: #1d2733;
+}
 /* ---------- Table de multiplication ---------- */
 #p-multiplication > .pbody {
   padding: 0.7rem 0.9rem;
@@ -19,21 +24,21 @@
   flex-wrap: wrap;
 }
 .tmBar select {
-  background: #fff;
+  background: var(--multiplication-blanc);
 }
 .tmChip {
   width: 2.3rem;
   height: 2.1rem;
   border: 2px solid var(--line);
-  border-radius: 0.5rem;
-  background: #fff;
+  border-radius: var(--rf-r-s);
+  background: var(--multiplication-blanc);
   font-weight: 700;
   font-size: 1rem;
 }
 .tmChip.on {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--multiplication-blanc);
 }
 .tmMain {
   flex: 1;
@@ -50,31 +55,31 @@
   grid-template-rows: repeat(var(--n), 1fr);
   gap: 2px;
   background: #c9ced4;
-  border: 2px solid #1d2733;
-  border-radius: 0.4rem;
+  border: 2px solid var(--multiplication-bleu-fonce);
+  border-radius: var(--rf-r-s);
   overflow: hidden;
   container-type: size;
 }
 .multiplicationCase {
   border: 0;
-  background: #fff;
+  background: var(--multiplication-blanc);
   font-weight: 700;
   font-size: clamp(0.8rem, 4.2cqh, 2rem);
   display: grid;
   place-items: center;
   padding: 0;
-  color: #1d2733;
+  color: var(--multiplication-bleu-fonce);
 }
 .multiplicationCoin {
-  background: #1d2733;
-  color: #fff;
+  background: var(--multiplication-bleu-fonce);
+  color: var(--multiplication-blanc);
 }
 .enTeteTable {
   background: #ffe97a;
 }
 .enTeteTable.on {
   background: #e0761e;
-  color: #fff;
+  color: var(--multiplication-blanc);
 }
 .produitTable.carre {
   background: #f3f6fa;
@@ -86,7 +91,7 @@
   background: repeating-linear-gradient(45deg, #eef0f3 0 6px, #e2e6ea 6px 12px);
 }
 .produitTable.cible {
-  outline: 4px solid #2f6fd6;
+  outline: 4px solid var(--rf-sel);
   outline-offset: -4px;
   background: #e8f0fd;
 }
@@ -96,7 +101,7 @@
   position: relative;
   background: var(--paper);
   border: 2px solid var(--accent);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   padding: 1rem;
   display: flex;
   flex-direction: column;

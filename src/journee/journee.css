@@ -1,4 +1,17 @@
 /* ---------- Journée : écran Bilan + Préparer ---------- */
+/* Couleurs employées à plusieurs endroits de cette feuille : écrites une seule fois, ici */
+:root {
+  --journee-blanc: #fff;
+  --journee-orange-clair: #f0c77b;
+  --journee-noir-30: rgba(0, 0, 0, 0.3);
+  --journee-vert: #1d8a4b;
+  --journee-orange: #d88a12;
+  --journee-rouge: #c23b3b;
+  --journee-ardoise: #56687b;
+  --journee-bleu-clair: #8aa6cf;
+  --journee-bleu-pale: #eaf1fc;
+  --journee-rouge-2: #b3261e;
+}
 #apres {
   display: none;
 }
@@ -45,7 +58,7 @@
   margin: 0.1rem 0 0.5rem;
   background: var(--soft);
   padding: 0.4rem 0.7rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
 }
 .jxSrc {
   margin: 0.1rem 0 0.5rem;
@@ -62,7 +75,7 @@
   font-size: 0.95rem;
   background: #fff8d6;
   border: 1.5px solid #f0d270;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   padding: 0.15rem 0.55rem;
 }
 .journeeListe {
@@ -85,10 +98,10 @@
 .ligneJour .pictoActivite {
   width: 2.6rem;
   height: 2.6rem;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--journee-blanc);
   font-size: 1.4rem;
 }
 .journeeTexte {
@@ -113,7 +126,7 @@
   font: inherit;
   font-size: 1rem;
   border: 1.5px solid transparent;
-  border-radius: 0.45rem;
+  border-radius: var(--rf-r-s);
   padding: 0.2rem 0.4rem;
   background: transparent;
   width: 100%;
@@ -124,13 +137,13 @@
 .journeeContenu:hover,
 .journeeMateriel:hover {
   border-color: var(--line);
-  background: #fff;
+  background: var(--journee-blanc);
 }
 .jxNote:focus,
 .journeeContenu:focus,
 .journeeMateriel:focus {
   border-color: var(--accent);
-  background: #fff;
+  background: var(--journee-blanc);
   outline: 0;
 }
 .jxNote::placeholder,
@@ -153,7 +166,7 @@
   background: #f3fbf5;
 }
 .ligneJour.st-partiel {
-  border-color: #f0c77b;
+  border-color: var(--journee-orange-clair);
   background: #fff9ec;
 }
 .ligneJour.st-nonfait,
@@ -162,19 +175,19 @@
   background: #fdf3f3;
 }
 .journeeStatut .btn.on[data-statut-seance="fait"] {
-  background: #1d8a4b;
-  border-color: #1d8a4b;
-  color: #fff;
+  background: var(--journee-vert);
+  border-color: var(--journee-vert);
+  color: var(--journee-blanc);
 }
 .journeeStatut .btn.on[data-statut-seance="partiel"] {
-  background: #d88a12;
-  border-color: #d88a12;
-  color: #fff;
+  background: var(--journee-orange);
+  border-color: var(--journee-orange);
+  color: var(--journee-blanc);
 }
 .journeeStatut .btn.on[data-statut-seance="nonfait"] {
-  background: #c23b3b;
-  border-color: #c23b3b;
-  color: #fff;
+  background: var(--journee-rouge);
+  border-color: var(--journee-rouge);
+  color: var(--journee-blanc);
 }
 .jxRepB {
   font-size: max(0.9rem, 13px);
@@ -186,7 +199,7 @@
   font-weight: 600;
 }
 .jxRemp {
-  color: #56687b;
+  color: var(--journee-ardoise);
 }
 .ligneJour.jxPrep {
   grid-template-columns: 4rem 2.6rem minmax(0, 1fr);
@@ -208,7 +221,7 @@
   padding: 0;
 }
 .ligneJour.jxRp {
-  border-color: #f0c77b;
+  border-color: var(--journee-orange-clair);
 }
 .jxDocs {
   display: flex;
@@ -231,7 +244,7 @@
 .cfNiv .btn.on {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--journee-blanc);
 }
 .cfNom {
   margin-left: 0.6rem;
@@ -242,7 +255,7 @@
   font-size: 1rem;
   padding: 0.3rem 0.55rem;
   border: 2px solid var(--line);
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   width: 12rem;
 }
 .fenetreDialogue.cfDlg {
@@ -259,7 +272,7 @@
   gap: 0.7rem;
   align-items: flex-start;
   padding: 0.6rem 0.8rem;
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   background: var(--soft);
   cursor: pointer;
 }
@@ -317,7 +330,7 @@
 .cgIns {
   height: 0.32rem;
   flex: none;
-  border-radius: 0.3rem;
+  border-radius: var(--rf-r-s);
   transition:
     height 0.15s,
     background 0.15s;
@@ -327,8 +340,7 @@
 }
 .glissementEnCours .cgIns.cgSur {
   height: 1.5rem;
-  background: repeating-linear-gradient(90deg, var(--accent, #2f6fd6) 0 10px, transparent 10px 16px) center/100% 4px
-    no-repeat;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 10px, transparent 10px 16px) center/100% 4px no-repeat;
 }
 .rangeeCartesCreneaux {
   display: flex;
@@ -343,7 +355,7 @@
 }
 .rangeeCartesCreneaux.multi {
   padding: 0.2rem;
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   background: rgba(47, 111, 214, 0.06);
   box-shadow: inset 0 0 0 1.5px rgba(47, 111, 214, 0.25);
 }
@@ -351,7 +363,7 @@
   display: none;
   flex: 0 0 2.4rem;
   border: 2px dashed #9fb6d6;
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   place-items: center;
   color: #6b84a8;
   font-weight: 700;
@@ -362,14 +374,14 @@
 }
 .rangeeCartesCreneaux.cgSurCote > .cgCote {
   background: #e6efff;
-  border-color: var(--accent, #2f6fd6);
-  color: var(--accent, #2f6fd6);
+  border-color: var(--accent);
+  color: var(--accent);
   flex-basis: 5rem;
 }
 .cgLib {
   flex: none;
   border: 2px dashed var(--line);
-  border-radius: 0.7rem;
+  border-radius: var(--rf-r-s);
   padding: 0.25rem 0.7rem;
   color: var(--muted);
   font-size: max(0.88rem, 13px);
@@ -381,7 +393,7 @@
 }
 .cgLib.cgSur,
 [data-ci].cgSur {
-  outline: 3px solid var(--accent, #2f6fd6);
+  outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
 .cgSrc {
@@ -394,8 +406,8 @@
   opacity: 0.92;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
   transform: rotate(-1deg);
-  background: var(--paper, #fff);
-  border-radius: 0.8rem;
+  background: var(--paper);
+  border-radius: var(--rf-r-m);
 }
 /* pendant le glisser, le curseur « saisi » couvre tous les éléments (état non montré par les captures) */
 body.cgGlisse,
@@ -412,10 +424,10 @@ body.cgGlisse * {
   place-items: center;
   user-select: none;
   touch-action: none;
-  border-radius: 0.4rem;
+  border-radius: var(--rf-r-s);
 }
 .cgPoi:hover {
-  background: var(--soft, #eef2f6);
+  background: var(--soft);
   color: var(--ink);
 }
 .ligneJour [data-poi] {
@@ -423,7 +435,7 @@ body.cgGlisse * {
   touch-action: none;
 }
 .ligneJour .h[data-poi]:hover {
-  color: var(--accent, #2f6fd6);
+  color: var(--accent);
 }
 .ppS[data-ci]:not(.pz) {
   cursor: grab;
@@ -434,8 +446,8 @@ body.cgGlisse * {
   flex-wrap: wrap;
   gap: 0.3rem;
   align-items: center;
-  background: var(--paper, #fff);
-  border-radius: 0.6rem;
+  background: var(--paper);
+  border-radius: var(--rf-r-s);
   padding: 0.25rem;
 }
 .rangeeCartesCreneaux.multi > .ligneCreneauEditeur > input[type="time"] {
@@ -456,17 +468,17 @@ body.cgGlisse * {
 
 .ligneCreneauEditeur.pll,
 .ligneJour.pll {
-  box-shadow: inset 3px 0 0 #8aa6cf;
+  box-shadow: inset 3px 0 0 var(--journee-bleu-clair);
 }
 .pastilleNiveau.pastilleParallele {
-  background: #8aa6cf;
-  color: #fff;
+  background: var(--journee-bleu-clair);
+  color: var(--journee-blanc);
 }
 .blocParallele {
   margin-top: 0.5rem;
   font-size: 1.05rem;
   padding: 0.35rem 0.6rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   background: rgba(47, 111, 214, 0.07);
 }
 .blocParallele small {
@@ -491,8 +503,8 @@ body.cgGlisse * {
   align-items: center;
   gap: 0.45rem;
   padding: 0.45rem 0.7rem;
-  background: var(--paper, #fff);
-  border-radius: 1rem;
+  background: var(--paper);
+  border-radius: var(--rf-r-m);
   box-shadow: 0 0.2rem 0.8rem -0.3rem rgba(0, 0, 0, 0.18);
   flex: none;
 }
@@ -507,7 +519,7 @@ body.cgGlisse * {
   flex: 1;
   min-height: 0;
   position: relative;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   overflow: hidden;
   background: #e9edf1;
 }
@@ -515,7 +527,7 @@ body.cgGlisse * {
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--journee-blanc);
 }
 /* pages centrées par leurs marges (et non par align-items:center) : un document zoomé plus large que la fenêtre se parcourt
    alors jusqu'à son bord gauche */
@@ -530,8 +542,8 @@ body.cgGlisse * {
   padding: 1rem;
 }
 .vzPdf canvas {
-  background: #fff;
-  box-shadow: 0 0.3rem 1rem -0.3rem rgba(0, 0, 0, 0.3);
+  background: var(--journee-blanc);
+  box-shadow: 0 0.3rem 1rem -0.3rem var(--journee-noir-30);
   flex: none;
   margin-inline: auto;
 }
@@ -550,11 +562,11 @@ body.cgGlisse * {
   padding: 1.2rem;
 }
 .vzWord {
-  background: #fff;
+  background: var(--journee-blanc);
   max-width: 60rem;
   margin: 0 auto;
   padding: 2.2rem 2.8rem;
-  box-shadow: 0 0.3rem 1rem -0.3rem rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0.3rem 1rem -0.3rem var(--journee-noir-30);
   font-size: calc(1.35rem * var(--vz, 1));
   line-height: 1.45;
   color: #1d2733;
@@ -592,14 +604,14 @@ body.cgGlisse * {
   padding: 1rem;
 }
 .vzImg img {
-  box-shadow: 0 0.3rem 1rem -0.3rem rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0.3rem 1rem -0.3rem var(--journee-noir-30);
 }
 .visualisationAutonomie {
   position: absolute;
   inset: 0;
   padding: 1.4rem 2.4rem;
   display: flex;
-  background: var(--bg, #f4f6f8);
+  background: var(--bg);
 }
 .visualisationAutonomie .etapesAutonomie {
   flex: 1;
@@ -628,7 +640,7 @@ body.cgGlisse * {
 }
 .sbVisu .fermerVisualisation:hover {
   background: #d23b3b;
-  color: #fff;
+  color: var(--journee-blanc);
 }
 .sbVisu span {
   font-size: max(0.78rem, 13px);
@@ -655,7 +667,7 @@ body.cgGlisse * {
   display: inline-flex;
   align-items: stretch;
   border-radius: var(--rf-r-rond);
-  background: #eaf1fc;
+  background: var(--journee-bleu-pale);
   border: 1px solid #bcd0f0;
   overflow: hidden;
 }
@@ -688,7 +700,7 @@ body.cgGlisse * {
 }
 .ressourceEnlever:hover {
   opacity: 1;
-  color: #b3261e;
+  color: var(--journee-rouge-2);
 }
 .nowRess {
   display: flex;
@@ -705,7 +717,7 @@ body.cgGlisse * {
 }
 [data-e] {
   cursor: pointer;
-  border-radius: 0.35rem;
+  border-radius: var(--rf-r-s);
   transition:
     background 0.12s,
     box-shadow 0.12s;
@@ -732,7 +744,7 @@ body.cgGlisse * {
 }
 .pastilleNiveau.tous {
   background: #eef1f5;
-  color: #56687b;
+  color: var(--journee-ardoise);
 }
 .edBtns {
   position: absolute;
@@ -750,9 +762,9 @@ body.cgGlisse * {
 }
 .creneauEditionBouton {
   border: 1px solid var(--line);
-  background: var(--paper, #fff);
+  background: var(--paper);
   color: var(--ink);
-  border-radius: 0.45rem;
+  border-radius: var(--rf-r-s);
   font: inherit;
   font-size: max(0.82rem, 13px);
   font-weight: 700;
@@ -761,11 +773,11 @@ body.cgGlisse * {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 .creneauEditionBouton:hover {
-  background: #eaf1fc;
+  background: var(--journee-bleu-pale);
 }
 .creneauEditionBouton.creneauEditionRetirer:hover {
   background: #fde3e3;
-  color: #b3261e;
+  color: var(--journee-rouge-2);
   border-color: #f0b4b4;
 }
 .edAdd {
@@ -777,15 +789,15 @@ body.cgGlisse * {
   font-weight: 700;
 }
 .edAdd:hover {
-  border-color: var(--accent, #2f6fd6);
-  color: var(--accent, #2f6fd6);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .cgLib {
   cursor: pointer;
 }
 .cgLib:hover {
-  border-color: var(--accent, #2f6fd6);
-  color: var(--accent, #2f6fd6);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .cgLib::after {
   content: " · + ajouter une activité";
@@ -800,8 +812,8 @@ body.cgGlisse * {
   place-items: center;
   width: 1.35rem;
   height: 1.35rem;
-  border-radius: 0.35rem;
-  color: #fff;
+  border-radius: var(--rf-r-s);
+  color: var(--journee-blanc);
   font-size: 0.95rem;
   vertical-align: -0.25rem;
   margin-right: 0.3rem;
@@ -825,9 +837,9 @@ body.cgGlisse * {
 .edPop {
   position: fixed;
   z-index: calc(var(--rf-z-dialogue) + 1);
-  background: var(--paper, #fff);
+  background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 0.9rem;
+  border-radius: var(--rf-r-m);
   box-shadow: 0 0.8rem 2rem -0.4rem rgba(20, 30, 45, 0.35);
   padding: 0.6rem;
   max-width: min(30rem, 94vw);
@@ -878,21 +890,21 @@ body.cgGlisse * {
   font: inherit;
   font-size: 0.95rem;
   padding: 0.25rem 0.4rem;
-  border-radius: 0.5rem;
+  border-radius: var(--rf-r-s);
   cursor: pointer;
   text-align: left;
 }
 .edTyB:hover,
 .edTyB.on {
-  background: var(--soft, #eef2f6);
+  background: var(--soft);
 }
 .edTyB .pictoActivite {
   width: 1.8rem;
   height: 1.8rem;
-  border-radius: 0.45rem;
+  border-radius: var(--rf-r-s);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--journee-blanc);
   font-size: 1.1rem;
   flex: none;
 }
@@ -918,7 +930,7 @@ body.cgGlisse #toasts * {
   background: color-mix(in srgb, var(--c) 11%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
   border-left: 0.36rem solid var(--c);
-  border-radius: var(--r-m, 1rem);
+  border-radius: var(--r-m, var(--rf-r-m));
   cursor: pointer;
   transition: box-shadow 0.15s;
 }
@@ -930,7 +942,7 @@ body.cgGlisse #toasts * {
   box-shadow: none;
 }
 .journeeListe .ligneJour.jxRp {
-  box-shadow: 0 0 0 2px #f0c77b;
+  box-shadow: 0 0 0 2px var(--journee-orange-clair);
 }
 .journeeListe .ligneJour.elementChoisi,
 .journeeListe .ligneJour.elementChoisi:hover {
@@ -941,7 +953,7 @@ body.cgGlisse #toasts * {
 .journeeListe .ligneJour.jxPrep .pictoActivite {
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   font-size: 1.2rem;
 }
 .journeeListe .ligneJour.jxPrep .h {
@@ -981,7 +993,7 @@ body.cgGlisse #toasts * {
 .journeeListe .ligneJour.jxPrep .journeeMateriel {
   background: color-mix(in srgb, var(--paper) 72%, transparent);
   border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
-  border-radius: 0.6rem;
+  border-radius: var(--rf-r-s);
   cursor: text;
 }
 .journeeListe .ligneJour.jxPrep .journeeContenu:hover,
@@ -999,7 +1011,7 @@ body.cgGlisse #toasts * {
   gap: 0.7rem;
   padding: 0.2rem 0.6rem;
   cursor: pointer;
-  border-radius: var(--r-m, 1rem);
+  border-radius: var(--r-m, var(--rf-r-m));
   border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
   background: repeating-linear-gradient(
     -45deg,

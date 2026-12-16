@@ -8,7 +8,7 @@
    Pourquoi ainsi : sorti de tableaux.js, sans rien changer, pour que tableaux.js n'emploie plus
      les modules du dossier qui l'emploient (boîtes de dix, manipulation) : il en était le carrefour. Membres ajoutés à
      Tableau par declarerPartie. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { coursDouble } from "../eleves/eleves-et-appel.js";
 import {
@@ -278,29 +278,16 @@ Tableau.declarerPartie({
     if (etat.maths.numeration) {
       const colonnes = this.colsTableau(),
         tableauNum = el("div", { class: "tableNumeration" });
-      tableauNum.innerHTML =
-        `<div class="enTeteNumeration">${colonnes.map(rang => `<div style="background:var(--c${rang})">${esc(RANGS[rang].nom)}</div>`).join("")}</div>
-          <div class="ligneNumeration tableauNumerationNombre" title="Le nombre : tapez-le ici, ou utilisez ` +
-        `la bande, les boutons, le ` +
-        `clavier">${colonnes
-          .map(
+      const cellule = rang =>
+        html`<input class="celluleNombre" aria-label="Case de la colonne ${rang}" maxlength="2" inputmode="numeric" style="color:var(--c${rang})">`;
+      tableauNum.innerHTML = html`<div class="enTeteNumeration">${colonnes.map(
+        rang => html`<div style="background:var(--c${rang})">${RANGS[rang].nom}</div>`
+      )}</div>
+          <div class="ligneNumeration tableauNumerationNombre" title="Le nombre : tapez-le ici, ou utilisez la bande, les boutons, le clavier">${colonnes.map(
             rang =>
-              `<input class="celluleNombre" aria-label="Le nombre, colonne ${rang}" ` +
-              `maxlength="2" inputmode="numeric" data-rang-champ="${rang}" style="color:var(--c${rang})">`
-          )
-          .join("")}</div>
-          ${[0, 1]
-            .map(
-              () =>
-                `<div class="ligneNumeration">${colonnes
-                  .map(
-                    rang =>
-                      `<input class="celluleNombre" aria-label="Case de la colonne ${rang}" ` +
-                      `maxlength="2" inputmode="numeric" style="color:var(--c${rang})">`
-                  )
-                  .join("")}</div>`
-            )
-            .join("")}`;
+              html`<input class="celluleNombre" aria-label="Le nombre, colonne ${rang}" maxlength="2" inputmode="numeric" data-rang-champ="${rang}" style="color:var(--c${rang})">`
+          )}</div>
+          ${[0, 1].map(() => html`<div class="ligneNumeration">${colonnes.map(cellule)}</div>`)}`;
       tableauNum.querySelectorAll(".tableauNumerationNombre input").forEach(i => {
         i.addEventListener("input", () => this.lireTableau());
         i.addEventListener("focus", () => i.select());
@@ -324,48 +311,39 @@ Tableau.declarerPartie({
     ];
     // pastille qui allume ou éteint l'affichage d'une partie du tableau
     const chip = (k, texte, tit) =>
-      `<button class="btn chip${etat.maths[k] ? " on" : ""}" data-aff="${k}" title="${tit}">${esc(texte)}</button>`;
+      html`<button class="btn chip${etat.maths[k] ? " on" : ""}" data-aff="${k}" title="${tit}">${texte}</button>`;
     const boutonsDeNiveau = NIV.map(
       ([rang, niveau, titre]) =>
-        `<button class="btn${prefsNum.rang === rang ? " on" : ""}" data-niv="${rang}" title="Nombres ${esc(titre)}">${niveau}</button>`
-    ).join("");
-    const pastilles =
+        html`<button class="btn${prefsNum.rang === rang ? " on" : ""}" data-niv="${rang}" title="Nombres ${titre}">${niveau}</button>`
+    );
+    const pastilles = [
       chip(
         "numeration",
         "Tableau",
         "Le tableau de numération : sa 1re ligne suit le nombre, les deux autres sont libres"
-      ) + chip("bande", "Bande", "La bande numérique : un clic sur une case choisit le nombre");
+      ),
+      chip("bande", "Bande", "La bande numérique : un clic sur une case choisit le nombre"),
+    ];
     // la barre : niveau (sauf en cours double), pastilles « Afficher », boutons de réglages, puis le nombre avec ses boutons − et + par rang
-    conteneur.innerHTML =
-      `${
-        coursDouble()
-          ? ""
-          : `<span class="numerationGroupeReglage"><span ` +
-            `class="libelleReglage">Niveau</span><span ` +
-            `class="boutonsSegmentes">${boutonsDeNiveau}</span></span>`
-      }
-        <span class="numerationGroupeReglage">` +
-      `<span class="libelleReglage">Afficher</span>${pastilles}</span>
-        <button class="btn nmReg" id="toNumR" title="Bande (début, pas), aspect de la représentation, ` +
-      `couleurs, touches du clavier" aria-label="Réglages de la ` +
-      `numération">${svg("rouage")}<span class="nmRegT">Réglages</span></button>
-        <button class="btn nmReg nmAspect" id="toAspect" title="Représentation (boîte de dix, bûchettes, ` +
-      `boulier, monnaie…), forme des jetons et couleur de chaque élément" aria-label="Formes et couleurs des ` +
-      `éléments">${svg("palette")}<span class="nmRegT"> Formes et couleurs</span></button>` +
-      `<span class="tableauNumerationBarre"></span>
-        <span class="numerationGroupeReglage numerationNombreAffiche"><span class="libelleReglage">Nombre</span>${[
-          ...rangsActifs(),
-        ]
-          .reverse()
-          .map(
-            rang =>
-              `<span class="tableauNumerationRang" style="--rc:${couleurs[rang]}">` +
-              `<button class="btn" data-rang-numeration="${rang}" data-s="-1" title="Une ${RANGS[rang].sg} de moins">${svg("moins")}</button>` +
-              `<span class="numerationChiffre"><b class="cpt" id="toR-${rang}">${parRang[rang]}</b>` +
-              `<small>${esc(RANGS[rang].nom)}</small></span>` +
-              `<button class="btn" data-rang-numeration="${rang}" data-s="1" title="Une ${RANGS[rang].sg} de plus">${svg("ajouter")}</button></span>`
-          )
-          .join("")}</span>`;
+    const niveaux = coursDouble()
+      ? ""
+      : html`<span class="numerationGroupeReglage"><span class="libelleReglage">Niveau</span><span class="boutonsSegmentes">${boutonsDeNiveau}</span></span>`;
+    const chiffres = [...rangsActifs()].reverse().map(
+      rang =>
+        html`<span class="tableauNumerationRang" style="--rc:${couleurs[rang]}"><button class="btn"
+            data-rang-numeration="${rang}" data-s="-1" title="Une ${RANGS[rang].sg} de moins">${html.brut(svg("moins"))}</button
+            ><span class="numerationChiffre"><b class="cpt" id="toR-${rang}">${parRang[rang]}</b
+            ><small>${RANGS[rang].nom}</small></span><button class="btn" data-rang-numeration="${rang}" data-s="1"
+            title="Une ${RANGS[rang].sg} de plus">${html.brut(svg("ajouter"))}</button></span>`
+    );
+    conteneur.innerHTML = html`${niveaux}
+        <span class="numerationGroupeReglage"><span class="libelleReglage">Afficher</span>${pastilles}</span>
+        <button class="btn nmReg" id="toNumR" title="Bande (début, pas), aspect de la représentation, couleurs, touches du clavier"
+          aria-label="Réglages de la numération">${html.brut(svg("rouage"))}<span class="nmRegT">Réglages</span></button>
+        <button class="btn nmReg nmAspect" id="toAspect"
+          title="Représentation (boîte de dix, bûchettes, boulier, monnaie…), forme des jetons et couleur de chaque élément"
+          aria-label="Formes et couleurs des éléments">${html.brut(svg("palette"))}<span class="nmRegT"> Formes et couleurs</span></button><span class="tableauNumerationBarre"></span>
+        <span class="numerationGroupeReglage numerationNombreAffiche"><span class="libelleReglage">Nombre</span>${chiffres}</span>`;
     // s'il y a des profils de niveau, leurs boutons passent en tête de la barre
     if (this.profils) {
       conteneur.insertAdjacentHTML("afterbegin", this.profils.html());

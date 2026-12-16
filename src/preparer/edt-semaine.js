@@ -13,7 +13,7 @@
    Données : lit l'emploi du temps (Store « edt ») et les jours préparés (planComplet) ; copie un jour par
      EdtDonnees.ecrireEdt ou CJ.enregistrerPlan.
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { dateTexte, JOURS, majuscule, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -38,10 +38,8 @@ import { Annuler } from "./annuler.js";
 
 /* une case à cocher de la fenêtre de copie : le jour et sa précision */
 function caseDeJourHtml(option) {
-  return (
-    `<label class="caseACocher"><input type="checkbox" value="${option.valeur}"> <b>${esc(option.n)}</b> ` +
-    `<span class="small">${esc(option.sous || "")}</span></label>`
-  );
+  return html`<label class="caseACocher"><input type="checkbox" value="${option.valeur}"> <b>${option.n}</b> \
+<span class="small">${option.sous || ""}</span></label>`;
 }
 
 /* une activité compte pour ce niveau : ni pause ni horaire manquant, pas « en parallèle » (∥ ne compte pas en plus, en
@@ -140,9 +138,9 @@ const EdtSemaine = {
   /* petite fenêtre : jours à cocher (et une autre date, pour la semaine) */
   choisir(titre, aide, options, avecDate) {
     return Dialogue.ouvrir(
-      `<h3>${esc(titre)}</h3><p class="small">${aide}</p>` +
-        `<div class="edtSemaineChoix">${options.map(caseDeJourHtml).join("") || `<p class="small">Aucun autre jour de classe cette semaine.</p>`}
-      ${avecDate ? `<label>Autre date <input type="date" id="esDate"></label>` : ""}</div>
+      html`<h3>${titre}</h3><p class="small">${aide}</p>\
+<div class="edtSemaineChoix">${options.length ? options.map(caseDeJourHtml) : html`<p class="small">Aucun autre jour de classe cette semaine.</p>`}
+      ${avecDate ? html`<label>Autre date <input type="date" id="esDate"></label>` : ""}</div>
       <div class="boutonsDialogue"><button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>Copier</button></div>`,
       (dialogue, fermer) => {
         $("[data-annuler]", dialogue).onclick = () => fermer(null);
@@ -164,11 +162,9 @@ const EdtSemaine = {
   puce(creneau) {
     if (creneau.type !== "rituel") return "";
     const k = creneau.compte && typesActivites()[creneau.compte] ? creneau.compte : "";
-    return (
-      `<span class="esCpt${k ? "" : " vide"}" data-element-semaine="cpt" title="Matière à laquelle ce ` +
-      `rituel est rattaché (volume horaire) : cliquer sur le rituel pour la ` +
-      `choisir"${k ? ` style="--c:${couleur(k)}"` : ""}>${k ? "→ " + esc(typesActivites()[k].nom) : "→ matière ?"}</span>`
-    );
+    return html`<span class="esCpt${k ? "" : " vide"}" data-element-semaine="cpt" title="Matière à laquelle ce \
+rituel est rattaché (volume horaire) : cliquer sur le rituel pour la \
+choisir"${k ? html` style="--c:${couleur(k)}"` : ""}>${k ? html`→ ${typesActivites()[k].nom}` : "→ matière ?"}</span>`;
   },
   /** ---------- volume horaire de la semaine ---------- */
   /* la matière d'une activité : journee/edt-modele.js (matiereDe), que la sonde de l'emploi du temps emploie aussi */
@@ -226,17 +222,13 @@ const EdtSemaine = {
   },
   /* une ligne du tableau des totaux : la matière, puis la durée et sa barre pour chaque niveau */
   ligneDeMatiereHtml(cle, niveaux, totaux, max) {
-    return (
-      `<tr data-matiere-semaine="${cle}"><td>` +
-      `<span class="pictoActivite" style="background:${couleur(cle)}">${svg(typesActivites()[cle]?.icone || "etoile")}</span>` +
-      `${esc(cle === "rituel" ? "Rituels non rattachés" : typesActivites()[cle]?.nom || majuscule(cle))}</td>${niveaux
-        .map(
-          niveau =>
-            `<td><span class="esBar" style="--w:${(((totaux[cle][niveau] || 0) / max) * 100).toFixed(1)}%;--c:${couleur(cle)}"></span>` +
-            `<b>${this.duree(totaux[cle][niveau] || 0)}</b></td>`
-        )
-        .join("")}</tr>`
-    );
+    return html`<tr data-matiere-semaine="${cle}"><td>\
+<span class="pictoActivite" style="background:${couleur(cle)}">${html.brut(svg(typesActivites()[cle]?.icone || "etoile"))}</span>\
+${cle === "rituel" ? "Rituels non rattachés" : typesActivites()[cle]?.nom || majuscule(cle)}</td>${niveaux.map(
+      niveau =>
+        html`<td><span class="esBar" style="--w:${(((totaux[cle][niveau] || 0) / max) * 100).toFixed(1)}%;--c:${couleur(cle)}"></span>\
+<b>${this.duree(totaux[cle][niveau] || 0)}</b></td>`
+    )}</tr>`;
   },
   /** Le tableau des totaux par matière (fenêtre « Volume horaire »). @param {object[][]} jours @returns {string} */
   htmlTotaux(jours) {
@@ -247,12 +239,13 @@ const EdtSemaine = {
       ];
     const total = n => ordre.reduce((somme, cle) => somme + (totaux[cle][n] || 0), 0),
       max = Math.max(1, ...ordre.flatMap(cle => niveau.map(niveau => totaux[cle][niveau] || 0)));
-    return `<div class="esTot" id="edtSemaineTotaux"><table class="edtSemaineTableau"><thead><tr><th>Matière</th>${niveau.map(niveau => `<th>${niveau || "Classe"}</th>`).join("")}</tr></thead><tbody>
+    return html`<div class="esTot" id="edtSemaineTotaux"><table class="edtSemaineTableau"><thead><tr><th>Matière</th>${niveau.map(niveau => html`<th>${niveau || "Classe"}</th>`)}</tr></thead><tbody>
       ${
-        ordre.map(cle => this.ligneDeMatiereHtml(cle, niveau, totaux, max)).join("") ||
-        `<tr><td colspan="${niveau.length + 1}" class="small">Aucune ` + `activité dans l'emploi du temps.</td></tr>`
+        ordre.length
+          ? ordre.map(cle => this.ligneDeMatiereHtml(cle, niveau, totaux, max))
+          : html`<tr><td colspan="${niveau.length + 1}" class="small">Aucune activité dans l'emploi du temps.</td></tr>`
       }
-      </tbody><tfoot><tr><td>Total</td>${niveau.map(niveau => `<td><b>${this.duree(total(niveau))}</b></td>`).join("")}</tr></tfoot></table></div>`;
+      </tbody><tfoot><tr><td>Total</td>${niveau.map(niveau => html`<td><b>${this.duree(total(niveau))}</b></td>`)}</tr></tfoot></table></div>`;
   },
   /** L'écart d'un domaine à sa cible : temps prévu, différence, et « juste » si elle est de moins de 10 minutes.
    *  @param {{imp: Object<string, number>}} calcul @param {string} domaine @param {number} cible minutes */

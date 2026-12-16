@@ -15,14 +15,32 @@
    Couche : fonctions (rituels/).
    Données : rien d'écrit : l'état (éléments posés, sélection) reste en mémoire pour le problème affiché.
    Accroches : aucune.
-   Pourquoi ainsi : boucle admise : l'un des 15 modules de la boucle des rituels (cause : tous appellent Rituels.rendre).
-     Piste : une boucle propre de 15 modules. */
-import { $, el, esc } from "../coeur/page.js";
+   Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
+import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { RANGS } from "../tableaux/tableaux.js";
 import { Manip, MANIP_INF, MANIP_SUP } from "../tableaux/manipulation.js";
 import { Probleme } from "./problemes.js";
+
+const COUL = ["#2f6fd6", "#d9601f", "#2a8f51"];
+/** Un groupe d'objets du tapis : sa valeur, la couleur de sa barre du schéma et son nom. */
+const faireGroupe = (valeur, couleurPiece, nom = "") => ({ valeur: valeur, coul: couleurPiece, nom });
+
+/** Les quantités de départ d'un schéma de comparaison : les deux quantités connues, ou la plus petite et l'écart « de plus ».
+ *  @param {object} schema @returns {object[]} */
+function groupesDeComparaison(schema) {
+  const [premier, second] = schema.comparees,
+    conn = schema.comparees
+      .map((terme, i) => (terme.inconnue ? null : faireGroupe(terme.valeur, COUL[i], terme.n)))
+      .filter(Boolean);
+  if (schema.ecart.inconnue) return conn;
+  const plus = faireGroupe(schema.ecart.valeur, "#b07a14", "de plus");
+  if (!premier.inconnue && !second.inconnue) return [conn[0], plus]; // « … en a 3 de plus » : on construit la 2ᵉ quantité
+  const inconnu = premier.inconnue ? premier : second,
+    connu = premier.inconnue ? second : premier;
+  return inconnu.valeur > connu.valeur ? [...conn, plus] : conn;
+}
 
 /** « Manipuler » : les objets de l'illustration d'un problème deviennent des éléments à déplacer, grouper en paquets et casser, sur un tapis. */
 const PbManip = {
@@ -46,8 +64,6 @@ const PbManip = {
   groupes(probleme) {
     const schema = probleme?.schemas?.[0];
     if (!schema || !Probleme.illu(probleme)) return [];
-    const COUL = ["#2f6fd6", "#d9601f", "#2a8f51"],
-      faireGroupe = (valeur, couleurPiece, nom = "") => ({ valeur: valeur, coul: couleurPiece, nom });
     if (schema.k === "pt") {
       const parts = schema.parties
         .map((partie, i) => (partie.inconnue ? null : faireGroupe(partie.valeur, COUL[i % 3], partie.etiquette || "")))
@@ -57,18 +73,7 @@ const PbManip = {
         ? [faireGroupe(schema.tout.valeur, this.NEUTRE, schema.tout.etiquette || "")]
         : parts;
     }
-    if (schema.k === "comp") {
-      const [premier, second] = schema.comparees,
-        conn = schema.comparees
-          .map((terme, i) => (terme.inconnue ? null : faireGroupe(terme.valeur, COUL[i], terme.n)))
-          .filter(Boolean);
-      if (schema.ecart.inconnue) return conn;
-      const plus = faireGroupe(schema.ecart.valeur, "#b07a14", "de plus");
-      if (!premier.inconnue && !second.inconnue) return [conn[0], plus]; // « … en a 3 de plus » : on construit la 2ᵉ quantité
-      const inconnu = premier.inconnue ? premier : second,
-        connu = premier.inconnue ? second : premier;
-      return inconnu.valeur > connu.valeur ? [...conn, plus] : conn;
-    }
+    if (schema.k === "comp") return groupesDeComparaison(schema);
     if (!schema.part.inconnue && !schema.nombreInconnu)
       return Array.from({ length: schema.n }, () => faireGroupe(schema.part.valeur, "#7048c2", ""));
     return [faireGroupe(schema.tout.valeur, "#7048c2", "")];
@@ -176,17 +181,16 @@ const PbManip = {
     if (!boite) return;
     const e = Probleme.illu(probleme),
       groupes = this.groupes(probleme);
-    const legendeHtml = groupes.some(groupe => groupe.nom)
-      ? [...new Map(groupes.filter(groupe => groupe.nom).map(groupe => [groupe.nom + groupe.coul, groupe])).values()]
-          .map(groupe => `<span class="pbMpL"><i style="background:${groupe.coul}"></i>${esc(groupe.nom)}</span>`)
-          .join("")
-      : "";
-    boite.innerHTML = `<div class="pbMpBar">
-        <button class="btn" id="pbMpPaquet" title="Faire un paquet : 10 éléments identiques deviennent 1 élément du rang supérieur (sélectionnés, ou entourés)">${svg("paquet", "iconeSvg iconeDansTexte")}Faire un paquet</button>
-        <button class="btn" id="pbMpCasser" title="Casser : une barquette de 10 (un plateau, un billet) redevient 10 éléments (double-clic aussi)">${svg("casser", "iconeSvg iconeDansTexte")}Casser</button>
-        <button class="btn" id="pbMpRetirer" title="Retirer les éléments sélectionnés (Suppr)">${svg("corbeille", "iconeSvg iconeDansTexte")}Retirer</button>
-        <button class="btn" id="pbMpRaz" title="Remettre les objets de départ">${svg("annuler", "iconeSvg iconeDansTexte")}Remettre</button>
-        <span class="pbMpCompte" id="pbMpCompte" aria-live="polite"></span><span class="pbMpLeg">${legendeHtml}</span></div>
+    const avecNom = groupes.filter(groupe => groupe.nom),
+      nomsDistincts = [...new Map(avecNom.map(groupe => [groupe.nom + groupe.coul, groupe])).values()];
+    boite.innerHTML = html`<div class="pbMpBar">
+        <button class="btn" id="pbMpPaquet"
+          title="Faire un paquet : 10 éléments identiques deviennent 1 élément du rang supérieur (sélectionnés, ou entourés)">${html.brut(svg("paquet", "iconeSvg iconeDansTexte"))}Faire un paquet</button>
+        <button class="btn" id="pbMpCasser"
+          title="Casser : une barquette de 10 (un plateau, un billet) redevient 10 éléments (double-clic aussi)">${html.brut(svg("casser", "iconeSvg iconeDansTexte"))}Casser</button>
+        <button class="btn" id="pbMpRetirer" title="Retirer les éléments sélectionnés (Suppr)">${html.brut(svg("corbeille", "iconeSvg iconeDansTexte"))}Retirer</button>
+        <button class="btn" id="pbMpRaz" title="Remettre les objets de départ">${html.brut(svg("annuler", "iconeSvg iconeDansTexte"))}Remettre</button>
+        <span class="pbMpCompte" id="pbMpCompte" aria-live="polite"></span><span class="pbMpLeg">${nomsDistincts.map(groupe => html`<span class="pbMpL"><i style="background:${groupe.coul}"></i>${groupe.nom}</span>`)}</span></div>
       <div class="pbMpZone" id="pbMpZone" title="Clic : choisir un objet · maintenir dans le vide : choisir une zone · maintenir sur un objet : le déplacer · double-clic : casser"></div>`;
     const tapis = $("#pbMpZone", boite);
     this.zone = tapis;
@@ -245,18 +249,20 @@ const PbManip = {
     [...this.choisis].forEach(id => {
       if (!ids.has(id)) this.choisis.delete(id);
     });
-    tapis.innerHTML = `<div class="manipulationTapis${this.mode ? " m-" + this.mode : ""}${this.mode === "paquet" ? " lasso" : ""}"></div>`;
+    tapis.innerHTML = html`<div class="manipulationTapis${this.mode ? " m-" + this.mode : ""}${this.mode === "paquet" ? " lasso" : ""}"></div>`;
     const surface = $(".manipulationTapis", tapis);
+    // une pastille déplaçable par élément du tapis ; l'unité (hors euros) reçoit un halo de la couleur de son groupe
     for (const piece of this.etat.items) {
       const element = Probleme.element(piece.rang, e, this.coul(piece.numeroGroupe)),
-        halo =
+        elementHtml = element.svg,
+        haloHtml =
           e !== "€" && piece.rang === "u"
-            ? `<circle cx="5" cy="5" r="4.7" fill="${this.coul(piece.numeroGroupe)}" fill-opacity=".16" stroke="${this.coul(piece.numeroGroupe)}" stroke-opacity=".6" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`
+            ? html`<circle cx="5" cy="5" r="4.7" fill="${this.coul(piece.numeroGroupe)}" fill-opacity=".16" stroke="${this.coul(piece.numeroGroupe)}" stroke-opacity=".6" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`
             : "";
       const pastille = el(
         "div",
         { class: `pieceManipulable r-${piece.rang}${this.choisis.has(piece.id) ? " elementChoisi" : ""}` },
-        `<svg viewBox="0 0 ${element.w * 10} ${element.h * 10}" aria-hidden="true">${halo}${element.svg}</svg>`
+        html`<svg viewBox="0 0 ${element.w * 10} ${element.h * 10}" aria-hidden="true">${html.brut(haloHtml)}${html.brut(elementHtml)}</svg>`
       );
       Object.assign(pastille.style, {
         left: piece.x * 100 + "%",
@@ -468,18 +474,21 @@ const PbManip = {
       }, 380);
       return;
     }
-    const decrit = ["c", "d", "u"]
-      .filter(cle => comptes[cle])
-      .map(cle => this.nom(cle, comptes[cle], e))
-      .join(" et ");
-    const message =
-      rangs.length > 1
-        ? `Un paquet se fait avec 10 éléments <b>identiques</b>. Ici, il y a ${decrit}.`
-        : rang === "c"
-          ? `On ne fait pas de paquet de ${e === "€" ? "billets de 100 €" : "centaines"} ici.`
-          : `Il faut exactement <b>${this.nom(rang, 10, e)}</b> pour faire ${this.nom(MANIP_SUP[rang], 1, e)}. Ici, il y en a ${comptes[rang]}.`;
     fin();
-    Manip.attention(tapis, message);
+    Manip.attention(tapis, this.pourquoiPasDePaquet(comptes, e));
+  },
+  /** Ce que l'enseignant lit quand le tracé n'est pas un paquet de 10 éléments identiques : un mélange de rangs, une centaine
+   *  (pas de paquet de 100), ou un nombre d'éléments qui n'est pas 10.
+   *  @param {Record<string, number>} comptes le nombre d'éléments tracés par rang @param {string} e le pictogramme
+   *  @returns {string} un morceau html */
+  pourquoiPasDePaquet(comptes, e) {
+    const [rang, ...autresRangs] = Object.keys(comptes);
+    if (autresRangs.length) {
+      const decrit = ["c", "d", "u"].filter(cle => comptes[cle]).map(cle => this.nom(cle, comptes[cle], e));
+      return html`Un paquet se fait avec 10 éléments <b>identiques</b>. Ici, il y a ${decrit.join(" et ")}.`;
+    }
+    if (rang === "c") return html`On ne fait pas de paquet de ${e === "€" ? "billets de 100 €" : "centaines"} ici.`;
+    return html`Il faut exactement <b>${this.nom(rang, 10, e)}</b> pour faire ${this.nom(MANIP_SUP[rang], 1, e)}. Ici, il y en a ${comptes[rang]}.`;
   },
   /* outil « Faire un paquet » : un tracé autour des éléments (forme du tableau de numération : libre, rectangle, ovale) */
   brancherLasso(surface) {
@@ -499,7 +508,7 @@ const PbManip = {
       trace = el(
         "div",
         { class: "calqueLasso" },
-        `<svg width="100%" height="100%"><path d="" fill="rgba(242,183,5,.15)" stroke="#e0761e" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        html`<svg width="100%" height="100%"><path d="" fill="rgba(242,183,5,.15)" stroke="#e0761e" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
       );
       surface.append(trace);
     });
@@ -550,7 +559,7 @@ const PbManip = {
         pts = [[departX, departY]];
       const cadre =
         forme === "libre"
-          ? el("div", { class: "mnpLibre" }, `<svg width="100%" height="100%"><path d=""/></svg>`)
+          ? el("div", { class: "mnpLibre" }, html`<svg width="100%" height="100%"><path d=""/></svg>`)
           : el("div", { class: "mnpCadre" + (forme === "ovale" ? " ovale" : "") });
       document.body.append(cadre);
       if (!(evenement.shiftKey || evenement.ctrlKey || evenement.metaKey)) this.viderSel();

@@ -9,6 +9,7 @@ et de leur outil de construction. Même licence que Glacis : GPL-3.0-or-later (f
 | `<appli>/` | la fiche `appli.json` (nom, version, notes) et l'icône `icone.svg` ; la page `index.html` construite n'est pas gardée ici |
 | `_canevas/` | le canevas commun (styles, script, polices) posé dans chaque page |
 | `_modele/` | le point de départ d'une nouvelle appli |
+| `eslint.config.js` | le contrôle du code des sources (voir plus bas) |
 | `outils/` | `nouvelle.py` (nouvelle appli d'après le modèle), `canevas.py` (poser ou mettre à jour le canevas dans une page écrite à la main) |
 
 ## Construire et essayer
@@ -19,6 +20,18 @@ python3 atelier-applis/_sources/echecs/tests/essai.py    # contrôles dans Chrom
 ```
 
 Même chose pour `dizaine-cachee`, `labo-signes` et `les-sons`. La construction est reproductible (ni date, ni hasard).
+
+## Contrôler le code des sources
+
+```
+npx eslint -c atelier-applis/eslint.config.js atelier-applis
+```
+
+Aucune erreur attendue : pas de variable ou de nom non déclaré, pas de bloc vide, pas de condition « ? : » dans une autre,
+fonctions peu ramifiées (complexité 15 au plus, imbrication 4 au plus). Les noms offerts d'un fichier à l'autre (`Canevas`,
+`Moteur`, `chercherCoup`, `NIVEAUX_BOT`, `DONNEES_SONS`, `IMAGES_SONS`) sont déclarés dans ce fichier. Dans les Échecs,
+`chercherCoup` et `fabriqueMoteur` sont recopiés tels quels dans un Worker : tout ce dont ils ont besoin doit rester écrit
+à l'intérieur de ces deux fonctions.
 
 ## Mettre à jour une appli intégrée dans Glacis
 

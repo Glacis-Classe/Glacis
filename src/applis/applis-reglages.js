@@ -6,7 +6,7 @@
    Accroches : le rouage d'Explorer appelle Applis.basculerReglages, qui demande le code (Code.exiger) avant d'ouvrir.
    Pourquoi ainsi : les réglages se montrent à la place de la grille, dans le même panneau (tant que Applis.reglage n'est
      pas nul, Applis.rendre appelle rendreReglages) ; les réglages sont protégés par le code, comme ceux de Glacis. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
@@ -67,7 +67,7 @@ Applis.declarerPartie({
   },
   /** Dessine les réglages d'Explorer : onglets, dossiers de documents, applis visibles, ajout d'applis. */
   async rendreReglages(corps) {
-    $("#appliOnglets").innerHTML = `<span class="apOngT">${svg("rouage")} Réglages d'Explorer</span>`;
+    $("#appliOnglets").innerHTML = html`<span class="apOngT">${html.brut(svg("rouage"))} Réglages d'Explorer</span>`;
     if (this.reglage.choix) return this.rendreChoixDossier(corps);
     const configuration = this.config(),
       applis = await this.lireApplis();
@@ -77,13 +77,14 @@ Applis.declarerPartie({
       "Les onglets allumés apparaissent en haut du panneau. On peut éteindre « Documents » et ne garder que quelques-uns de ses dossiers.";
     const dossiersHtml =
       configuration.dossiers.map(ligneDeDossierHtml).join("") || '<p class="small">Aucun dossier choisi.</p>';
-    corps.innerHTML = `<div class="apReg">
+    const ongletsHtml = configuration.base.map(ongletDeBase).join("");
+    corps.innerHTML = html`<div class="apReg">
       <section><h4>Onglets</h4><p class="small">${explication}</p>
-        <div class="apLigs">${configuration.base.map(ongletDeBase).join("")}</div></section>
+        <div class="apLigs">${html.brut(ongletsHtml)}</div></section>
       <section><h4>Dossiers de documents en onglets</h4>
-        <div class="apLigs">${dossiersHtml}</div>
-        <button type="button" class="btn" id="apAjDos"${Store.dir ? "" : " disabled"}>${svg("ajouter")} Ajouter un dossier…</button></section>
-      ${sectionDesApplisHtml(applis, configuration.masquees)}
+        <div class="apLigs">${html.brut(dossiersHtml)}</div>
+        <button type="button" class="btn" id="apAjDos"${Store.dir ? "" : html` disabled`}>${html.brut(svg("ajouter"))} Ajouter un dossier…</button></section>
+      ${html.brut(sectionDesApplisHtml(applis, configuration.masquees))}
       <div class="boutonsDialogue"><button type="button" class="btn actionPrincipale" id="apRegOk">Terminé</button></div></div>`;
     // chaque case enregistre son réglage dès qu'on la touche (this.regler) ; « Terminé » ne fait que revenir à la grille
     corps.querySelectorAll("[data-base]").forEach(
@@ -143,24 +144,28 @@ Applis.declarerPartie({
       const dossierDocs = await Store.sousDossier(["documents", ...chemin], false);
       for await (const [nom, h] of dossierDocs.entries())
         if (h.kind === "directory" && !nom.startsWith(".")) dossiers.push(nom);
-    } catch {}
+    } catch {
+      // dossier absent : la liste reste vide
+    }
     dossiers.sort((premier, second) => premier.localeCompare(second, "fr", { numeric: true }));
     // un dossier déjà en onglet ne peut pas être choisi deux fois
     const deja = new Set(this.config().dossiers.map(dossier => dossier.chemin.join("/")));
     // le fil d'Ariane, les sous-dossiers, puis Annuler et Choisir (Choisir attend qu'un dossier soit ouvert et pas déjà en onglet)
     const etape = (nomNiveau, i) =>
-      `<span>›</span><button type="button" data-chapitre-appli="${i + 1}">${esc(nomNiveau)}</button>`;
+      html`<span>›</span><button type="button" data-chapitre-appli="${i + 1}">${nomNiveau}</button>`;
     const tuile = dossier =>
-      `<button type="button" class="appliTuile" data-dossier-appli="${esc(dossier)}">` +
-      `<span class="apIcW"><span class="vignetteAppli apDossier">${svg("dossier")}</span></span><span class="apNom">${esc(dossier)}</span></button>`;
+      html`<button type="button" class="appliTuile" data-dossier-appli="${dossier}"><span class="apIcW"><span
+        class="vignetteAppli apDossier">${html.brut(svg("dossier"))}</span></span><span
+        class="apNom">${dossier}</span></button>`;
     const dejaEnOnglet = deja.has(chemin.join("/"));
     let choisir = "Ouvrez un dossier";
-    if (chemin.length) choisir = dejaEnOnglet ? "Déjà en onglet" : `Choisir « ${esc(chemin.at(-1))} »`;
-    corps.innerHTML = `<div class="apReg"><section><h4>Choisir un dossier de « documents »</h4>
-      <div class="apFil"><button type="button" data-chapitre-appli="0">${svg("dossier")} documents</button>${chemin.map(etape).join("")}</div>
-      <div class="apGrille apGrilleDos">${dossiers.map(tuile).join("") || '<p class="small">Pas de sous-dossier ici.</p>'}</div></section>
+    if (chemin.length) choisir = dejaEnOnglet ? "Déjà en onglet" : `Choisir « ${chemin.at(-1)} »`;
+    const sousDossiers = dossiers.length ? dossiers.map(tuile) : html`<p class="small">Pas de sous-dossier ici.</p>`;
+    corps.innerHTML = html`<div class="apReg"><section><h4>Choisir un dossier de « documents »</h4>
+      <div class="apFil"><button type="button" data-chapitre-appli="0">${html.brut(svg("dossier"))} documents</button>${chemin.map(etape)}</div>
+      <div class="apGrille apGrilleDos">${sousDossiers}</div></section>
       <div class="boutonsDialogue"><button type="button" class="btn" id="apChAnn">Annuler</button>
-        <button type="button" class="btn actionPrincipale" id="apChOk"${chemin.length && !dejaEnOnglet ? "" : " disabled"}>${choisir}</button></div></div>`;
+        <button type="button" class="btn actionPrincipale" id="apChOk" ${chemin.length && !dejaEnOnglet ? "" : html`disabled`}>${choisir}</button></div></div>`;
     corps.querySelectorAll("[data-chapitre-appli]").forEach(
       bouton =>
         (bouton.onclick = () => {
@@ -235,7 +240,9 @@ Applis.declarerPartie({
     try {
       await racine.getDirectoryHandle(nom);
       existe = true;
-    } catch {}
+    } catch {
+      // dossier absent : le nom est libre
+    }
     if (
       existe &&
       !(await Dialogue.confirmer(

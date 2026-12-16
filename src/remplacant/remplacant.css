@@ -3,6 +3,14 @@
    .sectionNotice, .ntConf) et un onglet (.elTabs .btn.msgT).
    Lue tôt, juste après styles/base.css dans build/modules.txt : les feuilles écrites plus loin la complètent. La
    déplacer dans cette liste change la cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Couleurs du mode remplaçant employées à plusieurs endroits : écrites une seule fois, ici */
+:root {
+  --rmp-blanc: #fff; /* blanc : texte sur fond foncé et fond de feuille */
+  --rmp-encre: #1d2733; /* fond foncé de la bulle d'aide */
+  --rmp-jaune: #e9c45a; /* jaune des encarts à lire */
+  --rmp-rouge: #a8323a; /* texte rouge d'un avertissement */
+  --rmp-rouge-fond: #fdecec; /* fond rose d'un avertissement */
+}
 .rmpRes {
   margin-top: 1rem;
 }
@@ -32,9 +40,9 @@
   position: fixed;
   z-index: calc(var(--rf-z-incrustation) + 50);
   width: 340px;
-  background: #1d2733;
-  color: #fff;
-  border-radius: 0.8rem;
+  background: var(--rmp-encre);
+  color: var(--rmp-blanc);
+  border-radius: var(--rf-r-m);
   padding: 0.7rem 1rem;
   font-size: 1.05rem;
   box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.3);
@@ -47,7 +55,7 @@
   margin-left: -10px;
   border: 10px solid transparent;
   border-top: 0;
-  border-bottom-color: #1d2733;
+  border-bottom-color: var(--rmp-encre);
 }
 .remplacantCorps {
   display: flex;
@@ -70,7 +78,7 @@
   font-family: inherit;
 }
 .elTabs .btn.msgT {
-  border-color: #e9c45a;
+  border-color: var(--rmp-jaune);
   font-weight: 700;
 }
 .elTabs .btn.msgT.on {
@@ -82,7 +90,7 @@
   gap: 0.3rem;
   background: #f6f8fb;
   border: 2px dashed #b9c4d2;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   padding: 1rem;
   text-align: center;
 }
@@ -90,8 +98,8 @@
   display: flex;
   gap: 0.8rem;
   align-items: center;
-  background: #fff;
-  border-radius: 0.8rem;
+  background: var(--rmp-blanc);
+  border-radius: var(--rf-r-m);
   padding: 0.4rem 0.8rem;
   box-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.12);
   font-size: 0.95rem;
@@ -104,8 +112,8 @@
   gap: 0.35rem;
   align-items: center;
   background: #fff3cd;
-  border: 2px solid #e9c45a;
-  border-radius: 2rem;
+  border: 2px solid var(--rmp-jaune);
+  border-radius: var(--rf-r-xl);
   padding: 0.25rem 0.8rem;
   font-weight: 700;
   animation: rmpPulse 1.6s ease-in-out infinite;
@@ -146,8 +154,8 @@
 }
 .rmpFin {
   background: #e7f6ec;
-  border: 2px solid #2e9e5b;
-  border-radius: 0.8rem;
+  border: 2px solid var(--ok);
+  border-radius: var(--rf-r-m);
   padding: 0.6rem 1rem;
   font-weight: 700;
   font-size: 1.15rem;
@@ -158,10 +166,10 @@
   line-height: 1.45;
 }
 .ntAlerte {
-  background: #fdecec;
+  background: var(--rmp-rouge-fond);
   border: 2px solid #e3a1a1;
   color: #8a2323;
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   padding: 0.5rem 0.9rem;
   margin-bottom: 0.6rem;
   font-size: 0.95rem;
@@ -180,8 +188,8 @@
 }
 .ntBox {
   background: #fff8e1;
-  border: 2px solid #e9c45a;
-  border-radius: 0.8rem;
+  border: 2px solid var(--rmp-jaune);
+  border-radius: var(--rf-r-m);
   padding: 0.5rem 0.9rem;
   margin: 0.5rem 0;
 }
@@ -190,9 +198,9 @@
 }
 .sectionNotice {
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--rf-r-m);
   margin: 0.5rem 0;
-  background: #fff;
+  background: var(--rmp-blanc);
 }
 .sectionNotice > summary {
   cursor: pointer;
@@ -209,14 +217,14 @@
   padding-bottom: 0.6rem;
 }
 .sectionNotice.conf > summary {
-  color: #a8323a;
+  color: var(--rmp-rouge);
 }
 .ntConf {
   font-size: max(0.85rem, 13px);
   font-weight: 400;
-  color: #a8323a;
-  background: #fdecec;
-  border-radius: 0.5rem;
+  color: var(--rmp-rouge);
+  background: var(--rmp-rouge-fond);
+  border-radius: var(--rf-r-s);
   padding: 0.1rem 0.5rem;
   margin-left: 0.5rem;
 }

@@ -4,7 +4,7 @@
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.monter construit l'écran une seule fois, à la première
      ouverture ; un ResizeObserver redessine la page quand la scène change de
      taille (tant que le zoom est automatique). */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { vue } from "../coeur/vues.js";
 import { TexteRiche } from "./texte-riche.js";
@@ -42,36 +42,35 @@ Atelier.declarerPartie({
     if (Atelier.monte) return;
     Atelier.monte = true;
     // l'écran : la barre du haut, le ruban, le volet « Insérer », la page et ses vignettes, le volet des réglages
-    $("#vAtelier").innerHTML =
-      `<div class="atBarre">
+    $("#vAtelier").innerHTML = html`<div class="atBarre">
         <span class="boutonsSegmentes" id="atFormats" role="group" aria-label="Format de la fiche"></span>
-        <button type="button" class="btn" id="atGrille" title="Socle en grille : tout se cale sur des ` +
-      `carreaux de 8 mm (au demi-carreau près) ; la grille ne s'imprime pas">${svg("grille")} Grille</button>
-        <input class="atNom champBrut" id="atelierNomFiche" aria-label="Nom de la fiche" placeholder="Nom de la fiche">` +
-      `<button type="button" class="btn" id="atEnreg" title="Garder cette fiche dans « Mes fiches » : elle reste modifiable">${svg("enregistrer")} Enregistrer</button>` +
-      `<span class="atEtat" id="atEtat"></span>
-        <button type="button" class="btn" id="atFiches" title="Mes fiches enregistrées et la banque de fiches">${svg("dossier")} Fiches</button>
+        <button type="button" class="btn" id="atGrille"
+          title="Socle en grille : tout se cale sur des carreaux de 8 mm (au demi-carreau près) ; la grille ne s'imprime pas">${html.brut(svg("grille"))} Grille</button>
+        <input class="atNom champBrut" id="atelierNomFiche" aria-label="Nom de la fiche" placeholder="Nom de la fiche"><button
+          type="button" class="btn" id="atEnreg"
+          title="Garder cette fiche dans « Mes fiches » : elle reste modifiable">${html.brut(svg("enregistrer"))} Enregistrer</button><span class="atEtat" id="atEtat"></span>
+        <button type="button" class="btn" id="atFiches"
+          title="Mes fiches enregistrées et la banque de fiches">${html.brut(svg("dossier"))} Fiches</button>
         <span class="atEspace"></span>
-        <span class="atHisto" role="group" aria-label="Annuler, rétablir">` +
-      `<button type="button" class="btnIc" id="atAnnuler" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>${svg("annuler")}</button>` +
-      `<button type="button" class="btnIc" id="atRetablir" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled>${svg("retablir")}</button></span>
-        <button type="button" class="btnIc" id="atelierZoomMoins" title="Réduire" aria-label="Réduire">${svg("zoomMoins")}</button>` +
-      `<span class="atZoom" id="atelierZoomValeur">100 %</span>` +
-      `<button type="button" class="btnIc" id="atelierZoomPlus" title="Agrandir" aria-label="Agrandir">${svg("zoomPlus")}</button>
-        <button type="button" class="btnIc" id="atAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${svg("aide")}</button>
-        <button type="button" class="btn actionPrincipale" id="atImprimer">${svg("imprimer")} Imprimer · PDF</button></div>
-      ${Atelier.rubanHtml()}
+        <span class="atHisto" role="group" aria-label="Annuler, rétablir"><button type="button" class="btnIc" id="atAnnuler"
+          title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>${html.brut(svg("annuler"))}</button><button type="button" class="btnIc"
+          id="atRetablir" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled>${html.brut(svg("retablir"))}</button></span>
+        <button type="button" class="btnIc" id="atelierZoomMoins" title="Réduire" aria-label="Réduire">${html.brut(svg("zoomMoins"))}</button><span
+          class="atZoom" id="atelierZoomValeur">100 %</span><button type="button" class="btnIc" id="atelierZoomPlus" title="Agrandir"
+          aria-label="Agrandir">${html.brut(svg("zoomPlus"))}</button>
+        <button type="button" class="btnIc" id="atAide" title="Aide : une bulle par commande" aria-label="Aide" aria-pressed="false">${html.brut(svg("aide"))}</button>
+        <button type="button" class="btn actionPrincipale" id="atImprimer">${html.brut(svg("imprimer"))} Imprimer · PDF</button></div>
+      ${html.brut(Atelier.rubanHtml())}
       <div class="atCorps">
         <div class="atVolet"><h3>Insérer</h3><div class="atBoite" id="atBoite"></div><h3>Petites icônes</h3><div class="atIcos" id="atIcos"></div>
           <input type="file" id="atFichier" accept="image/*" hidden></div>
         <div class="atMilieu"><div class="atScene" id="atScene"><div class="atCale" id="atCale"><div class="atelierPage" id="atPage"></div></div></div>
-          <div class="atPages"><div class="atVigs" id="atVigs"></div>` +
-      `<button type="button" class="btnIc" id="atPgPlus" title="Ajouter une page après celle-ci" aria-label="Ajouter une page">${svg("ajouter")}</button>` +
-      `<span class="atEspace"></span>
-            <button type="button" class="btnIc" id="atelierPageAvancer" title="Avancer cette page" aria-label="Avancer cette page">${svg("precedent")}</button>` +
-      `<button type="button" class="btnIc" id="atelierPageReculer" title="Reculer cette page" aria-label="Reculer cette page">${svg("suivant")}</button>
-            <button type="button" class="btnIc" id="atPgDup" title="Dupliquer cette page" aria-label="Dupliquer cette page">${svg("dupliquer")}</button>` +
-      `<button type="button" class="btn" id="atPgSup" title="Supprimer cette page">Supprimer</button></div></div>
+          <div class="atPages"><div class="atVigs" id="atVigs"></div><button type="button" class="btnIc" id="atPgPlus"
+            title="Ajouter une page après celle-ci" aria-label="Ajouter une page">${html.brut(svg("ajouter"))}</button><span class="atEspace"></span>
+            <button type="button" class="btnIc" id="atelierPageAvancer" title="Avancer cette page" aria-label="Avancer cette page">${html.brut(svg("precedent"))}</button><button
+            type="button" class="btnIc" id="atelierPageReculer" title="Reculer cette page" aria-label="Reculer cette page">${html.brut(svg("suivant"))}</button>
+            <button type="button" class="btnIc" id="atPgDup" title="Dupliquer cette page" aria-label="Dupliquer cette page">${html.brut(svg("dupliquer"))}</button><button
+            type="button" class="btn" id="atPgSup" title="Supprimer cette page">Supprimer</button></div></div>
         <div class="atVolet" id="atProps"></div></div>`;
     // puis les tuiles à insérer et les gestes de chaque partie
     Atelier.remplirPalettes();
@@ -84,20 +83,17 @@ Atelier.declarerPartie({
 
   /* les tuiles d'éléments et les petites icônes du volet « Insérer » */
   remplirPalettes() {
-    Atelier.dansAtelier("#atBoite").innerHTML = Object.entries(Atelier.TYPES)
+    Atelier.dansAtelier("#atBoite").innerHTML = html`${Object.entries(Atelier.TYPES)
       .filter(([cle]) => cle !== "icone")
       .map(
         ([cle, typeInfo]) =>
-          `<button type="button" class="atTuile" data-t="${cle}">` +
-          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${Atelier.APERCU[cle]}</svg>${esc(typeInfo.nom)}</button>`
-      )
-      .join("");
-    Atelier.dansAtelier("#atIcos").innerHTML = Object.keys(Atelier.ICO)
-      .map(
-        cle =>
-          `<button type="button" data-i="${cle}" title="${Atelier.ICONOM[cle]}" aria-label="${Atelier.ICONOM[cle]}">${Atelier.ico(cle, "currentColor")}</button>`
-      )
-      .join("");
+          html`<button type="button" class="atTuile" data-t="${cle}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            stroke-linecap="round" stroke-linejoin="round">${html.brut(Atelier.APERCU[cle])}</svg>${typeInfo.nom}</button>`
+      )}`;
+    Atelier.dansAtelier("#atIcos").innerHTML = html`${Object.keys(Atelier.ICO).map(cle => {
+      const icoHtml = Atelier.ico(cle, "currentColor");
+      return html`<button type="button" data-i="${cle}" title="${Atelier.ICONOM[cle]}" aria-label="${Atelier.ICONOM[cle]}">${html.brut(icoHtml)}</button>`;
+    })}`;
     Atelier.palette(Atelier.dansAtelier("#atBoite"), "data-t", bouton => [bouton.dataset.t, {}]);
     Atelier.palette(Atelier.dansAtelier("#atIcos"), "data-i", bouton => ["icone", { i: bouton.dataset.i }]);
   },
@@ -241,7 +237,7 @@ Atelier.declarerPartie({
       if (x) Object.assign(Atelier.edition, x);
     }
     Atelier.suivre();
-    pageVue.innerHTML = Atelier.htmlPage(Atelier.P(), true);
+    pageVue.innerHTML = html.brut(Atelier.pageHtml(Atelier.P(), true));
     const attache = Atelier.elt(Atelier.elementChoisi)?.attache;
     if (attache) $(`.atelierElement[data-id="${attache}"]`, pageVue)?.classList.add("aimant");
     /* un texte en cours d'écriture le reste (réglé depuis le ruban ou les réglages) : rien de ce qui est écrit ne se perd */
@@ -278,20 +274,16 @@ Atelier.declarerPartie({
     Atelier.dansAtelier("#atelierZoomValeur").textContent = Math.round(k * 100) + " %";
     // d'abord la page, puis les boutons de format et de grille, puis les vignettes des pages
     Atelier.dessinerPage();
-    Atelier.dansAtelier("#atFormats").innerHTML = Object.entries(Atelier.FORMATS)
-      .map(
-        ([cle, x]) =>
-          `<button type="button" class="btn${cle === Atelier.doc.format ? " on" : ""}" data-f="${cle}">${esc(x.nom)}</button>`
-      )
-      .join("");
+    Atelier.dansAtelier("#atFormats").innerHTML = html`${Object.entries(Atelier.FORMATS).map(
+      ([cle, format]) =>
+        html`<button type="button" class="btn${cle === Atelier.doc.format ? " on" : ""}" data-f="${cle}">${format.nom}</button>`
+    )}`;
     Atelier.dansAtelier("#atGrille").classList.toggle("on", !!Atelier.doc.grille);
     Atelier.dansAtelier("#atGrille").setAttribute("aria-pressed", String(!!Atelier.doc.grille));
-    Atelier.dansAtelier("#atVigs").innerHTML = Atelier.doc.pages
-      .map(
-        (page, i) =>
-          `<button type="button" class="atVig${i === Atelier.cur ? " on" : ""}" data-p="${i}" title="Page ${i + 1}">${Atelier.mini(page, Atelier.doc.format, 46)}${i + 1}</button>`
-      )
-      .join("");
+    Atelier.dansAtelier("#atVigs").innerHTML = html`${Atelier.doc.pages.map((page, i) => {
+      const miniHtml = Atelier.mini(page, Atelier.doc.format, 46);
+      return html`<button type="button" class="atVig${i === Atelier.cur ? " on" : ""}" data-p="${i}" title="Page ${i + 1}">${html.brut(miniHtml)}${i + 1}</button>`;
+    })}`;
     Atelier.dansAtelier("#atelierPageAvancer").disabled = Atelier.cur === 0;
     Atelier.dansAtelier("#atelierPageReculer").disabled = Atelier.cur === Atelier.doc.pages.length - 1;
     Atelier.dansAtelier("#atPgSup").disabled = Atelier.doc.pages.length < 2;
@@ -559,25 +551,33 @@ Atelier.declarerPartie({
       Atelier.ecrireCase(e, Atelier.caseAct.rangee, Atelier.caseAct.colonne);
   },
 
+  /* les fonds de cases et les alignements suivent la ligne (axe 0) ou la colonne (axe 1) ajoutée ou retirée */
+  decalerLesFonds(e, axe, i, plus) {
+    for (const cle of ["fonds", "als"]) {
+      const decalee = casesDecalees(e[cle], axe, i, plus);
+      if (decalee) e[cle] = decalee;
+      else delete e[cle];
+    }
+  },
+  /* la rangée (ligne) ou la colonne de la case touchée du tableau */
+  positionTouchee(ligne) {
+    return ligne ? Atelier.caseAct.rangee : Atelier.caseAct.colonne;
+  },
   /* insérer ou supprimer une ligne ou une colonne d'un tableau, à la case touchée (sinon à la fin) */
   rangee(e, sens, plus) {
     if (e.type !== "tableau") return;
     Atelier.validerLigne();
-    const nombre = sens === "l" ? e.lignes : e.colonnes,
-      maximum = sens === "l" ? 20 : 10;
+    const ligne = sens === "l",
+      nombre = ligne ? e.lignes : e.colonnes,
+      maximum = ligne ? 20 : 10;
     if (plus ? nombre >= maximum : nombre < 2) return; // de 1 à 20 lignes, de 1 à 10 colonnes
     const caseTouchee = Atelier.caseAct?.id === e.id,
-      positionTouchee = sens === "l" ? Atelier.caseAct?.rangee : Atelier.caseAct?.colonne;
-    const ici = caseTouchee ? positionTouchee : nombre - 1,
+      ici = caseTouchee ? Atelier.positionTouchee(ligne) : nombre - 1,
       i = plus ? ici + 1 : ici;
     e.cases ||= [];
-    if (sens === "l") Atelier.changerDeLignes(e, i, plus);
+    if (ligne) Atelier.changerDeLignes(e, i, plus);
     else Atelier.changerDeColonnes(e, i, plus);
-    for (const k of ["fonds", "als"]) {
-      const decalee = casesDecalees(e[k], sens === "l" ? 0 : 1, i, plus);
-      if (decalee) e[k] = decalee;
-      else delete e[k];
-    }
+    Atelier.decalerLesFonds(e, ligne ? 0 : 1, i, plus);
     if (caseTouchee) Atelier.garderLaCaseTouchee(e, sens, i);
     Atelier.ajuster(e);
     Atelier.dessiner();
@@ -642,10 +642,10 @@ Atelier.declarerPartie({
     palette.setAttribute("role", "menu");
     const pastilles = teintes.map(
       ([teinte, nom]) =>
-        `<button type="button" data-v="${teinte}" style="background:${teinte}" title="${esc(nom)}" aria-label="${esc(nom)}"></button>`
+        html`<button type="button" data-v="${teinte}" style="background:${teinte}" title="${nom}" aria-label="${nom}"></button>`
     );
     const sansCouleur = { couleur: "Automatique (noir)", surlignage: "Sans surlignage" }[sorte] || "Sans couleur";
-    palette.innerHTML = `<div class="atPalC">${pastilles.join("")}</div>
+    palette.innerHTML = html`<div class="atPalC">${pastilles}</div>
       <button type="button" class="btn atPalAucun" data-v="">${sansCouleur}</button>`;
     palette.style.left = Math.min(rect.left, innerWidth - 260) + "px";
     palette.style.top = rect.bottom + 4 + "px";
@@ -761,6 +761,12 @@ Atelier.declarerPartie({
     for (const nomAlignement of ["gauche", "centre", "droite", "justifie"])
       allumer("al-" + nomAlignement, alignement === nomAlignement);
   },
+  /* l'interligne proposé qui est le plus proche de celui de l'élément (1,25 par défaut) */
+  interligneProche(e) {
+    return String(
+      Atelier.INTERLIGNES.find(([valeur]) => Math.abs((+e?.interligne || 1.25) - valeur) < 0.01)?.[0] ?? 1.25
+    );
+  },
   /** Les champs du ruban (taille, police, interligne, numéro) prennent les valeurs de l'élément choisi, sauf celui
    *  où l'on tape. */
   remplirLesChampsDuRuban(ruban, e, { estTexte, avecMots }, valeur) {
@@ -769,10 +775,7 @@ Atelier.declarerPartie({
       champTaille = $('[data-r="pt"]', ruban);
     if (document.activeElement !== champTaille) champTaille.value = taillePolice ?? "";
     $('[data-r="police"]', ruban).value = estTexte ? (valeur("police") ?? "") : (avecMots && e.police) || "lecture";
-    const champInterligne = $('[data-r="lh"]', ruban);
-    champInterligne.value = String(
-      Atelier.INTERLIGNES.find(([valeur]) => Math.abs((+e?.interligne || 1.25) - valeur) < 0.01)?.[0] ?? 1.25
-    );
+    $('[data-r="lh"]', ruban).value = Atelier.interligneProche(e);
     const champNumero = $('[data-r="num"]', ruban);
     if (document.activeElement !== champNumero) champNumero.value = estTexte ? +e.numero || 0 : "";
   },

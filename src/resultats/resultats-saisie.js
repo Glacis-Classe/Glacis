@@ -7,7 +7,7 @@
      et « + Compétence libre » ouvrent banque et nouvelleLibre ; aucun événement.
    Pourquoi ainsi : sorti de resultats.js (plus de 1 000 lignes) ; chaque fenêtre est coupée en gabarit
      (le HTML), gestes (brancher…) et action, pour que chaque fonction tienne sur un écran. */
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -20,9 +20,9 @@ import { Resultats } from "./resultats.js";
 /* texte sans accents ni casse : pour chercher dans la banque des attendus */
 const rsNorm = texte => texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 /** Les deux boutons d'ajout à droite de la barre de la saisie : depuis les programmes, ou une compétence libre. */
-const BOUTONS_AJOUTER_COMPETENCE =
-  `<button class="btn actionPrincipale" id="rsBanque" title="Les attendus des programmes officiels, de la petite section` +
-  ` au CM2">+ Depuis le programme</button><button class="btn" id="rsLibre">+ Compétence libre</button>`;
+const TITRE_DE_LA_BANQUE = "Les attendus des programmes officiels, de la petite section au CM2";
+const BOUTONS_AJOUTER_COMPETENCE = html`<button class="btn actionPrincipale" id="rsBanque"
+  title="${TITRE_DE_LA_BANQUE}">+ Depuis le programme</button><button class="btn" id="rsLibre">+ Compétence libre</button>`;
 
 Resultats.declarerPartie({
   /* ---------- SAISIE : choisir ses compétences, les organiser, les évaluer ----------
@@ -49,19 +49,19 @@ Resultats.declarerPartie({
     const competences = this.comps(this.disc),
       discipline = this.discInfo(this.disc);
     if (!listeEleves.length)
-      return (zone.innerHTML = `<div class="card rsVide"><p>La liste de la classe est vide : ajoutez les élèves dans « Élèves ».</p></div>`);
+      return (zone.innerHTML = html`<div class="card rsVide"><p>La liste de la classe est vide : ajoutez les élèves dans « Élèves ».</p></div>`);
     if (!competences.length)
       return this.vide(
         zone,
         "",
-        `Aucune compétence de ${esc(discipline.n)} pour ${this.per ? "la " + this.perNomLong() : "cette sélection"}.`
+        `Aucune compétence de ${discipline.n} pour ${this.per ? "la " + this.perNomLong() : "cette sélection"}.`
       );
     zone.innerHTML = this.htmlGrille(competences, discipline, listeEleves, donnees.note);
     this.brancherGrille(zone, listeEleves, competences);
   },
   /* la barre de la saisie : mode, disciplines, périodes, ajout */
   htmlBarreSaisie(org, disciplines, nombreCompetences, donnees) {
-    return `<div class="ppSeg rsMode">${[
+    return html`<div class="ppSeg rsMode">${[
       ["eval", "coche", "Évaluer", "La grille : un clic par élève et par compétence"],
       [
         "org",
@@ -69,12 +69,10 @@ Resultats.declarerPartie({
         "Organiser",
         "La liste des compétences : libellés, domaines, périodes, lien au programme, ordre",
       ],
-    ]
-      .map(([cle, i, libelle, infobulle]) => {
-        const actif = (org ? "org" : "eval") === cle;
-        return `<button class="${actif ? "on" : ""}" data-mode="${cle}" title="${infobulle}">${svg(i)}${esc(libelle)}</button>`;
-      })
-      .join("")}</div>
+    ].map(([cle, i, libelle, infobulle]) => {
+      const actif = (org ? "org" : "eval") === cle;
+      return html`<button class="${actif ? "on" : ""}" data-mode="${cle}" title="${infobulle}">${html.brut(svg(i))}${libelle}</button>`;
+    })}</div>
       <div class="ppSeg rsDiscs">${this.boutonsDisciplinesHtml(org, disciplines, nombreCompetences, donnees)}</div>${this.segPer()}
       <span style="flex:1"></span>${BOUTONS_AJOUTER_COMPETENCE}`;
   },
@@ -82,13 +80,13 @@ Resultats.declarerPartie({
   boutonsDisciplinesHtml(org, disciplines, nombreCompetences, donnees) {
     const classeToutes = this.disc === "tout" ? "on" : "";
     const toutes = org
-      ? `<button class="${classeToutes}" data-disc="tout">Toutes <small>${donnees.competences.length || ""}</small></button>`
+      ? html`<button class="${classeToutes}" data-disc="tout">Toutes <small>${donnees.competences.length || ""}</small></button>`
       : "";
     const bouton = discipline => {
-      const nombre = org ? ` <small>${nombreCompetences(discipline.k) || ""}</small>` : "";
-      return `<button class="${this.disc === discipline.k ? "on" : ""}" data-disc="${discipline.k}"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}${nombre}</button>`;
+      const nombre = org ? html` <small>${nombreCompetences(discipline.k) || ""}</small>` : "";
+      return html`<button class="${this.disc === discipline.k ? "on" : ""}" data-disc="${discipline.k}"><i style="background:${discipline.couleur}"></i>${discipline.n}${nombre}</button>`;
     };
-    return toutes + disciplines.map(bouton).join("");
+    return html`${toutes}${disciplines.map(bouton)}`;
   },
   /* gestes de la barre : mode, discipline, période, ajout d'une compétence */
   brancherBarreSaisie(barre) {
@@ -112,23 +110,21 @@ Resultats.declarerPartie({
   },
   /* la grille élèves × compétences d'une discipline, avec sa légende ; les totaux sont remplis par majGrille */
   htmlGrille(competences, discipline, listeEleves, note) {
-    const synthese = `<th class="resultatsColonneSynthese">Réussite</th><th class="resultatsColonneSynthese">Niveau</th>`,
-      plus = `<th class="rsHPlus"><button class="rsPlus" id="rsPlusC" title="Ajouter une compétence">${svg("ajouter")}</button></th>`,
-      titres = competences.map((competence, j) => this.titreDeColonneHtml(competence, j)).join("");
-    const totaux =
-      competences
-        .map((competence, j) => `<td class="resultatsTotalCompetence" data-total-competence="${j}"></td>`)
-        .join("") +
-      `<td class="resultatsCelluleSeparation"></td><td class="resultatsColonneSynthese" id="resultatsTotalClasse"></td>` +
-      `<td class="resultatsColonneSynthese"></td>${note ? `<td class="resultatsColonneSynthese"></td>` : ""}`;
-    return `<div class="card rsGrilleC"><div class="rsGrille"><table class="resultatsGrille" style="--dc:${discipline.couleur}">
-      <thead><tr><th class="resultatsEnteteEleve">Élève</th>${titres}${plus}${synthese}${note ? `<th class="resultatsColonneSynthese">Note</th>` : ""}</tr></thead>
-      <tbody>${listeEleves.map((eleve, i) => this.ligneDeLaGrilleHtml(eleve, i, competences, note)).join("")}</tbody>
+    const synthese = html`<th class="resultatsColonneSynthese">Réussite</th><th class="resultatsColonneSynthese">Niveau</th>`,
+      plus = html`<th class="rsHPlus"><button class="rsPlus" id="rsPlusC" title="Ajouter une compétence">${html.brut(svg("ajouter"))}</button></th>`,
+      titres = competences.map((competence, j) => this.titreDeColonneHtml(competence, j));
+    const totaux = html`${competences.map(
+      (competence, j) => html`<td class="resultatsTotalCompetence" data-total-competence="${j}"></td>`
+    )}<td class="resultatsCelluleSeparation"></td><td class="resultatsColonneSynthese" id="resultatsTotalClasse"></td><td
+      class="resultatsColonneSynthese"></td>${note ? html`<td class="resultatsColonneSynthese"></td>` : ""}`;
+    return html`<div class="card rsGrilleC"><div class="rsGrille"><table class="resultatsGrille" style="--dc:${discipline.couleur}">
+      <thead><tr><th class="resultatsEnteteEleve">Élève</th>${titres}${plus}${synthese}${note ? html`<th class="resultatsColonneSynthese">Note</th>` : ""}</tr></thead>
+      <tbody>${listeEleves.map((eleve, i) => this.ligneDeLaGrilleHtml(eleve, i, competences, note))}</tbody>
       <tfoot><tr><th class="resultatsEnteteEleve">Classe</th>${totaux}</tr></tfoot></table></div>
-      <div class="rsLeg">${this.cycle()
-        .map(code => `<span>${this.chip(code)} ${esc(this.lib(code))}</span>`)
-        .join("")}<span class="small">Un clic : ${this.cycle()
-        .map(code => esc(this.sig(code)))
+      <div class="rsLeg">${this.cycle().map(
+        code => html`<span>${this.chip(code)} ${this.lib(code)}</span>`
+      )}<span class="small">Un clic : ${this.cycle()
+        .map(code => this.sig(code))
         .join(
           " → "
         )} → vide · clavier : ${this.legendeTouches()}, Suppr · clic sur un titre de colonne : modifier la compétence.</span>
@@ -137,27 +133,25 @@ Resultats.declarerPartie({
   /** Le titre d'une colonne de la grille : la compétence, son lien au programme et son coefficient. */
   titreDeColonneHtml(competence, j) {
     const programme = competence.prog ? "\n— Programme : " + (PROG_PAR_ID[competence.prog]?.titre || "") : "",
-      infobulle = esc(competence.lib + programme + "\n(clic : modifier, remplir, déplacer)"),
-      lien = competence.prog ? `<em>${svg("lien", "iconeSvg iconeDansTexte")}</em>` : "",
+      infobulle = competence.lib + programme + "\n(clic : modifier, remplir, déplacer)",
+      lien = competence.prog ? html`<em>${html.brut(svg("lien", "iconeSvg iconeDansTexte"))}</em>` : "",
       coefficient =
         this.reg().coef && +competence.coef && +competence.coef !== 1
-          ? `<em class="resultatsCoefficient">×${String(+competence.coef).replace(".", ",")}</em>`
+          ? html`<em class="resultatsCoefficient">×${String(+competence.coef).replace(".", ",")}</em>`
           : "";
-    return `<th class="resultatsEnteteCompetence" data-col="${j}" title="${infobulle}"><div><span>${esc(competence.lib)}</span></div>${lien}${coefficient}</th>`;
+    return html`<th class="resultatsEnteteCompetence" data-col="${j}" title="${infobulle}"><div><span>${competence.lib}</span></div>${lien}${coefficient}</th>`;
   },
   /** La ligne d'un élève dans la grille : une case par compétence, puis les cases de synthèse (remplies plus tard). */
   ligneDeLaGrilleHtml(eleve, i, competences, note) {
-    const cases = competences
-      .map((competence, j) => {
-        const code = this.val(competence.id, eleve);
-        return `<td class="resultatsCellule${code ? " v-" + code : ""}" tabindex="0" data-r="${i}" data-c="${j}" data-v="${code}">${code ? esc(this.sig(code)) : ""}</td>`;
-      })
-      .join("");
-    const synthese =
-      `<td class="resultatsCelluleSeparation"></td><td class="resultatsColonneSynthese" data-reussite-synthese="${i}"></td>` +
-      `<td class="resultatsColonneSynthese" data-note-synthese="${i}"></td>` +
-      (note ? `<td class="resultatsColonneSynthese" data-synthese-niveau="${i}"></td>` : "");
-    return `<tr data-row="${i}"><th class="resultatsEnteteEleve">${esc(eleve)}</th>${cases}${synthese}</tr>`;
+    const cases = competences.map((competence, j) => {
+      const code = this.val(competence.id, eleve);
+      return html`<td class="resultatsCellule${code ? " v-" + code : ""}" tabindex="0" data-r="${i}" data-c="${j}" data-v="${code}">${code ? this.sig(code) : ""}</td>`;
+    });
+    const synthese = html`<td class="resultatsCelluleSeparation"></td><td class="resultatsColonneSynthese"
+      data-reussite-synthese="${i}"></td><td class="resultatsColonneSynthese" data-note-synthese="${i}"></td>${
+        note ? html`<td class="resultatsColonneSynthese" data-synthese-niveau="${i}"></td>` : ""
+      }`;
+    return html`<tr data-row="${i}"><th class="resultatsEnteteEleve">${eleve}</th>${cases}${synthese}</tr>`;
   },
   /* les touches du clavier pour chaque code, dans la légende de la grille */
   legendeTouches() {
@@ -170,7 +164,7 @@ Resultats.declarerPartie({
             .map(cle => cle.toUpperCase())
             .join(" ou ") +
           " " +
-          esc(this.sig(code))
+          this.sig(code)
       )
       .join(", ");
   },
@@ -265,7 +259,7 @@ Resultats.declarerPartie({
   /* « + » de la grille : depuis le programme ou libre */
   async ajouter() {
     const reponse = await Dialogue.ouvrir(
-      `<h3>Ajouter une compétence en ${esc(this.discInfo(this.disc).n)}</h3>
+      html`<h3>Ajouter une compétence en ${this.discInfo(this.disc).n}</h3>
       <div class="rsAjout"><button class="btn actionPrincipale" data-a="banque"><b>Depuis le programme</b><small>les attendus officiels, de la petite section au CM2</small></button>
       <button class="btn" data-a="libre"><b>Compétence libre</b><small>avec vos mots ; vous pourrez la lier au programme ensuite</small></button></div>
       <div class="boutonsDialogue"><span style="flex:1"></span><button class="btn" data-annuler>Annuler</button></div>`,
@@ -315,11 +309,11 @@ Resultats.declarerPartie({
         ),
       ];
     const coefficient = this.reg().coef
-      ? `<label class="resultatsChamp rsCoefF"><span>Coefficient <small>poids dans la réussite (1 par défaut)</small></span>` +
-        `<input id="resultatsCompetenceCoefficient" type="number" min="0.5" max="10" step="0.5" value="${+competence.coef || 1}"></label>`
+      ? html`<label class="resultatsChamp rsCoefF"><span>Coefficient <small>poids dans la réussite (1 par défaut)</small></span><input
+        id="resultatsCompetenceCoefficient" type="number" min="0.5" max="10" step="0.5" value="${+competence.coef || 1}"></label>`
       : "";
-    const valider = `<button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-a="ok">${nouveau ? "Ajouter" : "Enregistrer"}</button>`;
-    return `<h3>${nouveau ? "Nouvelle compétence" : "La compétence"}</h3>
+    const valider = html`<button class="btn" data-annuler>Annuler</button><button class="btn actionPrincipale" data-a="ok">${nouveau ? "Ajouter" : "Enregistrer"}</button>`;
+    return html`<h3>${nouveau ? "Nouvelle compétence" : "La compétence"}</h3>
         ${this.champLibelleHtml(competence)}
         <div class="resultatsChampsDeuxColonnes">${this.champDisciplineHtml(competence)}
           ${this.champDomaineHtml(competence, doms)}</div>
@@ -331,58 +325,51 @@ Resultats.declarerPartie({
   },
   /** Le champ du libellé de la compétence. */
   champLibelleHtml(competence) {
-    return (
-      `<label class="resultatsChamp"><span>Libellé <small>affiché dans la grille, le bilan et le classeur</small></span>` +
-      `<input id="resultatsCompetenceLibelle" value="${esc(competence.lib)}" placeholder="Ex. : Je lis les sons ou, on, an" maxlength="300"></label>`
-    );
+    return html`<label class="resultatsChamp"><span>Libellé <small>affiché dans la grille, le bilan et le classeur</small></span><input
+      id="resultatsCompetenceLibelle" value="${competence.lib}" placeholder="Ex. : Je lis les sons ou, on, an" maxlength="300"></label>`;
   },
   /** La liste des disciplines, celle de la compétence choisie. */
   champDisciplineHtml(competence) {
     const options = RES_DISC.map(
       discipline =>
-        `<option value="${discipline.k}"${discipline.k === competence.disc ? " selected" : ""}>${esc(discipline.n)}</option>`
-    ).join("");
-    return `<label class="resultatsChamp"><span>Discipline</span><select id="resultatsCompetenceDiscipline">${options}</select></label>`;
+        html`<option value="${discipline.k}"${discipline.k === competence.disc ? html` selected` : ""}>${discipline.n}</option>`
+    );
+    return html`<label class="resultatsChamp"><span>Discipline</span><select id="resultatsCompetenceDiscipline">${options}</select></label>`;
   },
   /** Le domaine de la compétence, avec les domaines déjà employés dans la discipline en propositions. */
   champDomaineHtml(competence, doms) {
-    const propositions = doms.map(dom => `<option value="${esc(dom)}">`).join("");
-    return (
-      `<label class="resultatsChamp"><span>Domaine <small>facultatif</small></span><input id="resultatsCompetenceDomaine"` +
-      ` value="${esc(competence.dom || "")}" list="ecDoms" placeholder="Ex. : Lecture"><datalist id="ecDoms">${propositions}</datalist></label>`
-    );
+    const propositions = doms.map(dom => html`<option value="${dom}">`);
+    return html`<label class="resultatsChamp"><span>Domaine <small>facultatif</small></span><input id="resultatsCompetenceDomaine"
+      value="${competence.dom || ""}" list="ecDoms" placeholder="Ex. : Lecture"><datalist id="ecDoms">${propositions}</datalist></label>`;
   },
   /** Le lien au programme : l'attendu lié (ou « pas de lien »), puis les boutons pour lier, changer ou retirer. */
   champProgrammeHtml(programme) {
     const lien = programme
-      ? `<p class="rsProg">${this.badgeNiv(programme.n)}${esc(programme.dom)} : ${esc(programme.titre)}</p>`
-      : `<p class="small">Pas de lien : la compétence reste libre.</p>`;
-    const boutons =
-      `<button class="btn" data-a="lier">${programme ? "Changer le lien" : `${svg("lien")} Lier au programme`}</button>` +
-      (programme ? `<button class="btn" data-a="delier">Retirer le lien</button>` : "");
-    return `<div class="resultatsChamp"><span>Lien au programme</span>${lien}
+      ? html`<p class="rsProg">${this.badgeNiv(programme.n)}${programme.dom} : ${programme.titre}</p>`
+      : html`<p class="small">Pas de lien : la compétence reste libre.</p>`;
+    const lier = programme ? "Changer le lien" : html`${html.brut(svg("lien"))} Lier au programme`;
+    const boutons = html`<button class="btn" data-a="lier">${lier}</button>${
+      programme ? html`<button class="btn" data-a="delier">Retirer le lien</button>` : ""
+    }`;
+    return html`<div class="resultatsChamp"><span>Lien au programme</span>${lien}
           <div class="rsRemp">${boutons}</div></div>`;
   },
   /** Les évaluations déjà saisies d'une compétence, et les boutons qui remplissent les cases vides ou vident la colonne. */
   champEvaluationsHtml(n) {
     const pluriel = n > 1 ? "s" : "",
       combien = n ? `${n} élève${pluriel} évalué${pluriel}` : "aucune pour l'instant";
-    const remplir = this.cycle()
-      .map(
-        code =>
-          `<button class="btn" data-f="${code}" title="Remplir les cases vides : ${esc(this.lib(code))}">${this.chip(code)} aux autres</button>`
-      )
-      .join("");
-    const vider = n ? `<button class="btn" data-a="vider">Effacer la colonne</button>` : "";
-    return `<div class="resultatsChamp"><span>Évaluations <small>${combien} · remplir les cases encore vides :</small></span><div class="rsRemp">${remplir}${vider}</div></div>`;
+    const remplir = this.cycle().map(
+      code =>
+        html`<button class="btn" data-f="${code}" title="Remplir les cases vides : ${this.lib(code)}">${this.chip(code)} aux autres</button>`
+    );
+    const vider = n ? html`<button class="btn" data-a="vider">Effacer la colonne</button>` : "";
+    return html`<div class="resultatsChamp"><span>Évaluations <small>${combien} · remplir les cases encore vides :</small></span><div class="rsRemp">${remplir}${vider}</div></div>`;
   },
   /** Supprimer la compétence, la déplacer à gauche ou à droite (seulement pour une compétence déjà créée). */
   boutonsCompetenceExistanteHtml() {
-    return (
-      `<button class="btn danger" data-a="sup">${svg("corbeille", "iconeSvg iconeDansTexte")}Supprimer</button>` +
-      `<button class="btn" data-a="g" title="Déplacer vers la gauche">${svg("precedent")}</button>` +
-      `<button class="btn" data-a="dr" title="Déplacer vers la droite">${svg("suivant")}</button>`
-    );
+    return html`<button class="btn danger" data-a="sup">${html.brut(svg("corbeille", "iconeSvg iconeDansTexte"))}Supprimer</button><button
+      class="btn" data-a="g" title="Déplacer vers la gauche">${html.brut(svg("precedent"))}</button><button
+      class="btn" data-a="dr" title="Déplacer vers la droite">${html.brut(svg("suivant"))}</button>`;
   },
   /* gestes de la fenêtre d'une compétence : périodes, boutons d'action, validation au clavier */
   brancherComp(boite, fermer, competence) {
@@ -563,57 +550,55 @@ Resultats.declarerPartie({
   },
   /* la liste des compétences, discipline par discipline */
   htmlOrg(donnees, competences, coef) {
-    if (!competences.length) return `<div class="card resultatsCompetencesCarte">${this.listeVideHtml()}</div>`;
-    const titres =
-      `<th></th><th>Libellé (affiché dans la grille et le bilan)</th><th>Discipline · domaine</th><th>Périodes</th>` +
-      `${coef ? "<th>Coef.</th>" : ""}<th>Lien au programme</th><th>Évaluées</th><th></th>`;
-    return `<div class="card resultatsCompetencesCarte"><table class="resultatsCompetencesTableau"><thead><tr>${titres}</tr></thead><tbody>
-      ${competences.map(competence => this.ligneOrg(competence, donnees, coef)).join("")}</tbody></table></div>`;
+    if (!competences.length) return html`<div class="card resultatsCompetencesCarte">${this.listeVideHtml()}</div>`;
+    const titres = html`<th></th><th>Libellé (affiché dans la grille et le bilan)</th><th>Discipline · domaine</th><th>Périodes</th>${
+      coef ? html`<th>Coef.</th>` : ""
+    }<th>Lien au programme</th><th>Évaluées</th><th></th>`;
+    return html`<div class="card resultatsCompetencesCarte"><table class="resultatsCompetencesTableau"><thead><tr>${titres}</tr></thead><tbody>
+      ${competences.map(competence => this.ligneOrg(competence, donnees, coef))}</tbody></table></div>`;
   },
   /** La liste des compétences quand elle est vide pour la discipline et la période choisies. */
   listeVideHtml() {
     const precision =
       (this.disc === "tout" ? "" : " dans cette discipline") + (this.per ? " pour la " + this.perNomLong() : "");
-    return (
-      `<div class="rsVide"><p>Aucune compétence${precision}. « + Depuis le programme » propose les attendus officiels,` +
-      ` de la petite section au CM2 ; vous choisissez ensuite le libellé.</p></div>`
-    );
+    const aide =
+      "« + Depuis le programme » propose les attendus officiels, de la petite section au CM2 ; vous choisissez ensuite le libellé.";
+    return html`<div class="rsVide"><p>Aucune compétence${precision}. ${aide}</p></div>`;
   },
   /* une ligne de la liste : déplacer, libellé, discipline et domaine, périodes, coefficient, lien, évaluations, suppression */
   ligneOrg(competence, donnees, coef) {
     const programme = competence.prog && PROG_PAR_ID[competence.prog],
       discipline = this.discInfo(competence.disc),
       n = Object.keys(donnees.evals[competence.id] || {}).length;
-    const deplacer =
-      `<button class="btn mini" data-m="-1" title="Monter (plus à gauche dans la grille)">${svg("haut")}</button>` +
-      `<button class="btn mini" data-m="1" title="Descendre (plus à droite dans la grille)">${svg("bas")}</button>`;
+    const deplacer = html`<button class="btn mini" data-m="-1" title="Monter (plus à gauche dans la grille)">${html.brut(svg("haut"))}</button><button
+      class="btn mini" data-m="1" title="Descendre (plus à droite dans la grille)">${html.brut(svg("bas"))}</button>`;
     const disciplines = RES_DISC.map(
-      autre => `<option value="${autre.k}"${autre.k === competence.disc ? " selected" : ""}>${esc(autre.n)}</option>`
-    ).join("");
-    const domaine = `<input class="rsDom" data-k="d-${competence.id}" value="${esc(competence.dom || "")}" placeholder="Domaine (facultatif)" style="border-left:4px solid ${discipline.couleur}">`;
+      autre => html`<option value="${autre.k}"${autre.k === competence.disc ? html` selected` : ""}>${autre.n}</option>`
+    );
+    const domaine = html`<input class="rsDom" data-k="d-${competence.id}" value="${competence.dom || ""}" placeholder="Domaine (facultatif)" style="border-left:4px solid ${discipline.couleur}">`;
     const coefficient = coef
-      ? `<td><input class="rsCoef" type="number" min="0.5" max="10" step="0.5" value="${+competence.coef || 1}" title="Coefficient"></td>`
+      ? html`<td><input class="rsCoef" type="number" min="0.5" max="10" step="0.5" value="${+competence.coef || 1}" title="Coefficient"></td>`
       : "";
     const evaluees = n
-      ? `<button class="btn mini" data-ev title="Voir la colonne dans la grille">${n} ${svg("coche", "iconeSvg iconeDansTexte")}</button>`
-      : `<span class="small">—</span>`;
-    return `<tr data-id="${competence.id}"><td class="resultatsDeplacer">${deplacer}</td>
-        <td><input class="rsLib" data-k="l-${competence.id}" value="${esc(competence.lib)}"></td>
+      ? html`<button class="btn mini" data-ev title="Voir la colonne dans la grille">${n} ${html.brut(svg("coche", "iconeSvg iconeDansTexte"))}</button>`
+      : html`<span class="small">—</span>`;
+    return html`<tr data-id="${competence.id}"><td class="resultatsDeplacer">${deplacer}</td>
+        <td><input class="rsLib" data-k="l-${competence.id}" value="${competence.lib}"></td>
         <td><select data-discipline-saisie>${disciplines}</select>${domaine}</td>
         <td class="rsPerC">${this.boutonsPer(competence)}</td>${coefficient}
         <td class="rsLien">${this.lienDeLaLigneHtml(programme)}</td>
         <td class="rsNbE">${evaluees}</td>
-        <td><button class="btn mini" data-x title="Supprimer${n ? ` (et ses ${n} évaluations)` : ""}">${svg("corbeille")}</button></td></tr>`;
+        <td><button class="btn mini" data-x title="Supprimer${n ? ` (et ses ${n} évaluations)` : ""}">${html.brut(svg("corbeille"))}</button></td></tr>`;
   },
   /** Le lien au programme dans une ligne de la liste : l'attendu lié, puis « Lier » ou « Changer » et « Retirer ». */
   lienDeLaLigneHtml(programme) {
     const attendu = programme
-      ? `<span title="${esc(programme.n + " · " + programme.dom + " : " + programme.titre)}">${this.badgeNiv(programme.n)}${svg("lien", "iconeSvg iconeDansTexte")}${esc(programme.titre)}</span>`
-      : `<span class="small">—</span>`;
+      ? html`<span title="${programme.n + " · " + programme.dom + " : " + programme.titre}">${this.badgeNiv(programme.n)}${html.brut(svg("lien", "iconeSvg iconeDansTexte"))}${programme.titre}</span>`
+      : html`<span class="small">—</span>`;
     const retirer = programme
-      ? `<button class="btn mini" data-delier title="Retirer le lien">${svg("fermer")}</button>`
+      ? html`<button class="btn mini" data-delier title="Retirer le lien">${html.brut(svg("fermer"))}</button>`
       : "";
-    return `${attendu}<button class="btn mini" data-lier>${programme ? "Changer" : "Lier"}</button>${retirer}`;
+    return html`${attendu}<button class="btn mini" data-lier>${programme ? "Changer" : "Lier"}</button>${retirer}`;
   },
   /* gestes de la liste : saisie au clavier sans raccourcis de l'appli, puis une ligne après l'autre */
   brancherOrg(zone, donnees) {
@@ -733,13 +718,11 @@ Resultats.declarerPartie({
     const phraseDeConsigne = unSeul
       ? "Choisissez l'attendu auquel se rattache votre compétence."
       : "Choisissez le ou les niveaux, puis cochez ce que vous allez évaluer ; vous pourrez ensuite changer chaque libellé.";
-    const recherche =
-      `<div class="ppSeg" id="resultatsBanqueDisciplines"></div><input type="search" id="resultatsBanqueChampRecherche"` +
-      ` placeholder="Chercher (ex. CGP, dizaine, fractions, saisons…)">`;
-    const boutons =
-      `<span class="small" id="resultatsBanqueNombreChoisis"></span><span style="flex:1"></span><button class="btn" data-annuler>` +
-      `Annuler</button><button class="btn actionPrincipale" data-ok>${unSeul ? "Lier" : "Ajouter"}</button>`;
-    return `<h3>${unSeul ? "Lier au programme" : "Ajouter depuis le programme"}</h3><p class="small">Attendus des programmes officiels, de la petite section au CM2. ${phraseDeConsigne}</p>
+    const recherche = html`<div class="ppSeg" id="resultatsBanqueDisciplines"></div><input type="search" id="resultatsBanqueChampRecherche"
+      placeholder="Chercher (ex. CGP, dizaine, fractions, saisons…)">`;
+    const boutons = html`<span class="small" id="resultatsBanqueNombreChoisis"></span><span style="flex:1"></span><button class="btn"
+      data-annuler>Annuler</button><button class="btn actionPrincipale" data-ok>${unSeul ? "Lier" : "Ajouter"}</button>`;
+    return html`<h3>${unSeul ? "Lier au programme" : "Ajouter depuis le programme"}</h3><p class="small">Attendus des programmes officiels, de la petite section au CM2. ${phraseDeConsigne}</p>
       <div class="rsBqN"><span class="small">Niveaux</span><div class="ppSeg" id="resultatsBanqueNiveaux"></div><span class="small" id="resultatsBanqueNiveauxAide"></span></div>
       <div class="resultatsBanqueRecherche">${recherche}</div><div class="rsBqL" id="resultatsBanqueListe"></div>
       <div class="boutonsDialogue">${boutons}</div>`;
@@ -766,10 +749,10 @@ Resultats.declarerPartie({
   },
   /* les niveaux à cocher (plusieurs : classe à double niveau) ; le choix est gardé dans les résultats */
   niveauxProg(boite, etat, liste) {
-    $("#resultatsBanqueNiveaux", boite).innerHTML = RES_NIV.map(
+    $("#resultatsBanqueNiveaux", boite).innerHTML = html`${RES_NIV.map(
       niveau =>
-        `<button class="${etat.nivs.includes(niveau) ? "on" : ""}" data-niveau-filtre="${niveau}" title="${esc(RES_NIV_NOM[niveau])}">${niveau}</button>`
-    ).join("");
+        html`<button class="${etat.nivs.includes(niveau) ? "on" : ""}" data-niveau-filtre="${niveau}" title="${RES_NIV_NOM[niveau]}">${niveau}</button>`
+    )}`;
     $("#resultatsBanqueNiveauxAide", boite).textContent =
       etat.nivs.length > 1 ? "plusieurs niveaux : classe à double niveau, élèves en avance ou en difficulté" : "";
     boite.querySelectorAll("[data-niveau-filtre]").forEach(
@@ -790,12 +773,10 @@ Resultats.declarerPartie({
   disciplinesProg(boite, etat, base, liste) {
     const discs = RES_DISC.filter(discipline => base.some(attendu => attendu.discipline === discipline.k));
     if (!discs.some(discipline => discipline.k === etat.discipline)) etat.discipline = discs[0]?.k || "francais";
-    $("#resultatsBanqueDisciplines", boite).innerHTML = discs
-      .map(
-        discipline =>
-          `<button class="${etat.discipline === discipline.k ? "on" : ""}" data-b="${discipline.k}"><i style="background:${discipline.couleur}"></i>${esc(discipline.n)}</button>`
-      )
-      .join("");
+    $("#resultatsBanqueDisciplines", boite).innerHTML = html`${discs.map(
+      discipline =>
+        html`<button class="${etat.discipline === discipline.k ? "on" : ""}" data-b="${discipline.k}"><i style="background:${discipline.couleur}"></i>${discipline.n}</button>`
+    )}`;
     boite.querySelectorAll("[data-b]").forEach(
       bouton =>
         (bouton.onclick = () => {
@@ -819,19 +800,14 @@ Resultats.declarerPartie({
     // une case à cocher par attendu, signalée s'il est déjà parmi les compétences
     const caseAttendu = attendu => {
       const dejaPris = deja.has(attendu.id),
-        coche = `<input type="${unSeul ? "radio" : "checkbox"}" name="bq" value="${attendu.id}"${etat.choisis.has(attendu.id) ? " checked" : ""}>`;
-      return `<label class="rsBqI${dejaPris ? " deja" : ""}">${coche}<span>${esc(attendu.titre)}${dejaPris ? ` <em>déjà dans vos compétences</em>` : ""}</span></label>`;
+        coche = html`<input type="${unSeul ? "radio" : "checkbox"}" name="bq" value="${attendu.id}"${etat.choisis.has(attendu.id) ? html` checked` : ""}>`;
+      return html`<label class="rsBqI${dejaPris ? " deja" : ""}">${coche}<span>${attendu.titre}${dejaPris ? html` <em>déjà dans vos compétences</em>` : ""}</span></label>`;
     };
-    $("#resultatsBanqueListe", boite).innerHTML =
-      doms
-        .map(
-          titre =>
-            `<h4>${esc(titre)}</h4>${attendus
-              .filter(attendu => tete(attendu) === titre)
-              .map(caseAttendu)
-              .join("")}`
-        )
-        .join("") || `<p class="small">Rien ne correspond.</p>`;
+    const groupe = titre =>
+      html`<h4>${titre}</h4>${attendus.filter(attendu => tete(attendu) === titre).map(caseAttendu)}`;
+    $("#resultatsBanqueListe", boite).innerHTML = doms.length
+      ? html`${doms.map(groupe)}`
+      : html`<p class="small">Rien ne correspond.</p>`;
     boite.querySelectorAll("[name=bq]").forEach(
       i =>
         (i.onchange = () => {

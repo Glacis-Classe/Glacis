@@ -55,11 +55,13 @@ et **aucune fonction perdue** en harmonisant.
 |---|---|---|
 | `--rf-texte` / `--rf-texte2` | `#202b37` / `#596575` | texte principal / secondaire des surfaces de la charte |
 | `--rf-papier` | `#fffdf8` | cartes de travail, **opaques** |
+| `--rf-blanc` | `#fff` | blanc pur : texte sur une couleur pleine, carte claire, reflet du verre (remplace les `#fff` écrits en dur, même valeur) |
 | `--rf-verre`, `--rf-verre-fort` | ivoire `#fffaf1` à 84 % / 94 % | heure du plein écran de travail, lecteur audio ; les barres et docks utilisent `--vr-*` (§ 1.5) |
 | `--rf-sel`, `--rf-sel-doux` | `#2f6fd6`, bleu à 12 % | **la seule couleur de sélection** : écran affiché, bouton enfoncé, focus |
 | `--rf-trait` | `rgba(32,43,55,.08)` | filets |
 | `--rf-ombre`, `--rf-ombre-l` | ombres brunes douces | **une** ombre par surface flottante |
 | `--rf-r-xl` / `-l` / `-m` / `-s` | 28 / 20 / 14 / 10 px | **quatre rayons** (`--rf-r-rond` : la pilule) |
+| `--rf-r-tuile` | `23%` | coin d'une tuile d'icône (dock, accueil, outils, applis) : il suit la taille de la tuile |
 | `--rf-trait-fort` | `rgba(32,43,55,.18)` | contour d'un champ, d'une pastille |
 | `--rf-t-1` … `--rf-t-6` | `max(.72rem, 13px)`, `max(.85rem, 13px)`, `1rem`, `1.15rem`, `1.45rem`, `2rem` | **six tailles de texte** ; les deux petites ne descendent jamais sous 13 px (§ 2) |
 | `--rf-h-s` / `-m` / `-l` | `max(1.8rem, 32px)` / `max(2.2rem, 36px)` / `max(2.8rem, 44px)` | **trois hauteurs de commande** : compacte, courante, grande (36, 44, 56 px à 1920 × 1080 ; § 13) |

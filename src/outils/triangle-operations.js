@@ -22,7 +22,7 @@
    État : prefs.manipuler.triangle = {ops:"add"|"mul", v:[tout, a, b] (nombre, "?" ou null), r (0 à 2 : tiers
    de tour), f (0 ou 1 : retourné), autre (nombre de la tuile libre)} ; le nombre caché (« Cacher un nombre ») et le sommet
    choisi vivent en mémoire. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { declarerIcones } from "../coeur/icones.js";
 import { Mouv } from "../coeur/animations.js";
@@ -55,21 +55,21 @@ TR.sol = TR.centreY + TR.h / 3 + TR.rayon + 10;
 /* une tuile de la réserve, à glisser sur un sommet */
 const tuileHtml = valeur => {
   const quoi = valeur === "?" ? "un point d'interrogation (nombre à trouver)" : valeur;
-  return `<button type="button" class="trTuile" data-v="${valeur}" title="Glisser ${quoi} sur un sommet du triangle">${valeur}</button>`;
+  return html`<button type="button" class="trTuile" data-v="${valeur}" title="Glisser ${quoi} sur un sommet du triangle">${valeur}</button>`;
 };
 /* la tuile « autre nombre », vide tant qu'on n'en a pas écrit */
 const autreTuileHtml = autre => {
   const bulle = autre ? `Glisser ${autre} sur un sommet` : "Écrivez un nombre dans « Autre nombre », en haut";
-  return (
-    `<button type="button" class="trTuile autre${autre ? "" : " vide"}" data-v="${autre}" ` +
-    `title="${bulle}">${autre || "…"}</button>`
-  );
+  return html`<button type="button" class="trTuile autre${autre ? "" : " vide"}" data-v="${autre}" title="${bulle}">${autre || "…"}</button>`;
 };
 /* un sommet du triangle (le premier, le tout, a un anneau en plus) */
 const sommetHtml = sommet =>
-  `<g class="trSom" data-sommet-numero="${sommet}" role="button" tabindex="0" aria-label="Sommet : ${TR.noms[sommet]}" ` +
-  `style="--tc:${TR.couleurs[sommet]}">${sommet === 0 ? `<circle class="trAnneau" r="${TR.rayon + 8}"/>` : ""}` +
-  `<circle class="trRond" r="${TR.rayon}"/><text class="triangleNombre" y="0"></text></g>`;
+  html`<g class="trSom" data-sommet-numero="${sommet}" role="button" tabindex="0" aria-label="Sommet : ${TR.noms[sommet]}" style="--tc:${TR.couleurs[sommet]}">${
+    sommet === 0
+      ? html`<circle
+    class="trAnneau" r="${TR.rayon + 8}"/>`
+      : ""
+  }<circle class="trRond" r="${TR.rayon}"/><text class="triangleNombre" y="0"></text></g>`;
 /* la taille d'un nombre dans son rond et sa ligne de base : plus petit au-delà de deux, puis trois chiffres */
 function tailleDuNombre(longueur) {
   if (longueur > 3) return [34, 12];
@@ -127,14 +127,14 @@ const TriangleOps = {
   rendre(contenant) {
     const etat = this.lireReglages(),
       tuiles = [...Array.from({ length: 21 }, (_, i) => String(i)), "?"];
-    contenant.innerHTML = `<div class="trZone" data-tour="manipuler.triangle">
-      <div class="trRes" role="group" aria-label="Réserve de nombres">${tuiles.map(tuileHtml).join("")}
+    contenant.innerHTML = html`<div class="trZone" data-tour="manipuler.triangle">
+      <div class="trRes" role="group" aria-label="Réserve de nombres">${tuiles.map(tuileHtml)}
         ${autreTuileHtml(etat.autre)}</div>
       <div class="trScene"><svg class="trSvg" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Triangle des opérations">
-        <g class="trSol"><path d="M40 ${TR.sol}H760"/>${Array.from({ length: 20 }, (_, i) => `<path class="trStrie" d="M${40 + i * 40} ${TR.sol + 4}l-14 16"/>`).join("")}</g>
+        <g class="trSol"><path d="M40 ${TR.sol}H760"/>${Array.from({ length: 20 }, (_, i) => html`<path class="trStrie" d="M${40 + i * 40} ${TR.sol + 4}l-14 16"/>`)}</g>
         <g class="trCorps"><path class="trFond"/><path class="trLecture"/>
           <g class="trSig" data-s="0"><g class="trSigIn"><circle r="25"/><text y="10"></text></g></g><g class="trSig" data-s="1"><g class="trSigIn"><circle r="25"/><text y="10"></text></g></g>
-          ${[0, 1, 2].map(sommetHtml).join("")}
+          ${[0, 1, 2].map(sommetHtml)}
         </g></svg>
         <div class="triangleEgalite" aria-live="polite"></div></div></div>`;
     this.svg = $(".trSvg", contenant);
@@ -201,11 +201,10 @@ const TriangleOps = {
       ordre = [2, 1, 0].map(place => [0, 1, 2].find(sommet => placeDe(sommet) === place)),
       terme = sommet => {
         const valeur = this.affiche(sommet);
-        return `<span class="triangleTerme" style="--tc:${TR.couleurs[sommet]}">${valeur || "…"}</span>`;
+        return html`<span class="triangleTerme" style="--tc:${TR.couleurs[sommet]}">${valeur || "…"}</span>`;
       };
-    e.innerHTML =
-      `${terme(ordre[0])}<span class="triangleSigne${egalite(signeBas) === "≠" ? " faux" : ""}">${egalite(signeBas)}</span>${terme(ordre[1])}<span ` +
-      `class="triangleSigne${egalite(signeDroite) === "≠" ? " faux" : ""}">${egalite(signeDroite)}</span>${terme(ordre[2])}`;
+    e.innerHTML = html`${terme(ordre[0])}<span class="triangleSigne${egalite(signeBas) === "≠" ? " faux" : ""}">${egalite(signeBas)}</span>${terme(ordre[1])}<span
+      class="triangleSigne${egalite(signeDroite) === "≠" ? " faux" : ""}">${egalite(signeDroite)}</span>${terme(ordre[2])}`;
     e.classList.toggle("bouge", !montrer);
   },
   /** Les deux flèches de sens de lecture : sous le côté du bas, puis le long du côté de droite. */
@@ -381,7 +380,7 @@ const TriangleOps = {
           const valeur = texte === "?" ? "?" : +texte,
             w = Math.max(54, tuile.offsetWidth * 1.1);
           Manipuler.glisser(evenement, {
-            html: `<span class="trVol">${esc(texte)}</span>`,
+            html: html`<span class="trVol">${texte}</span>`,
             w,
             h: w,
             poser: (x, y) => this.poser(valeur, x, y),
@@ -400,7 +399,7 @@ const TriangleOps = {
         }
         const cadre = $(".trRond", sommetEl).getBoundingClientRect();
         Manipuler.glisser(evenement, {
-          html: `<span class="trVol">${esc(this.affiche(sommet))}</span>`,
+          html: html`<span class="trVol">${this.affiche(sommet)}</span>`,
           w: cadre.width * 0.9,
           h: cadre.width * 0.9,
           depart: () => sommetEl.classList.add("pris"),
@@ -515,12 +514,10 @@ const TriangleOps = {
     const etat = this.lireReglages();
     tiroir.insertAdjacentHTML(
       "beforeend",
-      `<span class="numerationGroupeReglage"><span class="libelleReglage">Opérations</span>` +
-        `<span class="boutonsSegmentes">` +
-        `<button class="btn${etat.ops === "add" ? " on" : ""}" data-tro="add" title="Addition et soustraction">+ et −</button>` +
-        `<button class="btn${etat.ops === "mul" ? " on" : ""}" data-tro="mul" title="Multiplication et division">× et ÷</button></span></span>
-      <label class="trAutre" title="Un nombre à glisser depuis la réserve (dernière tuile)">Autre nombre ` +
-        `<input id="trAutre" inputmode="numeric" maxlength="4" value="${esc(etat.autre)}" autocomplete="off"></label>`
+      html`<span class="numerationGroupeReglage"><span class="libelleReglage">Opérations</span><span class="boutonsSegmentes"><button class="btn${etat.ops === "add" ? " on" : ""}" data-tro="add"
+        title="Addition et soustraction">+ et −</button><button class="btn${etat.ops === "mul" ? " on" : ""}" data-tro="mul" title="Multiplication et division">× et ÷</button></span></span>
+      <label class="trAutre" title="Un nombre à glisser depuis la réserve (dernière tuile)">Autre nombre <input id="trAutre" inputmode="numeric" maxlength="4" value="${etat.autre}"
+        autocomplete="off"></label>`
     );
     tiroir.querySelectorAll("[data-tro]").forEach(
       bouton =>

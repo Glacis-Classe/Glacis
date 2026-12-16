@@ -7,16 +7,17 @@
    Dernière feuille de style chargée : elle pose les variables --vr-* et habille les surfaces existantes.
    ===================================================================== */
 :root {
-  --vr-verre: color-mix(in srgb, #fff 46%, transparent); /* barres, docks, capsules */
-  --vr-verre-fort: color-mix(in srgb, #fffdf8 62%, transparent); /* cartes et cadres des écrans : du texte s'y lit */
+  --vr-verre: color-mix(in srgb, var(--rf-blanc) 46%, transparent); /* barres, docks, capsules */
+  /* cartes et cadres des écrans : du texte s'y lit */
+  --vr-verre-fort: color-mix(in srgb, var(--rf-papier) 62%, transparent);
   --vr-verre-dense: color-mix(
     in srgb,
-    #fffdf8 86%,
+    var(--rf-papier) 86%,
     transparent
   ); /* fenêtres (coeur/verre-liquide.css) et assistant : on y lit du texte, même au-dessus d'un bouton sombre */
   --vr-cadre: color-mix(
     in srgb,
-    #fffdf8 84%,
+    var(--rf-papier) 84%,
     transparent
   ); /* cadres des écrans de travail : translucides mais SANS flou */
   --vr-flou: blur(22px) saturate(1.7);
@@ -131,7 +132,7 @@ body.asOuvert #asPoignee {
 }
 .asVolet {
   border: 0;
-  border-radius: 1.6rem;
+  border-radius: var(--rf-r-xl);
   background: var(--vr-verre-dense);
   box-shadow:
     var(--vr-arete),
@@ -166,7 +167,7 @@ body.asOuvert #asPoignee {
   background: rgba(255, 255, 255, 0.88);
   color: var(--rf-texte);
   box-shadow:
-    inset 0 1px 0 #fff,
+    inset 0 1px 0 var(--rf-blanc),
     0 2px 8px -3px rgba(30, 25, 20, 0.3);
 }
 .asFiltres > .btn {
@@ -190,7 +191,7 @@ body.asOuvert #asPoignee {
 /* les cartes : des plaques de verre clair, sans contour gris */
 .asGuide {
   border: 0;
-  border-radius: 1.15rem;
+  border-radius: var(--rf-r-l);
   background: rgba(255, 255, 255, 0.6);
   box-shadow:
     var(--vr-arete),
@@ -201,16 +202,16 @@ body.asOuvert #asPoignee {
   border: 0;
 }
 .asGuide > .iconeSvg {
-  border-radius: 0.7rem;
-  color: #fff;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
+  border-radius: var(--rf-r-s);
+  color: var(--rf-blanc);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, var(--rf-blanc)), var(--accent));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 3px 7px -3px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .asCarte,
 .asVide {
-  border-radius: 1.15rem;
+  border-radius: var(--rf-r-l);
   background: rgba(255, 255, 255, 0.6);
   box-shadow:
     var(--vr-arete),
@@ -218,7 +219,7 @@ body.asOuvert #asPoignee {
 }
 .tourBulle.tourDetail {
   border: 0;
-  border-radius: 1.3rem;
+  border-radius: var(--rf-r-l);
   background: var(--vr-verre-dense);
   box-shadow: var(--vr-arete), var(--vr-ombre);
   -webkit-backdrop-filter: blur(28px) saturate(1.8);
@@ -261,39 +262,34 @@ body.asOuvert #asPoignee {
 /* ---------- mode léger et projection contrastée : pas de flou, des verres opaques ; l'impression n'a pas de fond ---------- */
 body.leger {
   --vr-verre: rgba(255, 255, 255, 0.9);
-  --vr-verre-fort: #fffdf8;
-  --vr-verre-dense: #fffdf8;
-  --vr-cadre: #fffdf8;
+  --vr-verre-fort: var(--rf-papier);
+  --vr-verre-dense: var(--rf-papier);
+  --vr-cadre: var(--rf-papier);
   --vr-flou: none;
 }
-/* mode léger (coeur/mode-leger.js, réglage du poste, absent des captures) : pas de flou, même là où une règle plus précise en pose un */
-body.leger :is(#asPoignee, #boPoignee, .asVolet, .tourBulle.tourDetail, .tbOutils.tbDock, .tbLevre, #side) {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
 body.leger :is(.asGuide, .asCarte, .asVide) {
-  background: #fff;
+  background: var(--rf-blanc);
 }
 body.projectionContrastee {
-  --vr-verre-fort: #fffdf8;
-  --vr-verre-dense: #fffdf8;
-  --vr-cadre: #fffdf8;
+  --vr-verre-fort: var(--rf-papier);
+  --vr-verre-dense: var(--rf-papier);
+  --vr-cadre: var(--rf-papier);
 }
 body.projectionContrastee :is(.asGuide, .asCarte, .asVide) {
-  background: #fff;
+  background: var(--rf-blanc);
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --vr-verre: rgba(255, 255, 255, 0.92);
-    --vr-verre-fort: #fffdf8;
-    --vr-verre-dense: #fffdf8;
-    --vr-cadre: #fffdf8;
+    --vr-verre-fort: var(--rf-papier);
+    --vr-verre-dense: var(--rf-papier);
+    --vr-cadre: var(--rf-papier);
     --vr-flou: none;
   }
 }
 @media print {
   body {
-    background: #fff;
+    background: var(--rf-blanc);
   }
   #decoFond {
     display: none;

@@ -133,6 +133,26 @@ const NOMS_DE_POSTE = { Windows: "PC Windows", Mac: "Mac", Android: "Ordinateur"
 const NAVIGATEUR_AUSSI = new Set(["prefs", "sons", "themes"]);
 /** Vrai si la donnée est celle de la classe (pas un réglage de l'appareil). @param {string} cle */
 const estClasse = cle => !NAVIGATEUR_AUSSI.has(cle);
+/** Vrai si le texte lu est du JSON complet. @param {string|null|undefined} texteDuFichier */
+function lisible(texteDuFichier) {
+  if (texteDuFichier == null) return false;
+  try {
+    JSON.parse(texteDuFichier);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Fait un geste sur le stockage du navigateur (localStorage). Il peut être refusé (navigation privée, stockage plein) :
+ *  la copie ne vaut alors que pour cette séance, et le dossier, quand il est relié, garde de toute façon les données.
+ *  @param {() => *} geste */
+function siLeNavigateurLePermet(geste) {
+  try {
+    geste();
+  } catch {
+    // refus du navigateur : rien d'autre à faire, la séance continue sans cette copie
+  }
+}
 /** Ce qui a été fait sans le dossier (clés à verser au prochain branchement) : liste, ajouter, retirer. */
 const HorsLigne = {
   cle: MC + "-horsligne",
@@ -149,9 +169,7 @@ const HorsLigne = {
     const liste = this.liste();
     if (!liste.includes(cle)) {
       liste.push(cle);
-      try {
-        localStorage.setItem(this.cle, JSON.stringify(liste));
-      } catch {}
+      siLeNavigateurLePermet(() => localStorage.setItem(this.cle, JSON.stringify(liste)));
     }
   },
   /** Retire une clé versée ; une liste vide est effacée. @param {string} cle */
@@ -160,15 +178,11 @@ const HorsLigne = {
     if (!liste.includes(cle)) return;
     const reste = liste.filter(autre => autre !== cle);
     if (!reste.length) return this.vider();
-    try {
-      localStorage.setItem(this.cle, JSON.stringify(reste));
-    } catch {}
+    siLeNavigateurLePermet(() => localStorage.setItem(this.cle, JSON.stringify(reste)));
   },
   /** Oublie toute la liste. */
   vider() {
-    try {
-      localStorage.removeItem(this.cle);
-    } catch {}
+    siLeNavigateurLePermet(() => localStorage.removeItem(this.cle));
   },
 };
 
@@ -283,7 +297,9 @@ const Store = {
     try {
       const texte = localStorage.getItem(MC + ":" + cle);
       if (texte) return (this.mem[cle] = this.convertir(cle, JSON.parse(texte)));
-    } catch {}
+    } catch {
+      // copie du navigateur absente ou illisible : on part de la valeur par défaut
+    }
     return (this.mem[cle] = structuredClone(defaut ?? DEFAUTS[cle] ?? {}));
   },
   /* les grosses données (collections de thèmes avec photos) dépassent vite la place du stockage local (5 Mo) :
@@ -293,16 +309,12 @@ const Store = {
    *  @param {string} cle @param {*} valeur @param {string} [texte] le texte déjà écrit de la donnée */
   cache(cle, valeur, texte) {
     if (this.dir && estClasse(cle) && !HorsLigne.liste().includes(cle)) {
-      try {
-        localStorage.removeItem(MC + ":" + cle);
-      } catch {}
+      siLeNavigateurLePermet(() => localStorage.removeItem(MC + ":" + cle));
       return;
     } // sauf une écriture encore en échec
     if (this.GROS.has(cle)) {
       DossierRetenu.set("store:" + cle, valeur);
-      try {
-        localStorage.removeItem(MC + ":" + cle);
-      } catch {}
+      siLeNavigateurLePermet(() => localStorage.removeItem(MC + ":" + cle));
       return;
     }
     try {
@@ -509,7 +521,9 @@ const Store = {
     try {
       const texte = localStorage.getItem(MC + ":" + cle);
       if (texte) return (this.mem[cle] = this.convertir(cle, JSON.parse(texte)));
-    } catch {}
+    } catch {
+      // copie du navigateur absente ou illisible : rien à reprendre
+    }
     return null;
   },
   /** Une écriture a réussi : la donnée n'est plus « à verser » et sa copie du navigateur suit.
@@ -757,31 +771,9 @@ const Store = {
       JournalErreurs.rattrapee(e, "navigateur : fichiers vus du dossier");
     }
     const vus = new Set(tousVus[nomDossier] || []);
-    /** Vrai si le texte lu est du JSON complet. @param {string|null|undefined} texteDuFichier */
-    const lisible = texteDuFichier => {
-      if (texteDuFichier == null) return false;
-      try {
-        JSON.parse(texteDuFichier);
-        return true;
-      } catch {
-        return false;
-      }
-    };
     for (const cle of cles) {
       if (aVerser.includes(cle)) continue;
-      let texte = textes[cle];
-      for (
-        let i = 0;
-        !lisible(texte) && (texte != null || vus.has(this.chemin(cle))) && i < this.REPRISES.length;
-        i++
-      ) {
-        await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
-        try {
-          texte = await this.lire(this.chemin(cle), true);
-        } catch (e) {
-          JournalErreurs.rattrapee(e, "dossier : relecture de " + this.chemin(cle));
-        }
-      }
+      const texte = await this.relireSiIllisible(cle, textes[cle], vus);
       if (texte != null) {
         let donnee;
         try {
@@ -811,11 +803,25 @@ const Store = {
       JournalErreurs.rattrapee(e, "navigateur : fichiers vus du dossier");
     }
   },
+  /** Relit un fichier illisible, ou absent alors que ce poste l'a déjà vu dans ce dossier (dossier synchronisé : voir
+   *  charger), après chaque attente de REPRISES ; rend le dernier texte lu.
+   *  @param {string} cle @param {string|null|undefined} texte le texte de la première lecture @param {Set<string>} vus */
+  async relireSiIllisible(cle, texte, vus) {
+    for (let i = 0; !lisible(texte) && (texte != null || vus.has(this.chemin(cle))) && i < this.REPRISES.length; i++) {
+      await new Promise(fin => setTimeout(fin, this.REPRISES[i]));
+      try {
+        texte = await this.lire(this.chemin(cle), true);
+      } catch (e) {
+        JournalErreurs.rattrapee(e, "dossier : relecture de " + this.chemin(cle));
+      }
+    }
+    return texte;
+  },
   /* le navigateur oublie les données de la classe, sauf celles qui restent à verser */
   purgerNavigateur() {
     const attente = new Set(HorsLigne.liste()),
       prefixe = MC + ":";
-    try {
+    siLeNavigateurLePermet(() => {
       for (const cleNavigateur of Object.keys(localStorage))
         if (
           cleNavigateur.startsWith(prefixe) &&
@@ -823,7 +829,7 @@ const Store = {
           !attente.has(cleNavigateur.slice(prefixe.length))
         )
           localStorage.removeItem(cleNavigateur);
-    } catch {}
+    });
   },
 };
 
@@ -953,9 +959,7 @@ const Dossier = {
     this.donneesLues = false;
     await Store.charger(CLES());
     this.donneesLues = true;
-    try {
-      localStorage.setItem(MC + "-dossier", "1");
-    } catch {}
+    siLeNavigateurLePermet(() => localStorage.setItem(MC + "-dossier", "1"));
     Store.purgerNavigateur();
     this.ecrireVerrou();
     clearInterval(/** @type {*} */ (this)._minuterieVerrou);

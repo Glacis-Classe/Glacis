@@ -90,7 +90,9 @@ const ThemesDossier = {
       }
     try {
       await (await Store.sousDossier(["reglages"], false)).removeEntry("themes.json");
-    } catch {}
+    } catch {
+      // fichier absent : rien à supprimer
+    }
     Prefs.ecrire({ themesDossier: true });
     if (n)
       toast(

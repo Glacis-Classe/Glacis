@@ -9,7 +9,7 @@
    Accroches : aucune ; appelle les inscrits d'EcranJournee (rendre, oublier, oublierBilan, apresFin).
    Pourquoi ainsi : le déroulé faisait redessiner la journée et le bilan en les important, et ils l'importaient aussi ; l'écran s'inscrit désormais, comme les vues auprès du socle. */
 import { EDITION, ModeRemplacant } from "../coeur/edition.js";
-import { el, esc } from "../coeur/page.js";
+import { el, html } from "../coeur/page.js";
 import { maintenant, minutesDepuisMinuit, plage } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { Dossier, Store } from "../coeur/stockage.js";
@@ -363,18 +363,20 @@ const Deroule = {
     this.modifier(suivi => {
       this.noter(suivi, i, creneau, nouveauStatut);
       if (e.apercu || !["cours", "apres"].includes(e.type)) return;
-      if (nouveauStatut && e.type === "cours" && i === e.i && creneau.type !== "pause")
-        return this.pointer(suivi, plan, this.apres(suivi, plan, i));
-      const avant = suivi.enCours?.avant;
-      if (
-        !nouveauStatut &&
-        avant &&
-        !avant.fin &&
-        (e.type === "apres" || i < e.i) &&
-        this.resoudre(avant, plan)?.i === i
-      )
-        this.pointer(suivi, plan, i, avant.depuis ? new Date(avant.depuis) : maintenant());
+      if (nouveauStatut) this.avancerPointeur(suivi, plan, e, i, creneau);
+      else this.rendrePointeur(suivi, plan, e, i);
     });
+  },
+  /* activité cochée : si c'est celle en cours, le pointeur passe à la suivante */
+  avancerPointeur(suivi, plan, etat, i, creneau) {
+    if (etat.type === "cours" && i === etat.i && creneau.type !== "pause")
+      this.pointer(suivi, plan, this.apres(suivi, plan, i));
+  },
+  /* activité décochée : si c'est celle qu'on vient de valider, le pointeur y revient */
+  rendrePointeur(suivi, plan, etat, i) {
+    const avant = suivi.enCours?.avant;
+    if (!avant || avant.fin || (etat.type !== "apres" && i >= etat.i) || this.resoudre(avant, plan)?.i !== i) return;
+    this.pointer(suivi, plan, i, avant.depuis ? new Date(avant.depuis) : maintenant());
   },
   /** Demande puis enregistre une note sur l'activité. */
   async note(i, creneau) {
@@ -468,7 +470,7 @@ function menuActivite(evenement, plan, i) {
     creneau = plan[i],
     entree = Deroule.entree(i, creneau),
     menu = el("div", { class: "menuAct" });
-  menu.innerHTML = `<div class="mh"><b>${esc(creneau.titre)}</b><span class="small">${plage(creneau)}</span></div>`;
+  menu.innerHTML = html`<div class="mh"><b>${creneau.titre}</b><span class="small">${plage(creneau)}</span></div>`;
   /** Ajoute un bouton au menu de l'activité. */
   const bouton = (texte, action, actif) => {
     const boutonMenu = el("button", { class: "btn" + (actif ? " on" : "") }, texte);

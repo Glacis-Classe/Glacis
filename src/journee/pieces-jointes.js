@@ -1,21 +1,24 @@
 /* Widget « Journée » de l'Accueil : le bouton au bout d'une activité qui a des pièces jointes, et sa liste (documents,
    consignes, sites, séances, fiches ; aussi ceux des activités du même moment), au-dessus ou au-dessous selon la place.
    Couche : fonctions (journee/). Emploie la visualisation (Visu, RESS_IC : ouvrir, nommer), les séances liées
-     (SeancesLiees.icone) et le socle.
+     (SeancesLiees.iconeHtml) et le socle.
    Données : aucune ; reçoit la liste des pièces jointes à montrer.
    Accroches : aucune ; rendu.js et le widget des outils de la classe (widgets-classe.js) l'appellent.
    Pourquoi ainsi : ce bouton et sa liste sont ici et non dans seances-liees.js, que la visualisation emploie : sinon la
      visualisation et seances-liees.js s'emploieraient l'un l'autre. */
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { SeancesLiees } from "./seances-liees.js";
 import { RESS_IC, Visu } from "./visualisation.js";
 
 /* l'icône d'une pièce jointe : celle de la séance, à sa couleur, ou celle de la nature du document */
 function iconeDeLaPieceHtml(ressource) {
-  if (ressource.type === "seance")
-    return `<i style="--c:${esc(ressource.couleur || "var(--rf-sel)")}">${SeancesLiees.icone(ressource)}</i>`;
-  return `<i>${RESS_IC[ressource.type] || RESS_IC.doc}</i>`;
+  if (ressource.type === "seance") {
+    const iconeDeLaSeanceHtml = SeancesLiees.iconeHtml(ressource);
+    return html`<i style="--c:${ressource.couleur || "var(--rf-sel)"}">${html.brut(iconeDeLaSeanceHtml)}</i>`;
+  }
+  const iconeDuTypeHtml = RESS_IC[ressource.type] || RESS_IC.doc;
+  return html`<i>${html.brut(iconeDuTypeHtml)}</i>`;
 }
 
 /* les natures des documents joints, en mots */
@@ -32,9 +35,11 @@ function natureDeLaPiece(ressource) {
 
 /** Le bouton des pièces jointes d'une activité et sa liste en surimpression. */
 const PiecesJointes = {
+  /* le bouton des pièces jointes, avec leur nombre */
   bouton(items) {
     const n = items.length;
-    return `<button type="button" class="rowPj" title="Documents et séances joints (${n})" aria-label="Documents et séances joints : ${n}" aria-haspopup="true">${svg("lien")}<b>${n}</b></button>`;
+    return html`<button type="button" class="rowPj" title="Documents et séances joints (${n})" aria-label="Documents et séances joints : ${n}" \
+aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
   },
   /** Branche le bouton des pièces jointes sur une ligne. */
   brancher(row, items) {
@@ -71,15 +76,11 @@ const PiecesJointes = {
     }
     fenetre._depuis = bouton;
     // une ligne par document ou séance joint : icône, titre, nature (et activité d'origine)
-    fenetre.innerHTML = items
-      .map(
-        ({ ressource: ressource, de: origine }, indice) =>
-          `<button type="button" role="menuitem" class="choixPieceJointe t-${ressource.type}" ` +
-          `data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
-      <span><b>${esc(Visu.libelle(ressource))}</b>` +
-          `<small>${natureDeLaPiece(ressource)}${origine ? ` · ${esc(origine.titre)}` : ""}</small></span></button>`
-      )
-      .join("");
+    fenetre.innerHTML = html`${items.map(
+      ({ ressource: ressource, de: origine }, indice) =>
+        html`<button type="button" role="menuitem" class="choixPieceJointe t-${ressource.type}" data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
+      <span><b>${Visu.libelle(ressource)}</b><small>${natureDeLaPiece(ressource)}${origine && ` · ${origine.titre}`}</small></span></button>`
+    )}`;
     // choisir une ligne ferme le menu et ouvre la ressource
     fenetre.querySelectorAll("[data-numero-ressource]").forEach(
       element =>

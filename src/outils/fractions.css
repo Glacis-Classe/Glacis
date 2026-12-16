@@ -1,6 +1,11 @@
 /* Fractions : d'abord la grille des fractions décimales, puis la fenêtre, ses commandes, barres et disques.
    Lue tard, à la place de l'ancienne styles/fin.css dans build/modules.txt. La déplacer dans cette liste change la
    cascade : comparer les styles calculés (tests/captures.py --styles). */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --fractions-bleu-fonce: #1d2733;
+  --fractions-orange: #e0761e;
+}
 /* ---------- Fractions décimales ---------- */
 .fractionGrille {
   stroke-width: 0.8;
@@ -10,7 +15,7 @@
   stroke: #8a96a3;
 }
 .fractionGrilleLigne {
-  stroke: #1d2733;
+  stroke: var(--fractions-bleu-fonce);
   stroke-width: 1;
   pointer-events: none;
 }
@@ -51,10 +56,10 @@
   font-size: 3rem;
 }
 .frDecN.fractionPremiere {
-  color: #e0761e;
+  color: var(--fractions-orange);
 }
 .frDecN.fractionSeconde {
-  color: #2f6fd6;
+  color: var(--rf-sel);
 }
 .frZone.fractionComparaison {
   flex-direction: row;
@@ -91,10 +96,10 @@
   padding: 0 0.3rem;
 }
 .frCtl.c0 {
-  border-color: #e0761e;
+  border-color: var(--fractions-orange);
 }
 .frCtl.c1 {
-  border-color: #2f6fd6;
+  border-color: var(--rf-sel);
 }
 .capsule .frCtl .pasApas > .btn.mini {
   min-width: 0;
@@ -128,7 +133,7 @@
 }
 .fractionPart {
   fill: #fff;
-  stroke: #1d2733;
+  stroke: var(--fractions-bleu-fonce);
   stroke-width: 1.5;
   cursor: pointer;
 }
@@ -140,7 +145,7 @@
 }
 .fractionContourUnite {
   fill: none;
-  stroke: #1d2733;
+  stroke: var(--fractions-bleu-fonce);
   stroke-width: 3.5;
   pointer-events: none;
 }
@@ -149,16 +154,16 @@
   stroke-linecap: round;
 }
 .frSeg.fractionPremiere {
-  stroke: #e0761e;
+  stroke: var(--fractions-orange);
 }
 .frSeg.fractionSeconde {
-  stroke: #2f6fd6;
+  stroke: var(--rf-sel);
 }
 .fractionPoint.fractionPremiere {
-  fill: #e0761e;
+  fill: var(--fractions-orange);
 }
 .fractionPoint.fractionSeconde {
-  fill: #2f6fd6;
+  fill: var(--rf-sel);
 }
 .fractionEcriture {
   flex: none;
@@ -181,7 +186,7 @@
   min-width: 2.2rem;
   height: 0.22rem;
   background: currentColor;
-  border-radius: 0.1rem;
+  border-radius: var(--rf-r-s);
   margin: 0.1rem 0;
 }
 .fractionPremiere .fractionBarre,

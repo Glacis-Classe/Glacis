@@ -8,7 +8,7 @@
    Pourquoi ainsi : proposer0 énumère les combinaisons de classes en profondeur (au plus 6 000 par tolérance), puis
      répartit et note chacune ; ses étapes se passent l'énoncé (P), les bornes (B) et l'état de la recherche (R) au lieu
      de variables partagées . */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -37,32 +37,25 @@ function resteAffiche(reste) {
 
 /* une ligne du tableau des niveaux : nom, effectif, réparti, reste, Monter, Descendre, Retirer */
 function ligneDuNiveauHtml(niveau, i) {
-  return (
-    `<tr data-niveau-indice="${i}"><td><b>${esc(niveau.n)}</b></td>` +
-    `<td><input type="number" aria-label="Effectif : ${esc(niveau.n)}" min="0" max="400" value="${niveau.effectif || 0}" data-eff data-champ-structure="e${i}"></td><td>${niveau.rep}</td>
+  return html`<tr data-niveau-indice="${i}"><td><b>${niveau.n}</b></td><td><input type="number" aria-label="Effectif : ${niveau.n}" min="0" max="400" value="${niveau.effectif || 0}" \
+data-eff data-champ-structure="e${i}"></td><td>${niveau.rep}</td>
             <td><span class="structureReste ${etatDuReste(niveau.reste)}">${resteAffiche(niveau.reste)}</span></td>
-            <td class="structureNiveauActions"><button class="btn mini" data-deplacer-niveau="-1" title="Monter">${svg("haut")}</button>` +
-    `<button class="btn mini" data-deplacer-niveau="1" title="Descendre">${svg("bas")}</button>` +
-    `<button class="btn mini" data-x title="Retirer ce niveau">${svg("fermer")}</button></td></tr>`
-  );
+            <td class="structureNiveauActions"><button class="btn mini" data-deplacer-niveau="-1" title="Monter">${html.brut(svg("haut"))}</button><button class="btn mini" \
+data-deplacer-niveau="1" title="Descendre">${html.brut(svg("bas"))}</button><button class="btn mini" data-x title="Retirer ce niveau">${html.brut(svg("fermer"))}</button></td></tr>`;
 }
 
 /* l'effectif d'un niveau dans une classe */
 function repartitionDuNiveauHtml(classe, niveau, i) {
-  return (
-    `<label class="${classe.repartition?.[niveau.n] !== undefined ? "on" : ""}"><span>${esc(niveau.n)}</span>` +
-    `<input type="number" aria-label="${esc(niveau.n)} dans cette classe" min="0" max="40" ` +
-    `data-niveau-repartition="${esc(niveau.n)}" data-champ-structure="r${i}-${esc(niveau.n)}" ` +
-    `value="${classe.repartition?.[niveau.n] ?? ""}" placeholder="–"></label>`
-  );
+  return html`<label class="${classe.repartition?.[niveau.n] !== undefined ? "on" : ""}"><span>${niveau.n}</span><input type="number" aria-label="${niveau.n} dans cette classe" min="0" max="40" \
+data-niveau-repartition="${niveau.n}" data-champ-structure="r${i}-${niveau.n}" value="${classe.repartition?.[niveau.n] ?? ""}" placeholder="–"></label>`;
 }
 
 /* l'effectif d'un niveau sur la page imprimée, et ce qui reste à répartir (ou est en trop) */
 function effectifImprimeHtml(niveau) {
   let reste = "";
   if (niveau.reste)
-    reste = `<br><small>${niveau.reste > 0 ? `reste ${niveau.reste}` : `${-niveau.reste} en trop`}</small>`;
-  return `<td class="n">${niveau.effectif || 0}${reste}</td>`;
+    reste = html`<br><small>${niveau.reste > 0 ? `reste ${niveau.reste}` : `${-niveau.reste} en trop`}</small>`;
+  return html`<td class="n">${niveau.effectif || 0}${reste}</td>`;
 }
 
 /* les sortes de classes possibles, rangées par premier niveau : d'abord les cours à plusieurs niveaux (pas plus de
@@ -97,9 +90,8 @@ function rangerLesPropositions(liste, tri) {
 /* une rangée de boutons exclusifs pour un réglage de la recherche de structures */
 function segmentDeGenerationHtml(cle, valeurChoisie, options) {
   const bouton = ([valeur, texte]) =>
-    `<button class="btn${String(valeurChoisie) === String(valeur) ? " on" : ""}" ` +
-    `data-generation-cle="${cle}" data-generation-valeur="${valeur}">${esc(texte)}</button>`;
-  return `<span class="boutonsSegmentes">${options.map(bouton).join("")}</span>`;
+    html`<button class="btn${String(valeurChoisie) === String(valeur) ? " on" : ""}" data-generation-cle="${cle}" data-generation-valeur="${valeur}">${texte}</button>`;
+  return html`<span class="boutonsSegmentes">${options.map(bouton)}</span>`;
 }
 
 /* le « s » du pluriel */
@@ -117,58 +109,53 @@ function coursMultiplesTexte(proposition) {
 /* l'étiquette d'un cours double souhaité : obtenu, ou combien il en manque */
 function etiquetteDuVouluHtml(voulu, nombreVoulu, proposition) {
   const nombre = proposition.avec[voulu] || 0;
-  if (nombre >= nombreVoulu) return `<span class="seTag ok">✓ ${nombre > 1 ? nombre + " " : ""}${esc(voulu)}</span>`;
-  const manque = nombre ? `${nombre} ${esc(voulu)} sur ${nombreVoulu}` : `sans ${esc(voulu)}`;
-  return `<span class="seTag structureTrop">${manque}</span>`;
+  if (nombre >= nombreVoulu) return html`<span class="seTag ok">✓ ${nombre > 1 ? nombre + " " : ""}${voulu}</span>`;
+  const manque = nombre ? `${nombre} ${voulu} sur ${nombreVoulu}` : `sans ${voulu}`;
+  return html`<span class="seTag structureTrop">${manque}</span>`;
 }
 
 /* les étiquettes d'une proposition : cours doubles ou triples, cours souhaités, écart des effectifs, classes lourdes */
 function etiquettesDeLaPropositionHtml(proposition, comptesVoulus, seuil) {
   return [
     proposition.doubles + proposition.triples === 0
-      ? `<span class="seTag ok">aucun cours double</span>`
-      : `<span class="seTag">${coursMultiplesTexte(proposition)}</span>`,
+      ? html`<span class="seTag ok">aucun cours double</span>`
+      : html`<span class="seTag">${coursMultiplesTexte(proposition)}</span>`,
     ...Object.entries(comptesVoulus).map(([voulu, nombreVoulu]) =>
       etiquetteDuVouluHtml(voulu, nombreVoulu, proposition)
     ),
-    `<span class="seTag${proposition.max - proposition.min <= 2 ? " ok" : ""}">de ${proposition.min} à ${proposition.max} élèves</span>`,
-    proposition.lourdes ? `<span class="seTag structureTrop">${proposition.lourdes} au-delà de ${seuil}</span>` : "",
-  ].join("");
+    html`<span class="seTag${proposition.max - proposition.min <= 2 ? " ok" : ""}">de ${proposition.min} à ${proposition.max} élèves</span>`,
+    proposition.lourdes
+      ? html`<span class="seTag structureTrop">${proposition.lourdes} au-delà de ${seuil}</span>`
+      : "",
+  ];
 }
 
 /* une classe d'une proposition : son nom, ses niveaux (cours à plusieurs niveaux) et son effectif */
 function ligneDeClasseHtml(repartition, total, nom, seuil) {
   const cles = Object.keys(repartition);
-  const niveaux = cles.length > 1 ? cles.map(niveau => `${repartition[niveau]} ${esc(niveau)}`).join(" + ") : "";
-  return (
-    `<tr class="${cles.length > 1 ? "dbl" : ""}${total > seuil ? " lourd" : ""}"><td>${esc(nom)}</td>` +
-    `<td>${niveaux}</td><td class="n">${total}</td></tr>`
-  );
+  const niveaux = cles.length > 1 ? cles.map(niveau => `${repartition[niveau]} ${niveau}`).join(" + ") : "";
+  return html`<tr class="${cles.length > 1 ? "dbl" : ""}${total > seuil ? " lourd" : ""}"><td>${nom}</td><td>${niveaux}</td><td class="n">${total}</td></tr>`;
 }
 
 /* au-delà du seuil en moyenne : combien de classes essayer */
 function alerteDeMoyenneHtml(moy, seuil, total) {
   if (!(moy > seuil)) return "";
-  return ` — <span class="seAlerte">au-delà de ${seuil} : essayez ${Math.ceil(total / seuil)} classes</span>`;
+  return html` — <span class="seAlerte">au-delà de ${seuil} : essayez ${Math.ceil(total / seuil)} classes</span>`;
 }
 
 /* les niveaux qu'on peut interdire en cours double */
 function boutonsSeulsHtml(niveauxPresents, generation) {
   const bouton = niveau =>
-    `<button class="btn mini${generation.seuls.includes(niveau.n) ? " on" : ""}" data-seul="${esc(niveau.n)}">` +
-    `${esc(niveau.n)}</button>`;
-  return niveauxPresents.map(bouton).join("") || "—";
+    html`<button class="btn mini${generation.seuls.includes(niveau.n) ? " on" : ""}" data-seul="${niveau.n}">${niveau.n}</button>`;
+  return niveauxPresents.length ? html`${niveauxPresents.map(bouton)}` : "—";
 }
 
 /* un cours double qu'on peut souhaiter : demandé (avec son nombre, un de moins, un de plus) ou non */
 function boutonDuVouluHtml(voulu, comptesVoulus) {
-  if (!comptesVoulus[voulu]) return `<button class="btn mini" data-voulu="${esc(voulu)}">${esc(voulu)}</button>`;
-  return (
-    `<span class="structureVoulu"><button class="btn mini on" data-voulu="${esc(voulu)}" title="Ne plus le demander">${esc(voulu)}</button>` +
-    `<button class="btn mini" data-effectif-voulu="${esc(voulu)}" data-ecart-voulu="-1" title="Un de moins">${svg("moins")}</button>` +
-    `<b>×${comptesVoulus[voulu]}</b>` +
-    `<button class="btn mini" data-effectif-voulu="${esc(voulu)}" data-ecart-voulu="1" title="Un de plus">${svg("ajouter")}</button></span>`
-  );
+  if (!comptesVoulus[voulu]) return html`<button class="btn mini" data-voulu="${voulu}">${voulu}</button>`;
+  return html`<span class="structureVoulu"><button class="btn mini on" data-voulu="${voulu}" title="Ne plus le demander">${voulu}</button><button class="btn mini" data-effectif-voulu="${voulu}" \
+data-ecart-voulu="-1" title="Un de moins">${html.brut(svg("moins"))}</button><b>×${comptesVoulus[voulu]}</b><button class="btn mini" data-effectif-voulu="${voulu}" data-ecart-voulu="1" \
+title="Un de plus">${html.brut(svg("ajouter"))}</button></span>`;
 }
 
 /* sur la page imprimée : le nombre de cours à plusieurs niveaux d'une proposition */
@@ -300,67 +287,58 @@ const Structure = {
   /* l'écran : scénarios, effectifs par niveau, classes ou structures proposées */
   htmlTout(donnees, scenario, bornes, moy) {
     // deux cartes : à gauche le scénario, les effectifs par niveau et les réglages ; à droite les classes (ou les propositions automatiques)
-    return (
-      `<div class="structureGrille">
+    const scenarios = donnees.scenarios.map(
+      autreScenario =>
+        html`<option value="${autreScenario.id}"${autreScenario.id === scenario.id ? html` selected` : ""}>${autreScenario.nom}</option>`
+    );
+    const niveauxAjoutables = SE_NIVEAUX.filter(
+      nomNiveau => !scenario.niveaux.some(niveau => niveau.n === nomNiveau)
+    ).map(nomNiveau => html`<option>${nomNiveau}</option>`);
+    const imprimerHtml = BarreSortie.imprimer("seImp", "Imprimer la structure", "Structure de l'école");
+    const classes = bornes.cls.map((classe, i) => this.carteDeClasseHtml(classe, i, scenario));
+    const aucuneClasse = html`<p class="small">Aucune classe : « Ajouter une classe », ou laissez Glacis les proposer (« Propositions automatiques »).</p>`;
+    const vueDesClasses = html`<div class="editeurApercuEntete"><span class="small">Tapez le nombre d'élèves de chaque niveau dans chaque classe.</span><span style="flex:1"></span>
+          <button class="btn" id="seAddC">${html.brut(svg("ajouter", "iconeSvg iconeDansTexte"))}Ajouter une classe</button>${html.brut(imprimerHtml)}</div>
+        <div class="structureClasses">${classes.length ? classes : aucuneClasse}</div>`;
+    const reste = bornes.total - bornes.totalRep;
+    return html`<div class="structureGrille">
       <div class="card structureFormulaire">
-        <div class="editeurLigne"><select id="structureScenario" aria-label="Scénario" style="flex:1">` +
-      `${donnees.scenarios.map(autreScenario => `<option value="${autreScenario.id}"${autreScenario.id === scenario.id ? " selected" : ""}>${esc(autreScenario.nom)}</option>`).join("")}</select>
-          <button type="button" class="btnIc" id="structureNouveau" title="Nouveau scénario ` +
-      `vide" aria-label="Nouveau scénario vide">${svg("ajouter")}</button>` +
-      `<button type="button" class="btnIc" id="structureDupliquer" title="Copier ce scénario (pour comparer, par ex. ` +
-      `8 ou 9 classes)" aria-label="Copier ce scénario (pour comparer, par ex. 8 ou 9 ` +
-      `classes)">${svg("dupliquer")}</button>` +
-      `<button type="button" class="btnIc" id="structureRenommer" title="Renommer" aria-label="Renommer">${svg("crayonEdit")}</button>` +
-      `<button type="button" class="btnIc danger" id="structureSupprimer" title="Supprimer ce ` +
-      `scénario" aria-label="Supprimer ce scénario">${svg("corbeille")}</button></div>
+        <div class="editeurLigne"><select id="structureScenario" aria-label="Scénario" style="flex:1">${scenarios}</select>
+          <button type="button" class="btnIc" id="structureNouveau" title="Nouveau scénario vide" aria-label="Nouveau scénario vide">${html.brut(svg("ajouter"))}</button><button type="button" \
+class="btnIc" id="structureDupliquer" title="Copier ce scénario (pour comparer, par ex. 8 ou 9 classes)" \
+aria-label="Copier ce scénario (pour comparer, par ex. 8 ou 9 classes)">${html.brut(svg("dupliquer"))}</button><button type="button" class="btnIc" id="structureRenommer" title="Renommer" \
+aria-label="Renommer">${html.brut(svg("crayonEdit"))}</button><button type="button" class="btnIc danger" id="structureSupprimer" title="Supprimer ce scénario" \
+aria-label="Supprimer ce scénario">${html.brut(svg("corbeille"))}</button></div>
         <p class="small plAuto">Enregistré automatiquement${Store.dir ? " dans Glacis/preparer" : ""}.</p>
         <h3>Effectifs par niveau</h3>
         <table class="structureNiveaux"><thead><tr><th>Niveau</th><th>Effectif</th><th>Réparti</th><th>Reste</th><th></th></tr></thead><tbody>
-          ${bornes.niv.map(ligneDuNiveauHtml).join("")}
-        </tbody><tfoot><tr><td>Total</td><td><b>${bornes.total}</b></td><td>${bornes.totalRep}</td><td>` +
-      `<span class="structureReste ${etatDuReste(bornes.total - bornes.totalRep)}">${bornes.total - bornes.totalRep}</span>` +
-      `</td><td></td></tr></tfoot></table>
-        <div class="editeurLigne"><select id="structureNiveauAjout" aria-label="Niveau à ajouter">${SE_NIVEAUX.filter(
-          nomNiveau => !scenario.niveaux.some(niveau => niveau.n === nomNiveau)
-        )
-          .map(nomNiveau => `<option>${nomNiveau}</option>`)
-          .join("")}<option value="*">Autre…</option></select><button class="btn" id="seAddN">+ Niveau</button></div>
+          ${bornes.niv.map(ligneDuNiveauHtml)}
+        </tbody><tfoot><tr><td>Total</td><td><b>${bornes.total}</b></td><td>${bornes.totalRep}</td><td><span class="structureReste ${etatDuReste(reste)}">${reste}</span></td><td></td></tr>\
+</tfoot></table>
+        <div class="editeurLigne"><select id="structureNiveauAjout" aria-label="Niveau à ajouter">${niveauxAjoutables}<option value="*">Autre…</option></select><button class="btn" \
+id="seAddN">+ Niveau</button></div>
         <h3>Réglages</h3>
-        <div class="editeurLigne"><span>Alerte au-delà de</span>` +
-      `<input aria-label="Alerte au-delà de" type="number" min="5" max="40" id="seSeuil" data-champ-structure="seuil" value="${scenario.seuil || 26}" style="width:4.5rem"> élèves par classe</div>
-        <div class="seResume"><b>${bornes.cls.length}</b> classe${bornes.cls.length > 1 ? "s" : ""} · ` +
-      `<b>${bornes.totalRep}</b> élèves répartis · moyenne ` +
-      `<b>${moy.toFixed(1).replace(".", ",")}</b> par classe</div>
+        <div class="editeurLigne"><span>Alerte au-delà de</span><input aria-label="Alerte au-delà de" type="number" min="5" max="40" id="seSeuil" data-champ-structure="seuil" \
+value="${scenario.seuil || 26}" style="width:4.5rem"> élèves par classe</div>
+        <div class="seResume"><b>${bornes.cls.length}</b> classe${bornes.cls.length > 1 ? "s" : ""} · <b>${bornes.totalRep}</b> élèves répartis · moyenne \
+<b>${moy.toFixed(1).replace(".", ",")}</b> par classe</div>
       </div>
-      <div class="card structureRepartition"><div class="seVue">` +
-      `<button class="btn${this.vue !== "propos" ? " on" : ""}" data-vue="classes">Les classes</button>` +
-      `<button class="btn${this.vue === "propos" ? " on" : ""}" data-vue="propos">${svg("eclair", "iconeSvg iconeDansTexte")}Propositions automatiques</button></div>
-      ${
-        this.vue === "propos"
-          ? this.htmlPropos(scenario)
-          : `<div class="editeurApercuEntete"><span class="small">Tapez le nombre d'élèves de chaque niveau dans chaque classe.</span><span style="flex:1"></span>
-          <button class="btn" id="seAddC">${svg("ajouter", "iconeSvg iconeDansTexte")}Ajouter une classe</button>${BarreSortie.imprimer("seImp", "Imprimer la structure", "Structure de l'école")}</div>
-        <div class="structureClasses">${
-          bornes.cls.map((classe, i) => this.carteDeClasseHtml(classe, i, scenario)).join("") ||
-          `<p class="small">Aucune classe : « Ajouter une classe », ou laissez Glacis les proposer (« Propositions automatiques »).</p>`
-        }</div>`
-      }
-      </div></div>`
-    );
+      <div class="card structureRepartition"><div class="seVue"><button class="btn${this.vue !== "propos" ? " on" : ""}" data-vue="classes">Les classes</button>\
+<button class="btn${this.vue === "propos" ? " on" : ""}" data-vue="propos">${html.brut(svg("eclair", "iconeSvg iconeDansTexte"))}Propositions automatiques</button></div>
+      ${this.vue === "propos" ? this.htmlPropos(scenario) : vueDesClasses}
+      </div></div>`;
   },
   /* une classe : son nom, son effectif, son enseignant, l'effectif de chaque niveau, Avancer, Reculer, Supprimer */
   carteDeClasseHtml(classe, i, scenario) {
-    return (
-      `<div class="structureClasse${classe.total > (scenario.seuil || 26) ? " lourd" : ""}" data-classe-indice="${i}">
-          <div class="structureClasseEntete">` +
-      `<input class="seNom" data-champ-structure="n${i}" value="${esc(classe.nom || "")}" placeholder="${esc(this.nomAuto(classe))}"><span class="seTot">${classe.total}</span></div>
-          <input class="seEns" data-champ-structure="s${i}" value="${esc(classe.enseignant || "")}" placeholder="Enseignant·e (facultatif)">
-          <div class="seRep">${scenario.niveaux.map(niveau => repartitionDuNiveauHtml(classe, niveau, i)).join("")}</div>
-          <div class="structureClasseActions">` +
-      `<button class="btn mini" data-deplacer-classe="-1" title="Avancer">${svg("precedent")}</button>` +
-      `<button class="btn mini" data-deplacer-classe="1" title="Reculer">${svg("suivant")}</button>` +
-      `<button class="btn mini" data-supprimer-classe title="Supprimer cette classe">${svg("fermer")}</button></div></div>`
-    );
+    const repartition = scenario.niveaux.map(niveau => repartitionDuNiveauHtml(classe, niveau, i));
+    return html`<div class="structureClasse${classe.total > (scenario.seuil || 26) ? " lourd" : ""}" data-classe-indice="${i}">
+          <div class="structureClasseEntete"><input class="seNom" data-champ-structure="n${i}" value="${classe.nom || ""}" placeholder="${this.nomAuto(classe)}">\
+<span class="seTot">${classe.total}</span></div>
+          <input class="seEns" data-champ-structure="s${i}" value="${classe.enseignant || ""}" placeholder="Enseignant·e (facultatif)">
+          <div class="seRep">${repartition}</div>
+          <div class="structureClasseActions"><button class="btn mini" data-deplacer-classe="-1" title="Avancer">${html.brut(svg("precedent"))}</button><button class="btn mini" \
+data-deplacer-classe="1" title="Reculer">${html.brut(svg("suivant"))}</button><button class="btn mini" data-supprimer-classe title="Supprimer cette classe">${html.brut(svg("fermer"))}</button>\
+</div></div>`;
   },
   /* choisir, créer, dupliquer, renommer, supprimer un scénario */
   brancherScenarios(zone, scenario, donnees) {
@@ -399,7 +377,7 @@ const Structure = {
     // supprimer après confirmation ; s'il n'en reste aucun, un scénario « Rentrée » est recréé
     $("#structureSupprimer", zone).onclick = async () => {
       if (
-        !(await Dialogue.confirmer(`Supprimer le scénario « ${esc(scenario.nom)} » ?`, {
+        !(await Dialogue.confirmer(html`Supprimer le scénario « ${scenario.nom} » ?`, {
           ok: "Supprimer",
           danger: true,
         }))
@@ -436,7 +414,7 @@ const Structure = {
         const n = scenario.niveaux[i].n;
         if (
           scenario.classes.some(classe => classe.repartition?.[n]) &&
-          !(await Dialogue.confirmer(`Retirer le niveau ${esc(n)} ? Ses élèves seront retirés des classes.`, {
+          !(await Dialogue.confirmer(html`Retirer le niveau ${n} ? Ses élèves seront retirés des classes.`, {
             ok: "Retirer",
             danger: true,
           }))
@@ -527,31 +505,29 @@ const Structure = {
   imprimer() {
     const scenario = this.courant(),
       bornes = this.bilan(scenario);
-    const lignes = bornes.cls
-      .map(
-        bouton =>
-          `<tr><td><b>${esc(bouton.nom || this.nomAuto(bouton))}</b></td><td>${
-            Object.entries(bouton.repartition || {})
-              .filter(([, effectif]) => effectif !== undefined)
-              .map(([niveau, effectif]) => `${effectif} ${esc(niveau)}`)
-              .join(" + ") || "—"
-          }</td><td class="n">${bouton.total}</td><td>${esc(bouton.enseignant || "")}</td></tr>`
-      )
-      .join("");
-    const html = A4.page(
-      `<div class="ficheA4EnTete"><h1>Structure de l'école<small>${esc(scenario.nom)}</small></h1><div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>
+    const lignes = html`${bornes.cls.map(
+      bouton =>
+        html`<tr><td><b>${bouton.nom || this.nomAuto(bouton)}</b></td><td>${
+          Object.entries(bouton.repartition || {})
+            .filter(([, effectif]) => effectif !== undefined)
+            .map(([niveau, effectif]) => `${effectif} ${niveau}`)
+            .join(" + ") || "—"
+        }</td><td class="n">${bouton.total}</td><td>${bouton.enseignant || ""}</td></tr>`
+    )}`;
+    const pageImprimee = A4.page(
+      html`<div class="ficheA4EnTete"><h1>Structure de l'école<small>${scenario.nom}</small></h1><div class="ficheA4PrenomDate">${dateTexte(maintenant())}</div></div>
       <table class="structureRepartition"><thead><tr><th>Classe</th><th>Répartition</th><th>Effectif</th><th>Enseignant·e</th></tr></thead><tbody>${lignes}</tbody>
-      <tfoot><tr><td>${bornes.cls.length} classes</td>` +
-        `<td>moyenne ${(bornes.cls.length ? bornes.totalRep / bornes.cls.length : 0).toFixed(1).replace(".", ",")} élèves par classe</td>` +
-        `<td class="n">${bornes.totalRep}</td><td></td></tr></tfoot></table>
-      <h2 class="structureTitreImpression">Effectifs par niveau</h2>` +
-        `<table class="structureRepartition structureTableauNiveaux"><thead>` +
-        `<tr>${bornes.niv.map(niveau => `<th>${esc(niveau.n)}</th>`).join("")}<th>Total</th></tr></thead>
-      <tbody><tr>${bornes.niv.map(effectifImprimeHtml).join("")}<td class="n">` +
-        `<b>${bornes.total}</b></td></tr></tbody></table>`,
+      <tfoot><tr><td>${bornes.cls.length} classes</td>\
+<td>moyenne ${(bornes.cls.length ? bornes.totalRep / bornes.cls.length : 0).toFixed(1).replace(".", ",")} élèves par classe</td>\
+<td class="n">${bornes.totalRep}</td><td></td></tr></tfoot></table>
+      <h2 class="structureTitreImpression">Effectifs par niveau</h2>\
+<table class="structureRepartition structureTableauNiveaux"><thead>\
+<tr>${bornes.niv.map(niveau => html`<th>${niveau.n}</th>`)}<th>Total</th></tr></thead>
+      <tbody><tr>${bornes.niv.map(effectifImprimeHtml)}<td class="n">\
+<b>${bornes.total}</b></td></tr></tbody></table>`,
       "paysage"
     );
-    A4.imprimer("Structure de l'école", [html], {
+    A4.imprimer("Structure de l'école", [pageImprimee], {
       orient: "paysage",
       css:
         `.structureRepartition{width:100%;border-collapse:collapse;font-size:12.5pt}.structureRepartition ` +
@@ -845,89 +821,62 @@ const Structure = {
     const niveauxPresents = scenario.niveaux.filter(
       niveau => (+niveau.effectif || 0) > 0 && !SE_HORS.includes(niveau.n)
     );
-    return (
-      // les réglages de la recherche : nombre de classes, niveaux par classe, cours doubles, tri
-      `<div class="seGen">
-        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Classes</span>` +
-      `<button class="btn mini" data-ecart-classes="-1">${svg("moins")}</button>` +
-      `<b class="structureNombreClasses">${generation.n}</b>` +
-      `<button class="btn mini" data-ecart-classes="1">${svg("ajouter")}</button>
-          <span class="small">${calcul.T} élèves · moyenne ` +
-      `<b>${(moy || 0).toFixed(1).replace(".", ",")}</b>${alerteDeMoyenneHtml(moy, seuil, calcul.T)}</span>
-          <span class="structureGenerationTitre">Par classe</span>${segmentDeGenerationHtml("max", generation.max, [
-            [1, "1 niveau"],
-            [2, "2 niveaux"],
-            [3, "3 niveaux"],
-          ])}</div>
-        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Cours double</span>au ` +
-      `moins ` +
-      `<input type="number" min="1" max="15" value="${generation.min}" data-generation-nombre="min" style="width:3.4rem"> ` +
-      `élèves par niveau, allégé de ` +
-      `<input type="number" min="0" max="6" value="${generation.alleger}" data-generation-nombre="alleger" style="width:3.4rem">
-          <span class="structureGenerationTitre">Jamais en double</span>` +
-      `<span class="seSeuls">${boutonsSeulsHtml(niveauxPresents, generation)}</span></div>
-        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Cours doubles souhaités</span><span class="seSeuls seVoulus">${
-          niveauxPresents
-            .slice(1)
-            .map((niveauSuivant, i) => `${niveauxPresents[i].n}-${niveauSuivant.n}`)
-            .map(voulu => boutonDuVouluHtml(voulu, comptesVoulus))
-            .join("") || "—"
-        }</span>
+    // les réglages de la recherche : nombre de classes, niveaux par classe, cours doubles, tri
+    const maxHtml = segmentDeGenerationHtml("max", generation.max, [
+      [1, "1 niveau"],
+      [2, "2 niveaux"],
+      [3, "3 niveaux"],
+    ]);
+    const triHtml = segmentDeGenerationHtml("tri", generation.tri, [
+      ["equilibre", "Les plus équilibrées"],
+      ["doubles", "Le moins de cours doubles"],
+      ["plus", "Privilégier les cours doubles"],
+    ]);
+    const voulus = niveauxPresents
+      .slice(1)
+      .map((niveauSuivant, i) => `${niveauxPresents[i].n}-${niveauSuivant.n}`)
+      .map(voulu => boutonDuVouluHtml(voulu, comptesVoulus));
+    const imprimerHtml = BarreSortie.imprimer("seImpP", "Imprimer ces propositions", "Propositions de structure", {
+      prim: false,
+    });
+    const horsRepartition = scenario.niveaux.some(niveau => SE_HORS.includes(niveau.n) && +niveau.effectif);
+    const sansLesVoulus =
+      generation.voulus.length && calcul.liste.length && calcul.liste[0].manque
+        ? html`<p class="seAvert">Aucune proposition ne réunit tous les cours doubles souhaités avec ces réglages : \
+essayez un autre nombre de classes, « 3 niveaux » ou un minimum par niveau plus bas.</p>`
+        : "";
+    const propositions = calcul.liste
+      .slice(0, generation.voir)
+      .map((proposition, i) => this.carteDePropositionHtml(proposition, i, comptesVoulus, seuil));
+    const voirPlus = Math.min(6, calcul.liste.length - generation.voir);
+    return html`<div class="seGen">
+        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Classes</span><button class="btn mini" data-ecart-classes="-1">${html.brut(svg("moins"))}</button>\
+<b class="structureNombreClasses">${generation.n}</b><button class="btn mini" data-ecart-classes="1">${html.brut(svg("ajouter"))}</button>
+          <span class="small">${calcul.T} élèves · moyenne <b>${(moy || 0).toFixed(1).replace(".", ",")}</b>${alerteDeMoyenneHtml(moy, seuil, calcul.T)}</span>
+          <span class="structureGenerationTitre">Par classe</span>${maxHtml}</div>
+        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Cours double</span>au moins <input type="number" min="1" max="15" value="${generation.min}" \
+data-generation-nombre="min" style="width:3.4rem"> élèves par niveau, allégé de <input type="number" min="0" max="6" value="${generation.alleger}" data-generation-nombre="alleger" \
+style="width:3.4rem">
+          <span class="structureGenerationTitre">Jamais en double</span><span class="seSeuls">${boutonsSeulsHtml(niveauxPresents, generation)}</span></div>
+        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Cours doubles souhaités</span><span class="seSeuls seVoulus">${voulus.length ? voulus : "—"}</span>
           <span class="small">au moins ce nombre de classes ; pour séparer des élèves, rapprocher deux niveaux…</span></div>
-        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Trier</span>${segmentDeGenerationHtml(
-          "tri",
-          generation.tri,
-          [
-            ["equilibre", "Les plus équilibrées"],
-            ["doubles", "Le moins de cours doubles"],
-            ["plus", "Privilégier les cours doubles"],
-          ]
-        )}<span style="flex:1"></span>${calcul.liste.length ? `${BarreSortie.imprimer("seImpP", "Imprimer ces propositions", "Propositions de structure", { prim: false })}` : ""}</div>
-        ${
-          scenario.niveaux.some(niveau => SE_HORS.includes(niveau.n) && +niveau.effectif)
-            ? `<p class="small">ULIS et UPE2A ne sont pas réparties : ` +
-              `leurs élèves sont comptés dans leur classe de référence.</p>`
-            : ""
-        }
-      </div>` +
-      // les propositions (les premières), avec leurs avertissements
-      `
-      ${
-        generation.voulus.length && calcul.liste.length && calcul.liste[0].manque
-          ? `<p class="seAvert">Aucune proposition ne réunit tous les cours doubles souhaités avec ces réglages : ` +
-            `essayez un autre nombre de classes, « 3 niveaux » ou un minimum par niveau plus bas.</p>`
-          : ""
-      }
-      ${calcul.tropDeMotifs ? `<p class="small">Beaucoup de structures possibles : les propositions sont les meilleures parmi les 6 000 premières examinées (les plus simples d'abord).</p>` : ""}
-      <div class="seProps">${
-        calcul.liste.length
-          ? calcul.liste
-              .slice(0, generation.voir)
-              .map((proposition, i) => this.carteDePropositionHtml(proposition, i, comptesVoulus, seuil))
-              .join("")
-          : `<p class="seVide">${esc(calcul.msg || "Aucune proposition.")}</p>`
-      }
-        ${
-          calcul.liste.length > generation.voir
-            ? `<button class="btn seplus" id="sePlus">` +
-              `Voir ${Math.min(6, calcul.liste.length - generation.voir)} propositions de plus (${calcul.liste.length} en tout)</button>`
-            : ""
-        }</div>`
-    );
+        <div class="structureGenerationLigne"><span class="structureGenerationTitre">Trier</span>${triHtml}<span style="flex:1"></span>${calcul.liste.length > 0 && html.brut(imprimerHtml)}</div>
+        ${horsRepartition && html`<p class="small">ULIS et UPE2A ne sont pas réparties : leurs élèves sont comptés dans leur classe de référence.</p>`}
+      </div>
+      ${sansLesVoulus}
+      ${!!calcul.tropDeMotifs && html`<p class="small">Beaucoup de structures possibles : les propositions sont les meilleures parmi les 6 000 premières examinées (les plus simples d'abord).</p>`}
+      <div class="seProps">${calcul.liste.length ? propositions : html`<p class="seVide">${calcul.msg || "Aucune proposition."}</p>`}
+        ${calcul.liste.length > generation.voir && html`<button class="btn seplus" id="sePlus">Voir ${voirPlus} propositions de plus (${calcul.liste.length} en tout)</button>`}</div>`;
   },
   /* une proposition de structure : ses étiquettes, puis ses classes et leurs effectifs ; « Utiliser » */
   carteDePropositionHtml(proposition, i, comptesVoulus, seuil) {
     const noms = this.nommer(proposition.classes);
-    return (
-      `<div class="seProp"><div class="structurePropositionEntete"><b>Proposition ${i + 1}</b>` +
-      `<span style="flex:1"></span><button class="btn mini actionPrincipale" data-use="${i}">Utiliser</button></div>` +
-      `<div class="seTags">${etiquettesDeLaPropositionHtml(proposition, comptesVoulus, seuil)}</div>
-        <table>${proposition.classes
-          .map((repartition, rangClasse) =>
-            ligneDeClasseHtml(repartition, proposition.tot[rangClasse], noms[rangClasse], seuil)
-          )
-          .join("")}</table></div>`
+    const classes = proposition.classes.map((repartition, rangClasse) =>
+      ligneDeClasseHtml(repartition, proposition.tot[rangClasse], noms[rangClasse], seuil)
     );
+    return html`<div class="seProp"><div class="structurePropositionEntete"><b>Proposition ${i + 1}</b><span style="flex:1"></span><button class="btn mini actionPrincipale" \
+data-use="${i}">Utiliser</button></div><div class="seTags">${etiquettesDeLaPropositionHtml(proposition, comptesVoulus, seuil)}</div>
+        <table>${classes}</table></div>`;
   },
   /* change les réglages de la recherche de structures (gen) du scénario courant */
   reglerGen(modifier) {
@@ -1046,23 +995,19 @@ const Structure = {
   /* une proposition sur la page imprimée : ses classes et leurs effectifs */
   propositionImprimeeHtml(proposition, numero, seuil) {
     const noms = this.nommer(proposition.classes);
-    return (
-      `<div class="structurePropositionImpression">` +
-      `<h3>Proposition ${numero}<small>${coursAPlusieursNiveauxTexte(proposition)} ` +
-      `· de ${proposition.min} à ${proposition.max}</small></h3>
-          <table>${proposition.classes
-            .map(
-              (repartition, rangClasse) =>
-                `<tr><td>${esc(noms[rangClasse])}</td><td>${
-                  Object.keys(repartition).length > 1
-                    ? Object.entries(repartition)
-                        .map(([cle, effectif]) => `${effectif} ${esc(cle)}`)
-                        .join(" + ")
-                    : ""
-                }</td><td class="n${proposition.tot[rangClasse] > seuil ? " lourd" : ""}">${proposition.tot[rangClasse]}</td></tr>`
-            )
-            .join("")}</table></div>`
-    );
+    return html`<div class="structurePropositionImpression">\
+<h3>Proposition ${numero}<small>${coursAPlusieursNiveauxTexte(proposition)} \
+· de ${proposition.min} à ${proposition.max}</small></h3>
+          <table>${proposition.classes.map(
+            (repartition, rangClasse) =>
+              html`<tr><td>${noms[rangClasse]}</td><td>${
+                Object.keys(repartition).length > 1
+                  ? Object.entries(repartition)
+                      .map(([cle, effectif]) => `${effectif} ${cle}`)
+                      .join(" + ")
+                  : ""
+              }</td><td class="n${proposition.tot[rangClasse] > seuil ? " lourd" : ""}">${proposition.tot[rangClasse]}</td></tr>`
+          )}</table></div>`;
   },
   /** Prépare l'impression des propositions. */
   imprimerPropos(scenario) {
@@ -1073,13 +1018,12 @@ const Structure = {
     for (let i = 0; i < propositionsAffichees.length; i += 6) {
       const cartes = propositionsAffichees
         .slice(i, i + 6)
-        .map((proposition, j) => this.propositionImprimeeHtml(proposition, i + j + 1, seuil))
-        .join("");
+        .map((proposition, j) => this.propositionImprimeeHtml(proposition, i + j + 1, seuil));
       pages.push(
         A4.page(
-          `<div class="ficheA4EnTete"><h1>Structures possibles<small>${esc(scenario.nom)} · ${generation.n} classes · ${this._calc.T} élèves</small>` +
-            `</h1><div class="ficheA4PrenomDate">${esc(dateTexte(maintenant()))}</div></div>` +
-            `<div class="sePrG">${cartes}</div>`,
+          html`<div class="ficheA4EnTete"><h1>Structures possibles<small>${scenario.nom} · ${generation.n} classes · ${this._calc.T} élèves</small>\
+</h1><div class="ficheA4PrenomDate">${dateTexte(maintenant())}</div></div>\
+<div class="sePrG">${cartes}</div>`,
           "paysage"
         )
       );

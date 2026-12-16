@@ -7,6 +7,15 @@
    tuiles mates de couleur (rouge, violet, orange, bleu) avec leur nom, contour sombre et point
    sous l'outil allumé, sans grossissement au survol (refonte visuelle de novembre 2026).
    ===================================================================== */
+/* Valeurs de cette feuille employées plusieurs fois (couleurs, rayons), nommées une seule fois. */
+:root {
+  --dock-blanc: #ffffff;
+  --dock-blanc-97: rgba(255, 253, 248, 0.97);
+  --dock-bleu-fonce-10: rgba(32, 43, 55, 0.1);
+  --dock-bleu-fonce-12: rgba(32, 43, 55, 0.12);
+  --dock-jaune-pale: #efece5;
+  --dock-rayon-12px: 12px;
+}
 /* caché tout en bas de l'écran : seule une lèvre de verre dépasse ; au passage de la souris,
    le dock en jaillit (il passe par-dessus la barre d'état et le bas du tableau, le temps de choisir). */
 .tbOutils.tbDock {
@@ -26,7 +35,7 @@
   max-width: calc(100vw - 10rem);
   padding: 0.55rem 0.85rem 0.4rem;
   border: 0;
-  border-radius: 1.7rem;
+  border-radius: var(--rf-r-xl);
   isolation: isolate;
   transition:
     opacity 0.2s ease,
@@ -79,8 +88,8 @@
   top: 0.25rem;
   width: 2.2rem;
   height: 0.22rem;
-  border-radius: 9rem;
-  background: #596575;
+  border-radius: var(--rf-r-rond);
+  background: var(--rf-texte2);
   opacity: 0.55;
   transform: translateX(-50%);
 }
@@ -91,7 +100,7 @@
 }
 .tbLevre:focus-visible,
 .tbDock button:focus-visible {
-  outline: 3px solid #2f6fd6;
+  outline: 3px solid var(--rf-sel);
   outline-offset: 3px;
 }
 .tbLevre:hover,
@@ -101,7 +110,7 @@
 }
 /* un outil est allumé (pointeur, cache, dessin) : la poignée de la languette passe en bleu */
 .tbLevre.actif::after {
-  background: #2f6fd6;
+  background: var(--rf-sel);
   opacity: 1;
 }
 body.modeImpression .tbLevre,
@@ -129,7 +138,7 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   min-width: 4.6rem;
   padding: 0.15rem 0.2rem 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--rf-r-m);
   background: none;
   cursor: pointer;
 }
@@ -141,7 +150,7 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   position: relative;
   width: 3.1rem;
   height: 3.1rem;
-  border-radius: 14px;
+  border-radius: var(--rf-r-m);
 }
 .dockOutil .dessinOutil.outTuile {
   background: var(--g2);
@@ -155,7 +164,7 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   font-size: max(0.82rem, 13px);
   font-weight: 700;
   line-height: 1.15;
-  color: #202b37;
+  color: var(--rf-texte);
   white-space: nowrap;
   max-height: 1.35em;
   max-width: 8rem;
@@ -171,10 +180,10 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   margin-top: 0.05rem;
 }
 .dockOutil.on::after {
-  background: #202b37;
+  background: var(--rf-texte);
 }
 .dockOutil.on .dessinOutil {
-  outline: 3px solid #202b37;
+  outline: 3px solid var(--rf-texte);
   outline-offset: 2px;
 }
 .dockOutil:active .dessinOutil {
@@ -184,7 +193,7 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   align-self: stretch;
   width: 1px;
   margin: 0.35rem 0.3rem 0.9rem;
-  background: rgba(32, 43, 55, 0.12);
+  background: var(--dock-bleu-fonce-12);
 }
 /* l'épingle : un pictogramme seul (nom dans l'infobulle), bleu quand le dock reste affiché */
 .dkEpingle {
@@ -196,18 +205,18 @@ body:not(.vueTab) :is(#tbOutils.tbDock, #tbLevre) {
   margin-left: 0.2rem;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--dock-rayon-12px);
   background: transparent;
-  color: #596575;
+  color: var(--rf-texte2);
   cursor: pointer;
 }
 .dkEpingle:hover {
   background: rgba(32, 43, 55, 0.06);
-  color: #202b37;
+  color: var(--rf-texte);
 }
 .dkEpingle[aria-pressed="true"] {
-  background: #2f6fd6;
-  color: #fff;
+  background: var(--rf-sel);
+  color: var(--dock-blanc);
 }
 .dkEpingle svg {
   width: 1.45rem;
@@ -259,7 +268,7 @@ body.dockEpingle .tbLevre {
     opacity 0.25s,
     margin 0.3s,
     padding 0.3s;
-  background: rgba(32, 43, 55, 0.045);
+  background: var(--rf-surface-fine);
 }
 .dockPointe {
   width: 1px;
@@ -274,11 +283,11 @@ body.dockEpingle .tbLevre {
   height: 2.6rem;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--dock-rayon-12px);
   cursor: pointer;
-  color: #202b37;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(32, 43, 55, 0.1);
+  color: var(--rf-texte);
+  background: var(--dock-blanc);
+  box-shadow: 0 0 0 1px var(--dock-bleu-fonce-10);
   transition: background 0.15s;
 }
 .dockBouton svg {
@@ -292,8 +301,8 @@ body.dockEpingle .tbLevre {
   scale: 0.96;
 }
 .dockBouton.on {
-  color: #fff;
-  background: #2f6fd6;
+  color: var(--dock-blanc);
+  background: var(--rf-sel);
   box-shadow: none;
 }
 .dockBouton.ep i {
@@ -310,13 +319,13 @@ body.dockEpingle .tbLevre {
   cursor: pointer;
   background: var(--sw);
   box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 3px rgba(32, 43, 55, 0.12);
+    0 0 0 2px var(--dock-blanc),
+    0 0 0 3px var(--dock-bleu-fonce-12);
 }
 .tbDock .echantillonCouleur.on {
   box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 4.5px #202b37;
+    0 0 0 2px var(--dock-blanc),
+    0 0 0 4.5px var(--rf-texte);
 }
 
 /* ---- petite palette au-dessus de l'outil pris (formes du paquet, flèches, crayon et instruments de la Géométrie),
@@ -332,10 +341,10 @@ body.dockEpingle .tbLevre {
   border-radius: var(--rf-r-rond);
   white-space: nowrap;
   z-index: 2;
-  background: rgba(255, 253, 248, 0.97);
+  background: var(--dock-blanc-97);
   box-shadow:
-    0 0 0 1px rgba(32, 43, 55, 0.1),
-    0 8px 22px rgba(32, 43, 55, 0.18);
+    0 0 0 1px var(--dock-bleu-fonce-10),
+    0 8px 22px var(--rf-trait-fort);
   animation: dkMenuIn 0.18s ease-out;
 }
 .dkMenu::after {
@@ -345,7 +354,7 @@ body.dockEpingle .tbLevre {
   top: 100%;
   translate: -50% 0;
   border: 7px solid transparent;
-  border-top-color: rgba(255, 253, 248, 0.97);
+  border-top-color: var(--dock-blanc-97);
 }
 .dkMenu button:not(.echantillonCouleur) {
   display: flex;
@@ -359,27 +368,27 @@ body.dockEpingle .tbLevre {
   font: inherit;
   font-size: max(0.85rem, 13px);
   font-weight: 700;
-  color: #202b37;
+  color: var(--rf-texte);
   cursor: pointer;
 }
 .dkMenu button svg {
   width: 1.35rem;
   height: 1.35rem;
-  color: #2f6fd6;
+  color: var(--rf-sel);
 }
 .dkMenu button:not(.echantillonCouleur).on {
-  background: #fff;
+  background: var(--dock-blanc);
   box-shadow:
-    0 1px 3px rgba(32, 43, 55, 0.18),
-    0 0 0 2px #2f6fd6;
+    0 1px 3px var(--rf-trait-fort),
+    0 0 0 2px var(--rf-sel);
 }
 .dkMenu button:not(.echantillonCouleur):hover:not(.on) {
-  background: #efece5;
+  background: var(--dock-jaune-pale);
 }
 .dkMenu button:focus-visible,
 .dkMenu input:focus-visible,
 .dkMenu select:focus-visible {
-  outline: 2px solid #2f6fd6;
+  outline: 2px solid var(--rf-sel);
   outline-offset: 2px;
 }
 .tbDock .dkMenu .echantillonCouleur {
@@ -400,7 +409,7 @@ body.dockEpingle .tbLevre {
   gap: 0.35rem;
   font-size: max(0.85rem, 13px);
   font-weight: 700;
-  color: #202b37;
+  color: var(--rf-texte);
 }
 .dkMenu input[type="color"] {
   width: 1.9rem;
@@ -415,9 +424,9 @@ body.dockEpingle .tbLevre {
   font: inherit;
   font-size: max(0.85rem, 13px);
   padding: 0.2rem 0.3rem;
-  border: 1px solid rgba(32, 43, 55, 0.18);
+  border: 1px solid var(--rf-trait-fort);
   border-radius: 8px;
-  background: #fff;
+  background: var(--dock-blanc);
 }
 @keyframes dkMenuIn {
   from {
@@ -453,12 +462,12 @@ body.dockEpingle .tbLevre {
   height: 2.3rem;
   padding: 0 0.4rem;
   border: 0;
-  border-radius: 12px;
-  background: #efece5;
+  border-radius: var(--dock-rayon-12px);
+  background: var(--dock-jaune-pale);
   font: inherit;
   font-size: max(0.9rem, 13px);
   font-weight: 800;
-  color: #202b37;
+  color: var(--rf-texte);
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }

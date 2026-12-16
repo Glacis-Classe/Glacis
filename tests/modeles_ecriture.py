@@ -40,7 +40,7 @@ async def main():
         html = await page.evaluate("ModelesEcriture.dernier.documentElement.outerHTML.length")
         print("print html:", html)
         # rendu impression en PNG
-        svg = await page.evaluate("ModelesEcriture.svgPage(ModelesEcriture.reglages(), true)")
+        svg = await page.evaluate("ModelesEcriture.svgPageHtml(ModelesEcriture.reglages(), true)")
         pg2 = await (
             await navigateur.new_context(viewport={"width": 794, "height": 1123}, device_scale_factor=2)
         ).new_page()

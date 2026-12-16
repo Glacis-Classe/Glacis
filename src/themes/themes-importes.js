@@ -15,7 +15,7 @@
      (sans observateur de mutations), et elle repose ses ornements. */
 import { DOSSIER_NOM } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc } from "../coeur/page.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
 import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
@@ -295,7 +295,7 @@ const Themes = {
       if (cuit)
         this.cuire(ill).then(adresse => {
           if (adresse && boite.isConnected && boite._ill === ill && !boite.querySelector(".thCuit"))
-            boite.insertAdjacentHTML("beforeend", `<img class="thCuit" alt="" src="${adresse}">`);
+            boite.insertAdjacentHTML("beforeend", html`<img class="thCuit" alt="" src="${adresse}">`);
         });
     };
     this.diaporama(theme);

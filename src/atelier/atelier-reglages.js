@@ -3,7 +3,7 @@
    Données : rien ne s'enregistre ici : un champ modifié change l'élément (ou la fiche) et redessine l'Atelier.
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.CHAMPS donne, par type d'élément, les champs de
      réglage ; Atelier.dessinerProps remplit le volet. */
-import { $, esc } from "../coeur/page.js";
+import { $, html } from "../coeur/page.js";
 import { Imagier } from "./imagier.js";
 import { Atelier } from "./atelier.js";
 
@@ -492,23 +492,21 @@ Atelier.declarerPartie({
   },
   /* rien de choisi : la page, ses réglages d'ensemble, l'image et le rangement de la fiche */
   propsPage(zone, format) {
-    const formatHtml = `Format <b>${esc(format.nom)}</b> (${format.w} × ${format.h} mm)`;
-    const grilleHtml = Atelier.doc.grille
+    const formatHtml = html`Format <b>${format.nom}</b> (${format.w} × ${format.h} mm)`;
+    const grille = Atelier.doc.grille
       ? "ce que vous posez se cale sur des carreaux de 8 mm (les points), au demi-carreau près. " +
         "Un carreau = un carreau Seyès. Les points ne s'impriment pas."
       : "placement libre, au millimètre.";
-    zone.innerHTML =
-      `<h3>Page ${Atelier.cur + 1} sur ${Atelier.doc.pages.length}</h3><p class="atAide">${formatHtml}, imprimé à <b>taille réelle</b>.</p>
-      <p class="atAide"><b>Grille ${Atelier.doc.grille ? "activée" : "coupée"}</b> ` +
-      `: ${grilleHtml}}</p>
-      <h3>Image</h3><div class="atActions">` +
-      `<button type="button" class="btn" id="atImgChoisir">Choisir une image…</button>` +
-      `<button type="button" class="btn" id="atImgColler">Coller une image</button></div>
-      <h3>Ranger la fiche</h3><label class="atChamp">` +
-      `<span>Niveau</span>${Atelier.selNiv("data-cl", Atelier.doc.niveau, "niveau")}</label><label class="atChamp">` +
-      `<span>Domaine</span>${Atelier.selDom("data-cl", Atelier.doc.domaine, "domaine")}</label>
-      ${Atelier.PARTIES[Atelier.doc.domaine] ? Atelier.partieDeLaFicheHtml() : ""}
-      <h3>Note pour l'enseignant</h3><textarea class="atNoteE" data-cl="note" rows="4" placeholder="Corrigé, mots à dicter… Elle ne s'imprime pas.">${esc(Atelier.doc.note || "")}</textarea>`;
+    const niveauHtml = Atelier.selNiv("data-cl", Atelier.doc.niveau, "niveau"),
+      domaineHtml = Atelier.selDom("data-cl", Atelier.doc.domaine, "domaine");
+    const partie = Atelier.PARTIES[Atelier.doc.domaine] ? html.brut(Atelier.partieDeLaFicheHtml()) : "";
+    zone.innerHTML = html`<h3>Page ${Atelier.cur + 1} sur ${Atelier.doc.pages.length}</h3><p class="atAide">${formatHtml}, imprimé à <b>taille réelle</b>.</p>
+      <p class="atAide"><b>Grille ${Atelier.doc.grille ? "activée" : "coupée"}</b> : ${grille}}</p>
+      <h3>Image</h3><div class="atActions"><button type="button" class="btn" id="atImgChoisir">Choisir une image…</button><button
+        type="button" class="btn" id="atImgColler">Coller une image</button></div>
+      <h3>Ranger la fiche</h3><label class="atChamp"><span>Niveau</span>${html.brut(niveauHtml)}</label><label class="atChamp"><span>Domaine</span>${html.brut(domaineHtml)}</label>
+      ${partie}
+      <h3>Note pour l'enseignant</h3><textarea class="atNoteE" data-cl="note" rows="4" placeholder="Corrigé, mots à dicter… Elle ne s'imprime pas.">${Atelier.doc.note || ""}</textarea>`;
     $("#atImgChoisir", zone).onclick = () => Atelier.choisirImage();
     $("#atImgColler", zone).onclick = Atelier.collerImage;
     Atelier.tousLes("[data-cl]", zone).forEach(champ => {
@@ -525,12 +523,10 @@ Atelier.declarerPartie({
   /* le choix de la partie du domaine où ranger la fiche */
   partieDeLaFicheHtml() {
     const options = Object.entries(Atelier.PARTIES[Atelier.doc.domaine]).map(
-      ([cle, x]) => `<option value="${cle}"${cle === Atelier.doc.sous ? " selected" : ""}>${esc(x)}</option>`
+      ([cle, x]) => html`<option value="${cle}"${cle === Atelier.doc.sous ? html` selected` : ""}>${x}</option>`
     );
-    return (
-      `<label class="atChamp"><span>Partie</span><select data-cl="sous" aria-label="Partie">` +
-      `<option value="">—</option>${options.join("")}</select></label>`
-    );
+    return html`<label class="atChamp"><span>Partie</span><select data-cl="sous" aria-label="Partie">\
+<option value="">—</option>${options}</select></label>`;
   },
   /* un élément choisi : ses champs, sa place et sa taille */
   propsElement(zone, e) {
@@ -541,34 +537,33 @@ Atelier.declarerPartie({
     const champs = Atelier.CHAMPS[e.type],
       aideType = Atelier.AIDES_TYPE[e.type];
     const estTableau = e.type === "tableau";
-    const aideDesCases =
-      `<p class="atAide">Touchez une case${estTableau ? " (on peut y écrire)" : ""}. Dans la ` +
-      `barre du haut, « Cases » : la case, toute sa ligne ou toute sa colonne, puis la couleur de ` +
-      `fond${estTableau ? " ou l'alignement" : ""}.</p>`;
+    const aideDesCases = html`<p class="atAide">Touchez une case${estTableau ? " (on peut y écrire)" : ""}. Dans la \
+barre du haut, « Cases » : la case, toute sa ligne ou toute sa colonne, puis la couleur de \
+fond${estTableau ? " ou l'alignement" : ""}.</p>`;
     const cases = ["tableau", "operation"].includes(e.type) ? aideDesCases : "";
     const contenuHtml =
       e.type !== "tableau"
         ? ""
-        : `<h3>Contenu</h3><textarea class="atNoteE" data-tab rows="5" placeholder="Une ligne par rangée, ` +
-          `cases séparées par |">${esc((e.cases || []).map(ligne => (ligne || []).join(" | ")).join("\n"))}</textarea>` +
-          `<p class="atAide">Ou touchez une case sur la page pour y écrire : ` +
-          `Entrée ou Tab passe à la case suivante.</p>`;
+        : html`<h3>Contenu</h3><textarea class="atNoteE" data-tab rows="5" placeholder="Une ligne par rangée, \
+cases séparées par |">${(e.cases || []).map(ligne => (ligne || []).join(" | ")).join("\n")}</textarea>\
+<p class="atAide">Ou touchez une case sur la page pour y écrire : \
+Entrée ou Tab passe à la case suivante.</p>`;
+    const grilleHtml =
+      e.type === "dessin" &&
+      Atelier.grilleImagier().replace(`data-img="${e.nom}" class="`, `data-img="${e.nom}" class="on `);
     const images =
       e.type !== "dessin"
         ? ""
-        : `<input type="search" class="atImCherche" placeholder="Chercher un dessin" aria-label="Chercher un ` +
-          `dessin">${Atelier.grilleImagier().replace(`data-img="${e.nom}" class="`, `data-img="${e.nom}" class="on `)}`;
+        : html`<input type="search" class="atImCherche" placeholder="Chercher un dessin" aria-label="Chercher un \
+dessin">${html.brut(grilleHtml)}`;
     const listeDeChamps = typeof champs === "function" ? champs(e) : champs || [];
-    zone.innerHTML =
-      `<h3>${esc(Atelier.TYPES[e.type]?.nom || "Élément")}</h3>${images}${listeDeChamps.map(champ).join("")}` +
-      `${aideType ? `<p class="atAide">${aideType}</p>` : ""}${cases}${lie}${lignes}${contenuHtml}
-      <h3>Place et taille (mm)</h3><div class="atPlace">${place
-        .map(
-          ([cle, nom]) =>
-            `<label class="atChamp"><span>${esc(nom)}</span>` +
-            `<input type="number" data-k="${cle}" step="${Atelier.doc.grille && !e.attache ? Atelier.G : 1}" value="${Math.round(e[cle] * 10) / 10}"></label>`
-        )
-        .join("")}</div>`;
+    zone.innerHTML = html`<h3>${Atelier.TYPES[e.type]?.nom || "Élément"}</h3>${images}${listeDeChamps.map(champ)}\
+${aideType ? html`<p class="atAide">${aideType}</p>` : ""}${cases}${lie}${lignes}${contenuHtml}
+      <h3>Place et taille (mm)</h3><div class="atPlace">${place.map(
+        ([cle, nom]) =>
+          html`<label class="atChamp"><span>${nom}</span>\
+<input type="number" data-k="${cle}" step="${Atelier.doc.grille && !e.attache ? Atelier.G : 1}" value="${Math.round(e[cle] * 10) / 10}"></label>`
+      )}</div>`;
     Atelier.brancherProps(zone, e);
   },
   /* un champ de réglage [clé, nom, sorte, choix ou exemple] : liste (sel), case à cocher (chk), nombre (num), texte */
@@ -577,17 +572,16 @@ Atelier.declarerPartie({
     if (typeChamp === "sel") {
       const options = x.map(
         ([valeur, libelle]) =>
-          `<option value="${valeur}"${String(e[k]) === String(valeur) ? " selected" : ""}>${esc(libelle)}</option>`
+          html`<option value="${valeur}"${String(e[k]) === String(valeur) ? html` selected` : ""}>${libelle}</option>`
       );
-      saisie = `<select data-k="${k}">${options.join("")}</select>`;
-    } else if (typeChamp === "chk") saisie = `<input type="checkbox" data-k="${k}"${e[k] ? " checked" : ""}>`;
+      saisie = html`<select data-k="${k}">${options}</select>`;
+    } else if (typeChamp === "chk") saisie = html`<input type="checkbox" data-k="${k}"${e[k] ? html` checked` : ""}>`;
     else {
       const nombre = typeChamp === "num";
-      saisie =
-        `<input type="${nombre ? "number" : "text"}"${nombre ? ' step="any"' : ""} data-k="${k}" ` +
-        `value="${esc(e[k] ?? "")}" placeholder="${x || ""}">`;
+      saisie = html`<input type="${nombre ? "number" : "text"}"${nombre ? html` step="any"` : ""} data-k="${k}" \
+value="${e[k] ?? ""}" placeholder="${x || ""}">`;
     }
-    return `<label class="atChamp"><span>${esc(nom)}</span>${saisie}</label>`;
+    return html`<label class="atChamp"><span>${nom}</span>${saisie}</label>`;
   },
   /* les lignes d'écriture d'un Seyès : le texte de chaque ligne et son style */
   lignesDEcritureHtml(e) {
@@ -596,28 +590,22 @@ Atelier.declarerPartie({
     const ligneHtml = k => {
       const options = styles.map(
         ([valeur, libelle]) =>
-          `<option value="${valeur}"${(e.lignes?.[k]?.style || "") === valeur ? " selected" : ""}>${esc(libelle)}</option>`
+          html`<option value="${valeur}"${(e.lignes?.[k]?.style || "") === valeur ? html` selected` : ""}>${libelle}</option>`
       );
-      return (
-        `<div class="atLigne"><span>${k + 1}</span><input type="text" class="champBrut" data-l="${k}" ` +
-        `value="${esc(e.lignes?.[k]?.texte || "")}" placeholder="vide" autocapitalize="off">` +
-        `<select data-liste-atelier="${k}">${options.join("")}</select></div>`
-      );
+      return html`<div class="atLigne"><span>${k + 1}</span><input type="text" class="champBrut" data-l="${k}" \
+value="${e.lignes?.[k]?.texte || ""}" placeholder="vide" autocapitalize="off">\
+<select data-liste-atelier="${k}">${options}</select></div>`;
     };
-    return (
-      `<h3>Lignes d'écriture</h3>${Array.from({ length: Atelier.nbLignes(e) }, (_, k) => ligneHtml(k)).join("")}` +
-      `<p class="atAide">Ou touchez une ligne sur la page : on écrit dessus en cursive, Entrée passe à la ligne ` +
-      `suivante.</p>`
-    );
+    return html`<h3>Lignes d'écriture</h3>${Array.from({ length: Atelier.nbLignes(e) }, (_, k) => ligneHtml(k))}\
+<p class="atAide">Ou touchez une ligne sur la page : on écrit dessus en cursive, Entrée passe à la ligne \
+suivante.</p>`;
   },
   /* une icône : aimantée à une consigne (elle la suit), ou l'aide pour l'y aimanter */
   aimantHtml(e) {
-    if (!e.attache) return `<p class="atAide">Glissez-la près d'une consigne : elle s'y aimante.</p>`;
+    if (!e.attache) return html`<p class="atAide">Glissez-la près d'une consigne : elle s'y aimante.</p>`;
     const numero = Atelier.elt(e.attache)?.numero ? " n° " + Atelier.elt(e.attache).numero : "";
-    return (
-      `<p class="atAide">Aimantée à la consigne${numero} ` +
-      `: elle la suit. <button type="button" class="btn mini" data-a="detacher">Détacher</button></p>`
-    );
+    return html`<p class="atAide">Aimantée à la consigne${numero} \
+: elle la suit. <button type="button" class="btn mini" data-a="detacher">Détacher</button></p>`;
   },
   /* les champs de place et de taille de l'élément (x, y, largeur, hauteur) */
   propsPlace(e) {

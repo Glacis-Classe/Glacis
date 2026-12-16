@@ -14,7 +14,7 @@
 import { Crochets } from "../coeur/crochets.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
-import { $, esc } from "../coeur/page.js";
+import { $, esc, html } from "../coeur/page.js";
 import {
   dateTexte,
   heureVers,
@@ -417,53 +417,46 @@ const EditeurPlan = {
   niveauDeLaLigneHtml(creneau) {
     if (!(coursDouble() || creneau.niveau)) return "";
     const niveaux = [...new Set([...niveauxClasse(), ...(creneau.niveau ? [creneau.niveau] : [])])];
-    return (
-      `<select data-champ="niveau" class="epNiv" title="Pour quel niveau ? (toute la classe, ou un seul niveau : ` +
-      `plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">Tous</option>` +
-      `${niveaux.map(valeur => `<option${creneau.niveau === valeur ? " selected" : ""}>${valeur}</option>`).join("")}</select>`
+    const options = niveaux.map(
+      valeur => html`<option${creneau.niveau === valeur ? html` selected` : ""}>${valeur}</option>`
     );
+    return html`<select data-champ="niveau" class="epNiv" title="Pour quel niveau ? (toute la classe, ou un seul niveau : \
+plusieurs activités peuvent alors avoir lieu en même temps)"><option value="">Tous</option>${options}</select>`;
   },
   /* une ligne de la fenêtre : horaires, niveau, matière, activité, séance, matériel, puis monter, descendre, retirer */
   ligneHtml(i, creneau) {
-    return (
-      `<div class="ligneCreneauEditeur${creneau.type === "pause" ? " pz" : ""}${creneau.parallele ? " pll" : ""}" data-indice="${i}" data-ci="${i}">
-          ${creneau.type === "pause" ? "<span></span>" : Creneaux.poignee}<input type="time" value="${creneau.debut}" data-champ="debut">` +
-      `<input type="time" value="${creneau.fin}" data-champ="fin">
-          ${this.niveauDeLaLigneHtml(creneau)}
-          <select data-champ="type">${Object.entries(typesActivites())
-            .map(
-              ([cle, type]) =>
-                `<option value="${cle}" ${creneau.type === cle ? "selected" : ""}>${esc(type.nom)}</option>`
-            )
-            .join("")}</select>
-          <input type="text" value="${esc(creneau.titre)}" data-champ="titre" placeholder="Activité">
-          <input type="text" value="${esc(creneau.contenu || "")}" data-champ="contenu" placeholder="Séance du jour (facultatif)">
-          <input type="text" value="${esc(creneau.materiel || "")}" data-champ="materiel" placeholder="Matériel">
-          <button class="btn" data-deplacement="-1" title="Un créneau plus tôt">${svg("haut")}</button>` +
-      `<button class="btn" data-deplacement="1" title="Un créneau plus tard">${svg("bas")}</button>` +
-      `<button class="btn" data-x title="Supprimer">${svg("fermer")}</button></div>`
+    const types = Object.entries(typesActivites()).map(
+      ([cle, type]) => html`<option value="${cle}" ${creneau.type === cle ? html`selected` : ""}>${type.nom}</option>`
     );
+    return html`<div class="ligneCreneauEditeur${creneau.type === "pause" ? " pz" : ""}${creneau.parallele ? " pll" : ""}" data-indice="${i}" data-ci="${i}">
+          ${creneau.type === "pause" ? html`<span></span>` : Creneaux.poignee}<input type="time" value="${creneau.debut}" data-champ="debut"><input type="time" value="${creneau.fin}" data-champ="fin">
+          ${this.niveauDeLaLigneHtml(creneau)}
+          <select data-champ="type">${types}</select>
+          <input type="text" value="${creneau.titre}" data-champ="titre" placeholder="Activité">
+          <input type="text" value="${creneau.contenu || ""}" data-champ="contenu" placeholder="Séance du jour (facultatif)">
+          <input type="text" value="${creneau.materiel || ""}" data-champ="materiel" placeholder="Matériel">
+          <button class="btn" data-deplacement="-1" title="Un créneau plus tôt">${html.brut(svg("haut"))}</button>\
+<button class="btn" data-deplacement="1" title="Un créneau plus tard">${html.brut(svg("bas"))}</button>\
+<button class="btn" data-x title="Supprimer">${html.brut(svg("fermer"))}</button></div>`;
   },
   /* la journée : jour précédent et suivant, une ligne par activité (horaires, niveau, matière, titre, séance, matériel),
      les boutons du bas ; p : la journée préparée de ce jour (ou rien : l'emploi du temps type) */
   html(plan) {
     const aideDuCoursDoubleHtml = coursDouble()
-      ? `<span class="small">Une activité pour un seul niveau peut avoir lieu en même temps qu'une autre, ` +
-        `avec ses propres horaires.</span>`
+      ? html`<span class="small">Une activité pour un seul niveau peut avoir lieu en même temps qu'une autre, avec ses propres horaires.</span>`
       : "";
-    return (
-      `<div class="ep">
+    const lignes = Creneaux.html(this.lignes, (i, creneau) => this.ligneHtml(i, creneau));
+    return html`<div class="ep">
       <div class="enTeteNavigation"><button class="btn" data-decalage-jour="-1">‹</button><b>${majuscule(dateTexte(this.date))}</b><button class="btn" data-decalage-jour="1">›</button>
-        <span class="small">${plan ? esc(plan.source || "Journée modifiée") : "Emploi du temps type"}</span></div>
-      <div class="listeCreneauxEditeur">${Creneaux.html(this.lignes, (i, creneau) => this.ligneHtml(i, creneau))}</div>
+        <span class="small">${plan ? plan.source || "Journée modifiée" : "Emploi du temps type"}</span></div>
+      <div class="listeCreneauxEditeur">${lignes}</div>
       <div class="rangeeBoutonsBas">
         <button class="btn" id="boutonAjouterActivite">+ Ajouter une activité</button>${aideDuCoursDoubleHtml}
-        <button class="btn" id="boutonImporterCahierJournal">${svg("fichier")} Importer un cahier journal (.docx)…</button>` +
-      `<input type="file" id="champFichierCahierJournal" accept=".docx" class="hidden">
-        ${plan ? `<button class="btn" id="epType">Revenir à l'emploi du temps type</button>` : ""}
+        <button class="btn" id="boutonImporterCahierJournal">${html.brut(svg("fichier"))} Importer un cahier journal (.docx)…</button>\
+<input type="file" id="champFichierCahierJournal" accept=".docx" class="hidden">
+        ${plan && html`<button class="btn" id="epType">Revenir à l'emploi du temps type</button>`}
         <span style="flex:1"></span>
-        <button class="btn" id="boutonAnnulerJournee">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerJournee">Enregistrer</button></div></div>`
-    );
+        <button class="btn" id="boutonAnnulerJournee">Annuler</button><button class="btn actionPrincipale" id="boutonEnregistrerJournee">Enregistrer</button></div></div>`;
   },
   /* chaque ligne : ses champs, retirer, monter ou descendre d'un créneau ; glisser une ligne */
   brancherLignes(zone) {

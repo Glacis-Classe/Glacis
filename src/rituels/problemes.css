@@ -48,7 +48,7 @@
   line-height: 1.15;
   padding: 0.4rem 0.7rem;
   border: 2px dashed var(--line);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
 }
 .problemeGroupeSymboles i {
   font-style: normal;
@@ -137,7 +137,7 @@ svg .problemeDessinTexte {
 }
 .pbCalc span {
   background: var(--soft);
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   padding: 0.3rem 1.2rem;
 }
 .pbCalc b {
@@ -154,7 +154,7 @@ svg .problemeDessinTexte {
   color: #1d6b3a;
   background: #eaf6ee;
   border: 2px solid #b9dcc4;
-  border-radius: 1rem;
+  border-radius: var(--rf-r-m);
   padding: 0.4rem 1.4rem;
 }
 .pbReg {
@@ -176,7 +176,7 @@ svg .problemeDessinTexte {
   gap: 0.5rem;
   border: 2px solid var(--line);
   background: var(--paper);
-  border-radius: 2rem;
+  border-radius: var(--rf-r-xl);
   padding: 0.35rem 1rem 0.35rem 0.4rem;
   font: inherit;
   font-size: 1.15rem;
