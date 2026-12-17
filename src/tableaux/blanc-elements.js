@@ -7,12 +7,12 @@
    Pourquoi ainsi : sorti de actions.js, sans rien changer : rendreElements() et brancherEl()
      sont coupés en un élément, son contenu, ses boutons, et le geste (prendre, bouger, lâcher). Membres ajoutés à
      Tableau par declarerPartie. */
-import { $, el, esc, html, imageIntegree } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
-import { EnLigne } from "../coeur/en-ligne.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
+import { EnLigne } from "../coeur/en-ligne.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html, imageIntegree } from "../coeur/page.js";
 import { Pdf } from "../documents/documents.js";
 import { Tableau } from "./tableaux.js";
 
@@ -111,11 +111,11 @@ Tableau.declarerPartie({
   },
   /** Retire du tableau les éléments sélectionnés. */
   retirerSelection(ids = [...this.blancSel]) {
-    ids = new Set(ids);
-    if (!(this.prefs()[this.cleEls()]?.elements || []).some(element => ids.has(element.id))) return;
-    ids.forEach(id => this.blancSel.delete(id));
+    const aRetirer = new Set(ids);
+    if (!(this.prefs()[this.cleEls()]?.elements || []).some(element => aRetirer.has(element.id))) return;
+    aRetirer.forEach(id => this.blancSel.delete(id));
     this.regBlanc(objets => {
-      for (let i = objets.length - 1; i >= 0; i--) if (ids.has(objets[i].id)) objets.splice(i, 1);
+      for (let i = objets.length - 1; i >= 0; i--) if (aRetirer.has(objets[i].id)) objets.splice(i, 1);
     });
   },
   /** Sélectionne des éléments en traçant un cadre à la souris. */
@@ -127,7 +127,7 @@ Tableau.declarerPartie({
         if (this.outilBlanc === "fleche") return this.tracerFleche(evenement, lay, fond);
         if (evenement.target !== lay) return;
         evenement.preventDefault();
-        document.activeElement?.closest?.(".tbBulleCorps") && document.activeElement.blur();
+        document.activeElement?.closest(".tbBulleCorps") && /** @type {HTMLElement} */ (document.activeElement).blur();
         lay.setPointerCapture(evenement.pointerId);
         const rect = fond.getBoundingClientRect(),
           x = evenement.clientX,

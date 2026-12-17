@@ -16,20 +16,20 @@
      Excel de l'onglet ouvre fenetre ; relecture au retour au premier plan (focus de la fenêtre) et toutes les minutes
      (Cadence.chaque) ; Xlsx sert aussi au modèle d'emploi du temps (journee/configuration-classe.js).
    Pourquoi ainsi : resultats.js n'emploie plus ce module : l'écran des Résultats ne dépend pas du classeur. */
-import { MC } from "../coeur/edition.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
-import { $, el, esc } from "../coeur/page.js";
-import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { MC } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { lireXlsx } from "../coeur/xlsx-lecture.js";
 import { Zip } from "../coeur/zip.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
+import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
 import { LSU_LIM, Resultats } from "./resultats.js";
 
 const RES_XLSX = "resultats.xlsx";

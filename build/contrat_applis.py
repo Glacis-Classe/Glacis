@@ -1,8 +1,10 @@
 """Contrat d'appli.
 
-Une appli livrée avec Glacis = un dossier de src/applis/integrees/<identifiant>/ avec sa fiche appli.json. Le cœur de
-Glacis ne la connaît que par le repérage des dossiers (applis_integrees() de build/construire.py) : l'ajouter ou la
-retirer ne demande de modifier AUCUNE ligne du reste de src/. Deux gardes, à chaque construction :
+Une appli livrée avec Glacis = un dossier de l'atelier (atelier-applis/_sources/<identifiant>/ et sa fiche
+atelier-applis/<identifiant>/appli.json), construit à chaque fabrication dans dist/applis/<identifiant>/
+(build/applis_atelier.py). Le cœur de Glacis ne la connaît que par ce dossier construit (applis_integrees() de
+build/construire.py) : l'ajouter ou la retirer ne demande de modifier AUCUNE ligne de src/. Deux gardes, à chaque
+construction, sur les dossiers construits :
 
   1. la fiche et la page de chaque appli sont conformes (verifier_fiches) :
        - identifiant = nom du dossier, en minuscules, chiffres et tirets (« labo-signes ») ;
@@ -12,11 +14,11 @@ retirer ne demande de modifier AUCUNE ligne du reste de src/. Deux gardes, à ch
        - la page parle à Glacis par le pont (« /_ma-classe/pont.js ») et déclare son en-tête selon le canevas commun
          (docs/APPLIS.md § 2.2 : « MaClasse.barre » par Canevas.monter) ;
        - une appli n'en importe jamais une autre (aucune adresse « appli:// » ou « appli.localhost/ » vers une autre) ;
-  2. aucun module de src/ hors de applis/integrees/ ne cite l'identifiant d'une appli (verifier_citations). Une citation
+  2. aucun module de src/ ne cite l'identifiant d'une appli (verifier_citations). Une citation
      qui n'est pas un lien avec l'appli (par exemple un pictogramme générique) est justifiée par écrit dans
      build/contrat-applis-exceptions.txt (« module | extrait de la ligne | raison »).
 
-Le scénario tests/contrat_applis.py rejoue l'ajout et le retrait d'un dossier d'appli sur une copie de src/.
+Le scénario tests/contrat_applis.py rejoue l'ajout et le retrait d'une appli de l'atelier sur une copie du dépôt.
 """
 
 import json, re
@@ -29,16 +31,9 @@ CLES = ("nom", "version", "description", "couleur", "icone", "entree", "donnees"
 PERMISSIONS = ("microphone", "camera", "clipboard-read")  # ce qu'une appli peut demander en plus (applis-lancement.js)
 
 
-def dossiers(racine):
-    """Les dossiers d'applis : tout dossier de src/applis/integrees dont le nom ne commence ni par « _ » ni par « . »."""
-    return sorted(
-        dossier for dossier in racine.iterdir() if dossier.is_dir() and not dossier.name.startswith(("_", "."))
-    )
-
-
-def verifier_fiches(racine):
-    """Les écarts au contrat : une phrase par écart (liste vide : tout est conforme)."""
-    erreurs, dossiers_des_applis = [], dossiers(racine)
+def verifier_fiches(dossiers_des_applis):
+    """Les écarts au contrat des dossiers d'applis construits : une phrase par écart (liste vide : tout est conforme)."""
+    erreurs = []
     ids = [dossier.name for dossier in dossiers_des_applis]
     for dossier in dossiers_des_applis:
         identifiant = dossier.name
@@ -111,9 +106,9 @@ def lire_exceptions(fichier):
     return out
 
 
-def verifier_citations(textes, racine, exceptions=()):
-    """Les citations de l'identifiant d'une appli dans un module de src/ hors de son dossier : une phrase par citation."""
-    ids = [dossier.name for dossier in dossiers(racine)]
+def verifier_citations(textes, dossiers_des_applis, exceptions=()):
+    """Les citations de l'identifiant d'une appli dans un module de src/ : une phrase par citation."""
+    ids = [dossier.name for dossier in dossiers_des_applis]
     if not ids:
         return []
     motif = re.compile(r"(?<![\w-])(" + "|".join(re.escape(i) for i in ids) + r")(?![\w-])")
@@ -129,6 +124,8 @@ def verifier_citations(textes, racine, exceptions=()):
     return erreurs
 
 
-def verifier(racine, textes, fichier_exceptions=None):
-    """Tous les écarts au contrat d'appli : les fiches et pages, puis les citations hors des dossiers d'applis."""
-    return verifier_fiches(racine) + verifier_citations(textes, racine, lire_exceptions(fichier_exceptions))
+def verifier(dossiers_des_applis, textes, fichier_exceptions=None):
+    """Tous les écarts au contrat d'appli : les fiches et pages, puis les citations dans les modules de src/."""
+    return verifier_fiches(dossiers_des_applis) + verifier_citations(
+        textes, dossiers_des_applis, lire_exceptions(fichier_exceptions)
+    )

@@ -9,39 +9,39 @@
    Accroches : déclare l'action « erreurs » au registre (coeur/actions.js).
    Pourquoi ainsi : ouvrirReglages reste court : le gabarit est en deux morceaux mis bout à bout (htmlReglagesClasse,
      htmlReglagesPoste), les gestes en deux fonctions (brancherSectionsEtDonnees, brancherReglagesDuPoste). */
-import { VERSION_APPLI, VERSION_DATE } from "../coeur/version.js";
-import { DOSSIER_NOM, Edition, MC } from "../coeur/edition.js";
-import { ModeLeger } from "../coeur/mode-leger.js";
+import { Raccourcis } from "./raccourcis.js";
+import { ouvrirVisites } from "./visites-guidees.js";
+import { ANNEE_CAL, ANNEE_CAL_CONNUE, Calendrier, CALENDRIERS } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
+import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, html } from "../coeur/page.js";
-import { dateTexte } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM, Edition, MC } from "../coeur/edition.js";
+import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
-import { ModeTBI } from "../coeur/mode-tbi.js";
-import { Dossier, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Actions } from "../coeur/actions.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { EnLigne } from "../coeur/en-ligne.js";
-import { Sauvegarde } from "../coeur/sauvegardes.js";
 import { Licences } from "../coeur/licences.js";
+import { toast } from "../coeur/messages.js";
 import { MiseAJour } from "../coeur/mises-a-jour.js";
+import { ModeLeger } from "../coeur/mode-leger.js";
+import { ModeTBI } from "../coeur/mode-tbi.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Sauvegarde } from "../coeur/sauvegardes.js";
+import { Dossier, Store } from "../coeur/stockage.js";
+import { dateTexte } from "../coeur/temps.js";
+import { VERSION_APPLI, VERSION_DATE } from "../coeur/version.js";
+import { Classe } from "../eleves/classe.js";
+import { eleves } from "../eleves/eleves-et-appel.js";
+import { ConfigClasse } from "../journee/configuration-classe.js";
+import { EdtReglages } from "../journee/edt-reglages.js";
+import { sectionLiens } from "../outils/outils-perso.js";
+import { EditionRemp } from "../remplacant/edition-remplacant.js";
+import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { appliquerTheme } from "../themes/themes-de-base.js";
 import { Themes } from "../themes/themes-importes.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
-import { sectionLiens } from "../outils/outils-perso.js";
-import { ANNEE_CAL, ANNEE_CAL_CONNUE, Calendrier, CALENDRIERS } from "../calendrier/calendrier.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
-import { Classe } from "../eleves/classe.js";
-import { Remplacant } from "../remplacant/mode-remplacant.js";
-import { ConfigClasse } from "../journee/configuration-classe.js";
-import { EditionRemp } from "../remplacant/edition-remplacant.js";
-import { EdtReglages } from "../journee/edt-reglages.js";
-import { ouvrirVisites } from "./visites-guidees.js";
-import { Raccourcis } from "./raccourcis.js";
 
 /* la rubrique où va le clavier : Début, Fin, ou la suivante (↓) et la précédente (↑), en boucle */
 function rangVoulu(touche, position, nombre) {
@@ -298,7 +298,7 @@ function brancherSectionsEtDonnees(contenu, rendre) {
       };
   }
   // les sections écrites par d'autres modules, puis le contact
-  Licences.brancher($("#reglagesLicences", contenu));
+  Licences.brancher(/** @type {HTMLDetailsElement} */ (/** @type {unknown} */ ($("#reglagesLicences", contenu))));
   sectionLiens(contenu);
   JournalErreurs.section($("#rgErr", contenu));
   brancherContact(contenu);
@@ -497,7 +497,7 @@ const RubriquesReglages = {
       // ↑ ↓ entre les rubriques, comme une liste d'onglets
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(evenement.key)) return;
       const boutons = [...nav.querySelectorAll("[data-rub]")],
-        position = boutons.indexOf(document.activeElement);
+        position = boutons.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       const suivant = rangVoulu(evenement.key, position, boutons.length);
       evenement.preventDefault();
       boutons[suivant].focus();

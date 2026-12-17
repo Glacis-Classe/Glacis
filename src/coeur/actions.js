@@ -28,8 +28,8 @@
    Données : écrit la section « actions » des préférences (modes choisis, journal du jour) : le seul module qui l'écrit.
    Accroches : signale « action:… » quand une action échoue. */
 import { Crochets } from "./crochets.js";
-import { maintenant, texteDeLaDate } from "./temps.js";
 import { Prefs } from "./preferences.js";
+import { maintenant, texteDeLaDate } from "./temps.js";
 
 /** Le registre des actions de l'assistant : declarer, liste, trouver, proposees (selon la sonde), faire, annuler, prefs et journal. */
 const Actions = {

@@ -26,23 +26,23 @@
    Données : lit l'emploi du temps (Store « edt » : jours, cibles) ; écrit les cibles par EdtDonnees.ecrireEdt ; lit et
      écrit reglages/preferences.json, section « edtEcart » (par Prefs).
    Accroches : aucune. */
-import { $, html } from "../coeur/page.js";
-import { maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { vue } from "../coeur/vues.js";
-import { Code } from "../coeur/code-protection.js";
 import { Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { vue } from "../coeur/vues.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { devinerType, EdtDonnees, TYPES_BASE, typesActivites } from "../journee/edt-modele.js";
 import { couleur } from "../journee/deroule.js";
-import { Preparer } from "./preparer.js";
+import { devinerType, EdtDonnees, TYPES_BASE, typesActivites } from "../journee/edt-modele.js";
 import { Annuler } from "./annuler.js";
-import { EdtSemaine } from "./edt-semaine.js";
 import { EdtChrono } from "./edt-chrono.js";
+import { EdtSemaine } from "./edt-semaine.js";
+import { Preparer } from "./preparer.js";
 
 /** une activité hors pause compte pour ce niveau : pas « en parallèle », de ce niveau, ou (cours double) de toute la
    classe sans activité propre du niveau dans la même plage */
@@ -233,7 +233,7 @@ const EdtHoraires = {
       for (const creneau of creneauxJour) this.compterActivite(cumul, creneau, creneauxJour, contexte);
     const { par, sans, partages, recre, total } = cumul;
     const k = total ? (total + recre) / total : 1,
-      imp = {};
+      imp = /** @type {Object<string, number>} */ ({});
     for (const [domaine, minutes] of Object.entries(par)) imp[domaine] = minutes * k;
     return { g: cibles, par, imp, sans, partages, recre, total, cibles: this.cibles(niveau) };
   },
@@ -309,7 +309,7 @@ avec la part des récréations ; cible ${EdtSemaine.duree(cible)}">\
 <b>${this.COURT[domaine]}</b> ${EdtSemaine.duree(Math.round(valeur))} <i>${this.signe(ecart)}</i></span>`;
     })}</div>`;
   },
-  /** Branche la bande sous la grille ; relancer la redessine. @param {HTMLElement} z @param {function(): void} relancer */
+  /** Branche la bande sous la grille ; relancer la redessine. @param {HTMLElement} zone @param {function(): void} relancer */
   brancher(zone, relancer) {
     $("[data-ecart-horaires]", zone)?.addEventListener("click", () => {
       Prefs.ecrire({ edtEcart: !this.ecart() });

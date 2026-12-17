@@ -9,8 +9,11 @@ Quand une ligne de JavaScript ne peut pas s'exécuter, le navigateur arrête la 
 dans **Réglages › Mises à jour, à propos › Journal des erreurs** ; la **console** ↗ du navigateur les montre aussi (⌥ ⌘ I
 sur Mac, F12 sous Windows, onglet « Console »).
 
-La pile désigne une ligne de la page **fabriquée** (`Glacis.html:64879`), pas du module : la page met bout à bout tous
-les modules. L'outil `build/trouver-module.py` fait le chemin inverse.
+La pile désigne une position de la page **fabriquée** (`Glacis.html:35713:6555` : ligne, puis caractère), pas du
+module : la page met bout à bout tous les modules, et son programme est **réduit** (espaces retirés, noms locaux
+raccourcis : la page est plus légère et démarre plus vite), si bien qu'une seule ligne porte le code de plusieurs
+fonctions. L'outil `build/trouver-module.py` fait le chemin inverse, grâce à la **carte des sources** écrite à côté de
+la page (`dist/Glacis.programme.map`).
 
 ## 1. Lire un message d'erreur
 
@@ -18,15 +21,15 @@ Un exemple réel (le chronomètre appelé de travers) :
 
 ```
 TypeError: Cannot read properties of null (reading 'corps')
-    at construire (file:///…/dist/Glacis.html:64879:26)
+    at construire (file:///…/dist/Glacis.html:35713:6555)
 ```
 
 | Morceau | Sens |
 |---|---|
 | `TypeError` | le genre d'erreur : une valeur n'a pas le type attendu |
 | `Cannot read properties of null (reading 'corps')` | on a voulu lire `corps` dans quelque chose qui vaut `null` (« rien ») |
-| `at construire` | dans la fonction `construire` |
-| `Glacis.html:64879:26` | ligne 64879 de la page fabriquée, 26ᵉ caractère |
+| `at construire` | dans la fonction `construire` (une méthode garde son nom ; une fonction isolée peut porter un nom raccourci, comme `Ve`) |
+| `Glacis.html:35713:6555` | ligne 35713 de la page fabriquée, 6555ᵉ caractère |
 
 Quand la pile a plusieurs lignes, la **première** qui cite `Glacis.html` est l'endroit de l'erreur ; les suivantes
 disent qui avait appelé cette fonction.
@@ -34,22 +37,21 @@ disent qui avait appelé cette fonction.
 ## 2. Retrouver le module
 
 ```
-python3 build/trouver-module.py 64879
+python3 build/trouver-module.py 35713:6555
 ```
 
 ```
-dist/Glacis.html, ligne 64879 :
-    const corps = this.corps;
-
-vient de src/outils/chronometre.js, ligne 98 :
-       95    /** Dessine le contenu de la fenêtre (étiquette, temps, tours) et les deux boutons du bas, …
-       96     *  ceux de l'étiquette, puis relance l'affichage si le chronomètre tournait déjà. */
-       97    construire() {
-  →    98      const corps = this.corps;
-       99      if (!corps?.isConnected) return;
+dist/Glacis.html, ligne 35713, colonne 6555 : vient de src/outils/chronometre.js, ligne 94 :
+       91    /** Dessine le contenu de la fenêtre (étiquette, temps, tours) et les deux boutons du bas, …
+       92     *  ceux de l'étiquette, puis relance l'affichage si le chronomètre tournait déjà. */
+       93    construire() {
+  →    94      const corps = this.corps;
+       95      if (!corps?.isConnected) return;
 ```
 
-La page doit être celle des sources d'aujourd'hui (refabriquez-la d'abord) : une page plus ancienne a d'autres numéros.
+Donnez toujours la ligne **et** la colonne. La page et sa carte doivent être celles des sources d'aujourd'hui
+(refabriquez-les d'abord) : une page plus ancienne a d'autres numéros. Pour lire le programme à l'œil, sans
+réduction : `python3 build/construire.py --lisible` (jamais pour une publication).
 
 ## 3. Lire le module
 
@@ -60,15 +62,15 @@ reste. Ensuite, deux mots du langage suffisent pour comprendre l'erreur :
 - **`this`** veut dire « l'objet dont on a appelé la fonction ». Dans `Chrono.construire()`, `this` est l'objet
   `Chrono`, et `this.corps` est sa fenêtre. Si l'on appelle `construire` toute seule, sans `Chrono.` devant, `this`
   ne vaut rien : d'où « lire `corps` dans `null` ».
-- **`?.`** (ligne 99) veut dire « si ce qui est à gauche existe » : `corps?.isConnected` ne plante pas quand `corps`
+- **`?.`** (ligne 95) veut dire « si ce qui est à gauche existe » : `corps?.isConnected` ne plante pas quand `corps`
   est vide.
-  La ligne 98 n'a pas cette précaution, parce que `this` est censé toujours exister.
+  La ligne 94 n'a pas cette précaution, parce que `this` est censé toujours exister.
 
 Pour savoir **qui appelle** une fonction, on cherche son nom avec `grep` (« chercher un texte dans des fichiers » ;
 `-r` : dans tout un dossier, `-n` : avec les numéros de ligne) : `grep -rn "construire()" src/outils/chronometre.js`.
-Ici, la recherche trouve la ligne 97 (la définition, `construire() {`) et la ligne 62, le seul appel, dans `ouvrir`,
+Ici, la recherche trouve la ligne 93 (la définition, `construire() {`) et la ligne 58, le seul appel, dans `ouvrir`,
 comme il faut. Dans tout `src/`, `grep -rn "Chrono.ouvrir" src` trouve deux lignes : l'en-tête qui la décrit
-(ligne 12, un commentaire) et l'outil qui l'appelle (ligne 221).
+(ligne 12, un commentaire) et l'outil qui l'appelle (ligne 225).
 
 ## Exercice
 
@@ -86,13 +88,13 @@ comme il faut. Dans tout `src/`, `grep -rn "Chrono.ouvrir" src` trouve deux lign
 
 ## Corrigé
 
-3. Message : `Cannot read properties of null (reading 'corps')`, à la ligne `64879:26` de `Glacis.html` le
-   29 novembre 2026 (votre numéro peut différer). `python3 build/trouver-module.py 64879` désigne
-   `src/outils/chronometre.js`, ligne 98, dans `construire`. **Explication** : `construire` a été appelée sans son
-   objet (`.call(null)` met `this` à « rien ») ; la ligne 98 lit `this.corps`, donc lit `corps` dans rien. Ce n'est pas
+3. Message : `Cannot read properties of null (reading 'corps')`, à la position `35713:6555` de `Glacis.html` le
+   17 décembre 2026 (vos numéros peuvent différer). `python3 build/trouver-module.py 35713:6555` désigne
+   `src/outils/chronometre.js`, ligne 94, dans `construire`. **Explication** : `construire` a été appelée sans son
+   objet (`.call(null)` met `this` à « rien ») ; la ligne 94 lit `this.corps`, donc lit `corps` dans rien. Ce n'est pas
    un défaut du chronomètre : en temps normal, seule `ouvrir` l'appelle, avec le bon `this`.
-4. Le journal note la date, le message et « ligne 64879:26 » ; `python3 build/trouver-module.py 64879:26` accepte
-   cette forme telle quelle.
+4. Le journal note la date, le message et « construire (ligne 35713:6555) » ; `python3 build/trouver-module.py
+   35713:6555` retrouve le module.
 
 **À retenir.** Message (quoi), pile (où), `trouver-module.py` (quel module), en-tête du module (son rôle), puis la ligne.
 Suite : [leçon 3 — Corriger](3-corriger.md).

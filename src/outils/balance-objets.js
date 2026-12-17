@@ -5,6 +5,7 @@
    Pourquoi ainsi : la Balance garde l'émoji comme identifiant de l'objet (les objets déjà posés en portent un) ; seul
    l'affichage change. Grille de 24, formes à plat sans contour, palette de la charte (icônes illustrées). */
 
+/** @type {Record<string, string>} */
 const FORMES = {
   "🍎":
     '<path d="M12 7.2c-2-1.6-6.5-1.4-6.5 4.6 0 4.2 2.6 8 4.7 8 1 0 1.2-.6 1.8-.6s.8.6 1.8.6c2.1 0 4.7-3.8 4.7-8 0-6-4.5-6.2-6.5-4.6z" fill="#e5484d"/>' +

@@ -8,20 +8,20 @@
    Accroches : aucune ; la grille de l'emploi du temps (edt-grille-panneau.js), l'édition d'un clic (edition-creneaux.js)
      et l'écran « Après la classe » l'appellent.
    Pourquoi ainsi : joindre est un geste de Préparer ; il était dans journee/visualisation.js, qui importerait alors Préparer. La visualisation, elle, ne fait qu'ouvrir ce qui est joint. */
-import { DOSSIER_NOM } from "../coeur/edition.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM } from "../coeur/edition.js";
 import { EnLigne } from "../coeur/en-ligne.js";
-import { planComplet } from "../journee/edt-modele.js";
-import { etatJournee } from "../journee/deroule.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte } from "../coeur/temps.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
-import { Annuler } from "./annuler.js";
+import { etatJournee } from "../journee/deroule.js";
+import { planComplet } from "../journee/edt-modele.js";
 import { SeancesLiees } from "../journee/seances-liees.js";
 import { iconeDeRessourceHtml, RESS_IC, Visu } from "../journee/visualisation.js";
+import { Annuler } from "./annuler.js";
 import { FichesPrep } from "./fiches-preparation.js";
 
 /* une pièce jointe : « Voir » (icône et nom) et « Retirer » */

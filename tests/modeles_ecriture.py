@@ -51,6 +51,10 @@ async def main():
             await page.select_option('select[data-liste-reglage="police"]', pol)
             await page.wait_for_timeout(300)
             await page.locator(".meZone").screenshot(path=f"pol_{pol}.png")
+            texte_dessine = await page.evaluate("document.querySelector('#meZone svg').outerHTML")
+            verifier(
+                "undefined" not in texte_dessine and "NaN" not in texte_dessine, f"police {pol} : aucun morceau vide"
+            )
         # marge rouge : elle repasse sur un trait vertical de la réglure
         if not await page.evaluate("ModelesEcriture.reglages().marge"):
             await page.click('[data-option-reglage="marge"]')

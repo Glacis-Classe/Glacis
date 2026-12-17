@@ -1,41 +1,50 @@
-/* Fabrication du programme de la page par esbuild (restructuration, lot 13, 26 novembre 2026).
+/* Fabrication du programme de la page par esbuild (restructuration, lot 13, 26 novembre 2026 ; ordre libre depuis le
+   17 décembre 2026).
 
        node build/fabriquer.mjs DEMANDE.json   appelé par build/construire.py (pas fait pour être lancé seul)
-       node build/fabriquer.mjs --verifier     fabrique sans rien écrire et vérifie l'ordre (npm run verifier:code)
-       node build/fabriquer.mjs --ordre        recopie dans build/modules.txt l'ordre réel d'esbuild et range de nouveau
-                                               les import (build/imports.mjs), jusqu'à ce que rien ne bouge (à relire)
+       node build/fabriquer.mjs --verifier     fabrique sans rien écrire et vérifie que la liste des modules JavaScript de
+                                               build/modules.txt est rangée par ordre alphabétique (npm run verifier:code)
 
    DEMANDE.json : { "modules": [...], "construction": "fichier", "sortie": "fichier", "carte": "fichier" }
-     - modules : les modules JavaScript de build/modules.txt, dans son ordre ;
+     - modules : les modules JavaScript de build/modules.txt ;
      - construction : le texte de coeur/construction.js avec ses vraies valeurs (build/construire.py,
        fabriquer_construction), qui remplace le modèle vide de src/ ;
      - sortie : où écrire le programme fabriqué (une fonction qui s'exécute tout de suite, « iife ») ;
      - carte : où écrire la carte des sources (source map) : pour chaque position du programme, le module de src/ et la
-       ligne d'où elle vient (tests/carte.py s'en sert pour savoir quelles fonctions chaque scénario fait travailler).
+       ligne d'où elle vient (tests/carte.py s'en sert pour savoir quelles fonctions chaque scénario fait travailler,
+       build/trouver-module.py pour situer une erreur) ;
+     - lisible (facultatif) : true pour un programme non réduit.
 
-   Ce que fait esbuild : il part d'une entrée qui importe chaque module de la liste, dans l'ordre, et suit les import de
-   chacun. Chaque module garde sa propre portée : ce qu'il n'exporte pas reste à lui (deux modules peuvent avoir chacun
-   leur fonction « aide » sans se gêner). Le tout est enveloppé dans une seule fonction : aucun nom ne sort dans la page,
-   sauf ce que la vitrine (demarrage/vitrine.js) pose dans window.Glacis.
+   Ce que fait esbuild : il part d'une entrée qui importe chaque module de la liste et suit les import de chacun. Chaque
+   module garde sa propre portée : ce qu'il n'exporte pas reste à lui (deux modules peuvent avoir chacun leur fonction
+   « aide » sans se gêner). Le tout est enveloppé dans une seule fonction : aucun nom ne sort dans la page, sauf ce que
+   la vitrine (demarrage/vitrine.js) pose dans window.Glacis.
 
-   Pourquoi l'ordre est vérifié : esbuild exécute un module après ceux qu'il importe (s'ils ne l'ont pas déjà été). Cet
-   ordre réel compte, car beaucoup de modules s'inscrivent en se chargeant (une vue, un outil, un tutoriel) et l'ordre
-   des inscriptions se voit à l'écran. On exige qu'il soit exactement celui de build/modules.txt : la liste reste ainsi
-   la seule description de l'ordre de chargement, et aucun import ajouté ne le change sans qu'on le voie. Si l'ordre
-   diffère, la fabrication s'arrête et donne l'ordre réel (« node build/fabriquer.mjs --ordre » le recopie dans la
-   liste, à relire avant de l'envoyer).
+   L'ordre d'exécution : esbuild exécute un module après ceux qu'il importe (s'ils ne l'ont pas déjà été), en suivant
+   l'entrée et les blocs d'import, tous rangés par ordre alphabétique (build/imports.mjs) : l'ordre est donc toujours le
+   même d'une fabrication à l'autre, mais il n'est décrit nulle part et peut changer dès qu'un import est ajouté. Rien ne
+   doit en dépendre : un module qui emploie un nom au chargement l'importe (son module passe donc avant lui), une liste
+   qui se voit à l'écran est rangée par un rang, un abonné d'accroche qui dépend d'un autre donne un ordre
+   (docs/CONSTRUCTION_ET_EDITIONS.md § 3 bis). La liste des modules JavaScript, elle, est un simple inventaire : rangée
+   par ordre alphabétique pour ne laisser croire à aucun ordre (les feuilles de style, elles, gardent l'ordre de la
+   cascade).
 
    Options d'esbuild : aucun changement de syntaxe (le code est écrit pour les navigateurs d'aujourd'hui), textes
-   gardés en UTF-8 (les accents restent lisibles), pas de réduction (les numéros de ligne du journal des erreurs
-   restent parlants), rien de retiré (pas d'élagage : même le code jamais appelé reste, comme avant) ; les commentaires
-   disparaissent. Un avertissement d'esbuild arrête la fabrication. */
+   gardés en UTF-8, rien de retiré (pas d'élagage : même le code jamais appelé reste, comme avant) ; les commentaires
+   disparaissent. Le programme est RÉDUIT (« minify » : espaces, écritures plus courtes, noms locaux raccourcis ;
+   lot F du plan 6.1, 17 décembre 2026) : la page passe de 8,7 à 6,6 Mo et l'Accueil s'affiche environ 20 % plus vite
+   sur un processeur ralenti quatre fois (tests/performance.py). Les noms ne servent à rien d'autre qu'à lire : aucun
+   module ne lit le nom d'une fonction ; la vitrine (window.Glacis) garde ses noms, qui sont des clés d'objet. La carte
+   des sources rend lisible ce qui ne l'est plus : build/trouver-module.py dit de quel module et de quelle ligne vient
+   une position du journal des erreurs. « lisible »: true dans la demande (python3 build/construire.py --lisible)
+   fabrique un programme non réduit, pour chercher un défaut à l'œil dans la page. Un avertissement d'esbuild arrête
+   la fabrication. */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
 import * as esbuild from "esbuild";
 
-/* --racine DOSSIER : un autre dépôt (tests/logique.py : dépôts minuscules qui vérifient le contrôle de l'ordre) */
+/* --racine DOSSIER : un autre dépôt (tests/logique.py : dépôts minuscules qui vérifient le rangement de la liste) */
 const iRacine = process.argv.indexOf("--racine");
 const RACINE =
   iRacine > 0
@@ -44,7 +53,7 @@ const RACINE =
 const SRC = path.join(RACINE, "src");
 const MODULE_FABRIQUE = path.join(SRC, "coeur", "construction.js");
 
-/** Les modules JavaScript de build/modules.txt, dans son ordre. */
+/** Les modules JavaScript de build/modules.txt. */
 function modulesListes() {
   return fs
     .readFileSync(path.join(RACINE, "build", "modules.txt"), "utf8")
@@ -53,68 +62,13 @@ function modulesListes() {
     .filter(l => l.endsWith(".js") && !l.startsWith("#"));
 }
 
-/** Les modules que chaque module importe (son bloc d'import, de forme fixée par build/modules_standard.py). */
-function importsDe(m) {
-  const texte = fs.readFileSync(path.join(SRC, m), "utf8");
-  const bloc = texte.match(/^(?:import\s*\{[^}]*\}\s*from\s*"[^"\n]+";\n)+/m)?.[0] ?? "";
-  return [...bloc.matchAll(/from\s*"([^"]+)"/g)].map(x =>
-    path.relative(SRC, path.resolve(path.dirname(path.join(SRC, m)), x[1]))
-  );
-}
-
-/** Les boucles de modules (composantes fortement connexes de plus d'un module, algorithme de Tarjan) : module → sa boucle. */
-function boucles(modules) {
-  const liens = new Map(modules.map(m => [m, importsDe(m).filter(x => x !== m)]));
-  const index = new Map(),
-    bas = new Map(),
-    pile = [],
-    dansPile = new Set(),
-    boucleDe = new Map();
-  let n = 0;
-  const visiter = m => {
-    index.set(m, n);
-    bas.set(m, n++);
-    pile.push(m);
-    dansPile.add(m);
-    for (const x of liens.get(m) ?? []) {
-      if (!index.has(x)) {
-        visiter(x);
-        bas.set(m, Math.min(bas.get(m), bas.get(x)));
-      } else if (dansPile.has(x)) bas.set(m, Math.min(bas.get(m), index.get(x)));
-    }
-    if (bas.get(m) === index.get(m)) {
-      const b = [];
-      let x;
-      do {
-        x = pile.pop();
-        dansPile.delete(x);
-        b.push(x);
-      } while (x !== m);
-      if (b.length > 1) for (const y of b) boucleDe.set(y, b);
-    }
-  };
-  for (const m of modules) if (!index.has(m)) visiter(m);
-  return boucleDe;
-}
-
-/** L'entrée donnée à esbuild : chaque module de la liste, dans l'ordre, sauf, dans une boucle, ceux qu'un module de la
- *  même boucle placé plus loin dans la liste fait déjà charger. Dans une boucle, esbuild entre par un module, exécute
- *  d'abord les autres (en suivant les import) et ce module en dernier : c'est donc le dernier de la boucle dans la liste
- *  qui sert d'entrée. Ainsi, l'ordre réel d'esbuild est exactement celui de la liste. */
+/** L'entrée donnée à esbuild : un import par module de la liste. */
 function entreePour(modules) {
-  const boucleDe = boucles(modules);
-  const rang = new Map(modules.map((m, i) => [m, i]));
-  const garde = m => !boucleDe.has(m) || boucleDe.get(m).every(x => rang.get(x) <= rang.get(m));
-  return (
-    modules
-      .filter(garde)
-      .map(m => `import "./${m}";`)
-      .join("\n") + "\n"
-  );
+  return modules.map(module => `import "./${module}";`).join("\n") + "\n";
 }
 
-/** Fabrique le programme : rend { code, ordre } (ordre = les modules dans l'ordre où esbuild les exécute). */
-async function fabriquer(modules, construction) {
+/** Fabrique le programme : rend { code, carte } (le programme et sa carte des sources), réduit sauf si lisible. */
+async function fabriquer(modules, construction, lisible = false) {
   const entree = entreePour(modules);
   const r = await esbuild.build({
     outfile: path.join(RACINE, "dist", "programme.js"), // nom seulement : rien n'est écrit par esbuild (write: false)
@@ -128,6 +82,7 @@ async function fabriquer(modules, construction) {
     charset: "utf8",
     target: "esnext",
     legalComments: "none",
+    minify: !lisible,
     treeShaking: false, // rien n'est retiré : chaque module s'exécute en entier, comme il est écrit
     write: false,
     logLevel: "silent",
@@ -149,70 +104,36 @@ async function fabriquer(modules, construction) {
   }
   const code = r.outputFiles.find(f => f.path.endsWith(".js")).text;
   const carte = r.outputFiles.find(f => f.path.endsWith(".map")).text;
-  const ordre = [...code.matchAll(/^ {2}\/\/ src\/(\S+\.js)$/gm)].map(x => x[1]);
-  return { code, carte, ordre };
+  return { code, carte };
 }
 
-/** Compare l'ordre réel à la liste ; rend la liste des écarts (vide si identique). */
-function ecartsOrdre(modules, ordre) {
-  const e = [];
-  const n = Math.max(modules.length, ordre.length);
-  for (let i = 0; i < n; i++)
-    if (modules[i] !== ordre[i]) e.push(`${i + 1}. liste : ${modules[i] ?? "—"} ; esbuild : ${ordre[i] ?? "—"}`);
-  return e;
-}
-
-/** Recopie l'ordre réel d'esbuild dans build/modules.txt (les lignes de feuilles de style restent à leur place). */
-function recopierOrdre(ordre) {
-  const f = path.join(RACINE, "build", "modules.txt");
-  const lignes = fs.readFileSync(f, "utf8").split("\n");
-  let i = 0;
-  const sortie = lignes.map(l => (l.trim().endsWith(".js") && !l.trim().startsWith("#") ? ordre[i++] : l));
-  fs.writeFileSync(f, sortie.join("\n"));
-}
-
-/** Arrête la fabrication si l'ordre réel n'est pas celui de la liste. */
-function exigerOrdre(modules, ordre) {
-  const ecarts = ecartsOrdre(modules, ordre);
-  if (ecarts.length)
-    throw new Error(
-      "l'ordre où esbuild exécute les modules n'est pas celui de build/modules.txt (" +
-        ecarts.length +
-        " écart(s)) :\n  " +
-        ecarts.slice(0, 8).join("\n  ") +
-        "\nUn import a changé l'ordre. « node build/fabriquer.mjs --ordre » recopie l'ordre réel dans la liste ; relire le " +
-        "changement, puis « npm run verifier:code » (aucun module ne doit en employer un autre en se chargeant avant lui)."
-    );
+/** Les modules de la liste qui ne sont pas à leur place dans l'ordre alphabétique (vide si la liste est bien rangée). */
+function horsDeLOrdreAlphabetique(modules) {
+  const dansLOrdre = [...modules].sort();
+  return modules.filter((module, i) => module !== dansLOrdre[i]);
 }
 
 const args = process.argv.slice(2).filter((a, i, l) => a !== "--racine" && l[i - 1] !== "--racine");
 try {
-  if (args[0] === "--ordre") {
-    /* les import sont rangés dans l'ordre de la liste (build/imports.mjs) : on recopie l'ordre réel, on range de nouveau
-       les import, et ainsi de suite jusqu'à ce que rien ne bouge (deux ou trois tours ; ceux d'une même boucle sont
-       rangés par ordre alphabétique pour que cela finisse toujours) */
-    for (let tour = 1; ; tour++) {
-      const avant = fs.readFileSync(path.join(RACINE, "build", "modules.txt"), "utf8");
-      const { ordre } = await fabriquer(modulesListes(), null);
-      recopierOrdre(ordre);
-      execFileSync("node", [path.join(RACINE, "build", "imports.mjs"), "--ecrire"], { cwd: RACINE, stdio: "ignore" });
-      if (fs.readFileSync(path.join(RACINE, "build", "modules.txt"), "utf8") === avant) break;
-      if (tour === 8)
-        throw new Error("l'ordre ne se stabilise pas en huit tours : voir les boucles (npm run dependances)");
-    }
-    console.log("build/modules.txt : ordre réel d'esbuild recopié, import rangés ; relire le changement (git diff).");
-  } else if (args[0] === "--verifier") {
+  if (args[0] === "--verifier") {
     const modules = modulesListes();
-    const { code, ordre } = await fabriquer(modules, null);
-    exigerOrdre(modules, ordre);
+    const deplaces = horsDeLOrdreAlphabetique(modules);
+    if (deplaces.length)
+      throw new Error(
+        "les modules JavaScript de build/modules.txt ne sont pas rangés par ordre alphabétique (" +
+          deplaces.length +
+          " module(s) déplacé(s), dont " +
+          deplaces.slice(0, 3).join(", ") +
+          ") : la liste n'est qu'un inventaire, l'ordre d'exécution vient des import"
+      );
+    const { code } = await fabriquer(modules, null);
     console.log(
-      `Fabrication par esbuild : ${modules.length} modules, exécutés dans l'ordre de build/modules.txt ; ${Math.round(code.length / 1024)} Ko (modèle vide des données de construction).`
+      `Fabrication par esbuild : ${modules.length} modules, liste rangée par ordre alphabétique ; ${Math.round(code.length / 1024)} Ko (modèle vide des données de construction).`
     );
   } else {
     const demande = JSON.parse(fs.readFileSync(args[0], "utf8"));
     const construction = fs.readFileSync(demande.construction, "utf8");
-    const { code, carte, ordre } = await fabriquer(demande.modules, construction);
-    exigerOrdre(demande.modules, ordre);
+    const { code, carte } = await fabriquer(demande.modules, construction, demande.lisible === true);
     fs.writeFileSync(demande.sortie, code);
     if (demande.carte) fs.writeFileSync(demande.carte, carte);
   }

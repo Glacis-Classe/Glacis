@@ -21,7 +21,6 @@ ou masquer. Ce dossier contient aussi le **pont** qui permet à une appli HTML d
 | `applis-reglages.js` | les réglages du panneau : onglets, dossiers de documents, applis masquées (protégés par le code) |
 | `applis-marque-pages.js` | les Essentiels et les marque-pages |
 | `pont-applis.js` | **côté appli** du pont : le script qui offre `window.MaClasse` à une appli |
-| `integrees/` | une appli par dossier (voir `integrees/LISEZ-MOI.md`) |
 
 ## Ce que ce dossier ne fait pas
 
@@ -30,4 +29,5 @@ ou masquer. Ce dossier contient aussi le **pont** qui permet à une appli HTML d
 - Il n'insère jamais de HTML venu d'une appli dans Glacis (`docs/APPLIS.md`).
 - Il ne contient pas le code des outils, des documents ni des tableaux : il les **emploie** pour remplir ses onglets
   (`outils/`, `documents/`, `tableaux/`).
-- Il ne contient pas les applis elles-mêmes : leurs sources sont dans le dépôt des applis, on recopie ici le dossier construit.
+- Il ne contient pas les applis elles-mêmes : leurs sources sont dans l'atelier (`atelier-applis/`) ; `build/construire.py`
+  les construit à chaque fabrication de la page (`build/applis_atelier.py`, `docs/APPLIS.md`).

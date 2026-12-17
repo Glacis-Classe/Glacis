@@ -21,9 +21,9 @@
      navigateur MC + « -bureau-dossier ».
    Accroches : aucune. */
 import { DEMO, MC } from "./edition.js";
-import { esc } from "./page.js";
-import { toast } from "./messages.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { toast } from "./messages.js";
+import { esc } from "./page.js";
 
 /** L'application de bureau (Tauri) : actif, le dossier par les commandes Rust, plein écran, fenêtres, mises à jour de l'application. */
 const AppliBureau = {

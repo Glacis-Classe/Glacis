@@ -10,11 +10,11 @@
      l'Accueil).
    Pourquoi ainsi : l'éditeur est coupé en méthodes (formulaire, lecture, liste, options, actions) qui se passent le
      brouillon (x) : il se redessine entier à chaque changement (refaire), et la saisie est relue avant (lireFormulaire). */
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
 import { $, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { Rappels, RP_JOURS } from "./rappels.js";
 
 /** Les couleurs d'une note (valeur, nom) : « Sans couleur », jaune, orange, rose, vert, bleu, violet, gris. */

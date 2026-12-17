@@ -7,9 +7,9 @@
      ronds de la figure sélectionnée et bouton « Supprimer », dans le même ordre qu'avant (une forme peut être remplacée
      par la suivante : un triangle par ses sommets). Membres ajoutés à Geometrie par declarerPartie. */
 import { $, esc, html } from "../coeur/page.js";
-import { Tableau } from "./tableaux.js";
 import { GEO_MARGE, Geometrie } from "./geometrie.js";
 import { HistoTab } from "./historique.js";
+import { Tableau } from "./tableaux.js";
 
 /* les mesures d'une figure : largeur et hauteur (signées, puis positives), coin en haut à gauche, remplissage, longueur */
 function mesuresDeLaFigure(figure, teinte) {
@@ -79,21 +79,24 @@ function traitDeRectangle(figure, { w, h, W: largeur, H: hauteur, fill }) {
     `width="${largeurForme}" height="${hauteurForme}" fill="${fill}"/>`
   );
 }
-/* le tracé de chaque type de figure */
-const TRACES_DES_FORMES = new Map([
-  ["trace", traitDeCrayon],
-  ["point", () => '<circle r="5" fill="currentColor"/><circle class="geoPrendre" r="9"/>'],
-  ["segment", traitDeSegment],
-  ["droite", traitDeSegment],
-  ["cercle", (figure, { w, h, fill }) => `<circle r="${Math.hypot(w, h)}" fill="${fill}"/><path d="M-4 0h8M0-4v8"/>`],
-  ["rectangle", traitDeRectangle],
-  ["carre", traitDeRectangle],
-  [
-    "triangle",
-    (figure, { xMin: xMin, yMin: yMin, W: largeur, H: hauteur, fill }) =>
-      `<path d="M${xMin + largeur / 2} ${yMin}L${xMin + largeur} ${yMin + hauteur}H${xMin}Z" fill="${fill}"/>`,
-  ],
-]);
+/* le tracé de chaque type de figure (une figure, puis ses mesures) */
+/** @typedef {(figure: any, mesures: ReturnType<typeof mesuresDeLaFigure>) => string} TraceDeForme */
+const TRACES_DES_FORMES = new Map(
+  /** @type {[string, TraceDeForme][]} */ ([
+    ["trace", traitDeCrayon],
+    ["point", () => '<circle r="5" fill="currentColor"/><circle class="geoPrendre" r="9"/>'],
+    ["segment", traitDeSegment],
+    ["droite", traitDeSegment],
+    ["cercle", (figure, { w, h, fill }) => `<circle r="${Math.hypot(w, h)}" fill="${fill}"/><path d="M-4 0h8M0-4v8"/>`],
+    ["rectangle", traitDeRectangle],
+    ["carre", traitDeRectangle],
+    [
+      "triangle",
+      (figure, { xMin: xMin, yMin: yMin, W: largeur, H: hauteur, fill }) =>
+        `<path d="M${xMin + largeur / 2} ${yMin}L${xMin + largeur} ${yMin + hauteur}H${xMin}Z" fill="${fill}"/>`,
+    ],
+  ])
+);
 
 /* règle : graduée de 0,5 en 0,5 cm (25 unités), seuls les entiers sont écrits ; un bout avant 0 et après la fin, où
    sont ses ronds */

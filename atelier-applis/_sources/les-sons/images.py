@@ -11,7 +11,10 @@ de la police, et donne toujours la même page.
 import pathlib
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:  # la construction de la page n'emploie que nom_fichier() : elle se passe de Pillow
+    Image = ImageDraw = ImageFont = None
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))

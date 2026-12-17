@@ -12,9 +12,15 @@
    Pourquoi ainsi : l'appel, le calendrier et le minuteur demandent la barre de menus et l'activité en cours au socle
      (coeur/application.js) plutôt qu'à ce module, qu'ils importaient alors qu'il les importe ; dessinerJournee
      est coupée en étapes, dans le même ordre d'écriture dans la page. */
-import { Crochets } from "../coeur/crochets.js";
+import { Calendrier } from "../calendrier/calendrier.js";
+import { AccesRapides } from "../coeur/acces-rapides.js";
+import { Actions } from "../coeur/actions.js";
 import { Application } from "../coeur/application.js";
+import { Crochets } from "../coeur/crochets.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
 import {
   dateCourte,
   dateTexte,
@@ -27,14 +33,10 @@ import {
   plage,
   texteDeLaDate,
 } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Actions } from "../coeur/actions.js";
 import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
-import { AccesRapides } from "../coeur/acces-rapides.js";
-import { Minuteur } from "../outils/minuteur.js";
-import { Calendrier } from "../calendrier/calendrier.js";
+import { Visionneuse } from "../documents/documents.js";
+import { appelDe } from "../eleves/appel.js";
+import { Cantine } from "../eleves/cantine.js";
 import {
   absents,
   coursDouble,
@@ -44,9 +46,8 @@ import {
   jour,
   niveauxClasse,
 } from "../eleves/eleves-et-appel.js";
-import { Cantine } from "../eleves/cantine.js";
-import { Visionneuse } from "../documents/documents.js";
-import { autresNiveaux, creneaux, enMemeTemps, matiereDe, periodesDu, semaineAB } from "./edt-modele.js";
+import { rpSynth, SONS_RAPPEL } from "../entete/rappels.js";
+import { Autonomie, couloirs } from "./cours-double.js";
 import {
   couleur,
   Deroule,
@@ -58,12 +59,11 @@ import {
   STATUTS,
   tempsActivite,
 } from "./deroule.js";
-import { Autonomie, couloirs } from "./cours-double.js";
-import { documentsLies, documentsLiesEnPieces } from "./rapport.js";
-import { appelDe } from "../eleves/appel.js";
-import { rpSynth, SONS_RAPPEL } from "../entete/rappels.js";
-import { Widgets } from "./widgets.js";
+import { autresNiveaux, creneaux, enMemeTemps, matiereDe, periodesDu, semaineAB } from "./edt-modele.js";
 import { PiecesJointes } from "./pieces-jointes.js";
+import { documentsLies, documentsLiesEnPieces } from "./rapport.js";
+import { Widgets } from "./widgets.js";
+import { Minuteur } from "../outils/minuteur.js";
 
 /* l'appel est attendu un jour d'école, pendant la classe (8 h 20 – 16 h 30), hors pause méridienne */
 function appelAttenduA(date) {
@@ -869,7 +869,7 @@ function barrePastille(temps) {
    défaut) : quelques minutes avant la fin prévue de l'activité en cours, la barre de temps et la carte « En ce moment »
    (ou la pastille, sur un autre écran) s'allument doucement ; un son doux, une seule fois par activité, si on l'a choisi. */
 const TRANSITION_DEFAUT = { actif: false, minutes: 3, son: false, delai: 5 };
-/** Dit si la fin de l'activité est proche. */
+/** Dit si la fin de l'activité est proche. @param {*} e l'état du déroulé @param {{reste: number}} temps */
 function finProche(e, temps) {
   const transition = { ...TRANSITION_DEFAUT, ...(Prefs.lire().transition || {}) };
   const oui =
@@ -881,8 +881,8 @@ function finProche(e, temps) {
     temps.reste <= transition.minutes;
   if (oui) {
     const cle = texteDeLaDate(e.jour || maintenant()) + "|" + (e.sl[e.i]?.id || e.i);
-    if (finProche.dernier !== cle) {
-      finProche.dernier = cle;
+    if (/** @type {*} */ (finProche).dernier !== cle) {
+      /** @type {*} */ (finProche).dernier = cle; // la dernière activité annoncée, gardée sur la fonction
       try {
         if (transition.son) rpSynth(SONS_RAPPEL.doux, 0.45);
       } catch {

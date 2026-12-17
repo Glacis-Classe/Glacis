@@ -1,5 +1,5 @@
-# pages construites et licences recopiées : fabriquées par _sources/<appli>/construire.py, puis recopiées (remises en
-# forme) dans src/applis/integrees/ ; jamais gardées ici
+# pages construites et licences recopiées : fabriquées par _sources/<appli>/construire.py ; Glacis construit les siennes
+# dans dist/applis/ (build/applis_atelier.py) ; jamais gardées ici
 /*/index.html
 /*/licences/
 /*/donnees/

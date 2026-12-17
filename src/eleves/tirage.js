@@ -11,12 +11,12 @@
    Pourquoi ainsi : boucle écrite avec panneau-eleves.js et appel.js : le tirage s'ouvre dans le panneau, l'appel le
      met à jour. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { son } from "../coeur/son-et-ecran.js";
 import { Lanceur } from "../coeur/lanceur.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { son } from "../coeur/son-et-ecran.js";
+import { Store } from "../coeur/stockage.js";
 import { absents, coursDouble, duNiveau, eleves, horsTirage, niveauDe, niveauxClasse } from "./eleves-et-appel.js";
 import { afficherOngletEleves, choisirOngletEleves, monterEnTeteEleves, PanneauAppel } from "./panneau-eleves.js";
 

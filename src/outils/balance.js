@@ -3,14 +3,14 @@
    Données : lit et écrit la section « balance » des préférences.
    Accroches : s'inscrit dans OUTILS (id « balance ») et y inscrit aussi la Table de multiplication (id « multiplication
      ») ; mouvements de coeur/physique.js et de coeur/animations.js. */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { Mouv } from "../coeur/animations.js";
-import { dessinObjetHtml, iconeObjetHtml } from "./balance-objets.js";
-import { Physique } from "../coeur/physique.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Physique } from "../coeur/physique.js";
+import { Prefs } from "../coeur/preferences.js";
+import { dessinObjetHtml, iconeObjetHtml } from "./balance-objets.js";
 import { declarerOutils } from "./outils.js";
 import { TableMult } from "./table-multiplication.js";
 

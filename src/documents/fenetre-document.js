@@ -14,15 +14,15 @@
      (relue par ce contrôle, une toile de la carte graphique est recopiée par Chrome et la page clignote).
    Boucle admise avec documents.js et presentation.js : voir documents.js. */
 import { Cadence } from "../coeur/cadence.js";
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { docxHtml } from "./word-html.js";
-import { etapesConsigne, pictoConsigne } from "./consignes.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { etapesConsigne, pictoConsigne } from "./consignes.js";
 import { Docs, libelleDocument, lireFichierClasse, Pdf } from "./documents.js";
 import { Presentation } from "./presentation.js";
+import { docxHtml } from "./word-html.js";
 
 /* Le pinceau d'une page de PDF : la page est dessinée en mémoire ordinaire, pas par la carte graphique.
    Piège du navigateur : une toile tenue par la carte graphique que l'on relit (contrôle des pages perdues, toutes les
@@ -63,10 +63,15 @@ const BULLES_DOCUMENT = [
 const PRESENTER = "Présenter : une page par écran, en plein écran (F5)",
   PLEIN_CADRE = "Plein cadre : la fenêtre occupe tout l'écran (un 2e clic la remet en place)",
   AU_TABLEAU = "Afficher le texte dans Tableau › Lecture : syllabes en couleur, ponts, lettres muettes, fluence";
+/** Une fenêtre de document ouverte : ce qu'elle affiche (`d`), son zoom (`z`), son PDF et les mémos de rendu.
+ *  @typedef {{d: *, z: number, pdf: *, p: HTMLElement, id: string, jeton?: *, renduPdf?: *, urls?: string[],
+ *    nb?: number, page?: number, wordH?: string, wordSauts?: boolean, verifierPages?: function(): *}} FenetreDocument */
 /** Les documents en fenêtre : PDF (pages dessinées au fil du défilement), Word, image, consignes ; zoom, pages,
  *  présentation, « Lire en couleur ». `FenDoc.ouvrir(d)` ouvre ou ramène la fenêtre du document `d`. */
 const FenDoc = {
-  fenetres: {}, // id → {d, z, pdf, liste, i}
+  /** Les fenêtres ouvertes, par identifiant de document. @type {Object<string, FenetreDocument>} */
+  fenetres: {},
+  /** La fenêtre de document au premier plan (un PDF ou un document paginé), ou null. @returns {FenetreDocument | null} */
   devant() {
     const devant = [...document.querySelectorAll(".panel[id]:not(.reduit):not(.enReduction)")]
       .filter(panneau => panneau.getClientRects().length)
@@ -135,6 +140,7 @@ const FenDoc = {
         top: Math.min(Math.max(memo.y, 0), innerHeight - 60) + "px",
       });
     }
+    /** @type {FenetreDocument} */
     const fenetre = (this.fenetres[id] = { d: doc, z: 1, pdf: null, p: panneau, id });
     let minuterie = 0;
     panneau.addEventListener("taille", () => {
@@ -268,7 +274,7 @@ const FenDoc = {
       toile.width = toile.height = 0;
       toile.style.width = Math.round(largeurPages) + "px";
       toile.style.height = Math.round(vueUnitaire.height * echelle) + "px";
-      toile.dataset.p = n;
+      toile.dataset.p = String(n);
       /* la carte graphique peut « perdre » les dessins (veille, écran branché, mémoire) : la page restaurée est redessinée */
       toile.addEventListener("contextrestored", () => {
         if (fenetre.jeton !== jeton) return;

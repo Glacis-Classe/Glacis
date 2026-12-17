@@ -6,13 +6,13 @@
    Pourquoi ainsi (demandes et décisions d'origine) :
    Programme de cycle 2 (B.O. du 31 octobre 2024) : CP heures entières (aiguilles jusqu'à 12) ; CE1 demi-heures et
    quarts d'heure, 24 heures ; CE2 heures et minutes, durées. Lecture à confirmer. */
-import { $, html } from "../coeur/page.js";
-import { maintenant } from "../coeur/temps.js";
 import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { enLettres } from "../coeur/nombres-en-lettres.js";
-import { son } from "../coeur/son-et-ecran.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { son } from "../coeur/son-et-ecran.js";
+import { maintenant } from "../coeur/temps.js";
 
 /** Les présentations de l'horloge par niveau (CP, CE1, CE2, CM) : pas des aiguilles, minutes, 24 heures, durées. */
 const PRES_HORLOGE = {

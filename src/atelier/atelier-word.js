@@ -12,11 +12,11 @@
    Pourquoi ainsi : un cadre de paragraphe (w:framePr) se pose à la page comme dans l'Atelier et reste du texte ordinaire
      dans Word ; les polices « Glacis Lecture » et « Marelle » sont nommées : sur un poste où elles ne sont pas installées,
      Word en prend une autre pour les textes (les images, elles, les gardent). */
-import { el, esc } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { paquetWord, telechargerWord } from "../coeur/fichiers-word.js";
-import { TexteRiche } from "./texte-riche.js";
 import { Atelier } from "./atelier.js";
+import { TexteRiche } from "./texte-riche.js";
+import { paquetWord, telechargerWord } from "../coeur/fichiers-word.js";
+import { toast } from "../coeur/messages.js";
+import { el, esc } from "../coeur/page.js";
 
 const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const TWIPS_PAR_MM = 56.6929; // twips par millimètre
@@ -229,6 +229,7 @@ Atelier.declarerPartie({
   /* le document Word de la fiche (toutes ses pages) */
   async wordDocx() {
     const fmt = Atelier.F(),
+      /** @type {Object<string, Uint8Array>} */
       images = {},
       rels = [];
     let corps = "",

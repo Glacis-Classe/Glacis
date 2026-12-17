@@ -15,20 +15,20 @@
      (Actions.declarer : dans les cinq derniers jours avant des vacances).
    Pourquoi ainsi : les gros gabarits (écran d'un élève, fenêtre du livret) sont coupés en petites méthodes qui rendent
      chacune un morceau de HTML ; la fenêtre « Réglages des résultats » vit à part, dans reglages-resultats.js. */
-import { $, el, esc, html } from "../coeur/page.js";
-import { dateTexte, maintenant } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
+import { anneeScolaire, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { Actions } from "../coeur/actions.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
-import { RES_DISC } from "./programme-cp.js";
-import { anneeScolaire, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
-import { LSU_LIM, Resultats } from "./resultats.js";
+import { RES_DISC } from "./programme-cp.js";
 import { Propositions } from "./propositions.js";
+import { LSU_LIM, Resultats } from "./resultats.js";
 
 const LSU_ACC = [
   ["PAP", "Plan d'accompagnement personnalisé"],
@@ -556,7 +556,7 @@ Resultats.declarerPartie({
     zone.querySelectorAll(".rsApC").forEach(zoneChamp => {
       const e = zoneChamp.dataset.e,
         k = zoneChamp.dataset.k,
-        zoneTexte = $("textarea", zoneChamp),
+        zoneTexte = /** @type {HTMLTextAreaElement} */ ($("textarea", zoneChamp)),
         compteur = $(".rsCpt", zoneChamp),
         max = +zoneTexte.maxLength;
       if (zoneTexte.value) requestAnimationFrame(() => taille(zoneTexte));
@@ -578,7 +578,7 @@ Resultats.declarerPartie({
         zoneTexte.select();
         if (!document.execCommand("delete")) {
           zoneTexte.value = "";
-          zoneTexte.oninput();
+          zoneTexte.oninput?.(new InputEvent("input"));
         }
       };
       $(".resultatsAmorceChoix", zoneChamp).onchange = evenement => {
@@ -591,7 +591,7 @@ Resultats.declarerPartie({
           sep = avant && !/\s$/.test(avant) ? " " : "";
         zoneTexte.value = (avant + sep + amorce + (apres && !/^\s/.test(apres) ? " " : "") + apres).slice(0, max);
         zoneTexte.focus();
-        zoneTexte.oninput();
+        zoneTexte.oninput?.(new InputEvent("input"));
       };
       $(".rsProp", zoneChamp).onclick = () => this.panneauProposition(zoneChamp, e, k, i);
     });
@@ -641,7 +641,7 @@ Resultats.declarerPartie({
     zoneChamp.querySelector(".rsPropP")?.remove();
     this._essai ||= {};
     const cle = `${e}|${k}|${i}`,
-      zoneTexte = $("textarea", zoneChamp),
+      zoneTexte = /** @type {HTMLTextAreaElement} */ ($("textarea", zoneChamp)),
       max = +zoneTexte.maxLength;
     /** Affiche (ou met à jour) la proposition de brouillon sous le champ. */
     const montrer = () => {
@@ -665,7 +665,7 @@ Resultats.declarerPartie({
             zoneTexte.value = (
               action === "ajout" ? zoneTexte.value.trimEnd() + " " + proposition.texte : proposition.texte
             ).slice(0, max);
-            zoneTexte.oninput();
+            zoneTexte.oninput?.(new InputEvent("input"));
             panneau.remove();
             zoneTexte.focus();
           })

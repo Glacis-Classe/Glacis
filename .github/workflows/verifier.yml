@@ -39,7 +39,7 @@ jobs:
       - name: Outils de contrôle (versions fixées, sans scripts)
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          pip install -r tests/requirements.txt
+          pip install --require-hashes --only-binary=':all:' -r tests/exigences-ci.txt
       - name: Construire la page
         run: python build/construire.py
       - name: Tests rapides et contrôles du code

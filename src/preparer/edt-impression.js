@@ -9,18 +9,18 @@
      élèves ; Préparer (Preparer.joursType).
    Données : lit l'emploi du temps (Store « edt ») ; n'écrit rien.
    Accroches : aucune. */
-import { $, esc } from "../coeur/page.js";
-import { heureTexte, majuscule } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
+import { Calendrier } from "../calendrier/calendrier.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { $, esc } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
+import { heureTexte, majuscule } from "../coeur/temps.js";
 import { ExportPdf } from "../documents/export-pdf.js";
 import { A4 } from "../documents/fiche-a4.js";
-import { Calendrier } from "../calendrier/calendrier.js";
 import { niveauxClasse, nomClasse } from "../eleves/eleves-et-appel.js";
-import { Preparer } from "./preparer.js";
 import { EdtGrille } from "./edt-grille.js";
 import { EdtPeriodes } from "./edt-periodes.js";
+import { Preparer } from "./preparer.js";
 
 /* la description d'une activité imprimée, sur une ou deux lignes selon la place (rien sans place ou pour une pause) */
 function descriptionImprimeeHtml(creneau, h, estPause) {

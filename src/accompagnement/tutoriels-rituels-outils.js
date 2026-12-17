@@ -1,5 +1,5 @@
 /* Tutoriels de l'assistant, catalogue : les rituels (quatre étapes par onglet), la boîte à outils, le calendrier et les outils personnels.
-   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (ajouterTutoriel),
+   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (AjouterTutoriel),
      tutoriels-accueil.js (tutoRituel, tutoOutil) et les écrans des rituels et des outils.
    Données : aucune lue au chargement : chaque tutoriel est une liste d'étapes (repère, titre, texte, geste, préparation),
      ajoutée au catalogue dans l'ordre de la liste de l'assistant.
@@ -8,17 +8,17 @@
      sont ceux des visites guidées (Reperes, visites-guidees.js) : « #id », « @nom » (data-tour), « #id [data-x="y"] »
      ; « a|b » : deux états possibles de l'écran, le test strict exige le premier dans l'état préparé. */
 
+import { AjouterTutoriel } from "./assistant-tutoriels.js";
+import { tutoOutil, tutoPanneau, tutoRituel } from "./tutoriels-accueil.js";
+import { Tour } from "./visites-guidees.js";
+import { VueCal } from "../calendrier/calendrier.js";
 import { ONG_IC } from "../coeur/onglets.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { Minuteur } from "../outils/minuteur.js";
 import { OutilsPerso } from "../outils/outils-perso.js";
 import { Outils } from "../outils/outils.js";
-import { VueCal } from "../calendrier/calendrier.js";
-import { ritPrefs, ritRegler } from "../rituels/rituels.js";
 import { Rituels } from "../rituels/onglet-rituels.js";
-import { Tour } from "./visites-guidees.js";
-import { ajouterTutoriel } from "./assistant-tutoriels.js";
-import { tutoOutil, tutoPanneau, tutoRituel } from "./tutoriels-accueil.js";
+import { ritPrefs, ritRegler } from "../rituels/rituels.js";
 
 /* l'écrou d'un outil : ouvre (ou referme) son tiroir de réglages, le temps d'une étape */
 const OUVRE_TIROIR = id => () => {
@@ -38,6 +38,7 @@ const tutoDeplier = () => {
     Rituels.rendre();
   }
 };
+/** @type {Array<[string, string, string, Array<Array<*>>]>} */
 const tutoRituels = [
   [
     "calcul",
@@ -254,7 +255,7 @@ const tutoRituels = [
   ],
 ];
 for (const [id, nom, description, etapes] of tutoRituels)
-  ajouterTutoriel(
+  AjouterTutoriel.rituelsOutils(
     "rituel-" + id,
     nom,
     description,
@@ -264,6 +265,7 @@ for (const [id, nom, description, etapes] of tutoRituels)
     tutoRituel(id),
     etapes
   );
+/** @type {Array<[string, string, string, Array<Array<*>>]>} */
 const tutoOutils = [
   [
     "minuteur",
@@ -833,7 +835,7 @@ const tutoOutils = [
   ],
 ];
 for (const [id, nom, description, lignes] of tutoOutils)
-  ajouterTutoriel(
+  AjouterTutoriel.rituelsOutils(
     "outil-" + id,
     nom,
     description,
@@ -855,7 +857,7 @@ for (const [id, nom, description, lignes] of tutoOutils)
     tutoOutil(id),
     lignes
   );
-ajouterTutoriel(
+AjouterTutoriel.rituelsOutils(
   "calendrier",
   "Utiliser le calendrier",
   "Rituel de la date, mois et jours de classe.",
@@ -887,7 +889,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.rituelsOutils(
   "outils-personnels",
   "Retrouver ou créer un outil personnel",
   "Choisir les outils affichés et préparer un support-image.",

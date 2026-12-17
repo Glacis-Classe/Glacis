@@ -301,6 +301,7 @@ import { AtelierBanque } from "./banque.js";
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => {
         // les dessins posés sur le plan : leur nom, puis leur colonne et leur rangée (à partir de 0)
+        /** @type {Array<[string, number, number]>} */
         const placements = [
             ["chat", 1, 0],
             ["arbre", 3, 1],

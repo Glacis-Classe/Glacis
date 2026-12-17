@@ -152,7 +152,8 @@ async def verifier_erreur_de_preparation(playwright, navigateur, onglet):
     ctx = await navigateur.new_context(viewport={"width": 1180, "height": 820})
     onglet = await ctx.new_page()
     brut = (RACINE / "dist" / "Glacis.html").read_text(encoding="utf8")
-    i = brut.index("// src/applis/applis.js")
+    debut_programme = brut.index("// tout le script en mode strict")
+    i = (debut_programme + brut.index("</script>", debut_programme)) // 2  # au milieu du programme
     casse = (brut[:i] + "const Applis = {{{ ;</script></body></html>").encode()
 
     class PageCassee(http.server.BaseHTTPRequestHandler):

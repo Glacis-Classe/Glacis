@@ -17,15 +17,15 @@
      fichier : rien ne passe d'une année à l'autre ; une année pas encore intégrée reprend la dernière connue (signalé dans
      Réglages › À propos). */
 
-import { Crochets } from "../coeur/crochets.js";
 import { rafraichirEntete } from "../coeur/application.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, JOURS, maintenant, majuscule, MOIS, MOIS_COURTS, texteDeLaDate } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
-import { declarerVue } from "../coeur/vues.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { Code } from "../coeur/code-protection.js";
+import { Crochets } from "../coeur/crochets.js";
+import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { dateTexte, JOURS, maintenant, majuscule, MOIS, MOIS_COURTS, texteDeLaDate } from "../coeur/temps.js";
+import { declarerVue } from "../coeur/vues.js";
 
 const TYPES_DEFAUT = [
   { id: "piscine", nom: "Piscine", icone: "vague", couleur: "#1688b8" },

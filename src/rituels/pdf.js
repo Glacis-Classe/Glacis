@@ -5,8 +5,8 @@
    Couche : fonctions (rituels/).
    Données : ne garde rien ; la fiche est préparée comme pour l'impression, puis convertie en PDF par ExportPdf (documents/export-pdf.js).
    Accroches : aucune. */
-import { el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
+import { el, esc } from "../coeur/page.js";
 import { ExportPdf } from "../documents/export-pdf.js";
 
 /** L'enregistrement en PDF des fiches de rituels : prépare la fiche comme pour l'impression, puis la convertit. */

@@ -1,7 +1,7 @@
 /* Tutoriels de l'assistant, catalogue : l'Accueil et la journée, Préparer (le jour, la semaine, le bilan, l'emploi du
    temps), et les gestes communs pour ouvrir un tableau, un rituel, une fenêtre ou un outil (tutoTableau, tutoRituel,
    tutoPanneau, tutoOutil, tutoJournee).
-   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (ajouterTutoriel),
+   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (AjouterTutoriel),
      les écrans qu'un tutoriel ouvre (Accueil, aperçu, Préparer) et le socle.
    Données : aucune lue au chargement : chaque tutoriel est une liste d'étapes (repère, titre, texte, geste, préparation),
      ajoutée au catalogue dans l'ordre de la liste de l'assistant.
@@ -10,23 +10,23 @@
      sont ceux des visites guidées (Reperes, visites-guidees.js) : « #id », « @nom » (data-tour), « #id [data-x="y"] »
      ; « a|b » : deux états possibles de l'écran, le test strict exige le premier dans l'état préparé. */
 
-import { $ } from "../coeur/page.js";
-import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { Prefs } from "../coeur/preferences.js";
-import { afficherVue, vue } from "../coeur/vues.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { OUTILS } from "../outils/outils.js";
+import { AjouterTutoriel } from "./assistant-tutoriels.js";
 import { ajouterJours, memeJour } from "../calendrier/calendrier.js";
-import { Tableau } from "../tableaux/tableaux.js";
-import { prochainJourDeClasse } from "../journee/edt-modele.js";
-import { Apercu, etatJournee } from "../journee/deroule.js";
-import { ritPrefs } from "../rituels/rituels.js";
-import { Rituels } from "../rituels/onglet-rituels.js";
-import { Preparer } from "../preparer/preparer.js";
 import { Fenetres } from "../coeur/fenetres.js";
+import { $ } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
+import { afficherVue, vue } from "../coeur/vues.js";
+import { Apercu, etatJournee } from "../journee/deroule.js";
+import { prochainJourDeClasse } from "../journee/edt-modele.js";
 import { Widgets } from "../journee/widgets.js";
+import { OUTILS } from "../outils/outils.js";
 import { Apres } from "../preparer/apres-classe.js";
-import { ajouterTutoriel } from "./assistant-tutoriels.js";
+import { Preparer } from "../preparer/preparer.js";
+import { Rituels } from "../rituels/onglet-rituels.js";
+import { ritPrefs } from "../rituels/rituels.js";
+import { Tableau } from "../tableaux/tableaux.js";
 
 /* Les cibles sont des repères (Reperes, accompagnement/visites-guidees.js) : « #id », « @nom » (data-tour), « #id [data-x="y"] ».
      « a|b » : deux états possibles de l'écran ; le test strict exige le premier dans l'état préparé. */
@@ -66,7 +66,7 @@ const tutoOutil = id => () => {
 };
 /** Le geste d'un tutoriel qui revient à l'Accueil. */
 const tutoJournee = () => afficherVue("journee");
-ajouterTutoriel(
+AjouterTutoriel.accueil(
   "journee",
   "Lire le programme de la journée",
   "Widgets En ce moment, Ensuite et Journée : se repérer pendant la classe.",
@@ -102,7 +102,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.accueil(
   "apercu",
   "Vérifier une autre journée",
   "Comprendre l’aperçu sans modifier la journée réelle.",
@@ -149,7 +149,7 @@ const tutoAccueil = () => {
   afficherVue("journee");
   if (!Widgets.edition) Widgets.modifier(true);
 };
-ajouterTutoriel(
+AjouterTutoriel.accueil(
   "accueil",
   "Organiser l’accueil",
   "Déplacer, agrandir, ajouter ou retirer les widgets de l’Accueil.",
@@ -193,7 +193,7 @@ ajouterTutoriel(
 const tutoPrep = onglet => () => {
   if (vue !== "prep" || Preparer.outil !== "journee" || Preparer.onglet !== onglet) Preparer.ouvrir(onglet);
 };
-ajouterTutoriel(
+AjouterTutoriel.accueil(
   "preparer-jour",
   "Préparer une journée précise",
   "Contenu, matériel et pièces jointes : du programme à une séance prête.",
@@ -236,7 +236,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.accueil(
   "preparer-semaine",
   "Organiser la semaine",
   "Déplacer, copier et retrouver les journées préparées.",
@@ -278,7 +278,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.accueil(
   "preparer-bilan",
   "Faire le bilan et reporter une reprise",
   "Distinguer non renseigné, en partie et non fait avant de reporter.",
@@ -332,7 +332,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.accueil(
   "emploi-temps",
   "Régler l’emploi du temps type",
   "Comprendre les journées préparées et le cadre hebdomadaire.",

@@ -6,14 +6,14 @@
    Accroches : écoute les touches « suivant » et « précédent » de la télécommande. */
 import { demarre } from "../coeur/application.js";
 import { $ } from "../coeur/page.js";
-import { vue } from "../coeur/vues.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { vue } from "../coeur/vues.js";
 import { Visionneuse } from "../documents/documents.js";
 import { FenDoc } from "../documents/fenetre-document.js";
 import { Presentation } from "../documents/presentation.js";
-import { Deroule, etatJournee } from "../journee/deroule.js";
 import { ongletEleves } from "../eleves/panneau-eleves.js";
 import { Tirage } from "../eleves/tirage.js";
+import { Deroule, etatJournee } from "../journee/deroule.js";
 import { Rituels } from "../rituels/onglet-rituels.js";
 
 /* une touche qui ne s'adresse pas à la télécommande : raccourci, saisie de texte, dialogue ou visite guidée ouverts */

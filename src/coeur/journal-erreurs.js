@@ -14,13 +14,15 @@
    Pourquoi ainsi : une même erreur déjà notée ne fait pas de nouvelle ligne (son compteur monte et elle passe en
      dernier), pour que des erreurs qui se répètent ne chassent pas la première vraie erreur des 50 places. L'endroit
      d'une erreur non rattrapée est le nom des fonctions traversées, lu dans sa trace : le numéro de ligne de la page
-     construite change à chaque version et ne se lit pas seul. */
-import { VERSION_APPLI } from "./version.js";
-import { EDITION, MC } from "./edition.js";
-import { html } from "./page.js";
-import { toast } from "./messages.js";
-import { svg } from "./icones.js";
+     construite change à chaque version et ne se lit pas seul. Le programme étant réduit (build/fabriquer.mjs), une
+     fonction isolée y porte un nom raccourci (une méthode garde le sien) : la position « ligne:colonne », lue par
+     build/trouver-module.py avec la carte des sources de la même version, retrouve le module. */
 import { ConversionNoms } from "./conversion-noms.js";
+import { EDITION, MC } from "./edition.js";
+import { svg } from "./icones.js";
+import { toast } from "./messages.js";
+import { html } from "./page.js";
+import { VERSION_APPLI } from "./version.js";
 
 /* la clé commune où la sentinelle de l'écran d'accueil garde les erreurs survenues avant le chargement de ce module */
 const CLE_ERREURS_DEPART = "gl-erreurs-depart";

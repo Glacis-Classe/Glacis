@@ -14,14 +14,14 @@
    Accroches : aucune ; « Le jour » (apres-classe.js) et le panneau de la grille (edt-grille-panneau.js) l'appellent.
    Pourquoi ainsi : seul Préparer l'emploie. Le clic est coupé en deux (cliquer,
      gestes). */
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
 import { heureVers, minutesDepuisMinuit } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
-import { devinerType, typesActivites } from "../journee/edt-modele.js";
 import { couleur } from "../journee/deroule.js";
+import { devinerType, typesActivites } from "../journee/edt-modele.js";
+import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
 import { RESS_IC } from "../journee/visualisation.js";
 import { Ressources } from "./ressources.js";
 
@@ -71,7 +71,8 @@ ${creneau.niveau ? "" : " tous"}" data-e="nv" title="Niveau \
     if (!creneau.parallele) return "";
     return html`<span class="pastilleNiveau pastilleParallele" title="En même temps que l'activité de la classe (atelier, groupe)">∥</span>`;
   },
-  /* les boutons d'une activité : en même temps (sauf une pause), joindre (si demandé), retirer */
+  /** les boutons d'une activité : en même temps (sauf une pause), joindre (si demandé), retirer
+     @param {object} creneau @param {{joindre?: boolean}} [options] */
   outils(creneau, { joindre } = {}) {
     return html`<span class="edBtns">${creneau.type === "pause" ? "" : html`<button class="creneauEditionBouton" data-e="par" title="Ajouter une activité en même temps (∥)">∥+</button>`}\
 ${joindre ? html`<button class="creneauEditionBouton" data-e="jo" title="Joindre des consignes, un document ou un site">${html.brut(svg("lien"))}</button>` : ""}\

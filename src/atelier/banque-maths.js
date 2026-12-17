@@ -1847,6 +1847,7 @@ import { AtelierBanque } from "./banque.js";
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => {
         // pour chaque bande : la fraction écrite, puis le nombre de parts de la bande (10 mm chacune) ; six bandes au format A4, quatre au format A5
+        /** @type {Array<[string, number]>} */
         const fractions = estA4
           ? [
               ["1/2", 2],
@@ -3548,6 +3549,7 @@ import { AtelierBanque } from "./banque.js";
       /** Les exercices de la fiche (plus nombreux au format A4). */
       fabriquer: ({ a4: estA4, W: largeurPage }) => {
         // chaque figure : sa forme, sa largeur et sa hauteur en mm, les lettres de ses sommets (et le nombre de côtés du polygone régulier) ; six au format A4, quatre au format A5
+        /** @type {Array<[string, number, number, string, number?]>} */
         const figures = estA4
           ? [
               ["carre", 28, 28, "ABCD"],

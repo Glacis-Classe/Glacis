@@ -15,7 +15,14 @@
    Pourquoi ainsi : ce module vient de journee/journee.js ; il ne s'affiche que dans Préparer et emploie la
      grille de Préparer, que la journée ne doit plus importer. brancherPrep est coupé en trois gestes. */
 
+import { ajouterJours, Calendrier, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { Code } from "../coeur/code-protection.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
 import {
   dateTexte,
   heureTexte,
@@ -27,18 +34,12 @@ import {
   texteDeLaDate,
   texteDeRecherche,
 } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { vue } from "../coeur/vues.js";
-import { Code } from "../coeur/code-protection.js";
-import { ajouterJours, Calendrier, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
-import { coursDouble, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Docs, Visionneuse } from "../documents/documents.js";
-import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
-import { creneaux, planComplet, planDuJour, prochainJourDeClasse } from "../journee/edt-modele.js";
+import { coursDouble, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { Rappels } from "../entete/rappels.js";
+import { CahierJournalWord } from "../journee/cahier-journal-word.js";
+import { CahierJournal } from "../journee/cahier-journal.js";
 import {
   Apercu,
   couleur,
@@ -49,18 +50,17 @@ import {
   noterBilan,
   STATUTS,
 } from "../journee/deroule.js";
+import { creneaux, planComplet, planDuJour, prochainJourDeClasse } from "../journee/edt-modele.js";
+import { Creneaux, GlisserC } from "../journee/glisser-creneaux.js";
 import { documentsLies } from "../journee/rapport.js";
-import { Remplacant } from "../remplacant/mode-remplacant.js";
-import { Rappels } from "../entete/rappels.js";
-import { CahierJournalWord } from "../journee/cahier-journal-word.js";
-import { CahierJournal } from "../journee/cahier-journal.js";
-import { Preparer } from "./preparer.js";
-import { Annuler } from "./annuler.js";
-import { EdtChrono } from "./edt-chrono.js";
 import { lieuTexte, rendreJournee } from "../journee/rendu.js";
-import { EdtGrille } from "./edt-grille.js";
-import { Ressources } from "./ressources.js";
+import { Annuler } from "./annuler.js";
 import { EditionDesCreneaux } from "./edition-creneaux.js";
+import { EdtChrono } from "./edt-chrono.js";
+import { EdtGrille } from "./edt-grille.js";
+import { Preparer } from "./preparer.js";
+import { Ressources } from "./ressources.js";
+import { Remplacant } from "../remplacant/mode-remplacant.js";
 
 /* le bouton « Reporter la suite… » d'une activité pas (entièrement) faite et pas encore reportée */
 function boutonReporterHtml(statut, entree) {
@@ -156,7 +156,7 @@ const Apres = {
     if (e.type === "apres") return auj;
     if (this.prep && e.type === "cours") return null;
     const x = this.dernierJourClasse(ajouterJours(auj, -1));
-    return x && (auj - x) / 864e5 < 8 ? x : null;
+    return x && (+auj - +x) / 864e5 < 8 ? x : null;
   },
   /** Le jour à préparer. */
   jourPrep(e) {
@@ -264,7 +264,7 @@ title="Marquer comme faites toutes les activités pas encore renseignées">${htm
           <div class="journeeStatut boutonsSegmentes">${statutsDuBilanHtml(statut)}</div>
           </div>`;
   },
-  /** Branche les boutons du bilan. */
+  /** Branche les boutons du bilan. @param {Date} date @param {object} j @param {ParentNode} [racine] */
   brancherBilan(date, j, racine = document) {
     const bloc = $("#apBilan", racine),
       planJour = creneaux(date) || [];
@@ -565,7 +565,7 @@ data-add title="Ajouter une activité après la dernière">${html.brut(svg("ajou
         <input class="journeeMateriel" placeholder="Matériel à préparer" aria-label="Matériel" value="${seance.materiel || ""}">
         <span class="jxDocs"></span></div></div>`;
   },
-  /** Branche les boutons de la préparation. */
+  /** Branche les boutons de la préparation. @param {Date} date @param {ParentNode} [racine] */
   brancherPrep(date, racine = document) {
     const bloc = $("#apPrep", racine),
       planJour = planComplet(date) || [];

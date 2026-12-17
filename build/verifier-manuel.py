@@ -17,6 +17,9 @@ Code de sortie 0 si tout va bien, 1 sinon. Bibliothèque standard seulement.
 import hashlib, json, re, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import applis_atelier  # noqa: E402
+
 RACINE = Path(__file__).resolve().parent.parent
 SOURCES = RACINE / "src"
 MANUEL = RACINE / "docs" / "manuel"
@@ -92,14 +95,13 @@ def familles_ecrites_a_part():
         r"\bPreparer\.declarerJournee\(", "".join(module.read_text(encoding="utf-8") for module in fichiers_js())
     ):
         trouvees.append("preparer:journee")
-    integrees = SOURCES / "applis" / "integrees"
-    trouvees += [f"appli:{dossier.name}" for dossier in sorted(integrees.iterdir()) if dossier.is_dir()]
+    trouvees += [f"appli:{identifiant}" for identifiant in applis_atelier.identifiants()]
     return trouvees
 
 
 def fichiers_js():
-    """Les modules de la page (src/), sans les applis intégrées, qui ont leur propre programme."""
-    return [module for module in sorted(SOURCES.rglob("*.js")) if "integrees" not in module.parts]
+    """Les modules de la page (src/)."""
+    return sorted(SOURCES.rglob("*.js"))
 
 
 def inventaire():

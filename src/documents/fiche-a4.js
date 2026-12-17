@@ -3,8 +3,8 @@
      Dans preparer/commun-a4.js autrefois : les résultats, que la journée emploie, l'importaient (boucle de dossiers).
    Données : lit et écrit reglages/preferences.json, section « prep » (les réglages de chaque outil, par Prefs).
    Accroches : aucune. */
-import { $, el, esc, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { ExportPdf } from "./export-pdf.js";
 
@@ -48,7 +48,7 @@ const A4 = {
       html`${mention}<div class="ficheA4EnTete"><h1>${html.brut(titreHtml)}${sousTitre}</h1>${prenomDate}</div>`
     );
   },
-  /** Une page A4 en HTML. @param {string} contenuHtml @param {string} [orient] « portrait » ou « paysage » @param {string} [taille] @returns {string} */
+  /** Une page A4 en HTML ; l'orientation est « portrait » (par défaut) ou « paysage ». @param {string} contenuHtml @param {string} [orient] @param {string} [taille] @returns {string} */
   page(contenuHtml, orient, taille) {
     const classes = `pageA4${orient === "paysage" ? " paysage" : ""}${taille === "A3" ? " a3" : ""}`;
     return String(html`<section class="${classes}">${html.brut(contenuHtml)}</section>`); // un texte, comme tete()
@@ -64,10 +64,10 @@ const A4 = {
       /** Ajuste le zoom de la pile de pages à la largeur de la zone d'aperçu. */
       ajuster = () => {
         const w = Math.max(
-          ...[...pile.children].map(page => page.offsetWidth || 0),
+          ...[...pile.children].map(page => /** @type {HTMLElement} */ (page).offsetWidth || 0),
           ((orient === "paysage" ? 297 : 210) * 96) / 25.4
         );
-        pile.style.zoom = Math.max(0.2, Math.min(1.2, (zone.clientWidth - 40) / w));
+        pile.style.zoom = String(Math.max(0.2, Math.min(1.2, (zone.clientWidth - 40) / w)));
       };
     ajuster();
     this._ro?.disconnect();

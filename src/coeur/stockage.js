@@ -7,17 +7,17 @@
      (copie de secours) ; base IndexedDB MC.
    Accroches : annonce le branchement du dossier (Dossier.declarerSuite) ; ce qui le précède (Dossier.declarerPrealable).
    Pourquoi ainsi : charger reste lisible en trois étapes nommées (verserHorsLigne, lireCles, garderIllisible). */
-import { DEMO, MC } from "./edition.js";
-import { Crochets } from "./crochets.js";
-import { toutRafraichir } from "./application.js";
-import { esc } from "./page.js";
-import { horodatage, maintenant, texteDeLaDate } from "./temps.js";
-import { toast } from "./messages.js";
-import { ConversionNoms } from "./conversion-noms.js";
-import { JournalErreurs } from "./journal-erreurs.js";
-import { FormatStockage } from "./stockage-format.js";
 import { AppliBureau, DossierBureau } from "./appli-bureau.js";
+import { toutRafraichir } from "./application.js";
+import { ConversionNoms } from "./conversion-noms.js";
+import { Crochets } from "./crochets.js";
 import { EDT_DEFAUT, ELEVES_DEFAUT } from "./donnees-par-defaut.js";
+import { DEMO, MC } from "./edition.js";
+import { JournalErreurs } from "./journal-erreurs.js";
+import { toast } from "./messages.js";
+import { esc } from "./page.js";
+import { FormatStockage } from "./stockage-format.js";
+import { horodatage, maintenant, texteDeLaDate } from "./temps.js";
 
 /** Les préférences de départ (section « prefs » de Store). themeAuto : faux (un seul thème d'origine, Glacis) */
 const PREFS_DEFAUT = { themeAuto: false, theme: "glacis", minuteur: { couleur: "#d9601f", son: true } };

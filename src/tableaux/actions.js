@@ -9,22 +9,22 @@
      (blanc-elements.js), ses bulles d'écriture (blanc-bulles.js) et ses flèches (blanc-fleches.js), le modèle d'écriture
      du tableau avec lignages (lignes-modele.js) en sont sortis, sans rien changer ; outils() (273 lignes) est coupé en
      une fonction par partie du dock. */
-import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { ICONES, svg } from "../coeur/icones.js";
-import { ModeTBI } from "../coeur/mode-tbi.js";
-import { Prefs } from "../coeur/preferences.js";
-import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
 import { Mouv } from "../coeur/animations.js";
-import { reglagesNumeration, Tableau, ZOOMS_TAB } from "./tableaux.js";
-import { styleBoites } from "./dizaines.js";
-import { Geometrie } from "./geometrie.js";
+import { Crochets } from "../coeur/crochets.js";
+import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
+import { ICONES, svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { ModeTBI } from "../coeur/mode-tbi.js";
+import { $, el, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
 import { BanqueImages } from "./banque-images.js";
+import { styleBoites } from "./dizaines.js";
+import { EncreTab } from "./encre-tableaux.js";
+import { Geometrie } from "./geometrie.js";
+import { HistoTab } from "./historique.js";
 import { Manip } from "./manipulation.js";
 import { OutilsLignes } from "./outils-lignes.js";
-import { EncreTab } from "./encre-tableaux.js";
-import { HistoTab } from "./historique.js";
+import { reglagesNumeration, Tableau, ZOOMS_TAB } from "./tableaux.js";
 
 /* la tuile d'un outil du dock : du HTML fabriqué ici, posé tel quel */
 const tuileOutilHtml = dessin => tuileOutil(dessin);
@@ -282,7 +282,7 @@ Tableau.declarerPartie({
   },
   /* le bouton du dock qui a le focus du clavier, pour le lui rendre une fois le dock refait */
   dockFocusAvant(dock) {
-    const actif = document.activeElement;
+    const actif = /** @type {HTMLElement | null} */ (document.activeElement);
     if (dock.contains(actif) && actif.matches(":focus-visible")) return { id: actif.id, donnees: { ...actif.dataset } };
     return null;
   },
@@ -609,7 +609,7 @@ tableau">${enPlus.map(enPlu => tuile(enPlu.id, enPlu.nom, enPlu.dessin, enPlu.on
   },
   /* ---------- pointeur géant ---------- */
   majPointeur() {
-    const zone = $("#tbZone");
+    const zone = /** @type {(ElementDePage & { _ptr?: boolean }) | null} */ ($("#tbZone"));
     if (!zone) return;
     let pointeur = $(".tbPtr", zone);
     zone.classList.toggle("ptrOn", this.pointeur);

@@ -8,39 +8,39 @@
    Données : aucune écrite ; lit la clé de session MC + « -rg-rubrique » (Réglages ouverts pour une étape).
    Accroches : signale « tutoriel:essai » quand un geste essayé échoue ; les visites sont déclarées au registre
      coeur/visites.js. */
-import { DEMO, MC } from "../coeur/edition.js";
+import { Demonstration } from "./demonstration.js";
+import { Applis } from "../applis/applis.js";
+import { Mouv } from "../coeur/animations.js";
+import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { declarerVisite, ordonnerVisites, ORDRE_VISITE, Visites, VISITES } from "../coeur/visites.js";
-import { $, el, esc, html } from "../coeur/page.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DEMO, MC } from "../coeur/edition.js";
+import { Fenetres } from "../coeur/fenetres.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { afficherVue, vue } from "../coeur/vues.js";
-import { Mouv } from "../coeur/animations.js";
 import { Navigation } from "../coeur/navigation.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
-import { Minuteur } from "../outils/minuteur.js";
-import { Outils } from "../outils/outils.js";
-import { Cantine } from "../eleves/cantine.js";
-import { Tableau } from "../tableaux/tableaux.js";
-import { Geometrie } from "../tableaux/geometrie.js";
-import { BanqueImages } from "../tableaux/banque-images.js";
-import { Apercu } from "../journee/deroule.js";
+import { Prefs } from "../coeur/preferences.js";
+import { declarerVisite, ordonnerVisites, ORDRE_VISITE, Visites, VISITES } from "../coeur/visites.js";
+import { afficherVue, vue } from "../coeur/vues.js";
 import { Appel } from "../eleves/appel.js";
+import { Cantine } from "../eleves/cantine.js";
 import { Metiers } from "../eleves/metiers.js";
 import { afficherOngletEleves, choisirOngletEleves, ongletEleves, PanneauAppel } from "../eleves/panneau-eleves.js";
 import { Tirage } from "../eleves/tirage.js";
-import { Remplacant } from "../remplacant/mode-remplacant.js";
-import { Fluence } from "../tableaux/fluence.js";
 import { Rappels } from "../entete/rappels.js";
-import { Preparer } from "../preparer/preparer.js";
-import { Resultats } from "../resultats/resultats.js";
-import { Fenetres } from "../coeur/fenetres.js";
+import { Apercu } from "../journee/deroule.js";
 import { Widgets } from "../journee/widgets.js";
-import { Applis } from "../applis/applis.js";
-import { Demonstration } from "./demonstration.js";
+import { Minuteur } from "../outils/minuteur.js";
+import { Outils } from "../outils/outils.js";
+import { Preparer } from "../preparer/preparer.js";
+import { Remplacant } from "../remplacant/mode-remplacant.js";
+import { Resultats } from "../resultats/resultats.js";
+import { BanqueImages } from "../tableaux/banque-images.js";
+import { Fluence } from "../tableaux/fluence.js";
+import { Geometrie } from "../tableaux/geometrie.js";
+import { Tableau } from "../tableaux/tableaux.js";
 
 /** REPÈRES des visites et des tutoriels (phase 0 de l'assistant, 9 novembre 2026).
    Une cible s'écrit « #identifiant », « @nom » (élément portant data-tour="nom"),
@@ -1004,7 +1004,7 @@ document.addEventListener(
     if (!Tour.actif) return;
     if (evenement.key === "Tab") {
       const boutons = [...document.querySelectorAll("#tourBulle button:not([disabled])")],
-        i = boutons.indexOf(document.activeElement);
+        i = boutons.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       evenement.preventDefault();
       evenement.stopImmediatePropagation();
       boutons[(i + (evenement.shiftKey ? -1 : 1) + boutons.length) % boutons.length]?.focus();

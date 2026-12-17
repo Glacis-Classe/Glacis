@@ -3,9 +3,8 @@
 Sources de l'appli **Échecs**, intégrée à Glacis depuis le dossier `echecs/` de l'atelier des applis. Ce dossier
 commence par `_` : il n'est pas une appli et n'est jamais publié.
 
-L'appli reprend l'ancien tableau « Échecs » de l'application (dépôt `Ma-classe`, branche `essai` au commit `09484c1`,
-retiré depuis de l'application) : `regles.js` et `robot.js` viennent de `src/tableaux/echecs-regles.js` et
-`src/tableaux/echecs-robot.js` (seuls leurs en-têtes ont changé : droits, crédit des tables) ; `echecs.js` est
+L'appli reprend l'ancien tableau « Échecs » de Glacis (commit `09484c1`, retiré depuis de l'application) : `regles.js`
+et `robot.js` viennent de `src/tableaux/echecs-regles.js` et `src/tableaux/echecs-robot.js` (seuls leurs en-têtes ont changé : droits, crédit des tables) ; `echecs.js` est
 `src/tableaux/echecs.js` dont le cadre du tableau (barre d'options, dialogues, préférences) est remplacé par celui de
 l'appli ; `echecs.css` reprend les règles « Échecs » de `src/styles/fin.css` avec la charte de Glacis.
 
@@ -13,7 +12,7 @@ l'appli ; `echecs.css` reprend les règles « Échecs » de `src/styles/fin.css`
 ultérieure** (`"licence": "GPL-3.0-or-later"` dans `appli.json`, texte dans `echecs/licences/GPL-3.0.txt`, en-tête de
 droits dans la page et dans chaque source). Composants tiers : la police **Glacis Lecture** (version réduite et renommée
 d'Andika © SIL International, licence OFL 1.1 : `Glacis-Lecture-OFL.txt` et `Glacis-Lecture-FONTLOG.txt`, fichiers repris
-de `vendor/polices/` du dépôt `Ma-classe`) ; les tables de position du robot (« Simplified Evaluation Function » de
+de `vendor/polices/` de Glacis) ; les tables de position du robot (« Simplified Evaluation Function » de
 Tomasz Michniewski, Chess Programming Wiki), créditées dans `robot.js`. Pièces et icône : dessins SVG du projet.
 
 **Palette** (1.1.0) : celle de Glacis, variables `--ech-*` de `echecs.css` (cases papier `#f6f1e3` et bleu de réglure

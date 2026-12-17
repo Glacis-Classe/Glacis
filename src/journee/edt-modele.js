@@ -15,10 +15,10 @@
      périodes d'un jour auprès du calendrier (Cal.declarerEmploiDuTemps).
    Pourquoi ainsi : Excel (importer, exporter) est dans edt-excel.js et edt-excel-export.js, sa section des Réglages dans
      edt-reglages.js ; le modèle n'importe ni Préparer ni le cahier journal, qui l'importent. */
-import { Crochets } from "../coeur/crochets.js";
-import { JOURS, maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
-import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
 import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { Crochets } from "../coeur/crochets.js";
+import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
+import { JOURS, maintenant, minutesDepuisMinuit, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 import { jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
 import { Creneaux } from "./glisser-creneaux.js";
 
@@ -59,6 +59,7 @@ function appliquerCouleursTypes() {
     if (type.couleur) document.documentElement.style.setProperty("--c-" + k, type.couleur);
 }
 /* les mots qui trahissent une matière, essayés dans l'ordre : [mots, type, icône ou icône choisie d'après le nom] */
+/** @type {Array<[RegExp, string, string | ((normal: string) => string)]>} */
 const INDICES_DES_MATIERES = [
   [
     /recre|pause|midi|repas|cantine/,
@@ -105,7 +106,7 @@ function devinerType(titre) {
 
 /** La matière d'une activité, pour compter le temps par matière : un rituel compté dans une matière (s.compte, colonne
  *  « Compté en » de l'emploi du temps) prend cette matière, sinon son type.
- *  @param {object} s une activité @returns {string} */
+ *  @param {object} creneau une activité @returns {string} */
 function matiereDe(creneau) {
   return creneau.type === "rituel" && creneau.compte && typesActivites()[creneau.compte]
     ? creneau.compte
@@ -151,7 +152,7 @@ const contenuAB = (creneau, semaine) =>
     ? { ...creneau, ...creneau.enSemaineB, enSemaineB: undefined, lettreSemaine: "B" }
     : creneau;
 /** L'emploi du temps type d'un jour (semaine A ou B comprise), avec ses périodes particulières.
- *  @param {Date} d @returns {?object[]} les créneaux, ou null si ce jour de la semaine n'en a pas */
+ *  @param {Date} date @returns {?object[]} les créneaux, ou null si ce jour de la semaine n'en a pas */
 function edtType(date) {
   const e = Store.get("edt"),
     nomJ = JOURS[date.getDay()],
@@ -229,19 +230,19 @@ const PlanJour = {
     return memoire;
   },
 };
-/** Tous les créneaux d'un jour, tous niveaux (null : pas de classe). @param {Date} d @returns {?object[]} */
+/** Tous les créneaux d'un jour, tous niveaux (null : pas de classe). @param {Date} date @returns {?object[]} */
 function planComplet(date) {
   const liste = PlanJour.lire(date).plan;
   return liste ? [...liste] : null;
 }
-/** Le fil principal d'un jour (toute la classe et le premier niveau), celui que suit la Journée. @param {Date} d
+/** Le fil principal d'un jour (toute la classe et le premier niveau), celui que suit la Journée. @param {Date} date
  *  @returns {?object[]} */
 function creneaux(date) {
   const liste = PlanJour.lire(date).fil;
   return liste ? [...liste] : null;
 }
 /** Le prochain jour qui a des activités, après d (dans 200 jours au plus) ; aussi offert au calendrier (Cal, inscrit
- *  plus bas). @param {Date} d @returns {?Date} */
+ *  plus bas). @param {Date} date @returns {?Date} */
 function prochainJourDeClasse(date) {
   const x = new Date(date);
   for (let i = 1; i <= 200; i++) {
@@ -250,7 +251,7 @@ function prochainJourDeClasse(date) {
   }
   return null;
 }
-/** Les activités « en parallèle » (atelier, groupe) qui ont lieu en même temps que s, ce jour-là. @param {Date} d @param {object} s @returns {object[]} */
+/** Les activités « en parallèle » (atelier, groupe) qui ont lieu en même temps que s, ce jour-là. @param {Date} date @param {object} creneau @returns {object[]} */
 function enMemeTemps(date, creneau) {
   return (planComplet(date) || []).filter(
     autre =>
@@ -261,7 +262,7 @@ function enMemeTemps(date, creneau) {
   );
 }
 /** Les activités d'un niveau un jour donné (sa colonne dans une classe à plusieurs niveaux ; le premier niveau suit
- *  le fil principal). @param {Date} d @param {string} v le niveau @returns {object[]} */
+ *  le fil principal). @param {Date} date @param {string} niveau le niveau @returns {object[]} */
 function pisteNiveau(date, niveau) {
   const liste = planComplet(date) || [],
     niveaux = niveauxClasse();
@@ -324,11 +325,11 @@ const EdtDonnees = {
     this.historique = h;
   },
   /** Le suivi de l'activité en cours s'inscrit : memoriser (avant l'écriture du plan d'aujourd'hui), realigner (après).
-   *  @param {{memoriser: function(): void, realigner: function(): void}} s */
+   *  @param {{memoriser: function(): void, realigner: function(): void}} suivi */
   declarerSuivi(suivi) {
     this.suivi = suivi;
   },
-  /** Enregistre l'emploi du temps. */
+  /** Enregistre l'emploi du temps. @param {object} e @param {{technique?: boolean}} [options] */
   ecrireEdt(e, { technique } = {}) {
     if (!technique) this.historique.noter({ edt: true });
     const auj = !planDuJour(maintenant())?.plan?.length;
@@ -337,7 +338,7 @@ const EdtDonnees = {
     if (auj) this.suivi.realigner();
     this.annoncer({ edt: true });
   },
-  /** Enregistre le cahier journal. */
+  /** Enregistre le cahier journal. @param {object} donnees @param {string[]} [jours] @param {{technique?: boolean}} [options] */
   ecrireCj(donnees, jours = [], { technique } = {}) {
     if (!technique) this.historique.noter({ jours });
     const auj = jours.includes(texteDeLaDate(maintenant()));
@@ -347,7 +348,7 @@ const EdtDonnees = {
     this.annoncer({ jours });
   },
   /** Les autres écritures du cahier journal (imports des fichiers Word, bilans de la semaine, archives, nouvelle classe) :
-   *  elles ne touchent pas aux plans, donc ni « Annuler » ni ⚓ « edt:change ». @param {object} c le contenu complet */
+   *  elles ne touchent pas aux plans, donc ni « Annuler » ni ⚓ « edt:change ». @param {object} donnees le contenu complet */
   enregistrerCj(donnees) {
     Store.set("cj", donnees);
   },

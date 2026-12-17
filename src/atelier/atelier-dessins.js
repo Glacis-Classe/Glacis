@@ -4,11 +4,11 @@
    Données : rien ne s'enregistre ici : chaque fonction rend du HTML ou du SVG (en millimètres) d'après un élément.
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.DESSIN[type] rend l'élément d'un type, les icônes se
      calent près de leur consigne (aimant). */
-import { esc, html } from "../coeur/page.js";
-import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
-import { TexteRiche } from "./texte-riche.js";
-import { Imagier } from "./imagier.js";
 import { Atelier } from "./atelier.js";
+import { Imagier } from "./imagier.js";
+import { TexteRiche } from "./texte-riche.js";
+import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
+import { esc, html } from "../coeur/page.js";
 
 /* l'inclinaison du fléau de la balance (en degrés) selon le côté qui penche */
 const ANGLES_DE_LA_BALANCE = new Map([

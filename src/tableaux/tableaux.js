@@ -13,16 +13,16 @@
      calque de dessin (tableaux-dessin.js) et l'impression (tableaux-impression.js). fond() et
      options() sont coupés en une fonction par tableau ; les profils du cours double s'inscrivent (declarerProfils) au
      lieu d'être importés de journee/. */
-import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, html, imageIntegree } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { ConversionNoms } from "../coeur/conversion-noms.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
-import { Ecriture } from "../coeur/ecriture-cursive.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
+import { ConversionNoms } from "../coeur/conversion-noms.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { Ecriture } from "../coeur/ecriture-cursive.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html, imageIntegree } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { Docs } from "../documents/documents.js";
 import { bullesTableau } from "./aide.js";
 
@@ -148,7 +148,7 @@ const TYPES_TAB = {
 
 /** Les tableaux : réglages, rendu de la vue, fond et options de chaque tableau, nombre de la Numération, fichiers de tableau. */
 const Tableau = {
-  /** L'outil du tableau blanc (« fleche », null…). @param {string|null} o */
+  /** L'outil du tableau blanc (« fleche », null…). @param {string|null} outil */
   choisirOutilBlanc(outil) {
     this.outilBlanc = outil;
   },
@@ -177,7 +177,7 @@ const Tableau = {
      options et les réglages de numération de chaque niveau (avant, ce module importait journee/). */
   profils: null,
   /** Les profils du cours double s'inscrivent ici.
-   *  @param {{html: function(): string, brancher: function(HTMLElement): void, numeration: function(string): ?object}} p */
+   *  @param {{html: function(): string, brancher: function(HTMLElement): void, numeration: function(string): ?object}} profils */
   declarerProfils(profils) {
     this.profils = profils;
   },

@@ -16,9 +16,9 @@
      l'application de bureau seulement.
    Données : aucune.
    Accroches : aucune. */
-import { $, html } from "./page.js";
-import { svg } from "./icones.js";
 import { AppliBureau } from "./appli-bureau.js";
+import { svg } from "./icones.js";
+import { $, html } from "./page.js";
 
 /** Ce que Glacis demande à la fenêtre de l'application (Tauri) : chaque demande rend une promesse.
  *  @typedef {Record<"minimize" | "toggleMaximize" | "close" | "isMaximized" | "isFullscreen" | "startDragging", () => Promise<*>>} FenetreTauri */

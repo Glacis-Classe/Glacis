@@ -16,17 +16,17 @@
    Données : lit l'emploi du temps (Store « edt ») et les jours préparés (Store « cj ») ; les remet par EdtDonnees.ecrireEdt
      et EdtDonnees.ecrireCj (la pile elle-même n'est pas enregistrée).
    Accroches : aucune. */
+import { dateDuTexte } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { vue } from "../coeur/vues.js";
-import { Code } from "../coeur/code-protection.js";
-import { dateDuTexte } from "../calendrier/calendrier.js";
-import { creneaux, EdtDonnees } from "../journee/edt-modele.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
+import { creneaux, EdtDonnees } from "../journee/edt-modele.js";
 import { Preparer } from "./preparer.js";
 
 /** Annuler et Rétablir de Préparer : la pile des 20 derniers gestes sur l'emploi du temps et les jours préparés. */
@@ -63,7 +63,8 @@ const Annuler = {
     return (nouveauPlan, message) =>
       this.lot(message ? this.texte(message) : `Modification ${quoi}`.trim(), () => ecrire(nouveauPlan, ""), message);
   },
-  /** avant une écriture : l'état d'avant, si un geste est ouvert (le premier état noté compte) */
+  /** avant une écriture : l'état d'avant, si un geste est ouvert (le premier état noté compte)
+   *  @param {{edt?: boolean, jours?: string[]}} [portee] ce que l'écriture va changer */
   noter({ edt, jours } = {}) {
     const lot = this.lotEnCours;
     if (!lot) return;
@@ -72,7 +73,8 @@ const Annuler = {
     for (const k of jours || [])
       if (!(k in lot.jours)) lot.jours[k] = journaux[k] ? structuredClone(journaux[k]) : null;
   },
-  /** un fichier vient de remplacer ces données : les changements d'avant qui les touchent ne s'annulent plus */
+  /** un fichier vient de remplacer ces données : les changements d'avant qui les touchent ne s'annulent plus
+   *  @param {{edt?: boolean, jours?: string[]}} [portee] ce que le fichier a remplacé */
   oublier({ edt, jours } = {}) {
     for (const lot of [...this.pile, ...this.refaire]) {
       if (edt) lot.edt = undefined;
@@ -209,7 +211,9 @@ document.addEventListener("keydown", evenement => {
   if (k === "y" || evenement.shiftKey) Annuler.retablir();
   else Annuler.annuler();
 });
-/* les données viennent d'être lues dans le dossier : la pile ne vaut plus */
-for (const nom of ["dossier:branche", "dossier:recharge"]) Crochets.sur(nom, () => Annuler.vider());
+/* les données viennent d'être lues dans le dossier : la pile ne vaut plus. Ordre 10 : après les abonnés qui corrigent
+   les données lues (la remise en ordre du cahier journal, journee/cahier-journal.js, notée pour « Annuler ») : ces
+   corrections ne sont pas des gestes de l'enseignant à annuler */
+for (const nom of ["dossier:branche", "dossier:recharge"]) Crochets.sur(nom, () => Annuler.vider(), { ordre: 10 });
 
 export { Annuler };

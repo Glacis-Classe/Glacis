@@ -10,7 +10,14 @@
    Pourquoi ainsi : lireCahierJournal est coupée en étapes qui se passent la lecture
      en cours (L) ; l'ouverture d'un .docx, son enveloppe et son téléchargement sont dans coeur/fichiers-word.js
      (communs aux autres modules Word). */
+import { ajouterJours, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { enfantsCorps, ouvrirWord, paquetWord, telechargerWord, W_NS } from "../coeur/fichiers-word.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
 import { esc } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
 import {
   dateTexte,
   heureTexte,
@@ -22,14 +29,7 @@ import {
   texteDeLaDate,
   texteDeRecherche,
 } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
-import { enfantsCorps, ouvrirWord, paquetWord, telechargerWord, W_NS } from "../coeur/fichiers-word.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { ouvrirVue } from "../coeur/vues.js";
-import { ajouterJours, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
 import { coursDouble, NIVEAUX, niveauxClasse, nomClasse } from "../eleves/eleves-et-appel.js";
 import { creneaux, devinerType, EdtDonnees, edtType, planComplet } from "./edt-modele.js";
 import { SemaineFinie } from "./rapport.js";
@@ -73,10 +73,11 @@ const CJD = {
   annee(j, mois, y, ref) {
     if (y) return new Date(y < 100 ? 2000 + y : y, mois, j);
     const reference = ref || maintenant();
+    /** @type {?Date} */
     let best = null;
     for (const annee of [reference.getFullYear() - 1, reference.getFullYear(), reference.getFullYear() + 1]) {
       const date = new Date(annee, mois, j);
-      if (!best || Math.abs(date - reference) < Math.abs(best - reference)) best = date;
+      if (!best || Math.abs(Number(date) - Number(reference)) < Math.abs(Number(best) - Number(reference))) best = date;
     }
     return best;
   },
@@ -118,6 +119,7 @@ const CJD = {
   },
 };
 /* --- colonnes reconnues par leur titre (sinon : Horaire | Activité | Contenu | Matériel | Différenciation) --- */
+/** @type {Array<[string, RegExp]>} */
 const CJ_COLS = [
   ["horaire", /^(horaires?|heures?|h)$|horaire/],
   ["niveau", /^(niveaux?|niv|pour)$/],
@@ -129,6 +131,7 @@ const CJ_COLS = [
 const CJ_DEFAUT = { horaire: 0, titre: 1, contenu: 2, materiel: 3, diff: 4 };
 /** Reconnaît les colonnes du tableau d'après leurs titres. */
 function cjEntetes(textes) {
+  /** @type {Object<string, number>} */
   const map = {};
   let n = 0;
   textes.forEach((contenu, i) => {
@@ -183,6 +186,7 @@ function cjTesterJour(etat, texte) {
 }
 /* un tableau : ses lignes de titres de colonnes, un titre de jour écrit dans le tableau, puis une activité par ligne */
 function cjLireTableau(etat, n) {
+  /** @type {Object<string, number>} */
   let map = CJ_DEFAUT;
   for (const ligneTr of [...n.children].filter(enfant => enfant.localName === "tr")) {
     const cel = [...ligneTr.children].filter(enfant => enfant.localName === "tc"),
@@ -225,6 +229,8 @@ function cjActivite(courant, cel, map) {
     const cellule = celluleLue(cel, map, k);
     return cellule ? paragraphes(cellule).join(" · ") : "";
   };
+  /** @type {{debut: string, fin: string, titre: string, detail: string, contenu: string, materiel: string, diff: string,
+   *  type: *, icone: *, niveau?: string, parallele?: boolean}} */
   const creneau = {
     debut: h[0] || "",
     fin: h[1] || "",
@@ -302,6 +308,7 @@ const CahierJournalWord = {
   },
   /* toute la journée, activités en parallèle comprises (marquées « ∥ », relues ainsi) */
   jours(lundi) {
+    /** @type {Array<[Date, object[]]>} */
     const resultat = [],
       niveaux = niveauxClasse();
     for (let k = 0; k < 7; k++) {
@@ -609,7 +616,7 @@ Actions.declarer({
   async quand(semaine, contexte) {
     if (!semaine.dossier || semaine.remp || !Object.keys(Store.get("cj").imports || {}).length) return null;
     const finie = SemaineFinie.derniere(semaine, contexte);
-    if (!finie?.suivant || (finie.suivant - finie.d) / 864e5 > 21) return null;
+    if (!finie?.suivant || (finie.suivant.getTime() - finie.d.getTime()) / 864e5 > 21) return null;
     const lundi = lundiDe(finie.suivant),
       cle = "cahier-journal:" + texteDeLaDate(lundi),
       x = Actions.entree(cle);

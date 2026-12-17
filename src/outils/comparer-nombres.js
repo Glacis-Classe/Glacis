@@ -9,13 +9,13 @@
      (couleurs-cuisenaire.js).
    Données : lit et écrit la section « comparer » des préférences.
    Accroches : s'inscrit dans OUTILS (id « comparer ») et déclare son icône illustrée. */
-import { $, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
-import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { declarerOutils } from "./outils.js";
 import { Fenetres } from "../coeur/fenetres.js";
+import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
+import { svg } from "../coeur/icones.js";
+import { $, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { declarerOutils } from "./outils.js";
 
 /* la lettre des boutons et des identifiants (a, b : « cpA », « cpB », data-cp) → la propriété des préférences */
 const PROPRIETE_DE_LA_LETTRE = { a: "premier", b: "second" };

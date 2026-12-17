@@ -20,9 +20,9 @@
    · « Écrire l'égalité » : 3 + 5 = 8 au-dessus de la balance (=, < ou >), les termes dans l'ordre où les poids ont été
      accrochés ; un côté vide vaut 0.
    État : prefs.manipuler.balance = {gauche:[n…], droite:[n…], cale, voir} (crochets des poids, dans l'ordre d'accrochage). */
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { Mouv } from "../coeur/animations.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
 import { Manipuler } from "./manipuler.js";
 

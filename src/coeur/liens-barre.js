@@ -3,16 +3,16 @@
      la recherche et les tutoriels.
    Données : écrit la section « liens » des préférences (sites enregistrés) : le seul module qui l'écrit.
    Accroches : s'inscrit au dock (Lanceur.declarerSource, sites « s: »). */
-import { MC, modeRestreint } from "./edition.js";
-import { $, el, esc, html } from "./page.js";
-import { toast } from "./messages.js";
-import { ICONES, svg } from "./icones.js";
 import { AppliBureau } from "./appli-bureau.js";
-import { Prefs } from "./preferences.js";
 import { Dialogue } from "./dialogues.js";
+import { MC, modeRestreint } from "./edition.js";
 import { EnLigne } from "./en-ligne.js";
-import { afficherVue, declarerVue, vue } from "./vues.js";
+import { ICONES, svg } from "./icones.js";
 import { Lanceur } from "./lanceur.js";
+import { toast } from "./messages.js";
+import { $, el, esc, html } from "./page.js";
+import { Prefs } from "./preferences.js";
+import { afficherVue, declarerVue, vue } from "./vues.js";
 
 /** Aucun site n'est ajouté d'office (18 novembre 2026). L'ancienne migration (prefs.liensV = 1) épinglait un site de
    l'ENT au premier lancement : il est retiré une fois des réglages existants (prefs.liensV = 2) ; un site que

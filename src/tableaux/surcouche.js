@@ -13,19 +13,19 @@
    Couche : fonctions (tableaux/) ; présente aussi l'encre dans la présentation d'un PDF (documents/).
    Données : rien dans le dossier ; la place de la barre dans le navigateur (clé MC + « -surcouche-place »).
    Accroches : écoute « tbi:change », « vue:affichee » et « rituels:rendu » (l'encre suit l'écran affiché). */
-import { MC } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
+import { MC } from "../coeur/edition.js";
+import { Encre } from "../coeur/encre.js";
+import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
+import { $, el, html } from "../coeur/page.js";
 import { encreDeVue, vue } from "../coeur/vues.js";
-import { Encre } from "../coeur/encre.js";
-import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
 import { libelleDocument } from "../documents/documents.js";
 import { Presentation } from "../documents/presentation.js";
-import { Tableau } from "./tableaux.js";
 import { EncreTab } from "./encre-tableaux.js";
+import { Tableau } from "./tableaux.js";
 
 /* Ctrl+Z : −1 (annuler) ; Ctrl+Maj+Z ou Ctrl+Y : +1 (rétablir) ; une autre touche : 0 */
 function sensDuRaccourci(evenement) {
@@ -173,7 +173,9 @@ const Surcouche = {
         "aria-label": "Écrire par-dessus l'écran",
       });
     }
-    const focus = barre.contains(document.activeElement) ? document.activeElement.dataset.surcoucheOutil : null; // le focus reste sur le même bouton
+    const focus = barre.contains(document.activeElement)
+      ? /** @type {HTMLElement} */ (document.activeElement).dataset.surcoucheOutil
+      : null; // le focus reste sur le même bouton
     if (couche.lastElementChild !== barre) couche.append(barre); // toujours au-dessus des toiles d'encre (déplacée, elle perdrait le focus)
     const icones = DOCK_ICONES,
       historique = this.pile(),
@@ -304,7 +306,8 @@ const Surcouche = {
       svg("stylo")
     ));
     pastille.onclick = () => this.basculer();
-    document.body.append(pastille);
+    /* avant les poignées de l'assistant et des outils (ordre du clavier), qu'elles soient déjà posées ou non */
+    document.body.insertBefore(pastille, $("#asPoignee"));
     const puce = $("#chipEncre");
     if (puce) puce.onclick = () => this.basculer();
     this.majChip();

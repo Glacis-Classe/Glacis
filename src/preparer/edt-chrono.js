@@ -15,13 +15,13 @@
      la bande des horaires, Ma journée et « Le jour » (apres-classe.js) l'emploient.
    Données : lit les élèves (Store « eleves ») ; lit et écrit reglages/preferences.json, section « edtChrono » (par Prefs).
    Accroches : aucune. */
-import { $, html } from "../coeur/page.js";
-import { heureTexte, JOURS, maintenant, minutesDepuisMinuit } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { dateDuTexte } from "../calendrier/calendrier.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { $, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { heureTexte, JOURS, maintenant, minutesDepuisMinuit } from "../coeur/temps.js";
 import { inscritsAuj, niveauxClasse } from "../eleves/eleves-et-appel.js";
 
 /* ce que le jour de la semaine ajoute à la vigilance, le matin ou l'après-midi (0 pour un jour sans repère) */
@@ -315,7 +315,7 @@ officielle n'impose d'horaire par discipline.</p>
       }
     );
   },
-  /** Branche le bouton et la légende dans z ; relancer redessine. @param {HTMLElement} z @param {function(): void} relancer */
+  /** Branche le bouton et la légende dans la zone ; relancer redessine. @param {HTMLElement} zone @param {function(): void} relancer */
   brancher(zone, relancer) {
     zone.querySelectorAll("[data-chr]").forEach(bouton =>
       bouton.addEventListener("click", () => {

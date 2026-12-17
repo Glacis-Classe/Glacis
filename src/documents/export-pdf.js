@@ -13,8 +13,8 @@
    Pourquoi ainsi : les boutons PDF sont produits avec la barre de sortie de chaque outil (documents/barre-sortie.js), à côté
      du bouton d'impression qu'ils doublent : l'observateur de mutations qui les ajoutait après coup n'existe plus
      (harmonisation, 28 novembre 2026). */
-import { el, esc } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
+import { el, esc } from "../coeur/page.js";
 
 /** Enregistrer en PDF les fiches de Préparer, dans le dossier choisi, sans Internet. */
 const ExportPdf = {
@@ -54,7 +54,7 @@ const ExportPdf = {
     });
   },
   /** Enregistre en PDF la fiche que le bouton d'impression btn préparerait.
-   *  @param {HTMLElement} btn @param {string} [nom] nom du fichier proposé (sinon l'attribut data-pdf-nom du bouton) */
+   *  @param {HTMLElement} bouton @param {string} [nom] nom du fichier proposé (sinon l'attribut data-pdf-nom du bouton) */
   async enregistrer(bouton, nom) {
     if (this._occupe) return;
     this._occupe = true;

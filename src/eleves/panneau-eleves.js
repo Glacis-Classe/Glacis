@@ -7,11 +7,12 @@
      d'absence ; choisirOngletEleves donne l'onglet à afficher sans qu'on écrive dans ce module.
    Pourquoi ainsi : boucle écrite avec tirage.js et appel.js : le panneau les affiche, et ils le redessinent. */
 
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Appel } from "./appel.js";
 import {
   absents,
   badgeDuNiveau,
@@ -24,7 +25,6 @@ import {
   niveauxClasse,
 } from "./eleves-et-appel.js";
 import { repartirAuHasard } from "./melange.js";
-import { Appel } from "./appel.js";
 import { Metiers } from "./metiers.js";
 import { Tirage } from "./tirage.js";
 

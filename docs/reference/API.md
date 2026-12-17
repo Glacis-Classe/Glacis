@@ -70,7 +70,7 @@ plus. Une annonce utile passe par un conseil de l'assistant ; un retrait s'annul
 
 | Méthode | Appel des abonnés | Résultat |
 |---|---|---|
-| `Crochets.sur(nom, f, {ordre})` | — | abonne `f` : dans l'ordre des modules (l'ordre réel d'esbuild, `build/modules.txt`), sauf un abonné qui donne un `ordre` (0 par défaut ; plus petit d'abord). Depuis le lot 13, un abonné qui dépend d'un autre le dit ainsi, au lieu de compter sur l'ordre de chargement |
+| `Crochets.sur(nom, f, {ordre})` | — | abonne `f` : dans l'ordre de chargement (celui d'esbuild, écrit nulle part), sauf un abonné qui donne un `ordre` (0 par défaut ; plus petit d'abord). Depuis le lot 13, un abonné qui dépend d'un autre le dit ainsi, au lieu de compter sur l'ordre de chargement |
 | `Crochets.annoncer(nom, …args)` | tous, sans attendre | — |
 | `Crochets.attendre(nom, …args)` | l'un après l'autre, en attendant chacun | promesse |
 | `Crochets.traite(nom, …args)` | jusqu'au premier qui renvoie `true` | `true` si pris en charge |
@@ -81,8 +81,8 @@ L'erreur d'un abonné est notée et n'empêche pas les suivants.
 
 | Accroche | Annoncée par (forme) | Arguments | Abonnés sur `main` |
 |---|---|---|---|
-| `dossier:branche` | `Dossier.brancher` (`attendre`) | poignée du dossier | `themes/themes-dossier.js`, `journee/archives-cahier-journal.js`, `journee/cahier-journal.js`, `journee/widgets.js` (disposition de l'Accueil) |
-| `dossier:recharge` | `Dossier.recharger` (`attendre`) | — | `themes/themes-dossier.js` |
+| `dossier:branche` | `Dossier.brancher` (`attendre`) | poignée du dossier | `themes/themes-dossier.js` (`ordre: -10` : le thème avant les écrans), `journee/cahier-journal.js` (plans remis en ordre), `journee/archives-cahier-journal.js`, `preparer/annuler.js` (`ordre: 10` : la pile d'annulation se vide après la remise en ordre du cahier journal, qui n'est pas un geste à annuler), `journee/widgets.js` (disposition de l'Accueil), `accompagnement/assistant.js`, `coeur/lanceur.js` |
+| `dossier:recharge` | `Dossier.recharger` (`attendre`) | — | `themes/themes-dossier.js` (`ordre: -10`), `preparer/annuler.js` (`ordre: 10`), `journee/widgets.js`, `accompagnement/assistant.js`, `coeur/lanceur.js` |
 | `vue:quitter` | début d'`afficherVue` (`permis`) | vue actuelle, vue demandée | `preparer/preparer.js` (semaine type non enregistrée), `preparer/edt-grille.js` (ferme le panneau), `preparer/edt-periodes.js` (l'emploi du temps se rouvre sur « Toute l'année », lot 10) |
 | `vue:affichee` | fin d'`afficherVue` (`annoncer`) | nouvelle vue, ancienne | `tableaux/actions.js` (dock), `coeur/animations.js`, `journee/widgets.js` (fin de « Modifier l'accueil » hors de l'Accueil, grille redessinée) |
 | `vue:changee` | `afficherVue`, la vue posée, avant le dessin (`annoncer`) | nouvelle vue | `coeur/navigation.js` (navigation repliée pendant les activités) |
@@ -319,7 +319,8 @@ dossier ; une fois par clé).
 | `DossierMemoire`, `FichierMemoire` | `getDirectoryHandle`, `getFileHandle`, `removeEntry`, `resolve`, `entries/values/keys`, `getFile`, `createWritable` ; `poser(chemin, texte)` |
 
 Étape interactive d'un tutoriel : `etape.essai = {consigne, zone?, debut?(), fait(depart), faire()}` (`essaiTutoriel(id,
-titre, e)`, en fin de `accompagnement/tutoriels-reglages.js` depuis le lot 12). `Tour.afficher` ne l'active que si `DEMO` : bulle
+titre, e)`, en fin de `accompagnement/tutoriels-reglages.js` ; un geste dont le tutoriel n'est pas encore ajouté attend
+son ajout : l'ordre de chargement des modules ne compte pas). `Tour.afficher` ne l'active que si `DEMO` : bulle
 `#tourBulle[data-essai="attente"|"fait"]`, paragraphe `#tourEssai`, bouton `[data-t="f"]` (« Fais-le pour moi »), voile
 `#tourFond` percé par `clip-path`. Hors démonstration : bouton `[data-t="d"]` (« Essayer en démonstration »).
 `Tour.guide` : identifiant du tutoriel en cours.
@@ -355,8 +356,11 @@ et sur « Apprendre › Cet écran » hors Journée quand l’écran a des tutor
 donne les tutoriels de l’écran affiché (`correspond(g, c)`, même règle que le filtre « Cet écran ») ;
 `AideAssistant.lancer(id)` lance un parcours détaillé et demande le code si nécessaire.
 Lot 12 : `AideAssistant` est le moteur (`accompagnement/assistant-tutoriels.js`) ; le catalogue est dans six modules
-`tutoriels-*.js` qui appellent `ajouterTutoriel(id, nom, description, categorie, icone, contextes, ouvrir, lignes, protege?)`
-au chargement, dans l'ordre de la liste. L'assistant s'y inscrit (`AideAssistant.declarerAssistant(Assistant)`) ; ses
+`tutoriels-*.js` qui appellent, au chargement, la fonction de leur partie : `AjouterTutoriel.classe(id, nom, description,
+categorie, icone, contextes, ouvrir, lignes, protege?)` (`accueil`, `tableaux`, `atelier`, `rituelsOutils`, `classe`,
+`reglages`). Les tutoriels se rangent à la place de leur partie (`PARTIES_DU_CATALOGUE`), dans l'ordre où le module les
+ajoute, quel que soit l'ordre de
+chargement des modules. L'assistant s'y inscrit (`AideAssistant.declarerAssistant(Assistant)`) ; ses
 membres `contexte`, `sonde`, `conseils` et `dessinerPoint` sont dans `accompagnement/assistant-conseils.js`
 (`Assistant.declarerPartie`). `Assistant.restreint()` renvoie `Remplacant.restreint()` (édition Remplaçant ou mode
 remplaçant de la classe), que les visites guidées lisent aussi.

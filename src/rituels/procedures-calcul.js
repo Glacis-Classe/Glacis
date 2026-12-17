@@ -11,7 +11,12 @@
 
 import { PROCEDURES_BO } from "./procedures-calcul-bo.js";
 
-/** Les procédures communes à tous les niveaux, par objectif du rituel (GS : voir PROCEDURES_GS). */
+/** Une procédure du calcul mental : ce qu'on regarde, ce qu'on dit, ses étapes `[calcul, mot]` et, au besoin, une
+ *  attention, une note, un dessin, une autre façon de faire et son nom.
+ *  @typedef {{regarde: string, dire: string, etapes: string[][], attention?: string, note?: string, dessin?: object,
+ *    autre?: {nom: string, etapes: string[]}, nom?: string}} Procedure */
+/** Les procédures communes à tous les niveaux, par objectif du rituel (GS : voir PROCEDURES_GS).
+ *  @type {Record<string, Procedure>} */
 const PROCEDURES = {
   petitplus: {
     regarde: "J'ajoute un petit nombre : 1, 2 ou 3.",
@@ -436,7 +441,8 @@ const PROCEDURES = {
   },
 };
 
-/** Les procédures de la grande section, dites avec les doigts : elles remplacent les communes pour ce niveau. */
+/** Les procédures de la grande section, dites avec les doigts : elles remplacent les communes pour ce niveau.
+ *  @type {Record<string, Procedure>} */
 const PROCEDURES_GS = {
   petitplus: {
     regarde: "J'ajoute un petit nombre.",
@@ -495,6 +501,9 @@ const PROCEDURES_GS = {
  *  @param {string} niveau GS, CP, CE1, CE2, CM1 ou CM2
  *  @returns {Object|null} { regarde, dire, etapes: [[calcul, mot]], attention, note, dessin, autre, nom } */
 const procedureDe = (id, niveau) =>
-  (niveau === "GS" && PROCEDURES_GS[id]) || PROCEDURES[id] || PROCEDURES_BO[id] || null;
+  (niveau === "GS" && PROCEDURES_GS[id]) ||
+  PROCEDURES[id] ||
+  /** @type {Record<string, Procedure>} */ (PROCEDURES_BO)[id] ||
+  null;
 
 export { procedureDe };

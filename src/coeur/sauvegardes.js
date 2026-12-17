@@ -5,16 +5,16 @@
    Données : écrit le sous-dossier « sauvegardes » du dossier de la classe et les préférences « derniereSauvegarde » et
      « sauvegardeDocuments ».
    Accroches : déclare une action au registre (coeur/actions.js). */
+import { Actions } from "./actions.js";
 import { montrerReglages } from "./application.js";
-import { esc } from "./page.js";
-import { maintenant, texteDeLaDate } from "./temps.js";
-import { toast } from "./messages.js";
+import { Dialogue } from "./dialogues.js";
 import { Empreinte } from "./empreinte.js";
 import { JournalErreurs } from "./journal-erreurs.js";
-import { CHEMINS, Dossier, HorsLigne, Store } from "./stockage.js";
+import { toast } from "./messages.js";
+import { esc } from "./page.js";
 import { Prefs } from "./preferences.js";
-import { Actions } from "./actions.js";
-import { Dialogue } from "./dialogues.js";
+import { CHEMINS, Dossier, HorsLigne, Store } from "./stockage.js";
+import { maintenant, texteDeLaDate } from "./temps.js";
 
 /** Les sauvegardes du dossier de la classe : faire, liste, libelle, restaurer ; une par semaine, les 8 dernières gardées. */
 const Sauvegarde = {

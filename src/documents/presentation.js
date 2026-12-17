@@ -12,10 +12,10 @@
    Pourquoi ainsi : dans l'application de bureau, la fenêtre passe aussi en plein écran (AppliBureau.pleinEcran) et en
      ressort à la fermeture, sauf si elle y était déjà.
    Boucle admise avec documents.js et fenetre-document.js : voir documents.js. */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
 import { libelleDocument } from "./documents.js";
 
@@ -277,7 +277,7 @@ const Presentation = {
     try {
       const resultat = await this.rendu(n);
       if (jeton !== this._jeton || !this.actif) return;
-      const toile = $(".presentationToile", ecran),
+      const toile = /** @type {HTMLCanvasElement} */ ($(".presentationToile", ecran)),
         x = toile.getContext("2d");
       toile.width = resultat.toile.width;
       toile.height = resultat.toile.height;
@@ -328,7 +328,7 @@ const Presentation = {
           const pagePdf = await pdf.getPage(i),
             vueUnitaire = pagePdf.getViewport({ scale: 1 }),
             vueMiniature = pagePdf.getViewport({ scale: 160 / vueUnitaire.width }),
-            toile = zoneMiniatures.querySelector(`[data-n="${i}"] canvas`);
+            toile = /** @type {HTMLCanvasElement | null} */ (zoneMiniatures.querySelector(`[data-n="${i}"] canvas`));
           if (!toile) return;
           toile.width = Math.floor(vueMiniature.width);
           toile.height = Math.floor(vueMiniature.height);

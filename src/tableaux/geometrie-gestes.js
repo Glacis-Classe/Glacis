@@ -7,8 +7,8 @@
      enfermées les unes dans les autres. Chaque surface a son état (E : le geste en cours, la molette), comme avant ; ces
      membres sont ajoutés à Geometrie par declarerPartie, comme les autres objets écrits en plusieurs fichiers. */
 import { $, html } from "../coeur/page.js";
-import { Tableau } from "./tableaux.js";
 import { Geometrie } from "./geometrie.js";
+import { Tableau } from "./tableaux.js";
 
 /** Les gestes sur la surface de la Géométrie (membres de Geometrie). */
 Geometrie.declarerPartie({

@@ -11,8 +11,8 @@
      sert pour découper en pages (FenDoc.paginerWord). Restructuration : la lecture était une seule fonction de
      156 lignes dans journee/visualisation.js ; chaque partie du document (image, texte, paragraphe, tableau) a sa
      fonction, qui reçoit le fichier ouvert (W : le zip et les liens des images). */
-import { esc } from "../coeur/page.js";
 import { attributWord, enfantsCorps, enfantWord, liensWord, ouvrirWord } from "../coeur/fichiers-word.js";
+import { esc } from "../coeur/page.js";
 
 const WORD_R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const WORD_SURLIGNAGE = {
@@ -38,7 +38,7 @@ const WORD_SURLIGNAGE = {
 function adresseData(fichier) {
   return new Promise((reussite, echec) => {
     const lecteur = new FileReader();
-    lecteur.onload = () => reussite(lecteur.result);
+    lecteur.onload = () => reussite(/** @type {string} */ (lecteur.result));
     lecteur.onerror = () => echec(lecteur.error);
     lecteur.readAsDataURL(fichier);
   });

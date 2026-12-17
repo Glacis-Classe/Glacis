@@ -8,12 +8,12 @@
    Accroches : écoute « tableau:rendu » et « rituels:rendu ».
    Pourquoi ainsi : ongletsDeuxRangs habille chaque onglet (habillerOnglet) et pose le cadre repliable des Rituels
      (cadreReglagesRituels). */
-import { Crochets } from "./crochets.js";
-import { $, el } from "./page.js";
-import { ICONES, svg } from "./icones.js";
-import { reglagesDeVue } from "./vues.js";
-import { Mouv } from "./animations.js";
 import { AccesRapides } from "./acces-rapides.js";
+import { Mouv } from "./animations.js";
+import { Crochets } from "./crochets.js";
+import { ICONES, svg } from "./icones.js";
+import { $, el } from "./page.js";
+import { reglagesDeVue } from "./vues.js";
 
 /** symbole de chaque onglet (famille d'icônes du 4 novembre 2026 ; les identifiants ne changent pas) */
 const ONG_IC = {

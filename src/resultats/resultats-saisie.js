@@ -7,14 +7,14 @@
      et « + Compétence libre » ouvrent banque et nouvelleLibre ; aucun événement.
    Pourquoi ainsi : sorti de resultats.js (plus de 1 000 lignes) ; chaque fenêtre est coupée en gabarit
      (le HTML), gestes (brancher…) et action, pour que chaque fonction tienne sur un écran. */
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
 import { $, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { eleves } from "../eleves/eleves-et-appel.js";
 import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
 import { PROG_TOUT, RES_NIV, RES_NIV_NOM } from "./programmes-niveaux.js";
-import { eleves } from "../eleves/eleves-et-appel.js";
 import { Resultats } from "./resultats.js";
 
 /* texte sans accents ni casse : pour chercher dans la banque des attendus */

@@ -8,17 +8,16 @@
 
    Pourquoi un outil plutôt qu'à la main : un import oublié ne se voit qu'à l'exécution (depuis le lot 13, esbuild fabrique
    le programme en suivant les import : un nom qui n'est pas importé n'existe pas dans le module) ; un import en trop
-   rendrait la lecture fausse, et l'ordre des import décide de l'ordre d'exécution dans une boucle (plus bas). Cet outil
-   garantit que les blocs sont justes et toujours écrits de la même façon.
+   rendrait la lecture fausse. Cet outil garantit que les blocs sont justes et toujours écrits de la même façon.
 
    Méthode : chaque module est lu sans ses import / export (build/modules-standard.mjs) par un analyseur JavaScript
    (acorn, eslint-scope, comme build/dependances.mjs). Un nom employé mais déclaré au premier niveau d'un autre module
    est importé de ce module ; un nom déclaré ici et employé par un autre module est exporté.
 
-   Forme écrite (la seule que la construction accepte, voir build/modules_standard.py) :
-   - les import juste après le premier commentaire du fichier (l'en-tête), un par module d'origine, rangés dans l'ordre
-     de build/modules.txt (ceux d'une même boucle entre eux par ordre alphabétique, voir plus bas), les noms par ordre
-     alphabétique ; une ligne vide après le bloc ;
+   Forme écrite (la seule que « --verifier » accepte, voir build/modules-standard.mjs) :
+   - les import juste après le premier commentaire du fichier (l'en-tête), un par module d'origine, rangés par ordre
+     alphabétique du chemin du module (depuis src/), les noms aussi par ordre alphabétique ; une ligne vide après le
+     bloc ;
    - un seul « export { … }; » à la fin, les noms dans l'ordre où le module les déclare ;
    - puis la mise en forme de Prettier (.prettierrc.json).
 
@@ -33,7 +32,6 @@ import * as acorn from "acorn";
 import { analyze } from "eslint-scope";
 import * as prettier from "prettier";
 import { sansImportExport } from "./modules-standard.mjs";
-import { boucles } from "./boucles.mjs";
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MODULES = fs
@@ -62,7 +60,6 @@ function analyser(m) {
 const A = Object.fromEntries(MODULES.map(m => [m, analyser(m)]));
 const proprio = {};
 for (const m of MODULES) for (const n of A[m].decl.keys()) proprio[n] = m;
-const rang = Object.fromEntries(MODULES.map((m, i) => [m, i]));
 
 const exporte = Object.fromEntries(MODULES.map(m => [m, new Set()]));
 const importe = {};
@@ -91,16 +88,9 @@ for (const nom of fichiersDeTest) {
       if (A[origine].decl.has(importeParLeTest)) exporte[origine].add(importeParLeTest);
   }
 }
-/* Rangement des import : dans l'ordre de build/modules.txt ; les modules d'une même boucle, entre eux, par ordre
-   alphabétique. Pourquoi : esbuild (lot 13) exécute les modules d'une boucle en suivant leurs import dans l'ordre où
-   ils sont écrits ; si cet ordre dépendait de la liste, l'ordre d'exécution et la liste se changeraient l'un l'autre
-   sans fin. Ainsi, un module d'une boucle a pour rang celui du premier module de sa boucle dans la liste. */
-const boucleDe = new Map();
-for (const b of boucles(MODULES, new Map(MODULES.map(m => [m, importe[m].map(([o]) => o)]))))
-  for (const x of b) boucleDe.set(x, b);
-const rangTri = o => (boucleDe.has(o) ? Math.min(...boucleDe.get(o).map(x => rang[x])) : rang[o]);
-for (const m of MODULES)
-  importe[m].sort((a, b) => rangTri(a[0]) - rangTri(b[0]) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+/* Rangement des import : par ordre alphabétique du module d'origine. L'ordre où esbuild exécute les modules en découle
+   (build/fabriquer.mjs), sans qu'aucun module ne doive en dépendre. */
+for (const m of MODULES) importe[m].sort(([premier], [second]) => (premier < second ? -1 : premier > second ? 1 : 0));
 
 const chemin = (de, vers) => {
   const r = path.posix.relative(path.posix.dirname(de), vers);

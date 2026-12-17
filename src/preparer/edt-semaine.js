@@ -13,15 +13,17 @@
    Données : lit l'emploi du temps (Store « edt ») et les jours préparés (planComplet) ; copie un jour par
      EdtDonnees.ecrireEdt ou CJ.enregistrerPlan.
    Accroches : aucune. */
-import { $, html } from "../coeur/page.js";
-import { dateTexte, JOURS, majuscule, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Code } from "../coeur/code-protection.js";
 import { ajouterJours, Calendrier, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, JOURS, majuscule, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { CahierJournal } from "../journee/cahier-journal.js";
+import { couleur } from "../journee/deroule.js";
 import {
   assurerIdsCreneaux,
   creneaux,
@@ -31,10 +33,8 @@ import {
   planDuJour,
   typesActivites,
 } from "../journee/edt-modele.js";
-import { couleur } from "../journee/deroule.js";
-import { CahierJournal } from "../journee/cahier-journal.js";
-import { Preparer } from "./preparer.js";
 import { Annuler } from "./annuler.js";
+import { Preparer } from "./preparer.js";
 
 /* une case à cocher de la fenêtre de copie : le jour et sa précision */
 function caseDeJourHtml(option) {
@@ -101,7 +101,7 @@ const EdtSemaine = {
       figeage => message + (figeage?.ajd ? " La journée d'aujourd'hui, déjà commencée, garde son déroulé." : "")
     );
   },
-  /** Copie la journée préparée d (ou l'emploi du temps de ce jour) vers d'autres jours de la semaine. @param {Date} d */
+  /** Copie la journée préparée de la date (ou l'emploi du temps de ce jour) vers d'autres jours de la semaine. @param {Date} date */
   async copierJour(date) {
     const src = planComplet(date) || [],
       lundi = Preparer.lundi || lundiDe(date),
@@ -158,7 +158,7 @@ const EdtSemaine = {
   matieres() {
     return Object.entries(typesActivites()).filter(([cle]) => !["pause", "rituel"].includes(cle));
   },
-  /** La puce « → matière » d'un rituel rattaché. @param {object} s @returns {string} */
+  /** La puce « → matière » d'un rituel rattaché. @param {{type: string, compte?: string}} creneau @returns {string} */
   puce(creneau) {
     if (creneau.type !== "rituel") return "";
     const k = creneau.compte && typesActivites()[creneau.compte] ? creneau.compte : "";
@@ -175,7 +175,7 @@ choisir"${k ? html` style="--c:${couleur(k)}"` : ""}>${k ? html`→ ${typesActiv
    *  @param {object[][]} jours les activités de chaque jour @returns {{niv: string[], T: Object<string, Object<string, number>>}} */
   totaux(jours) {
     const niveau = coursDouble() ? niveauxClasse() : [""],
-      totaux = {};
+      totaux = /** @type {Object<string, Object<string, number>>} */ ({});
     for (const creneauxJour of jours) {
       for (const n of niveau) {
         /* activités qui concernent ce niveau ; dans une même plage, une activité « en parallèle » ne compte pas en plus */
@@ -196,7 +196,7 @@ choisir"${k ? html` style="--c:${couleur(k)}"` : ""}>${k ? html`→ ${typesActiv
     }
     return { niv: niveau, T: totaux };
   },
-  /** Une durée lisible (« 1 h 05 », « 40 min »). @param {number} m minutes @returns {string} */
+  /** Une durée lisible (« 1 h 05 », « 40 min »). @param {number} minutes minutes @returns {string} */
   duree(minutes) {
     const h = Math.floor(minutes / 60),
       reste = Math.round(minutes % 60);

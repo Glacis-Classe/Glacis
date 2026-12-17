@@ -9,12 +9,12 @@
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
 import { $, html } from "../coeur/page.js";
-import { ritPalier } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
-import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
-import { RitSerie } from "./serie-de-cartes.js";
-import { RitProgression, ritSerieFluence } from "./progression.js";
 import { RitCartes } from "./cartes-des-rituels.js";
+import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
+import { RitProgression, ritSerieFluence } from "./progression.js";
+import { ritPalier } from "./rituels-multi-niveaux.js";
+import { RitSerie } from "./serie-de-cartes.js";
 
 /** Les tâches de fluence offertes à un niveau : addition seule en GS, avec les procédures en CP, avec la multiplication au-delà.
  *  @param {string} niveau @returns {string[]} */
@@ -24,8 +24,8 @@ const tachesDuNiveau = niveau => {
 };
 /** Le rituel de fluence en calcul : égalités à trou en temps limité ou non, sur des faits déjà enseignés. */
 const RitFluence = {
-  preparer(...suite) {
-    return RitProgression.sousLimite(() => this.preparerSerie(...suite));
+  preparer() {
+    return RitProgression.sousLimite(() => this.preparerSerie());
   },
   VALEURS: [8, 10, 12, 16, 20, 24],
   /* nombre d'égalités (socle commun, 24 par défaut) ; avec aide, la moitié (au moins 4) */

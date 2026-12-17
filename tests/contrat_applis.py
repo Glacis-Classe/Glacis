@@ -1,8 +1,8 @@
-"""Contrat d'appli : sur une COPIE du dépôt, la page se construit sans un dossier
-d'appli (Explorer › Applis ne montre plus qu'une appli, qui s'ouvre) ; avec un dossier d'appli minimal ajouté, l'appli
-apparaît, s'ouvre et enregistre ses données par le pont, SANS UNE LIGNE modifiée dans le reste de src/ (empreinte de chaque
-fichier comparée à celle du dépôt) ; la construction refuse un module qui cite une appli, une fiche incomplète, une appli
-qui en ouvre une autre. Le dépôt lui-même n'est jamais touché."""
+"""Contrat d'appli : sur une COPIE du dépôt, la page se construit sans une appli de l'atelier
+(Explorer › Applis ne montre plus que les autres, qui s'ouvrent) ; avec une appli minimale ajoutée à l'atelier (sa fiche,
+son icône, sa page et son construire.py), l'appli apparaît, s'ouvre et enregistre ses données par le pont, SANS UNE LIGNE
+modifiée dans src/ (empreinte de chaque fichier comparée à celle du dépôt) ; la construction refuse un module qui cite
+une appli, une fiche incomplète, une appli qui en ouvre une autre. Le dépôt lui-même n'est jamais touché."""
 
 import asyncio, hashlib, os, pathlib, shutil, subprocess, sys, tempfile
 from playwright.async_api import async_playwright
@@ -34,14 +34,20 @@ PAGE = """<!doctype html><meta charset="utf-8"><title>Essai du contrat</title>
 })();
 </script>
 """
-DOSSIERS = ("src", "build", "vendor", "themes", "config")
+DOSSIERS = ("src", "build", "vendor", "themes", "config", "atelier-applis")
+# le construire.py de l'appli minimale : il recopie sa page modèle là où l'atelier range les pages construites
+CONSTRUIRE = """import pathlib
+ICI = pathlib.Path(__file__).resolve().parent
+page = (ICI / "page.html").read_text(encoding="utf-8")
+(ICI.parent.parent / "essai-contrat" / "index.html").write_text(page, encoding="utf-8")
+"""
 
 
 def copie(dest):
     """une copie du dépôt, assez pour construire la page (node_modules : lien vers celui du dépôt)"""
     for dossier in DOSSIERS:
         shutil.copytree(RACINE / dossier, dest / dossier, ignore=shutil.ignore_patterns("__pycache__"))
-    for fichier in ("LICENSE", "package.json", "pyproject.toml"):
+    for fichier in ("LICENSE", "package.json", "pyproject.toml", ".prettierrc.json"):
         shutil.copy(RACINE / fichier, dest / fichier)
     os.symlink(RACINE / "node_modules", dest / "node_modules")
 
@@ -54,22 +60,25 @@ def construire(dest):
     return execution.returncode, execution.stdout + execution.stderr
 
 
-def empreintes(src, sauf=""):
-    """{chemin relatif : empreinte} de tous les fichiers de src/ (sauf un dossier d'appli)"""
+def empreintes(src):
+    """{chemin relatif : empreinte} de tous les fichiers de src/"""
     return {
         str(fichier.relative_to(src)): hashlib.sha256(fichier.read_bytes()).hexdigest()
         for fichier in sorted(src.rglob("*"))
-        if fichier.is_file() and not (sauf and fichier.relative_to(src).as_posix().startswith(sauf))
+        if fichier.is_file()
     }
 
 
 def ajouter(dest, fiche=FICHE, page=PAGE):
-    """Ajoute dans la copie du dépôt un dossier d'appli minimal (fiche et page) pour l'essai du contrat."""
-    dossier_appli = dest / "src/applis/integrees/essai-contrat"
+    """Ajoute à l'atelier de la copie du dépôt une appli minimale (fiche, icône, page et construction) pour l'essai."""
+    dossier_appli = dest / "atelier-applis/essai-contrat"
     dossier_appli.mkdir()
     (dossier_appli / "appli.json").write_text(fiche, encoding="utf-8")
     (dossier_appli / "icone.svg").write_text(ICONE, encoding="utf-8")
-    (dossier_appli / "index.html").write_text(page, encoding="utf-8")
+    sources = dest / "atelier-applis/_sources/essai-contrat"
+    sources.mkdir()
+    (sources / "page.html").write_text(page, encoding="utf-8")
+    (sources / "construire.py").write_text(CONSTRUIRE, encoding="utf-8")
 
 
 async def explorer(navigateur, dest):
@@ -101,13 +110,14 @@ async def controler_etat_de_depart(base, navigateur, n, page):
         f"la copie montre les quatre applis intégrées : {n}",
     )
     await page.context.close()
-    # ---------- retrait : on supprime un dossier d'appli, rien d'autre ----------
+    # ---------- retrait : on supprime une appli de l'atelier (sources et fiche), rien d'autre ----------
     copie_retrait = base / "retrait"
     copie_retrait.mkdir()
     copie(copie_retrait)
-    shutil.rmtree(copie_retrait / "src/applis/integrees/labo-signes")
+    shutil.rmtree(copie_retrait / "atelier-applis/_sources/labo-signes")
+    shutil.rmtree(copie_retrait / "atelier-applis/labo-signes")
     code, sortie = construire(copie_retrait)
-    verifier(code == 0, f"la page se construit sans le dossier « labo-signes » : {sortie[-300:]}")
+    verifier(code == 0, f"la page se construit sans l'appli « labo-signes » : {sortie[-300:]}")
     n, page, erreurs = await explorer(navigateur, copie_retrait)
     verifier(
         n == ["Échecs", "La dizaine cachée", "Les sons"],
@@ -121,21 +131,19 @@ async def controler_etat_de_depart(base, navigateur, n, page):
     verifier(erreurs == [], f"aucune erreur JavaScript après le retrait : {erreurs[:2]}")
     await page.context.close()
     verifier(
-        empreintes(copie_retrait / "src", "applis/integrees/labo-signes")
-        == empreintes(RACINE / "src", "applis/integrees/labo-signes"),
-        "le retrait ne modifie aucun autre fichier de src/",
+        empreintes(copie_retrait / "src") == empreintes(RACINE / "src"), "le retrait ne modifie aucun fichier de src/"
     )
 
 
 async def controler_ajout_d_une_appli(base, navigateur):
-    """Ajout d'un dossier minimal : aucune autre ligne modifiée, la page se construit avec la nouvelle appli."""
-    # ---------- ajout : un dossier minimal, aucune autre ligne modifiée ----------
+    """Ajout d'une appli minimale à l'atelier : aucune ligne de src/ modifiée, la page se construit avec elle."""
+    # ---------- ajout : une appli minimale dans l'atelier, aucune ligne de src/ modifiée ----------
     copie_ajout = base / "ajout"
     copie_ajout.mkdir()
     copie(copie_ajout)
     ajouter(copie_ajout)
     code, sortie = construire(copie_ajout)
-    verifier(code == 0, f"la page se construit avec le dossier ajouté : {sortie[-400:]}")
+    verifier(code == 0, f"la page se construit avec l'appli ajoutée : {sortie[-400:]}")
     n, page, erreurs = await explorer(navigateur, copie_ajout)
     verifier(
         n == ["Échecs", "Essai du contrat", "La dizaine cachée", "Labo des signes", "Les sons"],
@@ -151,10 +159,7 @@ async def controler_ajout_d_une_appli(base, navigateur):
     )
     verifier(erreurs == [], f"aucune erreur JavaScript après l'ajout : {erreurs[:2]}")
     await page.context.close()
-    verifier(
-        empreintes(copie_ajout / "src", "applis/integrees/essai-contrat") == empreintes(RACINE / "src"),
-        "l'ajout ne modifie aucune ligne du reste de src/",
-    )
+    verifier(empreintes(copie_ajout / "src") == empreintes(RACINE / "src"), "l'ajout ne modifie aucune ligne de src/")
     await navigateur.close()
 
 

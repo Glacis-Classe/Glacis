@@ -1,5 +1,5 @@
 {
-  "name": "ma-classe-geo",
+  "name": "glacis-geo",
   "private": true,
   "description": "Préparation des fonds de carte (vendor/geo/cartes.json) et du module de projection (vendor/geo/geo.min.js)",
   "scripts": {

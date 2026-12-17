@@ -22,25 +22,25 @@
    Pourquoi ainsi : le module a été coupé (1 195 lignes de code) : la saisie est partie dans
      resultats-saisie.js, et le lien vers le classeur Excel est inversé (resultats-excel.js s'inscrit ici, ce module
      ne l'emploie plus). */
-import { modeRestreint } from "../coeur/edition.js";
-import { declarerVisite, placerVisite } from "../coeur/visites.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { EnLigne } from "../coeur/en-ligne.js";
-import { afficherVue, declarerVue } from "../coeur/vues.js";
-import { A4 } from "../documents/fiche-a4.js";
-import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
-import { RES_NIV } from "./programmes-niveaux.js";
-import { Lanceur } from "../coeur/lanceur.js";
 import { AccesRapides } from "../coeur/acces-rapides.js";
-import { ongletsDansLaBarre } from "../coeur/onglets.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
 import { Code } from "../coeur/code-protection.js";
+import { modeRestreint } from "../coeur/edition.js";
+import { EnLigne } from "../coeur/en-ligne.js";
+import { svg } from "../coeur/icones.js";
+import { Lanceur } from "../coeur/lanceur.js";
+import { ongletsDansLaBarre } from "../coeur/onglets.js";
+import { $, el, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
+import { declarerVisite, placerVisite } from "../coeur/visites.js";
+import { afficherVue, declarerVue } from "../coeur/vues.js";
+import { A4 } from "../documents/fiche-a4.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { bullesResultats } from "./aide.js";
+import { PROG_PAR_ID, RES_DISC } from "./programme-cp.js";
+import { RES_NIV } from "./programmes-niveaux.js";
 
 declarerDonnee("resultats", "resultats/resultats.json", {
   competences: [],
@@ -196,7 +196,7 @@ function cssImpressionBilan(codes) {
 
 /** L'onglet Résultats : compétences, évaluations, appréciations, bilan. Les parties écrites ailleurs s'y ajoutent par `Resultats.declarerPartie`. */
 const Resultats = {
-  /** L'écran de Résultats affiché (« saisie », « appreciations », « bilan ») ; ne redessine rien. @param {string} v */
+  /** L'écran de Résultats affiché (« saisie », « appreciations », « bilan ») ; ne redessine rien. @param {string} nomVue */
   choisirVue(nomVue) {
     this.vue = nomVue;
   },
@@ -228,7 +228,7 @@ const Resultats = {
     return (this.donneesEnMemoire ||= structuredClone(Store.get("resultats")));
   },
   /** Enregistre les résultats (resultats/resultats.json) tout de suite : seul point d'écriture de ce fichier ; le
-   *  classeur lié (resultats/resultats-excel.js) et la configuration de la classe y passent. @param {object} d */
+   *  classeur lié (resultats/resultats-excel.js) et la configuration de la classe y passent. @param {object} donnees */
   enregistrer(donnees) {
     Store.set("resultats", donnees);
   },

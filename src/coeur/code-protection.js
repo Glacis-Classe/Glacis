@@ -11,16 +11,16 @@
      plus longtemps (30 s, 1 min, 2 min… jusqu'à 15 min) ; l'attente tient même si la page est rechargée. Le message
      d'échec ne dit plus comment retirer le code : la marche à suivre est dans Réglages › Code de protection.
    Accroches : Cadence (reverrouillage après 30 minutes sans activité). */
-import { MC } from "./edition.js";
 import { Cadence } from "./cadence.js";
-import { $ } from "./page.js";
-import { toast } from "./messages.js";
+import { Dialogue } from "./dialogues.js";
+import { MC } from "./edition.js";
 import { Empreinte } from "./empreinte.js";
 import { JournalErreurs } from "./journal-erreurs.js";
-import { Prefs } from "./preferences.js";
-import { Dialogue } from "./dialogues.js";
-import { rendreVueActuelle, vueProtegee } from "./vues.js";
+import { toast } from "./messages.js";
+import { $ } from "./page.js";
 import { Panneaux } from "./panneaux.js";
+import { Prefs } from "./preferences.js";
+import { rendreVueActuelle, vueProtegee } from "./vues.js";
 
 /** Attente après des codes faux : `series` (séries de 3 codes faux de suite) et `jusqua` (fin de l'attente, en ms). */
 const AttenteCode = {

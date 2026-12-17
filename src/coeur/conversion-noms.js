@@ -10,9 +10,9 @@
      donnée déjà convertie (idempotente), et un poste resté sur un ancien essai peut réécrire avec les anciens noms un
      fichier déjà converti. La marque « versionDesNoms » posée dans une donnée convertie dit seulement quelle table l'a
      convertie (trace lisible). Une propriété que la table ne connaît pas est gardée telle quelle. */
-import { maintenant, texteDeLaDate } from "./temps.js";
-import { NOMS_DES_FORMATS } from "./noms-des-formats.js";
 import { Empreinte } from "./empreinte.js";
+import { NOMS_DES_FORMATS } from "./noms-des-formats.js";
+import { maintenant, texteDeLaDate } from "./temps.js";
 
 /** Le nom de la marque posée à la racine d'une donnée convertie. */
 const MARQUE = "versionDesNoms";

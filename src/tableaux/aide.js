@@ -11,6 +11,7 @@ const COMMUN_BAS = [
   ["#tbLevre", "Les outils du tableau : tire la languette pour les ouvrir."],
 ];
 
+/** @type {Record<string, [string, string][]>} */
 const BULLES = {
   blanc: [
     [

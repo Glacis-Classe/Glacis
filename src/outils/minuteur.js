@@ -6,17 +6,17 @@
      PREFS_DEFAUT.minuteur).
    Accroches : écoute « edt:change » (libellés automatiques) ; déclare la pastille du dock tant qu'il marche
      (Lanceur.declarerPastille). */
-import { Crochets } from "../coeur/crochets.js";
 import { activiteEnCours, demarre } from "../coeur/application.js";
-import { $, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
+import { Crochets } from "../coeur/crochets.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { PREFS_DEFAUT } from "../coeur/stockage.js";
+import { Lanceur } from "../coeur/lanceur.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { son, SON_ALERTE, SON_FIN } from "../coeur/son-et-ecran.js";
-import { Lanceur } from "../coeur/lanceur.js";
-import { Panneaux } from "../coeur/panneaux.js";
+import { PREFS_DEFAUT } from "../coeur/stockage.js";
 
 const MIN_MINUTEUR = 30000; // durée minimale : 30 s
 const MAX_MINUTEUR = 120 * 60000; // durée maximale : 2 h

@@ -6,15 +6,15 @@
    Données : lit et écrit prefs.rituels.verrous (les séries gardées, par ritPrefs et ritRegler) ; les séries tirées ne vivent qu'en mémoire (RitMemo.mem).
    Accroches : aucune.
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
+import { Dialogue } from "../coeur/dialogues.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, esc, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { ritPrefs, ritRegler } from "./rituels.js";
-import { RitPdf } from "./pdf.js";
 import { RitCommandes } from "./commandes.js";
-import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 import { Rituels } from "./onglet-rituels.js";
+import { RitPdf } from "./pdf.js";
+import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { ritPrefs, ritRegler } from "./rituels.js";
 
 /** La mémoire des séries des rituels : la série tirée reste la même quand on change d'onglet ; « Garder » la verrouille, même après fermeture. */
 const RitMemo = {
@@ -150,6 +150,9 @@ function ritImprimer(info) {
   attente.pdf = RitPdf.produire(ritImprimer.dernier, info.titre);
   attente.pdf.catch(() => {});
 }
+/** Le document du cadre caché que `ritPreparerFiche` vient de remplir et que `RitPdf.produire` convertit en PDF.
+ *  @type {Document | null | undefined} */
+ritImprimer.dernier = undefined;
 /** Prépare la fiche dans un cadre caché (polices de l'appli comprises) et lance l'impression, sauf pour un PDF. */
 function ritPreparerFiche({ titre, html: corpsHtml, css = "", page = "A4 portrait" }) {
   const polices = [...document.styleSheets]

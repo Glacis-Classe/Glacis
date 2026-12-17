@@ -8,9 +8,9 @@
    Pourquoi ainsi : sorti de actions.js, sans rien changer : la saisie d'une ligne
      (editerBulleLigne, 91 lignes) et la bulle (rendreBulle, 82 lignes) sont coupées en fin de saisie, touches, coin de
      taille. Membres ajoutés à Tableau par declarerPartie. */
-import { $, el, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
+import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 
 /** réglure des bulles d'écriture du Tableau blanc (options du haut), comme sur le tableau avec lignages */

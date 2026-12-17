@@ -23,7 +23,7 @@ const RES_DISC = [
   { k: "arts", n: "Arts", couleur: "#b9770e" },
   { k: "autre", n: "Autre", couleur: "#6c7a89" },
 ];
-/* [discipline, domaine, [[id, texte], …]] */
+/** Les attendus de départ : [discipline, domaine, [[id, texte], …]]. @type {Array<[string, string, Array<[string, string]>]>} */
 const PROG_CP_SRC = [
   [
     "francais",
@@ -492,7 +492,9 @@ const PROG_CP_SRC = [
     ],
   ],
 ];
-/** Les attendus du programme de CP : `{ id, d (discipline), dom (domaine), t (texte) }`. */
+/** Un attendu du programme : son identifiant stable, sa discipline, son domaine, son texte et, une fois rangé par
+ *  niveau, le niveau (`n`). @typedef {{id: string, discipline: string, dom: string, titre: string, n?: string}} Attendu */
+/** Les attendus du programme de CP : `{ id, discipline, dom (domaine), titre (texte) }`. @type {Attendu[]} */
 const PROG_CP = PROG_CP_SRC.flatMap(([discipline, dom, items]) =>
   items.map(([id, titre]) => ({ id, discipline, dom, titre: titre }))
 );
@@ -500,7 +502,7 @@ const PROG_CP = PROG_CP_SRC.flatMap(([discipline, dom, items]) =>
 const PROG_PAR_ID = Object.fromEntries(PROG_CP.map(x => [x.id, x]));
 
 /** Les programmes des autres niveaux s'ajoutent à l'index (resultats/programmes-niveaux.js, qui les déclare
- *  ici). @param {Array<{id: string}>} liste */
+ *  ici). @param {Attendu[]} liste */
 function declarerProgrammes(liste) {
   liste.forEach(objectif => (PROG_PAR_ID[objectif.id] = objectif));
 }

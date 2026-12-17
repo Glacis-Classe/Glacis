@@ -13,35 +13,35 @@
    Accroches : écoute « panneau:fermeture », « dossier:branche », « dossier:recharge », « rafraichir », « edt:change »,
      « vue:affichee », « tableau:rendu », « rituels:rendu », « panneau:ouvert » ; signale « action:… » et
      « action:annuler » ; Cadence.chaque(60) recalcule la pastille. */
-import { DEMO } from "../coeur/edition.js";
-import { Crochets } from "../coeur/crochets.js";
+import { AideAssistant } from "./assistant-tutoriels.js";
+import { Demonstration } from "./demonstration.js";
+import { Recherche } from "./recherche.js";
+import { ouvrirRubriqueReglages } from "./reglages.js";
+import { Tour } from "./visites-guidees.js";
+import { dateDuTexte } from "../calendrier/calendrier.js";
+import { AccesRapides } from "../coeur/acces-rapides.js";
+import { Actions } from "../coeur/actions.js";
+import { Mouv } from "../coeur/animations.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, heureTexte, maintenant, majuscule } from "../coeur/temps.js";
+import { Code } from "../coeur/code-protection.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DEMO } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Dossier, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Actions } from "../coeur/actions.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Mouv } from "../coeur/animations.js";
-import { AccesRapides } from "../coeur/acces-rapides.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
-import { dateDuTexte } from "../calendrier/calendrier.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Dossier, Store } from "../coeur/stockage.js";
+import { dateTexte, heureTexte, maintenant, majuscule } from "../coeur/temps.js";
 import { Presentation } from "../documents/presentation.js";
-import { Apercu } from "../journee/deroule.js";
 import { Appel } from "../eleves/appel.js";
 import { PanneauAppel } from "../eleves/panneau-eleves.js";
-import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { Rappels } from "../entete/rappels.js";
+import { Apercu } from "../journee/deroule.js";
 import { Preparer } from "../preparer/preparer.js";
-import { Demonstration } from "./demonstration.js";
-import { Tour } from "./visites-guidees.js";
-import { ouvrirRubriqueReglages } from "./reglages.js";
-import { Recherche } from "./recherche.js";
-import { AideAssistant } from "./assistant-tutoriels.js";
+import { Remplacant } from "../remplacant/mode-remplacant.js";
 
 /* une ligne du réglage « Ce que l'assistant peut faire » : l'action et ses modes possibles */
 function ligneDuReglageHtml(action) {
@@ -606,7 +606,7 @@ vos clics sont réels, rien n’est enregistré">${html.brut(svg("eleves"))} Cla
         (element.onclick = async () => {
           if (this._annulation) return;
           this._annulation = true;
-          element.disabled = true;
+          /** @type {HTMLButtonElement} */ (element).disabled = true;
           try {
             await Actions.annuler(element.dataset.asAnnuler);
           } catch (e) {

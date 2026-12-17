@@ -6,18 +6,18 @@
    Accroches : aucune ; ajoute ses boutons à ceux du tableau Lecture (Fluence.actionsLecture).
    Boucle admise avec lecture.js : la fluence est une partie du tableau Lecture (elle lit sa source et son curseur, la
      Lecture affiche ses boutons et lui passe ses touches) ; chacun emploie l'autre (règles du code, § 2). */
-import { $, el, esc, html } from "../coeur/page.js";
-import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { son } from "../coeur/son-et-ecran.js";
 import { dateDuTexte } from "../calendrier/calendrier.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { son } from "../coeur/son-et-ecran.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { badgeDuNiveau, coursDouble, eleves, niveauDe } from "../eleves/eleves-et-appel.js";
-import { Tableau } from "./tableaux.js";
 import { Minute } from "./lecture-syllabaire-minute.js";
 import { Lecture } from "./lecture.js";
+import { Tableau } from "./tableaux.js";
 
 declarerDonnee("fluence", "suivi/fluence.json", { mesures: [] });
 const REPERES_FLUENCE = {
@@ -242,7 +242,7 @@ const Fluence = {
       if (i < this.debut) return;
       this.erreurs.has(i) ? this.erreurs.delete(i) : this.erreurs.add(i);
       const n = $("#fluenceErreursNombre");
-      if (n) n.textContent = this.stats().err;
+      if (n) n.textContent = String(this.stats().err);
       if (this.etat === "res") this.rendre();
     } else {
       if (i < this.debut) return toast("Ce mot est avant le départ.", "warn");

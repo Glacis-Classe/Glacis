@@ -10,12 +10,12 @@
      qu'à une appli ouverte et seulement pour SON dossier « donnees » (chemins contrôlés par cheminSur).
    Pourquoi ainsi : une appli tourne dans un cadre à part ; elle ne touche pas au disque, elle demande à Glacis, qui vérifie
      d'où vient le message, le nom du dossier et la taille (MAX_OCTETS). Format des messages : docs/APPLIS.md. */
-import { VERSION_APPLI } from "../coeur/version.js";
+import { Applis } from "./applis.js";
 import { DOSSIER_NOM, MC } from "../coeur/edition.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Store } from "../coeur/stockage.js";
+import { VERSION_APPLI } from "../coeur/version.js";
 import { vue } from "../coeur/vues.js";
-import { Applis } from "./applis.js";
 
 /* les opérations du pont sur les fichiers de l'appli, et la méthode qui fait chacune */
 const OPERATIONS_DE_FICHIER = {

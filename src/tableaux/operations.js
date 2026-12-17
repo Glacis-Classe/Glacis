@@ -7,12 +7,12 @@
    Pourquoi ainsi : le calcul et ses étapes sont dans operations-posees.js, le matériel dessiné dans
      operations-illustration.js : ce module ne fait que les montrer. rendrePanneau() et
      options() sont coupés en gabarits (html…) et gestes (brancher…), au texte identique. */
-import { $, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
-import { Poser } from "./operations-posees.js";
 import { Illus } from "./operations-illustration.js";
+import { Poser } from "./operations-posees.js";
 import { Tableau } from "./tableaux.js";
 
 /** Les opérations posées du tableau Opérations (addition, soustraction, multiplication, division). */

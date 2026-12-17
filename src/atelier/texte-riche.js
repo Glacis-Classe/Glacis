@@ -251,9 +251,11 @@ const TexteRiche = {
   point(racine, k) {
     const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
     let position = 0,
+      /** @type {?Text} */
       x,
+      /** @type {?Text} */
       der = null;
-    while ((x = w.nextNode())) {
+    while ((x = /** @type {?Text} */ (w.nextNode()))) {
       if (k <= position + x.data.length) return [x, k - position];
       position += x.data.length;
       der = x;

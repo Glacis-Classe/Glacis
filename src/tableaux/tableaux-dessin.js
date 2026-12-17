@@ -6,10 +6,10 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de tableaux.js, sans rien changer ; membres ajoutés à Tableau par
      declarerPartie. */
-import { $, el, esc } from "../coeur/page.js";
 import { ICONES } from "../coeur/icones.js";
-import { Tableau } from "./tableaux.js";
+import { $, el, esc } from "../coeur/page.js";
 import { HistoTab } from "./historique.js";
+import { Tableau } from "./tableaux.js";
 
 /* le passage de la gomme : un point seul, ou un trait qui suit le geste */
 function traitDeGomme(pointsRelatifs) {

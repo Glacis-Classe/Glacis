@@ -25,6 +25,13 @@ garde ses réglages dans une section des préférences.
 | `table-multiplication.js` (+ `multiplication-baton.js`, `multiplication-tablette.js`) | la Table de multiplication, en trois modes |
 | `projecteur.js` | un faisceau qui assombrit l'écran autour de ce qu'on veut montrer |
 | `fleur-dessins.js` | les représentations d'un nombre, employées aussi par les rituels |
+| `navigateur-outils.d.ts` | décrit à TypeScript deux choses du navigateur (fenêtre flottante du minuteur, `select()` d'un champ) ; ne fabrique rien |
+
+## Les types
+
+Tous les modules de `outils/` sont lus par TypeScript (`jsconfig.json`, `npm run types`) : leurs commentaires JSDoc
+(`@param`, `@returns`, `@typedef`) disent ce qu'ils reçoivent et rendent, sans rien changer à la page. Mode souple :
+aucune erreur ; mode strict : les modules listés dans `build/typage-strict.txt` (un module listé n'en sort plus).
 
 ## Ce que ce dossier ne fait pas
 

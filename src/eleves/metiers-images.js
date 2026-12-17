@@ -15,8 +15,8 @@
    Pourquoi ainsi : un métier enregistré avec un ancien pictogramme continue de s'afficher ; les six pictogrammes des
    métiers du départ montrent d'office leur image (IMAGE_DU_PICTOGRAMME). Ces images n'entrent pas dans
    ICONES_ILLUSTREES : cette liste est celle du dock et d'Explorer. */
-import { svg } from "../coeur/icones.js";
 import { tuileIllustree } from "../coeur/icones-illustrees.js";
+import { svg } from "../coeur/icones.js";
 
 /** La palette des icônes illustrées de Glacis (ILLU_K), pour que les métiers aient les mêmes couleurs que le reste. */
 const PALETTE = {

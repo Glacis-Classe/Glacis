@@ -8,12 +8,12 @@
    Accroches : aucune ; écoute l'événement « securitypolicyviolation » du navigateur (repli des images de la monnaie).
    Pourquoi ainsi : un dessin par représentation (DESSINS_DIZ), pour qu'une nouvelle représentation s'ajoute sans
      toucher aux autres (dessinDiz() de 115 lignes coupé ainsi, au texte SVG identique). */
-import { $, el, html } from "../coeur/page.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
+import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { vue } from "../coeur/vues.js";
-import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { COULEURS_NUM, ORDRE_R, RANGS, Tableau } from "./tableaux.js";
 
 /** L'aspect de départ des boîtes de dix du tableau de numération (représentation, forme, couleurs). */
@@ -64,7 +64,7 @@ const COULEURS_BOITES = ["#d23b3b", "#2f6fd6", "#2a8f51", "#e0761e", "#7048c2", 
 const FONDS_BOITES = ["#ffffff", "#fff6d8", "#e9f1ff", "#e8f6ea", "#fdeaf1", "#f0ebfb"];
 /* Couleur d'un rang (u, d, c, m) : celle choisie pour ce rang (style.couleursDesRangs, 10 novembre 2026), sinon la couleur commune
    des versions précédentes (style.couleur). La 2ᵉ couleur du « 5 + 5 » (couleur2) reste commune aux unités et aux dizaines. */
-/** La couleur d'un rang (u, d, c, m) dans un style d'éléments. @param {object} st style (styleBoites) @param {string} r rang @returns {string} */
+/** La couleur d'un rang (u, d, c, m) dans un style d'éléments. @param {object} style style (styleBoites) @param {string} niveauRang rang @returns {string} */
 const couleurDuRang = (style, niveauRang) => style.couleursDesRangs?.[niveauRang] || style.couleur;
 /** Le style des éléments de numération (représentation, forme, couleurs, sens), d'après les réglages du tableau. @returns {object} */
 function styleBoites() {
@@ -191,7 +191,7 @@ const PATRON = {
 /* couleur de l'élément i d'une dizaine : st.coulsI (couleurs gardées des unités d'un paquet, tableaux/manipulation.js), sinon
    la couleur du rang, ou la 2ᵉ couleur pour les 5 suivantes (« Deux couleurs : 5 + 5 ») */
 const couleurElement = (style, i) => style.coulsI?.[i] || (style.cinq && i >= 5 ? style.couleur2 : style.couleur);
-/** Un jeton dessiné (forme du style), en texte SVG. @param {object} st style @param {number} k rang de l'élément dans
+/** Un jeton dessiné (forme du style), en texte SVG. @param {object} style style @param {number} k rang de l'élément dans
  *  la dizaine (pour sa couleur) @param {number} x @param {number} y @returns {string} */
 const jeton = (style, k, x, y) =>
   `<g transform="translate(${x} ${y})">${(FORMES_BOITES[style.forme] || FORMES_BOITES.rond).svg(couleurElement(style, k))}</g>`;
@@ -365,7 +365,7 @@ const DESSINS_DIZ = {
 };
 /* affiche d dizaines complètes et u unités dans la zone */
 /** Affiche d dizaines complètes et u unités dans la zone, à la taille qui la remplit. @param {HTMLElement} zone
- *  @param {number} d @param {number} u @param {object} [style] @param {object} [opts] max (taille de case), vide,
+ *  @param {number} nombreDiz @param {number} nombreUnites @param {object} [style] @param {object} [options] max (taille de case), vide,
  *  total, detail */
 function dizaines(zone, nombreDiz, nombreUnites, style = styleBoites(), options = {}) {
   // limites : de 0 à 10 dizaines, de 0 à 9 unités
@@ -422,8 +422,8 @@ function dizaines(zone, nombreDiz, nombreUnites, style = styleBoites(), options 
     const cote = Math.max(6, Math.min(best * 0.96, options.max || 110));
     cont.style.gap = espace * cote + "px";
     cont.querySelectorAll(".dizainesBoiteImage").forEach(element => {
-      element.style.width = element.dataset.w * cote + "px";
-      element.style.height = element.dataset.h * cote + "px";
+      element.style.width = +element.dataset.w * cote + "px";
+      element.style.height = +element.dataset.h * cote + "px";
     });
   });
 }
@@ -539,7 +539,7 @@ function dessinMillier(style, cells) {
 }
 /* affiche un nombre en blocs : une rangée par ordre (milliers, centaines, dizaines, unités) */
 /** Affiche un nombre en blocs (milliers, centaines, dizaines, unités) dans la zone. @param {HTMLElement} zone @param
- *  {{u: number, d: number, c: number, m: number}} ch chiffres @param {object} [style] @param {object} [opts] */
+ *  {{u: number, d: number, c: number, m: number}} chiffres les chiffres de chaque rang @param {object} [style] @param {object} [options] */
 function blocsNombre(zone, chiffres, style = styleBoites(), options = {}) {
   if (!chiffres.m && !chiffres.c) return dizaines(zone, chiffres.d, chiffres.u, style, options);
   const groupes = [];
@@ -610,8 +610,8 @@ function blocsNombre(zone, chiffres, style = styleBoites(), options = {}) {
     cont.style.gap = espace * echelle * 1.4 + "px";
     cont.querySelectorAll(".dizainesBoites").forEach(niveauRang => (niveauRang.style.gap = espace * echelle + "px"));
     cont.querySelectorAll(".dizainesBoiteImage").forEach(element => {
-      element.style.width = element.dataset.w * echelle + "px";
-      element.style.height = element.dataset.h * echelle + "px";
+      element.style.width = +element.dataset.w * echelle + "px";
+      element.style.height = +element.dataset.h * echelle + "px";
     });
   });
 }

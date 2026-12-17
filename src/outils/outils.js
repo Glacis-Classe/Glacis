@@ -6,18 +6,19 @@
      dock (Lanceur.declarerSource) ; tous les outils s'inscrivent dans OUTILS à leur chargement.
    Boucle admise avec outils-perso.js : la boîte à outils montre les outils de l'enseignant (OutilsPerso.liste,
      ouvrir, editer), qui la redessinent quand on en ajoute un ; les deux modules racontent la même grille. */
-import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
-import { iconeOutil, ICONES_ILLUSTREES } from "../coeur/icones-illustrees.js";
 import { Mouv } from "../coeur/animations.js";
+import { Crochets } from "../coeur/crochets.js";
+import { iconeOutil, ICONES_ILLUSTREES } from "../coeur/icones-illustrees.js";
+import { svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
 import { Minuteur } from "./minuteur.js";
 import { OutilsPerso } from "./outils-perso.js";
 
-/** La liste des outils proposés (id, nom, icône, description, `ouvrir`) : le minuteur d'abord, puis chaque module d'outil y inscrit le sien. */
+/** La liste des outils proposés (id, nom, icône, description, `ouvrir`) : le minuteur d'abord, puis chaque module d'outil y inscrit le sien.
+ * @type {{id: string, rang: number, nom: string, icone: string, desc: string, ouvrir: Function}[]} */
 const OUTILS = [
   {
     id: "minuteur",

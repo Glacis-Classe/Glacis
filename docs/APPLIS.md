@@ -10,17 +10,17 @@ protocole `appli` de `tauri/src-tauri/src/lib.rs`. Scénario : `tests/applis.py`
 
 ---
 
-> **Depuis le 20 novembre 2026, il n'y a plus de Store**. Les applis partagées sont **intégrées à la page** : un dossier de
-> `src/applis/integrees/` par appli (voir son `LISEZ-MOI.md`), rangé dans la page par `build/construire.py`
-> (`APPLIS_INTEGREES`). L'onglet **Applis** d'Explorer existe dans toutes les versions (navigateur, iPad, Remplaçant,
+> **Depuis le 20 novembre 2026, il n'y a plus de Store**. Les applis partagées sont **intégrées à la page** : chaque appli
+> de l'atelier (`atelier-applis/`) est construite à chaque fabrication dans `dist/applis/<id>/` (fiche, icône, page),
+> puis rangée dans la page par `build/construire.py` (`APPLIS_INTEGREES`). L'onglet **Applis** d'Explorer existe dans toutes les versions (navigateur, iPad, Remplaçant,
 > application Windows). Dans un navigateur, l'appli s'ouvre depuis la page (adresse `blob:`, cadre isolé, le pont glissé
 > dans sa page) ; dans l'application Windows, Glacis la dépose dans « Applis/<dossier> » (remplacée quand sa version
 > change, « donnees » jamais touché) et l'ouvre à l'adresse `appli://`. Sans dossier connecté, le pont garde les
 > fichiers de texte d'une appli intégrée dans le navigateur (`glacis-appli:<id>:<chemin>`). **Plusieurs applis peuvent
 > rester ouvertes** : chacune garde sa tuile sous « Explorer » dans le dock jusqu'à « Quitter ». Les applis posées à la
 > main dans « Glacis/Applis » (applis privées de l'auteur) restent lues par l'application Windows, comme avant.
-> **Mettre à jour une appli intégrée** : recopier son dossier construit depuis l'atelier des applis dans
-> `src/applis/integrees/<id>/` (version augmentée dans `appli.json`), puis publier Glacis.
+> **Mettre à jour une appli intégrée** : retoucher ses sources dans l'atelier (version augmentée dans `appli.json`) ;
+> la construction suivante de Glacis la reprend d'elle-même, puis publier Glacis.
 > Le § 5 ci-dessous (Store) ne décrit plus que l'histoire : le module du Store est retiré ; le catalogue
 > `applis.json` du site reste servi pour les versions installées avant.
 
@@ -128,12 +128,15 @@ Glacis gardent le même canevas**. Dans Glacis, une appli n'a **pas d'en-tête �
 
 Décision du 27 novembre 2026 : chaque appli suit le même canevas, et s'ajoute ou s'enlève sans refondre
 l'architecture de Glacis. Une appli livrée avec
-Glacis est **un dossier**, et rien d'autre.
+Glacis est **une appli de l'atelier**, et rien d'autre : ses sources dans `atelier-applis/_sources/<identifiant>/` (dont
+son `construire.py`, qui écrit la page d'un seul tenant), sa fiche et son icône dans `atelier-applis/<identifiant>/`.
+À chaque fabrication, `build/applis_atelier.py` construit chaque appli dans `dist/applis/<identifiant>/` (ignoré par
+Git ; refait seulement quand l'atelier change) : c'est ce dossier construit que Glacis range dans sa page.
 
 | Pour… | On fait… | On ne touche **à rien d'autre** |
 |---|---|---|
-| **ajouter** une appli | un dossier `src/applis/integrees/<identifiant>/` avec `appli.json`, `index.html`, `icone.svg` ; puis `python build/construire.py` | aucun module, aucune feuille de style, aucun test de `src/` ni de `build/` |
-| **retirer** une appli | supprimer son dossier ; puis `python build/construire.py` | idem : Explorer › Applis, le dock et le pont se règlent d'eux-mêmes |
+| **ajouter** une appli | ses sources et son `construire.py` dans `atelier-applis/_sources/<identifiant>/`, sa fiche `appli.json` et son icône dans `atelier-applis/<identifiant>/` ; puis `python build/construire.py` | aucun module, aucune feuille de style, aucun test de `src/` ni de `build/` |
+| **retirer** une appli | supprimer ses deux dossiers de l'atelier ; puis `python build/construire.py` | idem : Explorer › Applis, le dock et le pont se règlent d'eux-mêmes |
 
 - **L'identifiant est le nom du dossier** (minuscules, chiffres, tirets : `labo-signes`). Il nomme les données de l'appli
   (`Applis/<identifiant>/donnees/`, `glacis-appli:<identifiant>:…` dans le navigateur) : il ne change plus.
@@ -149,17 +152,24 @@ Glacis est **un dossier**, et rien d'autre.
 - **`index.html` d'un seul tenant** (styles, scripts, polices et images dans la page), qui charge le pont
   (`<script src="/_ma-classe/pont.js">`) et **déclare son en-tête** par le canevas commun (§ 2.2 : `MaClasse.barre`).
   Jamais de lien vers une autre appli : chaque appli tourne dans son cadre isolé et ne voit que ses données.
-- **Le cœur de Glacis ne connaît les applis que par le repérage des dossiers** (`applis_integrees()` de
+- **Le cœur de Glacis ne connaît les applis que par leurs dossiers construits** (`applis_integrees()` de
   `build/construire.py`, puis `Applis.lireApplis()`). Aucun module de `src/` ne cite un identifiant d'appli ; la seule
   ligne qui le ferait (le pictogramme générique `echecs` de `coeur/icones.js`, offert au choix d'une activité) est
   justifiée dans `build/contrat-applis-exceptions.txt`.
 - **Deux gardes, à chaque construction** (`build/contrat_applis.py`) : (1) fiche et page conformes à ce qui précède ;
   (2) aucune citation d'une appli hors de son dossier (liste d'exceptions justifiées, qui ne fait que diminuer).
-- **Scénario `contrat_applis`** : sur une copie du dépôt, la page se construit sans l'un des dossiers ; avec un dossier
-  minimal ajouté, l'appli apparaît, s'ouvre et écrit ses données, sans une ligne modifiée dans le reste de `src/`.
+- **Construites à chaque fabrication, jamais recopiées** (`build/applis_atelier.py`) : la page de chaque appli est
+  construite depuis l'atelier sur une copie temporaire (le dépôt n'est pas touché), mise en forme par Prettier (la page
+  que mesurent les cliquets de lisibilité), puis rangée avec sa fiche et son icône dans `dist/applis/<appli>/`. Une
+  empreinte de l'atelier (`dist/applis/.empreinte`) évite de tout refaire quand rien n'a changé ; une construction qui
+  échoue **arrête celle de Glacis** en nommant l'appli. Plus rien n'est à recopier : une retouche de l'atelier ne peut
+  pas être oubliée.
+- **Scénario `contrat_applis`** : sur une copie du dépôt, la page se construit sans l'une des applis de l'atelier ; avec
+  une appli minimale ajoutée à l'atelier, l'appli apparaît, s'ouvre et écrit ses données, sans une ligne modifiée dans
+  `src/`.
 - Les applis personnelles de l'auteur (lecture, vocabulaire, jeux de cartes) restent hors de la page et hors de la
   publication ; elles suivent la même fiche et le même pont. Les sources des applis intégrées vivent dans l'atelier des
-  applis, dans ce dépôt : [`atelier-applis/`](../atelier-applis/LISEZ-MOI.md), sous la même licence GPL-3.0-or-later. Une retouche faite dans `src/applis/integrees/` s'y recopie.
+  applis, dans ce dépôt : [`atelier-applis/`](../atelier-applis/LISEZ-MOI.md), sous la même licence GPL-3.0-or-later. Une retouche se fait dans l'atelier ; la construction suivante de Glacis la reprend.
 
 ## 3. Architecture
 

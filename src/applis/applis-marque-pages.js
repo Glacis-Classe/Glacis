@@ -10,10 +10,10 @@
      cherche dans Explorer ; les quatre applis cœur restent aussi dans le dock, Explorer les montre seulement en premier
      (grandes cartes, rangée « Essentiels »). Le ruban d'une tuile n'apparaît qu'au survol (ou au clavier) tant que la
      tuile n'est pas gardée. */
-import { $, esc } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { Mouv } from "../coeur/animations.js";
 import { Applis } from "./applis.js";
+import { Mouv } from "../coeur/animations.js";
+import { svg } from "../coeur/icones.js";
+import { $, esc } from "../coeur/page.js";
 
 /** Les clés des quatre applis cœur, dans l'ordre de la rangée « Essentiels » (Atelier, Préparer, Résultats, Élèves). */
 const ESSENTIELS = ["f:atelier", "f:preparer", "f:resultats", "f:tirage"];

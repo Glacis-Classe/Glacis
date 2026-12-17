@@ -1,9 +1,9 @@
 /* Tutoriels de l'assistant, catalogue : les Résultats (appréciations, bilans), la fluence, les Réglages (thème,
    dossier, classe, remplacement), les rapports, la cantine à l'avance, Explorer, le dock, les sites, l'assistant ;
-   puis les gestes à essayer en démonstration (essaiTutoriel), qui complètent des étapes déjà ajoutées.
-   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (ajouterTutoriel, essaiTutoriel),
-     les tutoriels des modules précédents (essaiTutoriel retrouve leurs étapes), assistant.js (l'ouvrir sur ses
-     conseils) et les écrans concernés.
+   puis les gestes à essayer en démonstration (essaiTutoriel), qui complètent des étapes d'ici ou d'autres modules.
+   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (AjouterTutoriel, essaiTutoriel),
+     tutoriels-tableaux.js (tutoTabDans : la fluence, rangée ici), les tutoriels d'autres modules (essaiTutoriel attend
+     leurs étapes, chargées avant ou après), assistant.js (l'ouvrir sur ses conseils) et les écrans concernés.
    Données : aucune lue au chargement : chaque tutoriel est une liste d'étapes (repère, titre, texte, geste, préparation),
      ajoutée au catalogue dans l'ordre de la liste de l'assistant.
    Accroches : aucune.
@@ -11,26 +11,26 @@
      sont ceux des visites guidées (Reperes, visites-guidees.js) : « #id », « @nom » (data-tour), « #id [data-x="y"] »
      ; « a|b » : deux états possibles de l'écran, le test strict exige le premier dans l'état préparé. */
 
+import { AjouterTutoriel, essaiTutoriel } from "./assistant-tutoriels.js";
+import { Assistant } from "./assistant.js";
+import { ouvrirReglages, RubriquesReglages } from "./reglages.js";
+import { tutoJournee, tutoPanneau } from "./tutoriels-accueil.js";
+import { tutoTabDans } from "./tutoriels-tableaux.js";
+import { Applis } from "../applis/applis.js";
+import { Actions } from "../coeur/actions.js";
+import { creerSite } from "../coeur/liens-barre.js";
 import { $ } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
 import { vue } from "../coeur/vues.js";
-import { creerSite } from "../coeur/liens-barre.js";
-import { Minuteur } from "../outils/minuteur.js";
-import { demiCourante, jour } from "../eleves/eleves-et-appel.js";
-import { Cantine } from "../eleves/cantine.js";
-import { Tableau } from "../tableaux/tableaux.js";
 import { Appel, appelDe } from "../eleves/appel.js";
+import { Cantine } from "../eleves/cantine.js";
+import { demiCourante, jour } from "../eleves/eleves-et-appel.js";
+import { JourneeFaites } from "../journee/journee-faites.js";
+import { Minuteur } from "../outils/minuteur.js";
+import { Resultats } from "../resultats/resultats.js";
 import { Fluence } from "../tableaux/fluence.js";
 import { Lecture } from "../tableaux/lecture.js";
-import { JourneeFaites } from "../journee/journee-faites.js";
-import { Resultats } from "../resultats/resultats.js";
-import { Applis } from "../applis/applis.js";
-import { ouvrirReglages, RubriquesReglages } from "./reglages.js";
-import { ajouterTutoriel, essaiTutoriel } from "./assistant-tutoriels.js";
-import { tutoJournee, tutoPanneau } from "./tutoriels-accueil.js";
-import { tutoTab } from "./tutoriels-tableaux.js";
-import { Assistant } from "./assistant.js";
+import { Tableau } from "../tableaux/tableaux.js";
 
 /* Résultats : appréciations et livret, bilans et classeur Excel (espace protégé par le code) */
 const tutoResultats = nomVue => () => {
@@ -40,7 +40,7 @@ const tutoResultats = nomVue => () => {
     Resultats.rendre();
   }
 };
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "resultats-appreciations",
   "Rédiger les appréciations et le livret",
   "Brouillons proposés, périodes, informations du livret scolaire.",
@@ -84,7 +84,7 @@ ajouterTutoriel(
   ],
   true
 );
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "resultats-bilans",
   "Lire les bilans et relier Excel",
   "Bilans de la classe, groupes de besoin, classeur lié, notation.",
@@ -144,7 +144,7 @@ const tutoFluenceOuverte = () => {
   tutoTexteFluence();
   if (!Fluence.actif) Fluence.basculer();
 };
-tutoTab(
+tutoTabDans(AjouterTutoriel.reglages)(
   "lecture-fluence",
   "Mesurer la fluence de lecture",
   "Chronométrer une lecture, noter les erreurs, suivre les progrès.",
@@ -189,7 +189,7 @@ const tutoReglages = id => () => RubriquesReglages.montrer(null, id),
   tutoReglagesOuvrir = () => {
     if (!$("#p-reglages")) return ouvrirReglages();
   };
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "reglages-theme",
   "Changer de thème",
   "Choisir, masquer ou importer des thèmes.",
@@ -218,7 +218,7 @@ ajouterTutoriel(
   true
 );
 /* le mode TBI / ENI (29 novembre 2026, demande : savoir où il se trouve) */
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "reglages-tbi",
   "Activer le mode TBI / ENI",
   "Écrire au stylet ou au doigt sur un tableau blanc interactif : où se règle le mode et ce qu’il ajoute.",
@@ -247,7 +247,7 @@ ajouterTutoriel(
   ],
   true
 );
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "reglages-dossier",
   "Relier le dossier et sauvegarder",
   "Où sont les données de la classe, et leurs copies de secours.",
@@ -290,7 +290,7 @@ ajouterTutoriel(
   ],
   true
 );
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "reglages-classe",
   "Tenir la classe à jour",
   "Niveaux, liste des élèves, code de protection.",
@@ -333,7 +333,7 @@ ajouterTutoriel(
   ],
   true
 );
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "reglages-remplacant",
   "Préparer un remplacement",
   "La notice de la classe pour la personne qui vous remplace.",
@@ -363,7 +363,7 @@ ajouterTutoriel(
   true
 );
 /* Journée : les rapports ; Cantine : à l'avance et historique ; Explorer ; l'assistant lui-même */
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "rapports",
   "Lire le rapport du jour et de la semaine",
   "Ce qui a été fait, ce qui reste à reprendre.",
@@ -393,7 +393,7 @@ ajouterTutoriel(
   ],
   true
 );
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "cantine-avance",
   "Inscrire à l’avance et relire le mois",
   "Listes d’un jour à venir, listes habituelles, historique.",
@@ -438,7 +438,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "explorer",
   "Tout retrouver dans Explorer",
   "Applis, outils, sites et documents réunis, avec une recherche.",
@@ -473,7 +473,7 @@ ajouterTutoriel(
   ]
 );
 /* le dock et les sites (14 novembre 2026) : sites et documents gardés dans le dock, « Nouveau site », ouverture dans le navigateur */
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "dock",
   "Garder l’essentiel dans le dock",
   "Les applis ouvertes, ce que l’on garde, sites et documents compris.",
@@ -508,7 +508,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "sites",
   "Créer un site et choisir où il s’ouvre",
   "Le menu « Sites », « Nouveau site », le navigateur ou Glacis.",
@@ -550,7 +550,7 @@ const tutoAssistantOuvert = () => {
   if (!$("#p-assistant")) Assistant.ouvrir();
   else if ($("#asSuivi").hidden) Assistant.choisirOnglet("conseils");
 };
-ajouterTutoriel(
+AjouterTutoriel.reglages(
   "assistant-actions",
   "Laisser l’assistant agir",
   "La pastille, le point du jour, les cartes qui font et le journal.",

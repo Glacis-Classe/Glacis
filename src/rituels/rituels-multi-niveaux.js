@@ -14,8 +14,8 @@
 
 import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { coursDouble, NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { declarerRepresentations, ritPrefs } from "./rituels.js";
 import { Profils } from "./profils-niveaux.js";
+import { declarerRepresentations, ritPrefs } from "./rituels.js";
 
 /** Les trois paliers de différenciation (identifiant, nom, consigne) : étayé, attendu, expert. */
 const PALIERS = [
@@ -35,6 +35,7 @@ const ritNiveau = () => {
  * @returns {string}
  */
 const ritPalier = () => ritPrefs().palier || "attendu";
+/** Le rang du niveau des rituels dans la liste GS → CM2. */
 const rIdx = () => Math.max(0, NIVEAUX.indexOf(ritNiveau()));
 /** Un nombre écrit à la française (séparateur de milliers au-delà de 9 999, virgule décimale, trois décimales au plus) ; autre chose qu'un nombre : rendu tel quel.
  * @param {*} x
@@ -47,9 +48,9 @@ const nombreALaFrancaise = x => {
 };
 /* Les aides et l'approfondissement ne changent pas de classe. */
 /** La liste d'un niveau selon le palier : « avec aide », seulement les premiers éléments (au moins un) ; sinon la liste entière.
- * @param {Object<string, Array>} parNiveau listes par niveau (GS → CM2)
+ * @param {Record<string, any[]>} parNiveau listes par niveau (GS → CM2)
  * @param {number} [nEtaye=3] nombre d'éléments gardés avec aide
- * @returns {Array}
+ * @returns {any[]}
  */
 function selonPalier(parNiveau, nEtaye = 3) {
   const i = rIdx(),
@@ -65,13 +66,14 @@ function selonPalier(parNiveau, nEtaye = 3) {
  * @param {string} operateur
  * @param {number} second
  * @param {number} resultat
- * @param {number} pos 0, 1 ou 2 : le terme caché
+ * @param {number} position 0, 1 ou 2 : le terme caché
  * @returns {{question: string, reponse: string}} la question et sa réponse */
 const egTrou = (premier, operateur, second, resultat, position) => {
   const trou = "<i class='rituelEquationTrou'>…</i>",
     termes = [premier, second, resultat];
-  const affiche = i => (i === position ? trou : nombreALaFrancaise(termes[i])),
-    afficheReponse = i => (i === position ? `<b>${nombreALaFrancaise(termes[i])}</b>` : nombreALaFrancaise(termes[i]));
+  const affiche = (/** @type {number} */ i) => (i === position ? trou : nombreALaFrancaise(termes[i])),
+    afficheReponse = (/** @type {number} */ i) =>
+      i === position ? `<b>${nombreALaFrancaise(termes[i])}</b>` : nombreALaFrancaise(termes[i]);
   return Math.random() < 0.2 && position !== 2
     ? {
         question: `${affiche(2)} = ${affiche(0)} ${operateur} ${affiche(1)}`,
@@ -98,7 +100,7 @@ const ritColonnes = n => {
 /* la couleur de la ligne de la carte i, dans une grille de « cols » colonnes ; ou la couleur propre de la question n° k */
 /** La couleur de la ligne de la carte i dans une grille de cols colonnes.
  * @param {number} i
- * @param {number} cols
+ * @param {number} colonnes
  * @returns {string}
  */
 const ritCouleurLigne = (i, colonnes) => RIT_LIGNES[Math.floor(i / Math.max(1, colonnes)) % RIT_LIGNES.length];
@@ -131,14 +133,14 @@ function representationsConseillees(max) {
   if (max <= 20) return ["boite", "doigts", "chiffre"];
   return ["lettres", "droite", "chiffre"];
 }
-/** Le pas de la droite graduée pour un nombre d'au moins 100 : 10 en dessous de 1000, 100 au-delà. */
+/** Le pas de la droite graduée pour un nombre d'au moins 100 : 10 en dessous de 1000, 100 au-delà. @param {number} n */
 const pasDeLaDroite = n => (n < 1000 ? 10 : 100);
-/** Dessine une droite graduée autour du nombre pour le rituel de lecture flash. */
+/** Dessine une droite graduée autour du nombre pour le rituel de lecture flash. @param {number} n */
 function droiteFlash(n) {
   const pas = n < 100 ? 1 : pasDeLaDroite(n),
     debut = Math.floor(n / (pas * 10)) * pas * 10,
     fin = debut + pas * 10,
-    position = valeur => 40 + ((valeur - debut) / (fin - debut)) * 520;
+    position = (/** @type {number} */ valeur) => 40 + ((valeur - debut) / (fin - debut)) * 520;
   let dessin = `<line x1="30" x2="570" y1="90" y2="90" stroke="#1d2733" stroke-width="3"/>`;
   for (let k = 0; k <= 10; k++) {
     const x = position(debut + k * pas);

@@ -16,12 +16,12 @@
    Données : rien d'écrit : l'état (éléments posés, sélection) reste en mémoire pour le problème affiché.
    Accroches : aucune.
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
-import { RANGS } from "../tableaux/tableaux.js";
-import { Manip, MANIP_INF, MANIP_SUP } from "../tableaux/manipulation.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Probleme } from "./problemes.js";
+import { Manip, MANIP_INF, MANIP_SUP } from "../tableaux/manipulation.js";
+import { RANGS } from "../tableaux/tableaux.js";
 
 const COUL = ["#2f6fd6", "#d9601f", "#2a8f51"];
 /** Un groupe d'objets du tapis : sa valeur, la couleur de sa barre du schéma et son nom. */
@@ -439,6 +439,7 @@ const PbManip = {
   paquetDe(selection, dejaSel) {
     const tapis = this.zone,
       e = this.etat.pictogramme,
+      /** @type {Record<string, number>} */
       comptes = {};
     selection.forEach(i => (comptes[i.rang] = (comptes[i.rang] || 0) + 1));
     const rangs = Object.keys(comptes),
@@ -638,7 +639,7 @@ addEventListener(
     if (
       !tapis?.isConnected ||
       !PbManip.choisis.size ||
-      evenement.target.matches?.("input,textarea,select,[contenteditable]")
+      /** @type {Partial<Element>} */ (evenement.target).matches?.("input,textarea,select,[contenteditable]")
     )
       return;
     if (evenement.key === "Delete" || evenement.key === "Backspace") {

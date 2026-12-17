@@ -7,15 +7,15 @@
    Couche : haut (demarrage/). Emploie le stockage, les sauvegardes, les dialogues et le code ; personne ne l'emploie.
    Données : efface les clés du navigateur MC + …, la base IndexedDB et, sur demande, le dossier de la classe (après une sauvegarde).
    Accroches : aucune. */
-import { DOSSIER_NOM, MC } from "../coeur/edition.js";
-import { $, esc } from "../coeur/page.js";
-import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Sauvegarde } from "../coeur/sauvegardes.js";
 import { Code } from "../coeur/code-protection.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM, MC } from "../coeur/edition.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc } from "../coeur/page.js";
+import { Sauvegarde } from "../coeur/sauvegardes.js";
+import { Dossier, DossierRetenu, Store } from "../coeur/stockage.js";
+import { maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
 
 /** La réinitialisation cachée (Réglages, protégée par le code) : effacer le poste ou le dossier, après une sauvegarde. */
 const Reinit = {

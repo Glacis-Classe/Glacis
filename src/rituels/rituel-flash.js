@@ -6,11 +6,11 @@
    Pourquoi ainsi : ajoute ses membres à l'objet de l'onglet (Rituels.rendreFlash, Rituels.flash…) par declarerPartie,
      comme avant, quand il était écrit dans problemes.js : les autres modules et les scénarios les trouvent au même nom. */
 
-import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
-import { dizaines, styleBoites } from "../tableaux/dizaines.js";
-import { choix, REPS, ritPrefs, ritRegler } from "./rituels.js";
+import { $, html } from "../coeur/page.js";
 import { RitCommandes } from "./commandes.js";
+import { Rituels } from "./onglet-rituels.js";
+import { RitProgression } from "./progression.js";
 import {
   nombreALaFrancaise,
   representationsConseillees,
@@ -18,9 +18,9 @@ import {
   ritCouleurLigne,
   ritNiveau,
 } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
+import { choix, REPS, ritPrefs, ritRegler } from "./rituels.js";
 import { RitSerie } from "./serie-de-cartes.js";
-import { RitProgression } from "./progression.js";
+import { dizaines, styleBoites } from "../tableaux/dizaines.js";
 
 /** Le réglage conseillé du Flash Maths par niveau : plage de nombres et représentations. */
 const FLASH_CONSEIL = {
@@ -45,7 +45,9 @@ Rituels.declarerPartie({
       /* niveaux au-delà du CP : grands nombres et réglage conseillé du niveau */
       const options = $("#ritOpts"),
         niveau = ritNiveau();
-      options.querySelectorAll("#flashNombreMinimum,#flashNombreMaximum").forEach(i => (i.max = 999999999));
+      /** @type {NodeListOf<HTMLInputElement>} */ (
+        options.querySelectorAll("#flashNombreMinimum,#flashNombreMaximum")
+      ).forEach(i => (i.max = "999999999"));
       options.insertAdjacentHTML(
         "beforeend",
         html`<button class="btn" id="flCons" title="Plage de nombres et représentations adaptées au ${niveau}">Réglage conseillé ${niveau}</button>`

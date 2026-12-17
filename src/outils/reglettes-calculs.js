@@ -6,8 +6,20 @@
    Pourquoi ainsi : ces calculs reçoivent ce qu'il leur faut et rendent un nombre, un booléen ou du HTML ; ils ne lisent
    ni la page ni les réglages enregistrés. Les sortir de outils/reglettes.js garde ce module sous 1 000 lignes. */
 
+/** Un ressort (coeur/physique.js) : position, vitesse et cible ; repos(…) dit s'il est presque immobile.
+ * @typedef {{ x: number, v: number, cible: number, repos(seuilPosition: number, seuilVitesse: number): boolean }} Ressort */
+/** La géométrie du tapis : unité (pixels par case), origine du quadrillage, colonnes et rangées.
+ * @typedef {{ unite: number, origineX: number, origineY: number, cols: number, rows: number }} GeometrieDuTapis */
+/** Un train de réglettes bout à bout (trainsDuTapis) : rangée, début et longueur en cases.
+ * @typedef {{ x: number, y: number, len: number }} TrainDeReglettes */
+/** Une réglette qu'on fait glisser : sa longueur, sa prise et ses ressorts.
+ * @typedef {{ mode: string, len: number, unite: number, priseX: number, priseY: number, ressortX: Ressort, ressortY: Ressort,
+ *   ressortEchelle: Ressort, ressortRotation: Ressort }} ReglettesEnVol */
+
 /** La règle graduée sous le tapis, de 0 au bord (demi-droite) ; un train parti de 0 y projette sa longueur.
-    geometrie : unité, origine et taille du tapis ; trains : la liste rendue par trainsDuTapis. Rend le HTML. */
+ * @param {GeometrieDuTapis} geometrie unité, origine et taille du tapis
+ * @param {TrainDeReglettes[]} trains la liste rendue par trainsDuTapis
+ * @returns {string} le HTML */
 function regleGradueeHtml(geometrie, trains) {
   const { unite: unite, origineX: origineX, origineY: origineY, cols: colonnes, rows } = geometrie,
     yRegle = origineY + rows * unite + unite * 0.45,
@@ -40,7 +52,7 @@ function regleGradueeHtml(geometrie, trains) {
 }
 
 /** L'inclinaison visée d'une réglette qu'on fait glisser : le frottement sur la table fait traîner la partie qu'on ne
-    tient pas (9° au plus). vol : la réglette en vol (ressorts, prise, longueur). Rend un angle en radians. */
+    tient pas (9° au plus). @param {ReglettesEnVol} vol la réglette en vol (ressorts, prise, longueur) @returns {number} un angle en radians */
 function inclinaisonDuVol(vol) {
   if (vol.mode !== "glisse") return 0;
   const longueur = vol.len * vol.unite,
@@ -51,7 +63,7 @@ function inclinaisonDuVol(vol) {
     Math.min(0.17, -(centreX * vol.ressortY.v - centreY * vol.ressortX.v) / (Math.max(longueur, vol.unite) * 3600))
   );
 }
-/** Vrai quand la réglette en vol (vol) a pratiquement fini de bouger. */
+/** Vrai quand la réglette en vol a pratiquement fini de bouger. @param {ReglettesEnVol} vol @returns {boolean} */
 function volAuRepos(vol) {
   return (
     Math.hypot(vol.ressortX.cible - vol.ressortX.x, vol.ressortY.cible - vol.ressortY.x) < 0.6 &&

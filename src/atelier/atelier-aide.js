@@ -5,9 +5,9 @@
    Couche : fonctions (atelier/), partie de Atelier (voir atelier.js). Emploie coeur/temps.js ($) et coeur/aide-bulles.js.
    Données : aucune.
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; écoute « aide:retiree » sur la vue (le « ? » se relâche). */
-import { $ } from "../coeur/page.js";
-import { AideBulles } from "../coeur/aide-bulles.js";
 import { Atelier } from "./atelier.js";
+import { AideBulles } from "../coeur/aide-bulles.js";
+import { $ } from "../coeur/page.js";
 
 Atelier.declarerPartie({
   /* peu de bulles, posées sur de petites cibles (un titre, un premier élément) : sur une grande zone, elles se gênaient */

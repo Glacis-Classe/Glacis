@@ -20,14 +20,14 @@
    Données : rien d'écrit à lui : il rétablit les réglages du tableau (prefs.tableau, par Tableau.regler) ; la pile reste en mémoire.
    Accroches : écoute « tableau:rendu » ; Ctrl+Z et Ctrl+Y au clavier de la page. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, html } from "../coeur/page.js";
 import { vue } from "../coeur/vues.js";
-import { Tableau } from "./tableaux.js";
+import { EncreTab } from "./encre-tableaux.js";
 import { Geometrie } from "./geometrie.js";
 import { Manip } from "./manipulation.js";
-import { EncreTab } from "./encre-tableaux.js";
 import { OpsTab } from "./operations.js";
+import { Tableau } from "./tableaux.js";
 
 /* réglages d'outil, hors de l'état annulable (ils restent tels quels quand ↶ remet un état) */
 const HISTO_REGLAGES = {

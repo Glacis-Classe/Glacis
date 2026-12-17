@@ -23,19 +23,19 @@
    Accroches : Cadence (vérification régulière).
    Pourquoi ainsi : verifier lit les versions par candidatsBureau (application) ou candidatsPage (page), un chemin
      court pour chacun. */
-import { VERSION_APPLI, VERSION_DATE } from "./version.js";
-import { DEMO, DOSSIER_NOM, EDITION } from "./edition.js";
+import { AppliBureau } from "./appli-bureau.js";
 import { demarre } from "./application.js";
 import { Cadence } from "./cadence.js";
-import { $, esc, html } from "./page.js";
-import { toast } from "./messages.js";
-import { svg } from "./icones.js";
-import { Empreinte } from "./empreinte.js";
-import { JournalErreurs } from "./journal-erreurs.js";
-import { AppliBureau } from "./appli-bureau.js";
-import { Dossier, Store } from "./stockage.js";
-import { Prefs } from "./preferences.js";
 import { Dialogue } from "./dialogues.js";
+import { DEMO, DOSSIER_NOM, EDITION } from "./edition.js";
+import { Empreinte } from "./empreinte.js";
+import { svg } from "./icones.js";
+import { JournalErreurs } from "./journal-erreurs.js";
+import { toast } from "./messages.js";
+import { $, esc, html } from "./page.js";
+import { Prefs } from "./preferences.js";
+import { Dossier, Store } from "./stockage.js";
+import { VERSION_APPLI, VERSION_DATE } from "./version.js";
 
 /** Les mises à jour : vérifier (fiche signée de glacis-classe.fr), comparer des numéros, proposer à l'ouverture, installer, la section des Réglages. */
 const MiseAJour = {

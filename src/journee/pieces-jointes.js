@@ -6,12 +6,18 @@
    Accroches : aucune ; rendu.js et le widget des outils de la classe (widgets-classe.js) l'appellent.
    Pourquoi ainsi : ce bouton et sa liste sont ici et non dans seances-liees.js, que la visualisation emploie : sinon la
      visualisation et seances-liees.js s'emploieraient l'un l'autre. */
-import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
 import { SeancesLiees } from "./seances-liees.js";
 import { RESS_IC, Visu } from "./visualisation.js";
 
-/* l'icône d'une pièce jointe : celle de la séance, à sa couleur, ou celle de la nature du document */
+/** Une pièce jointe d'une activité : un document, des consignes, un site, une séance ou une fiche (sa nature est « type »).
+ *  @typedef {{type: string, couleur?: string, outil?: string, [autre: string]: *}} Ressource */
+/** Une ligne de la liste : la pièce jointe, l'activité qui la porte, et celle d'où elle vient si ce n'est pas la même.
+ *  @typedef {{ressource: Ressource, creneau: object, de?: ?{titre: string}}} PieceJointe */
+
+/** L'icône d'une pièce jointe : celle de la séance, à sa couleur, ou celle de la nature du document.
+ *  @param {Ressource} ressource */
 function iconeDeLaPieceHtml(ressource) {
   if (ressource.type === "seance") {
     const iconeDeLaSeanceHtml = SeancesLiees.iconeHtml(ressource);
@@ -27,7 +33,7 @@ const NATURES_DES_PIECES = new Map([
   ["consignes", "Consignes"],
   ["fiche", "Fiche de préparation"],
 ]);
-/* la nature d'une pièce jointe, en mots (« Document » par défaut) */
+/** La nature d'une pièce jointe, en mots (« Document » par défaut). @param {Ressource} ressource */
 function natureDeLaPiece(ressource) {
   if (ressource.type === "seance") return ressource.outil === "rituels" ? "Séance des rituels" : "Séance du tableau";
   return NATURES_DES_PIECES.get(ressource.type) ?? "Document";
@@ -35,13 +41,13 @@ function natureDeLaPiece(ressource) {
 
 /** Le bouton des pièces jointes d'une activité et sa liste en surimpression. */
 const PiecesJointes = {
-  /* le bouton des pièces jointes, avec leur nombre */
+  /** Le bouton des pièces jointes, avec leur nombre. @param {PieceJointe[]} items */
   bouton(items) {
     const n = items.length;
     return html`<button type="button" class="rowPj" title="Documents et séances joints (${n})" aria-label="Documents et séances joints : ${n}" \
 aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
   },
-  /** Branche le bouton des pièces jointes sur une ligne. */
+  /** Branche le bouton des pièces jointes sur une ligne. @param {HTMLElement} row @param {PieceJointe[]} items */
   brancher(row, items) {
     const bouton = $(".rowPj", row);
     if (!bouton) return;
@@ -51,9 +57,10 @@ aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
     });
     bouton.addEventListener("pointerdown", evenement => evenement.stopPropagation());
   },
-  /** Ouvre le menu des pièces jointes. */
+  /** Ouvre le menu des pièces jointes. @param {HTMLElement} bouton @param {PieceJointe[]} items */
   menu(bouton, items) {
     // un deuxième clic sur le bouton qui a ouvert le menu le referme
+    /** @type {?ElementDePage} */
     let fenetre = $("#pjPop");
     if (fenetre?.matches(":popover-open") && fenetre._depuis === bouton) {
       fenetre.hidePopover();
@@ -71,13 +78,14 @@ aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
       document.body.append(fenetre);
       // à la fermeture (clic ailleurs, Échap), le bouton redevient « replié » pour les lecteurs d'écran
       fenetre.addEventListener("toggle", evenement => {
-        if (evenement.newState === "closed") fenetre._depuis?.setAttribute("aria-expanded", "false");
+        if (/** @type {ToggleEvent} */ (evenement).newState === "closed")
+          fenetre?._depuis?.setAttribute("aria-expanded", "false");
       });
     }
     fenetre._depuis = bouton;
     // une ligne par document ou séance joint : icône, titre, nature (et activité d'origine)
     fenetre.innerHTML = html`${items.map(
-      ({ ressource: ressource, de: origine }, indice) =>
+      (/** @type {PieceJointe} */ { ressource: ressource, de: origine }, /** @type {number} */ indice) =>
         html`<button type="button" role="menuitem" class="choixPieceJointe t-${ressource.type}" data-numero-ressource="${indice}">${iconeDeLaPieceHtml(ressource)}
       <span><b>${Visu.libelle(ressource)}</b><small>${natureDeLaPiece(ressource)}${origine && ` · ${origine.titre}`}</small></span></button>`
     )}`;
@@ -85,8 +93,8 @@ aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
     fenetre.querySelectorAll("[data-numero-ressource]").forEach(
       element =>
         (element.onclick = () => {
-          const item = items[+element.dataset.numeroRessource];
-          fenetre.hidePopover();
+          const item = items[+(element.dataset.numeroRessource ?? 0)];
+          fenetre?.hidePopover();
           Visu.ouvrir(item.ressource, item.creneau);
         })
     );
@@ -96,7 +104,8 @@ aria-haspopup="true">${html.brut(svg("lien"))}<b>${n}</b></button>`;
     this.placer(fenetre, bouton);
     fenetre.querySelector("[data-numero-ressource]")?.focus({ preventScroll: true });
   },
-  /* sous le bouton s'il y a la place, sinon au-dessus ; aligné à droite sur le bouton, sans sortir de l'écran */
+  /** Sous le bouton s'il y a la place, sinon au-dessus ; aligné à droite sur le bouton, sans sortir de l'écran.
+   *  @param {HTMLElement} fenetre @param {HTMLElement} bouton */
   placer(fenetre, bouton) {
     const rect = bouton.getBoundingClientRect(),
       h = fenetre.offsetHeight,

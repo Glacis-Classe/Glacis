@@ -22,10 +22,10 @@
    État : prefs.manipuler.triangle = {ops:"add"|"mul", v:[tout, a, b] (nombre, "?" ou null), r (0 à 2 : tiers
    de tour), f (0 ou 1 : retourné), autre (nombre de la tuile libre)} ; le nombre caché (« Cacher un nombre ») et le sommet
    choisi vivent en mémoire. */
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { declarerIcones } from "../coeur/icones.js";
 import { Mouv } from "../coeur/animations.js";
+import { declarerIcones } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
 import { Manipuler } from "./manipuler.js";
 
@@ -163,8 +163,8 @@ const TriangleOps = {
       const texteNb = $(".triangleNombre", sommetEl);
       texteNb.textContent = valeur;
       const [taille, ligneDeBase] = tailleDuNombre(valeur.length);
-      texteNb.setAttribute("font-size", taille);
-      texteNb.setAttribute("y", ligneDeBase);
+      texteNb.setAttribute("font-size", String(taille));
+      texteNb.setAttribute("y", String(ligneDeBase));
       sommetEl.classList.toggle("vide", !valeur);
       sommetEl.classList.toggle("choisi", this.sommetChoisi === sommet);
       sommetEl.classList.toggle("cachee", this.cache === sommet);
@@ -190,11 +190,11 @@ const TriangleOps = {
       $("text", signeEl).textContent = signe;
       signeEl.classList.toggle("signeEgal", signe === "=");
       signeEl.classList.toggle("faux", signe === "≠");
-      signeEl.style.opacity = montrer ? 1 : 0;
+      signeEl.style.opacity = montrer ? "1" : "0";
     });
     /* sens de lecture : une flèche sous le côté du bas, puis le long du côté de droite (à l'extérieur du triangle) */
     $(".trLecture", this.svg).setAttribute("d", this.fleches(pGauche, pDroite, pHaut));
-    $(".trLecture", this.svg).style.opacity = montrer ? "" : 0;
+    $(".trLecture", this.svg).style.opacity = montrer ? "" : "0";
     const e = Manipuler.trouver("triangle", ".triangleEgalite");
     if (!e) return;
     const placeDe = sommet => this.place(sommet, etat),

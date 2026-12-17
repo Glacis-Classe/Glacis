@@ -9,11 +9,11 @@
    Pourquoi ainsi : un fichier déposé à la main dans le dossier apparaît au démarrage ou à « Relire le dossier » ; importer
      une collection, c'est copier son fichier, la supprimer, l'effacer. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, esc } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { SOUS_DOSSIERS, Store } from "../coeur/stockage.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
+import { SOUS_DOSSIERS, Store } from "../coeur/stockage.js";
 import { appliquerTheme } from "./themes-de-base.js";
 import { Themes } from "./themes-importes.js";
 
@@ -142,5 +142,7 @@ Store.gerer("themes", (avant, nouveau) => {
   if (Store.dir && !ThemesDossier.silence) ThemesDossier.diff(avant?.packs || {}, nouveau.packs || {});
 });
 Themes.declarerRelecture(() => ThemesDossier.synchroniser());
-Crochets.sur("dossier:branche", () => ThemesDossier.synchroniser());
-Crochets.sur("dossier:recharge", () => ThemesDossier.synchroniser());
+/* ordre -10 : le thème du dossier s'applique avant que les autres abonnés redessinent leurs écrans (Accueil, assistant,
+   dock) */
+Crochets.sur("dossier:branche", () => ThemesDossier.synchroniser(), { ordre: -10 });
+Crochets.sur("dossier:recharge", () => ThemesDossier.synchroniser(), { ordre: -10 });

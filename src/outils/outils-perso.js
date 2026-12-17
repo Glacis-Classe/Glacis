@@ -6,13 +6,9 @@
      Réglages.
    Boucle admise avec outils.js : la boîte à outils montre ces outils, qui la redessinent (Outils.rendre)
      quand on en ajoute ou en modifie un. */
-import { $, el, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { ICONES, svg } from "../coeur/icones.js";
-import { DossierRetenu, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { iconeOutil } from "../coeur/icones-illustrees.js";
+import { ICONES, svg } from "../coeur/icones.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import {
   choisirIconeLien,
@@ -22,7 +18,11 @@ import {
   rendreLiensBarre,
   Sites,
 } from "../coeur/liens-barre.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { DossierRetenu, Store } from "../coeur/stockage.js";
 import { Outils } from "./outils.js";
 
 const ICONES_OUTILS = [
@@ -235,7 +235,7 @@ const OutilsPerso = {
       });
     });
     corps.querySelectorAll("[data-outil-modifier]").forEach(element => (element.onclick = () => this.editer(id)));
-    const image = $(".pz img", corps);
+    const image = /** @type {HTMLImageElement | null} */ ($(".pz img", corps));
     if (image) {
       image.onload = () => this.ajuster(corps);
       if (image.complete) this.ajuster(corps);
@@ -266,12 +266,12 @@ const OutilsPerso = {
     if (!ongletVise.verrou) delete ongletVise.verrou;
     this.enregistrer(liste);
     this.rendre(id);
-    $("#p-reglages .pbody")?._rendre?.();
+    /** @type {any} */ ($("#p-reglages .pbody"))?._rendre?.();
   },
   /** Ajuste la taille de l'image à la zone, sans la déformer. */
   ajuster(corps) {
     const zone = $(".pnZone", corps),
-      image = $(".pz img", corps),
+      image = /** @type {HTMLImageElement | null} */ ($(".pz img", corps)),
       box = $(".pz", corps);
     if (!zone || !image || !image.naturalWidth) return;
     const rapport = image.naturalWidth / image.naturalHeight,

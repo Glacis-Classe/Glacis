@@ -15,13 +15,13 @@
    Couche : socle (coeur/). Emploie la barre de menus et les icônes ; employé par les panneaux et les visites.
    Données : clé du navigateur MC + « -nav-epinglee ».
    Accroches : écoute « vue:changee » et « dock:rendu ». */
-import { MC } from "./edition.js";
-import { Crochets } from "./crochets.js";
-import { $, el } from "./page.js";
-import { svg } from "./icones.js";
-import { suivreLaLargeur, vue } from "./vues.js";
-import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
 import { AccesRapides } from "./acces-rapides.js";
+import { Crochets } from "./crochets.js";
+import { MC } from "./edition.js";
+import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
+import { svg } from "./icones.js";
+import { $, el } from "./page.js";
+import { suivreLaLargeur, vue } from "./vues.js";
 
 /** La navigation : le dock (barre latérale) épinglé ou replié, ouvrir, fermer, l'écran affiché allumé. */
 const Navigation = {

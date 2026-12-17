@@ -7,16 +7,16 @@
      jour (ecrireJour) ; l'historique du mois corrige les jours passés (code demandé s'il est défini).
    Accroches : déclare l'action « Cantine du jour » de l'assistant (Actions.declarer : valide la liste proposée une
      fois l'appel du matin validé) ; Cantine.retirerEleve et renommerEleve suivent les changements de la classe. */
-import { DOSSIER_NOM, MC } from "../coeur/edition.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, heureTexte, JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
 import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { Code } from "../coeur/code-protection.js";
+import { DOSSIER_NOM, MC } from "../coeur/edition.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, heureTexte, JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { absents, ecrireJour, eleves, jour } from "./eleves-et-appel.js";
 
 /* l'état de l'appel de la cantine d'un jour : validé (avec une coche), non validé, ou pas d'appel */

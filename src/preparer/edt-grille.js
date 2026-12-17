@@ -25,21 +25,21 @@
      « Le jour » (apres-classe.js) l'emploient.
    Données : lit l'emploi du temps (Store « edt » : alternance) ; n'écrit rien elle-même (les colonnes écrivent).
    Accroches : écoute « vue:quitter » (ferme le panneau). */
-import { EDITION } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
-import { heureTexte, maintenant, minutesDepuisMinuit } from "../coeur/temps.js";
+import { EDITION } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
+import { $, el, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { heureTexte, maintenant, minutesDepuisMinuit } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { assurerIdsCreneaux } from "../journee/edt-modele.js";
 import { couleur } from "../journee/deroule.js";
-import { Preparer } from "./preparer.js";
-import { EdtSemaine } from "./edt-semaine.js";
-import { EdtChrono } from "./edt-chrono.js";
+import { assurerIdsCreneaux } from "../journee/edt-modele.js";
 import { lieuTexte } from "../journee/rendu.js";
+import { EdtChrono } from "./edt-chrono.js";
+import { EdtSemaine } from "./edt-semaine.js";
+import { Preparer } from "./preparer.js";
 
 /* Les morceaux de page de la grille : chacun rend un petit gabarit HTML, pour que les fonctions de l'objet se lisent
    sans faire défiler une longue ligne. */
@@ -184,6 +184,7 @@ const EdtGrille = {
     const triees = [...instants].sort((premier, second) => premier - second);
     if (triees.length < 2) (triees.push((triees[0] ?? 510) + 60), triees.sort((premier, second) => premier - second));
     const bandes = this.bandesCommunes(plans, cle);
+    /** @type {{debut: number, fin: number, dur: number, midi?: *}[]} */
     const seg = [];
     for (let i = 0; i < triees.length - 1; i++)
       seg.push({ debut: triees[i], fin: triees[i + 1], dur: triees[i + 1] - triees[i] });
@@ -260,7 +261,8 @@ const EdtGrille = {
   },
   /** ---------- la place de chaque activité dans sa colonne ----------
      cours double : une voie par niveau ; une activité de toute la classe couvre les voies des niveaux qui n'ont rien d'autre
-     à ce moment ; des activités qui se chevauchent dans la même voie (∥, ou un chevauchement à corriger) se partagent la largeur. */
+     à ce moment ; des activités qui se chevauchent dans la même voie (∥, ou un chevauchement à corriger) se partagent la largeur.
+     @param {object[]} plan @param {string[]} niveaux @param {function(object): boolean} [sauf] activités à écarter */
   places(plan, niveaux, sauf = () => false) {
     const n = niveaux.length,
       out = [];
@@ -407,9 +409,9 @@ const EdtGrille = {
   /* ---------- dessiner ----------
      quoi : "type" ou "semaine" ; cols : [{cle, titre, attr, auj, off, plan, lire, ecrire, outils, sous, vide}] ;
      reserve : hauteur (px) gardée sous la grille (la bande du volume horaire, edt-horaires.js) */
-  /** Dessine la grille horaire dans z (et rouvre le panneau de l'activité choisie).
-   *  @param {HTMLElement} z la zone @param {string} quoi « type » (emploi du temps) ou « semaine »
-   *  @param {object[]} cols les colonnes (jours) @param {{detail?: function, reserve?: number}} [options] */
+  /** Dessine la grille horaire dans la zone (et rouvre le panneau de l'activité choisie).
+   *  @param {HTMLElement} zone la zone @param {string} quoi « type » (emploi du temps) ou « semaine »
+   *  @param {object[]} colonnesDeLaGrille les colonnes (jours) @param {{detail?: function, reserve?: number}} [options] */
   dessiner(zone, quoi, colonnesDeLaGrille, { detail = item => item.detail, reserve = 0 } = {}) {
     Object.assign(this, { quoi, cols: colonnesDeLaGrille, detail });
     const niveaux = niveauxClasse(),

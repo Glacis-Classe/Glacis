@@ -11,10 +11,18 @@
      (toutes les 10 min) ; Dossier.declarerSuite (« cahiers »).
    Pourquoi ainsi : texteNoeud, paragraphes et heures (lecture des fichiers Word) sont dans cahier-journal-word.js, et la
      relecture au retour dans Glacis ici : les deux modules ne s'importent pas l'un l'autre. */
-import { Crochets } from "../coeur/crochets.js";
+import { ajouterJours, Calendrier, dateDuTexte, memeJour } from "../calendrier/calendrier.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { EnLigne } from "../coeur/en-ligne.js";
+import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
 import { $, esc, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Dossier, Store } from "../coeur/stockage.js";
 import {
   dateTexte,
   heureVers,
@@ -24,17 +32,10 @@ import {
   texteDeLaDate,
   texteDeRecherche,
 } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Dossier, Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { EnLigne } from "../coeur/en-ligne.js";
 import { rendreVueActuelle, vue } from "../coeur/vues.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { ajouterJours, Calendrier, dateDuTexte, memeJour } from "../calendrier/calendrier.js";
 import { coursDouble, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { Creneaux, GlisserC } from "./glisser-creneaux.js";
+import { lireCahierJournal } from "./cahier-journal-word.js";
+import { Deroule, EcranJournee, etatJournee } from "./deroule.js";
 import {
   assurerIdsCreneaux,
   creneaux,
@@ -47,8 +48,7 @@ import {
   trierPlan,
   typesActivites,
 } from "./edt-modele.js";
-import { Deroule, EcranJournee, etatJournee } from "./deroule.js";
-import { lireCahierJournal } from "./cahier-journal-word.js";
+import { Creneaux, GlisserC } from "./glisser-creneaux.js";
 
 /* la source d'un jour préparé dans Glacis : « Préparé dans Glacis », ou celle d'avant marquée « modifié » */
 function sourcePrepareeDansGlacis(src) {
@@ -109,7 +109,7 @@ const CahierJournal = {
     this._fx = setTimeout(() => this.scanner(), 800);
   },
   /** Le plan d'un jour préparé dans Glacis (Préparer › Le jour, la semaine, les fiches, les documents joints) : sa source
-   *  dit qu'il a été préparé ou modifié dans Glacis. @param {Date} d @param {object[]} plan les créneaux @param {boolean} [complet] le plan entier du jour (tous
+   *  dit qu'il a été préparé ou modifié dans Glacis. @param {Date} date @param {object[]} plan les créneaux @param {boolean} [complet] le plan entier du jour (tous
    *  niveaux) */
   enregistrerPlan(date, plan, complet) {
     const src = planDuJour(date)?.source;

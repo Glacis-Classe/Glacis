@@ -8,24 +8,26 @@
    Accroches : aucune.
    Pourquoi ainsi : un geste est un petit objet (g) qui garde son état du premier appui au lâcher ; chaque geste est un
      geste d'Annuler (Annuler.lot quand il écrit deux colonnes). */
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { Creneaux } from "../journee/glisser-creneaux.js";
-import { couleur } from "../journee/deroule.js";
-import { Preparer } from "./preparer.js";
-import { Annuler } from "./annuler.js";
-import { EdtSemaine } from "./edt-semaine.js";
 import { ConfigClasse } from "../journee/configuration-classe.js";
+import { couleur } from "../journee/deroule.js";
+import { Creneaux } from "../journee/glisser-creneaux.js";
+import { Annuler } from "./annuler.js";
 import { EdtGrille } from "./edt-grille.js";
+import { EdtSemaine } from "./edt-semaine.js";
+import { Preparer } from "./preparer.js";
 
 /* le geste n'a rien changé : mêmes horaires, même colonne, même niveau */
 function rienNaChange(geste) {
   if (geste.nd !== geste.debut || geste.nf !== geste.fin || geste.cible !== geste.indexColonne) return false;
   return !geste.voie || geste.voie === geste.creneau.niveau;
 }
+/** Les éléments de la page sous un point de l'écran (ce sont tous des éléments HTML ou SVG de Glacis). */
+const elementsSousLePoint = (x, y) => /** @type {HTMLElement[]} */ (document.elementsFromPoint(x, y));
 
 EdtGrille.declarerPartie({
   /** Appui sur une carte ou sur le fond : prépare le déplacement ou le redimensionnement. */
@@ -146,9 +148,9 @@ EdtGrille.declarerPartie({
   deplacerDansLaGrille(geste, ecart, e) {
     geste.nd = Math.max(6 * 60, Math.min(21 * 60, this.pas(geste.debut + ecart)));
     geste.nf = geste.nd + geste.fin - geste.debut;
-    const colonne = document
-      .elementsFromPoint(e.clientX, e.clientY)
-      .find(element => element.classList?.contains("grilleJour") && !element.classList.contains("off"));
+    const colonne = elementsSousLePoint(e.clientX, e.clientY).find(
+      element => element.classList?.contains("grilleJour") && !element.classList.contains("off")
+    );
     if (colonne && +colonne.dataset.col !== geste.cible) {
       geste.cible = +colonne.dataset.col;
       colonne.append(geste.carte);
@@ -176,15 +178,13 @@ EdtGrille.declarerPartie({
     const sur =
       geste.mode === "deplacer" &&
       !geste.bornesPause &&
-      document
-        .elementsFromPoint(e.clientX, e.clientY)
-        .find(
-          element =>
-            element.classList?.contains("grilleCarte") &&
-            element !== geste.carte &&
-            !element.classList.contains("pz") &&
-            !element.classList.contains("fond")
-        );
+      elementsSousLePoint(e.clientX, e.clientY).find(
+        element =>
+          element.classList?.contains("grilleCarte") &&
+          element !== geste.carte &&
+          !element.classList.contains("pz") &&
+          !element.classList.contains("fond")
+      );
     if (!sur) return null;
     return {
       element: sur,

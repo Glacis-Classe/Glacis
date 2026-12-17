@@ -8,8 +8,8 @@
    Pourquoi ainsi : la fluence garde seule ses données (un seul propriétaire par donnée) ; ce module ne l'importe pas,
      sinon lecture, syllabaire et fluence s'appelleraient en boucle. Décision du 3 décembre 2026
      (le défilé et ce comptage). */
-import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, esc, html } from "../coeur/page.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Tableau } from "./tableaux.js";
 

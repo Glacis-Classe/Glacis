@@ -12,15 +12,15 @@
    Données : lit et écrit l'encre de chaque tableau dans prefs.tableau (par Tableau.regler).
    Accroches : écoute « tableau:rendu » (pose la toile du tableau affiché) et « tbi:change » ; Échap repose l'outil (clavier de la page). */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
-import { ModeTBI } from "../coeur/mode-tbi.js";
-import { vue } from "../coeur/vues.js";
 import { Encre } from "../coeur/encre.js";
 import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
-import { Tableau } from "./tableaux.js";
+import { ModeTBI } from "../coeur/mode-tbi.js";
+import { $, el, html } from "../coeur/page.js";
+import { vue } from "../coeur/vues.js";
 import { Geometrie } from "./geometrie.js";
 import { Manip } from "./manipulation.js";
 import { OutilsLignes } from "./outils-lignes.js";
+import { Tableau } from "./tableaux.js";
 
 /* la tuile d'un outil du dock : du HTML fabriqué ici, posé tel quel */
 const tuileOutilHtml = dessin => tuileOutil(dessin);

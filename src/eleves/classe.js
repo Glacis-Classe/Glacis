@@ -10,16 +10,18 @@
      de la classe changent (le fichier Excel de l'emploi du temps les suit : journee/edt-excel-export.js).
    Pourquoi ainsi : ce module est en haut du dossier : il emploie tous les autres et personne ne l'emploie ; il
      n'emploie pas journee/ (norm vient du socle, EdtNiveaux passe par l'accroche « classe:niveaux »). */
-import { Crochets } from "../coeur/crochets.js";
-import { toutRafraichir } from "../coeur/application.js";
-import { $, esc, html } from "../coeur/page.js";
-import { dateTexte, maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { ajouterJours, dateDuTexte } from "../calendrier/calendrier.js";
+import { toutRafraichir } from "../coeur/application.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant, texteDeLaDate, texteDeRecherche } from "../coeur/temps.js";
+import { Appel } from "./appel.js";
+import { Cantine } from "./cantine.js";
 import {
   anciens,
   eleves,
@@ -30,8 +32,6 @@ import {
   niveauxClasse,
   rentree,
 } from "./eleves-et-appel.js";
-import { Cantine } from "./cantine.js";
-import { Appel } from "./appel.js";
 import { Metiers } from "./metiers.js";
 import { Groupes } from "./panneau-eleves.js";
 import { Tirage } from "./tirage.js";
@@ -212,7 +212,7 @@ const Classe = {
     );
     conteneur.querySelectorAll("[data-niv]").forEach(
       element =>
-        (element.onclick = () =>
+        (element.onclick = () => {
           this.modifier(e => {
             const niveauxChoisis = [...niveauxClasse()],
               niveau = element.dataset.niv,
@@ -222,7 +222,9 @@ const Classe = {
               niveauxChoisis.splice(i, 1);
             } else niveauxChoisis.push(niveau);
             e.niveaux = NIVEAUX.filter(niveau => niveauxChoisis.includes(niveau));
-          }) || Crochets.annoncer("classe:niveaux")) // le fichier Excel de l'emploi du temps suit les niveaux
+          });
+          Crochets.annoncer("classe:niveaux"); // le fichier Excel de l'emploi du temps suit les niveaux
+        })
     );
     conteneur
       .querySelectorAll("[data-date-sortie]")

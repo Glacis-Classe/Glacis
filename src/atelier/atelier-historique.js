@@ -8,8 +8,8 @@
      dit s'il y a eu changement (un zoom, une page affichée ou un élément choisi n'en sont pas). Une copie garde les
      mêmes chaînes que la fiche : les images ne sont pas recopiées à chaque pas. Les frappes d'un même mot, ou les pas
      d'un même champ, forment un seul pas d'annulation. */
-import { $ } from "../coeur/page.js";
 import { Atelier } from "./atelier.js";
+import { $ } from "../coeur/page.js";
 
 Atelier.declarerPartie({
   HISTO_MAX: 60,
@@ -44,7 +44,7 @@ Atelier.declarerPartie({
   /* la nature du geste : la frappe dans un même texte, ou un même champ du ruban ou des réglages, se regroupent */
   cleGeste() {
     if (Atelier.edition) return "t" + Atelier.edition.id;
-    const actif = document.activeElement;
+    const actif = /** @type {HTMLInputElement | null} */ (document.activeElement);
     if (actif?.closest?.("#vAtelier") && actif.matches("input, select, textarea"))
       return "c" + (actif.id || actif.dataset.r || actif.dataset.k || actif.dataset.cl || actif.name || "");
     return "";

@@ -15,20 +15,20 @@
      (Cal.declarerEmploiDuTemps : tag ; le calendrier n'importe pas ce module).
    Données : lit l'emploi du temps (Store « edt », variantes) ; l'écrit par EdtDonnees.ecrireEdt (avantChangement, figer).
    Accroches : écoute « vue:quitter » (l'emploi du temps se rouvre sur « Toute l'année »). */
-import { Crochets } from "../coeur/crochets.js";
-import { $, html } from "../coeur/page.js";
-import { JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Code } from "../coeur/code-protection.js";
 import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
-import { Creneaux } from "../journee/glisser-creneaux.js";
+import { Code } from "../coeur/code-protection.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
+import { JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { assurerIdsCreneaux, EdtDonnees } from "../journee/edt-modele.js";
-import { Preparer } from "./preparer.js";
+import { Creneaux } from "../journee/glisser-creneaux.js";
 import { Annuler } from "./annuler.js";
 import { EdtGrille } from "./edt-grille.js";
+import { Preparer } from "./preparer.js";
 
 /* un mois abrégé : « sept. », « juil. » ; les mois de quatre lettres au plus restent entiers */
 function moisAbrege(mois) {
@@ -98,7 +98,7 @@ const EdtPeriodes = {
   jourTexte(variante) {
     return variante.jour === "tous" ? "tous les jours" : variante.jour;
   },
-  /** Le résumé d'une période : jour et dates. @param {object} v @returns {string} */
+  /** Le résumé d'une période : jour et dates. @param {object} variante @returns {string} */
   resume(variante) {
     if (variante.au === variante.du)
       return (
@@ -183,7 +183,7 @@ mais restent modifiables">Terminées (${nombreFinies})</button>`;
 ses activités remplacent celles de l'année, du… au…">${html.brut(svg("ajouter"))} Période particulière</button>
       ${outilsDeLaPeriodeHtml(variante)}</div>`;
   },
-  /** Branche la barre des périodes dans z. @param {HTMLElement} z */
+  /** Branche la barre des périodes dans la zone. @param {HTMLElement} zone */
   brancher(zone) {
     zone.querySelectorAll("[data-per]").forEach(
       bouton =>

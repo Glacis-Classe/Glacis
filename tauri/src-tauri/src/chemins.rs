@@ -8,8 +8,9 @@
 //!  1. sur le texte du chemin : absolu, sans « .. » (un « . » au milieu est sans effet), sans « : » après le lecteur (flux cachés de Windows),
 //!     et commençant par le dossier retenu (sans tenir compte des majuscules sous Windows) ;
 //!  2. sur le disque : le plus proche parent existant, une fois les liens résolus, reste dans le dossier retenu
-//!     (un lien ou une jonction qui mènerait ailleurs est refusé). Si le système de fichiers ne sait pas résoudre
-//!     les chemins (certains lecteurs réseau ou virtuels), le contrôle 1 suffit.
+//!     (un lien ou une jonction qui mènerait ailleurs est refusé, de même qu'un lien cassé, dont la cible ne peut
+//!     pas être vérifiée). Si le système de fichiers ne sait pas résoudre le dossier retenu lui-même (certains
+//!     lecteurs réseau ou virtuels), le contrôle 1 suffit.
 //!
 //! Module sans dépendance : testé seul par `rustc --test src/chemins.rs` (voir tauri/LISEZ-MOI.md).
 
@@ -78,10 +79,12 @@ pub fn dans_racine(racine: &Path, cible: &Path) -> Result<PathBuf, String> {
     }
     if let Ok(vraie) = fs::canonicalize(racine) {
         if let Some(p) = parent_existant(cible) {
-            if let Ok(vrai) = fs::canonicalize(p) {
-                if !vrai.starts_with(&vraie) {
-                    return Err("chemin refusé : un lien mène hors du dossier « Glacis »".into());
-                }
+            // Le dossier se résout mais pas ce chemin, qui existe pourtant : c'est un lien cassé (ou une boucle de
+            // liens). Écrire au travers créerait sa cible, peut-être hors du dossier : refusé.
+            let vrai = fs::canonicalize(p)
+                .map_err(|_| String::from("chemin refusé : un lien cassé dans le dossier « Glacis »"))?;
+            if !vrai.starts_with(&vraie) {
+                return Err("chemin refusé : un lien mène hors du dossier « Glacis »".into());
             }
         }
     }
@@ -310,6 +313,35 @@ mod tests {
         assert!(
             dans_racine(&r, &r.join("interne/x.json")).is_ok(),
             "lien qui reste dedans"
+        );
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// Un lien cassé (sa cible n'existe pas encore) ne se résout pas : écrire au travers créerait sa cible,
+    /// peut-être hors du dossier. Il est donc refusé, comme un lien qui mène ailleurs.
+    #[cfg(unix)]
+    #[test]
+    fn lien_casse() {
+        let d = tmp("casse");
+        let r = d.join("Glacis");
+        std::os::unix::fs::symlink(d.join("ailleurs/nouveau.txt"), r.join("piege.json")).unwrap();
+        assert!(
+            dans_racine(&r, &r.join("piege.json")).is_err(),
+            "lien cassé vers un fichier à créer dehors"
+        );
+        std::os::unix::fs::symlink(d.join("absent"), r.join("trou")).unwrap();
+        assert!(
+            dans_racine(&r, &r.join("trou/x.json")).is_err(),
+            "lien cassé vers un dossier absent"
+        );
+        std::os::unix::fs::symlink(r.join("pas-encore"), r.join("interne-casse")).unwrap();
+        assert!(
+            dans_racine(&r, &r.join("interne-casse")).is_err(),
+            "lien cassé, même vers dedans : sa cible ne peut pas être vérifiée"
+        );
+        assert!(
+            dans_racine(&r, &r.join("reglages/nouveau.json")).is_ok(),
+            "fichier ordinaire à créer : toujours permis"
         );
         let _ = fs::remove_dir_all(&d);
     }

@@ -16,15 +16,15 @@
    Données : écrit la section « dock » des préférences (épingles) : le seul module qui l'écrit.
    Accroches : annonce « dock:epingle » et « dock:rendu » ; écoute « vue:affichee », « panneau:ouvert », « panneau:fermeture »,
      « dossier:branche », « dossier:recharge », « rafraichir ». */
-import { EDITION } from "./edition.js";
-import { Crochets } from "./crochets.js";
+import { Mouv } from "./animations.js";
 import { Cadence } from "./cadence.js";
-import { $, el, esc, html } from "./page.js";
+import { Crochets } from "./crochets.js";
+import { EDITION } from "./edition.js";
+import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
 import { svg } from "./icones.js";
+import { $, el, esc, html } from "./page.js";
 import { Prefs } from "./preferences.js";
 import { vue } from "./vues.js";
-import { ICONES_ILLUSTREES, tuileIllustree } from "./icones-illustrees.js";
-import { Mouv } from "./animations.js";
 
 /* une tuile sans fonction de la barre : allumée si sa source dit l'élément affiché ; un document, jamais ; sinon, si
    son panneau est ouvert */

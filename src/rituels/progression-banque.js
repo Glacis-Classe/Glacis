@@ -4,10 +4,10 @@
    Données : rien lu ni écrit : des progressions et des banques d'objectifs écrites une fois pour toutes (RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES, RIT_QUESTIONS_NOMBRE).
    Accroches : aucune.
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
-import { alea, choix } from "./rituels.js";
-import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
 import { RIT_CALCULS_BO, ritCalc, ritComplement } from "./calculs-cp-bo.js";
+import { Rituels } from "./onglet-rituels.js";
+import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
+import { alea, choix } from "./rituels.js";
 
 /** La progression proposée par niveau (GS → CM2) : plus grands nombres, calculs et problèmes de chaque période. */
 const RIT_ANNEE = {

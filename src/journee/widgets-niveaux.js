@@ -18,22 +18,22 @@
    Données : écrit la section « accueil » des préférences par Widgets (devoirs, plan de travail) ; les séries des
      rituels par leurs propriétaires.
    Accroches : se déclare auprès du moteur (Widgets.declarer, declarerGroupesWidgets). */
-import { $, el, html } from "../coeur/page.js";
-import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { ajouterJours, Calendrier, VueCal } from "../calendrier/calendrier.js";
+import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { declarerGroupesWidgets, Widgets } from "./widgets.js";
+import { RitMemo } from "../rituels/garder-imprimer.js";
+import { ritCarteCalcul, RitProgression } from "../rituels/progression.js";
+import { RitCalcul } from "../rituels/rituel-calcul.js";
+import { RitNombre } from "../rituels/rituel-nombre.js";
 import {
   nombreALaFrancaise,
   ritCouleurLigne,
   ritCouleurQuestion,
   ritNiveau,
 } from "../rituels/rituels-multi-niveaux.js";
-import { RitMemo } from "../rituels/garder-imprimer.js";
-import { ritCarteCalcul, RitProgression } from "../rituels/progression.js";
-import { RitNombre } from "../rituels/rituel-nombre.js";
-import { RitCalcul } from "../rituels/rituel-calcul.js";
-import { declarerGroupesWidgets, Widgets } from "./widgets.js";
 
 const WG_NIV_GROUPES = { rituels: "Rituels de tous niveaux", organisation: "Organisation de la classe" };
 declarerGroupesWidgets(WG_NIV_GROUPES);
@@ -93,7 +93,7 @@ style="--lg:${ritCouleurQuestion(numero || i + 1)}" title="Question ${numero || 
       <div class="wgNbQ lignes">${cartes.map(question)}</div></div>`;
   },
 };
-Widgets.declarer("nombre", {
+Widgets.declarer("nombre", 310, {
   nom: "Nombre du jour",
   icone: "nombres",
   groupe: "rituels",
@@ -161,7 +161,7 @@ style="--lg:${ritCouleurLigne(i, RitCalcul.colonnes(cartes.length))}" title="Cal
         ${toutMontrer}`;
   },
 };
-Widgets.declarer("calcul", {
+Widgets.declarer("calcul", 320, {
   nom: "Calcul mental",
   icone: "calculMental",
   groupe: "rituels",
@@ -202,13 +202,13 @@ function avantLesVacancesHtml(avantVacances) {
 }
 
 /** Écrit une clé de la section « accueil » des préférences (par Widgets.ecrireAccueil). @param {string} cle
- *  @param {function(*): *} f la nouvelle valeur, d'après l'ancienne */
+ *  @param {function(*): *} fonction la nouvelle valeur, d'après l'ancienne */
 const wgEcrireAccueil = (cle, fonction) => {
   Widgets.ecrireAccueil({ [cle]: fonction(Prefs.lire().accueil?.[cle]) });
 };
 /** Un éditeur de texte dans un widget (une ligne par élément) et son bouton « Terminé » : Terminé ou Échap
  *  enregistre le texte, puis fini.
- *  @param {HTMLElement} c @param {string} valeur @param {function(string): void} enregistrer @param {function(): void} fini */
+ *  @param {HTMLElement} carte @param {string} valeur @param {function(string): void} enregistrer @param {function(): void} fini */
 function wgEditeur(carte, valeur, enregistrer, fini) {
   const zoneTexte = el("textarea", {
     class: "wgEdTx",
@@ -312,7 +312,7 @@ const WidgetDevoirs = {
       <div class="wgLCorps">${listeOuVideHtml(liste, "ul", "listeWidget", "Pas de devoirs notés pour ce jour.")}</div>`;
   },
 };
-Widgets.declarer("devoirs", {
+Widgets.declarer("devoirs", 330, {
   nom: "Devoirs",
   icone: "livre",
   groupe: "organisation",
@@ -366,7 +366,7 @@ const WidgetJaiFini = {
       <div class="wgLCorps">${listeOuVideHtml(liste, "ol", "listeWidget wgLNum", "Liste vide : ✎ pour l'écrire.")}</div>`;
   },
 };
-Widgets.declarer("jaifini", {
+Widgets.declarer("jaifini", 340, {
   nom: "J'ai fini",
   icone: "liste",
   groupe: "organisation",
@@ -429,7 +429,7 @@ const WidgetAgenda = {
       ${avantLesVacancesHtml(avantVacances)}`;
   },
 };
-Widgets.declarer("agenda", {
+Widgets.declarer("agenda", 350, {
   nom: "Agenda de la classe",
   icone: "calendrier",
   groupe: "organisation",

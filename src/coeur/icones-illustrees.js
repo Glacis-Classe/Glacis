@@ -11,9 +11,9 @@
    Données : aucune.
    Accroches : aucune.
    Pourquoi ainsi : les aides de dessin (illuRond, illuRect…) sont au premier niveau, sans fonction enveloppante. */
+import { svg } from "./icones.js";
 import { esc } from "./page.js";
 import { maintenant } from "./temps.js";
-import { svg } from "./icones.js";
 
 const ILLU_K = {
   encre: "#27323d",

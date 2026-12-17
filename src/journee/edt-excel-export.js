@@ -9,19 +9,19 @@
      temps (EdtXlsx.handle) : EdtNiveaux était dans configuration-classe.js, et les deux modules s'employaient l'un
      l'autre. Ici, l'export et l'adaptation sont ensemble ; la configuration de la classe les
      emploie sans être employée. */
-import { Crochets } from "../coeur/crochets.js";
-import { el, esc } from "../coeur/page.js";
-import { texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { CONSTRUCTION } from "../coeur/construction.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
+import { el, esc } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
+import { texteDeRecherche } from "../coeur/temps.js";
 import { cheminsXlsx, indexDeColonne, lireZip } from "../coeur/xlsx-lecture.js";
 import { Zip } from "../coeur/zip.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { EdtDonnees, trierPlan, typesActivites } from "./edt-modele.js";
 import { EDT_COULEURS, EDT_JOURS, EDT_XLSX, EdtXlsx } from "./edt-excel.js";
+import { EdtDonnees, trierPlan, typesActivites } from "./edt-modele.js";
 import { Xlsx } from "../resultats/resultats-excel.js";
 
 /* l'espace de noms des feuilles Excel (SpreadsheetML) */
@@ -86,6 +86,7 @@ const EdtNiveaux = {
     for (const motif of [/semaine/, /variante/]) await this.adapterEntetes(contexteXl, motif);
     await this.adapterListes(contexteXl);
     if (!Object.keys(contexteXl.modifs).length) return { change: false };
+    /** @type {Object<string, string | Uint8Array>} */
     const fichiers = {};
     for (const nom of zip.noms()) fichiers[nom] = contexteXl.modifs[nom] ?? (await zip.octets(nom));
     return {
@@ -105,7 +106,7 @@ const EdtNiveaux = {
     const partages = ssx
       ? [...xml(ssx).getElementsByTagName("si")].map(entree =>
           [...entree.getElementsByTagName("t")]
-            .filter(noeud => noeud.parentNode.localName !== "rPh")
+            .filter(noeud => /** @type {Element} */ (noeud.parentNode).localName !== "rPh")
             .map(noeud => noeud.textContent)
             .join("")
         )
@@ -351,6 +352,7 @@ EdtXlsx.declarerPartie({
     await this.remplirFeuille(contexte, /semaine/, semaine);
     await this.remplirFeuille(contexte, /variante/, variantes);
     await this.remplirFeuille(contexte, /^types?\b/, types);
+    /** @type {Object<string, string | Uint8Array>} */
     const fichiers = {};
     for (const nom of zip.noms()) fichiers[nom] = contexte.modifs[nom] ?? (await zip.octets(nom));
     return new Blob([Zip.creer(fichiers)], {

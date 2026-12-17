@@ -11,31 +11,31 @@
    Accroches : écoute « edt:change » (redessin différé), « vue:quitter » et « journee:rendu » (boutons de l'aperçu).
    Pourquoi ainsi : Préparer ne connaît que ses outils (il ne dessine pas la grille horaire : elle l'emploierait aussi,
      une boucle de huit modules) ; le redessin attend qu'on ait fini d'écrire dans un champ. */
-import { modeRestreint } from "../coeur/edition.js";
-import { Crochets } from "../coeur/crochets.js";
-import { declarerVisite, placerVisite } from "../coeur/visites.js";
-import { $, el, html } from "../coeur/page.js";
-import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
-import { ModelesEcriture } from "./modeles-ecriture.js";
-import { Lanceur } from "../coeur/lanceur.js";
-import { ongletsDansLaBarre } from "../coeur/onglets.js";
-import { AideBulles } from "../coeur/aide-bulles.js";
 import { lundiDe } from "../calendrier/calendrier.js";
-import { prochainJourDeClasse } from "../journee/edt-modele.js";
+import { AideBulles } from "../coeur/aide-bulles.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { modeRestreint } from "../coeur/edition.js";
+import { svg } from "../coeur/icones.js";
+import { Lanceur } from "../coeur/lanceur.js";
+import { toast } from "../coeur/messages.js";
+import { ongletsDansLaBarre } from "../coeur/onglets.js";
+import { $, el, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
+import { declarerVisite, placerVisite } from "../coeur/visites.js";
+import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { Apercu, EcranJournee, etatJournee } from "../journee/deroule.js";
+import { prochainJourDeClasse } from "../journee/edt-modele.js";
 import { bullesPreparer } from "./aide.js";
+import { ModelesEcriture } from "./modeles-ecriture.js";
 
 const ORDRE_J = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 /** L'écran Préparer : ses outils (Ma journée, modèles d'écriture, fiches à imprimer…), leur barre et l'aperçu d'une journée. */
 const Preparer = {
   /** Le bilan du jour est-il déplié dans Préparer › Le jour ? Seul point d'écriture de la section « preparerBilanOuvert ».
-   *  @param {boolean} on */
+   *  @param {boolean} ouvert */
   montrerBilan(ouvert) {
     Prefs.ecrire({ preparerBilanOuvert: ouvert });
   },
@@ -54,7 +54,7 @@ const Preparer = {
   /* noms courts des outils, quand la barre de menus manque de place */
   COURTS: { journee: "Journée", ecriture: "Écriture", plan: "Plan", structure: "École" },
   /** Un outil de préparation se déclare (preparer/graphisme.js, cartes.js…  ; il n'écrit pas dans Preparer.OUTILS).
-   *  @param {string} id @param {object} def nom, icône, aide, rendre, et rang : sa place parmi les
+   *  @param {string} id @param {object} defaut nom, icône, aide, rendre, et rang : sa place parmi les
    *  sous-onglets (10 Ma journée, 20 Modèles d'écriture…) */
   declarerOutil(id, defaut) {
     /* rangés par rang (10 Ma journée, 20 Modèles d'écriture, 30 Graphisme…) : esbuild exécute les modules
@@ -64,7 +64,7 @@ const Preparer = {
     );
   },
   /** « Ma journée » (preparer/ma-journee.js) donne à son outil ce que Préparer appelle (preparer.js ne dessine pas lui-même le jour, la semaine et l'emploi du temps).
-   *  @param {{fermer: function(): void, sous: function(boolean): string, ecran: function(HTMLElement, HTMLElement, boolean): *}} def
+   *  @param {{fermer: function(): void, sous: function(boolean): string, ecran: function(HTMLElement, HTMLElement, boolean): *}} defaut
    *  fermer : en quittant l'outil ; sous : la ligne sous les outils ; ecran(zone, écran, fiches) : le dessin */
   declarerJournee(defaut) {
     Object.assign(this.OUTILS.journee, defaut);
@@ -84,7 +84,7 @@ const Preparer = {
       rendre: zone => ModelesEcriture.rendre(zone),
     },
   },
-  /** Ouvre Préparer sur un outil ou un onglet de Ma journée (« jour », « semaine », « type », « fiches »), à une date. @param {string} [onglet] @param {Date} [d] */
+  /** Ouvre Préparer sur un outil ou un onglet de Ma journée (« jour », « semaine », « type », « fiches »), à une date. @param {string} [onglet] @param {Date} [date] */
   ouvrir(onglet, date) {
     if (onglet && this.OUTILS[onglet]) this.outil = onglet;
     else if (onglet) {

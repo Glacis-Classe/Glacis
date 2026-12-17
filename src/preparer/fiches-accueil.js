@@ -9,15 +9,15 @@
    Pourquoi ainsi : ce qui se montre sur l'Accueil forme un tout ; à part, il garde fiches-preparation.js sous les
      1 000 lignes de code. */
 
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
 import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { vue } from "../coeur/vues.js";
 import { etapesConsigne } from "../documents/consignes.js";
-import { Minuteur } from "../outils/minuteur.js";
-import { etatJournee, tempsActivite } from "../journee/deroule.js";
 import { Autonomie } from "../journee/cours-double.js";
+import { etatJournee, tempsActivite } from "../journee/deroule.js";
+import { Minuteur } from "../outils/minuteur.js";
 import { FichesPrep, fpMin } from "./fiches-preparation.js";
 
 /* un texte de la fiche, ses retours à la ligne gardés */
@@ -129,7 +129,7 @@ FichesPrep.declarerPartie({
     const fin = phases.slice(0, k + 1).reduce((cumul, phase) => cumul + (+phase.duree || 0), 0);
     return Math.max(0, fin - tempsActivite(seance, e.debut).ecoule);
   },
-  /** Montre la phase k de la fiche f pour l'activité s (e : l'état de la journée). @param {object} f @param {object} s @param {object} e @param {number} k */
+  /** Montre la phase k de la fiche pour la séance (e : l'état de la journée). @param {object} fiche @param {object} seance @param {object} e @param {number} k */
   allerPhase(fiche, seance, e, k) {
     const n = (fiche.phases || []).length;
     if (!n) return;
@@ -178,7 +178,7 @@ FichesPrep.declarerPartie({
   laisserLaPlaceALaSeance() {
     if ($("#now").classList.contains("momentDouble")) return;
     for (const n of [...$("#nowDetail").childNodes])
-      if (!(n.nodeType === 1 && n.matches(".contenuCreneau, .blocParallele"))) n.remove();
+      if (!(n.nodeType === 1 && /** @type {Element} */ (n).matches(".contenuCreneau, .blocParallele"))) n.remove();
   },
   /* ce qui, s'il change, demande de redessiner l'extrait de la fiche sur l'Accueil */
   signatureDeLExtrait(fiche, activite, e, k, auto, reste) {
@@ -240,6 +240,7 @@ FichesPrep.declarerPartie({
     if (!conteneur) return;
     const n = e.type === "cours" ? e.sl[e.i + 1] : null,
       mat = n ? n.materiel || this.deActivite(n)?.materiel || "" : "";
+    /** @type {?(ElementDePage & {_html?: string})} */
     let zone = $("#nextMat");
     if (!mat) {
       zone?.remove();
@@ -273,7 +274,7 @@ FichesPrep.declarerPartie({
       sous: [phase.nom || `Phase ${k + 1}`, phase.modalite].filter(Boolean).join(" · "),
     };
   },
-  /** Écrit la consigne c de la phase en cours de l'activité a dans sa fiche. @param {string} c @param {object} a */
+  /** Écrit la consigne de la phase en cours de l'activité dans sa fiche. @param {object} consigne @param {object} premiere */
   async ecrireConsigne(consigne, premiere) {
     const texte = await Dialogue.saisir({
       titre: `Consignes : ${consigne.phase.nom || premiere.titre}`,

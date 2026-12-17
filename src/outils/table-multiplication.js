@@ -7,11 +7,11 @@
      (« table », « baton » ou « tablette »), `baton` ({table}) et `tablette` ({apparence, rangees, colonnes}).
    Accroches : son entrée de OUTILS est inscrite par balance.js ; espaceDessus dit quelle fenêtre reçoit la touche Espace
      (lu par demarrage/demarrage.js). */
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
 import { Minuteur } from "./minuteur.js";
 import { BatonDesNombres } from "./multiplication-baton.js";
 import { Tablette } from "./multiplication-tablette.js";
@@ -330,15 +330,15 @@ function espaceDessus() {
     const e = document.getElementById(id);
     return e ? +e.style.zIndex || 0 : null;
   };
-  const candidats = [
+  const candidats = /** @type {[string, number | null][]} */ ([
     ["minuteur", Minuteur.visible() ? (empilement("p-minuteur") ?? Infinity) : null],
     ["chrono", empilement("p-chrono")],
     [
       "multiplication",
       TableMult.question && TableMult.prefs().mode === "table" ? empilement("p-multiplication") : null,
     ],
-  ]
-    .filter(ligne => ligne[1] != null)
+  ])
+    .filter(/** @returns {ligne is [string, number]} */ ligne => ligne[1] != null)
     .sort((une, autre) => autre[1] - une[1]);
   return candidats.length ? candidats[0][0] : null;
 }

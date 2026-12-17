@@ -12,22 +12,22 @@
      du document (choisir, 84 lignes) est coupé en gabarit, gestes et recherche.
    Boucle admise avec fluence.js : la fluence est une partie de ce tableau (ses boutons, son chronomètre sur le texte
      affiché) ; chacun emploie l'autre, ce qui est écrit dans les deux en-têtes (règles du code, § 2). */
+import { Dialogue } from "../coeur/dialogues.js";
 import { DOSSIER_NOM } from "../coeur/edition.js";
-import { $, el, esc, html } from "../coeur/page.js";
-import { texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
+import { Store } from "../coeur/stockage.js";
+import { texteDeRecherche } from "../coeur/temps.js";
 import { afficherVue, vue } from "../coeur/vues.js";
-import { Syllabes } from "../lecture/syllabes.js";
 import { Docs } from "../documents/documents.js";
-import { Tableau } from "./tableaux.js";
+import { Syllabes } from "../lecture/syllabes.js";
+import { Fluence } from "./fluence.js";
 import { extraireParagraphes } from "./lecture-extraire.js";
 import { Syllabaire } from "./lecture-syllabaire.js";
-import { Fluence } from "./fluence.js";
+import { Tableau } from "./tableaux.js";
 
 const LEC_DEFAUT = {
   mode: "ecrites",
@@ -76,7 +76,7 @@ function ligneDeCorrectionHtml([mot, valeur]) {
 
 /** Le tableau Lecture : document ou texte en syllabes de couleur, ponts, lettres muettes, suivi mot à mot, pages, corrections. */
 const Lecture = {
-  /** Un document hors du dossier de la classe à lire au tableau : il remplace le précédent. @param {File} f */
+  /** Un document hors du dossier de la classe à lire au tableau : il remplace le précédent. @param {File} fichier */
   ouvrirFichierLibre(fichier) {
     this.fichierLibre = fichier;
     this.cache = { cle: null, paras: null };
@@ -649,7 +649,7 @@ const Lecture = {
     this.regler(x => (x.taille = taille));
     this.majClasses();
     const champ = $("#lectureTaille");
-    if (champ) champ.value = taille;
+    if (champ) champ.value = String(taille);
     return true;
   },
   /* ----- corrections de l'enseignant ----- */

@@ -4,8 +4,8 @@
    Couche : socle (coeur/). Emploie temps.js et icones.js ; employé par tout module qui demande une confirmation ou un texte.
    Données : aucune.
    Accroches : aucune. */
-import { $, el, esc } from "./page.js";
 import { svg } from "./icones.js";
+import { $, el, esc } from "./page.js";
 
 /* « saisir » : le champ d'une seule ligne */
 function champSurUneLigne(valeur, placeholder) {

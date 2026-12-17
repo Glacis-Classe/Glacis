@@ -13,17 +13,17 @@
      ce qu'esbuild ne garantit pas : la liste finale est maintenant écrite ici, telle qu'ils la laissaient.
      Hors de toute boucle : il importe l'onglet et les rituels, et personne parmi eux ne l'importe, sauf les séances
      (seances.js, qui en lisent la liste). */
-import { Rituels } from "./onglet-rituels.js";
-import { RitProgression } from "./progression.js";
 import { RitCartes } from "./cartes-des-rituels.js";
 import { RitFleur } from "./fleur-des-nombres.js";
+import { Rituels } from "./onglet-rituels.js";
 import { RitOrganisation } from "./organisation.js";
-import { RitNombre } from "./rituel-nombre.js";
-import { Probleme } from "./problemes.js";
 import { PbManip } from "./problemes-manipuler.js";
+import { Probleme } from "./problemes.js";
 import { RitProblemes } from "./progression-problemes.js";
-import { RitLecture } from "./rituel-lecture.js";
+import { RitProgression } from "./progression.js";
 import { RitCalcul } from "./rituel-calcul.js";
+import { RitLecture } from "./rituel-lecture.js";
+import { RitNombre } from "./rituel-nombre.js";
 
 /* ---------- registre, onglets, engrenage ---------- */
 /** Le registre des onglets des rituels : identifiant, nom, description, rendu et touche de chacun, dans l'ordre de l'onglet. */

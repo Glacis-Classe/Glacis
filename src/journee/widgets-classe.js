@@ -11,32 +11,32 @@
    · Rappels : alarmes et notes du jour (entete/rappels.js) ; les notes restent cachées en remplacement, comme dans
      le panneau ; un clic ouvre les Rappels.
    Mis à jour avec l'Accueil (⚓ journee:rendu, chaque seconde quand il est affiché), seulement si leur contenu change.
-   Ce module vient après applis/applis.js (build/modules.txt) ; l'Accueil s'installe à la fin de journee/widgets-niveaux.js.
+   L'Accueil s'installe une fois tous les modules chargés (journee/widgets-installer.js).
    Couche : fonctions (journee/), widgets. Emploie le moteur (widgets.js), les pièces jointes, le minuteur, le tirage et
      les métiers (eleves/), les notes et les rappels (entete/), les applis et le socle.
    Données : lit la section « accueil » (par Widgets) et « liens » des préférences ; écrit par les propriétaires (Notes,
      Rappels, Metiers, Tirage, Minuteur).
    Accroches : se déclare auprès du moteur (Widgets.declarer). */
 
-import { $, el, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
-import { Dossier, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { vue } from "../coeur/vues.js";
+import { Applis } from "../applis/applis.js";
 import { Mouv } from "../coeur/animations.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
+import { svg } from "../coeur/icones.js";
 import { iconeLien, ouvrirLien } from "../coeur/liens-barre.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { Minuteur } from "../outils/minuteur.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Dossier, Store } from "../coeur/stockage.js";
+import { vue } from "../coeur/vues.js";
 import { absents, eleves, jour } from "../eleves/eleves-et-appel.js";
 import { iconeDuMetier, imageDuMetier } from "../eleves/metiers-images.js";
 import { DOSSIER_ATTENDU, Metiers } from "../eleves/metiers.js";
 import { Tirage } from "../eleves/tirage.js";
-import { Rappels } from "../entete/rappels.js";
 import { Notes, NT_COULEURS } from "../entete/notes.js";
-import { Widgets } from "./widgets.js";
+import { Rappels } from "../entete/rappels.js";
 import { PiecesJointes } from "./pieces-jointes.js";
-import { Applis } from "../applis/applis.js";
+import { Widgets } from "./widgets.js";
+import { Minuteur } from "../outils/minuteur.js";
 
 /* ----- Raccourcis ----- */
 const WidgetRaccourcis = {
@@ -98,7 +98,7 @@ const WidgetRaccourcis = {
       .forEach(bouton => (bouton.onclick = () => elements[+bouton.dataset.indice].ouvrir(bouton)));
   },
 };
-Widgets.declarer("raccourcis", {
+Widgets.declarer("raccourcis", 210, {
   nom: "Raccourcis",
   icone: "applis",
   groupe: "classe",
@@ -205,7 +205,7 @@ const WidgetNotes = {
   creer() {
     const carte = el("div", { class: "card wgCarte wgNotes" });
     carte.addEventListener("focusout", evenement => {
-      if (!carte.contains(evenement.relatedTarget))
+      if (!carte.contains(/** @type {Node} */ (evenement.relatedTarget)))
         setTimeout(() => {
           if (!carte.contains(document.activeElement)) this.maj(true);
         }, 0);
@@ -516,7 +516,7 @@ style="--c:${choixCouleur || "#fff"}" title="${nomCouleur}" aria-label="${nomCou
     });
   },
 };
-Widgets.declarer("postit", {
+Widgets.declarer("postit", 220, {
   nom: "Notes",
   icone: "postit",
   groupe: "classe",
@@ -581,14 +581,14 @@ ${html.brut(svg("drapeau", "iconeSvg iconeDansTexte"))}Fin de l'activité</butto
     this.cle = cle;
     $(".wgMinDg", carte).textContent = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, "0")}`;
     carte.style.setProperty("--tcol", couleurMinuteur);
-    carte.style.setProperty("--p", minuteur.total ? (reste / minuteur.total).toFixed(4) : 0);
+    carte.style.setProperty("--p", minuteur.total ? (reste / minuteur.total).toFixed(4) : "0");
     $(".wgMinGo", carte).innerHTML = this.boutonHtml(minuteur, reste);
     carte.classList.toggle("marche", !!minuteur.fin);
     carte.classList.toggle("fini", !minuteur.fin && reste <= 0);
     carte.classList.toggle("alerte", !!minuteur.fin && reste > 0 && reste <= 60000);
   },
 };
-Widgets.declarer("minuteur", {
+Widgets.declarer("minuteur", 230, {
   nom: "Minuteur",
   icone: "minuteur",
   groupe: "classe",
@@ -644,7 +644,7 @@ const WidgetTirage = {
     tour();
   },
 };
-Widgets.declarer("tirage", {
+Widgets.declarer("tirage", 240, {
   nom: "Tirage au sort",
   icone: "de",
   groupe: "classe",
@@ -721,7 +721,7 @@ const WidgetMetiers = {
     return html`<div class="wgMetG">${postes.map(carteDuMetier)}</div>`;
   },
 };
-Widgets.declarer("metiers", {
+Widgets.declarer("metiers", 250, {
   nom: "Métiers",
   icone: "eleves",
   groupe: "classe",
@@ -765,7 +765,7 @@ const WidgetRappels = {
     carte.innerHTML = html`${titre}${corps}`;
   },
 };
-Widgets.declarer("rappels", {
+Widgets.declarer("rappels", 260, {
   nom: "Rappels",
   icone: "cloche",
   groupe: "classe",

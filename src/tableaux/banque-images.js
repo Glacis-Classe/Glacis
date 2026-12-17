@@ -5,10 +5,10 @@
      par coeur/construction.js ; les dessins SVG sont rangés compressés dans la page (paquet « paquet-banque-cp ») et
      posés dans chaque illustration (src) par BanqueImages.preparer, lancé dès la page lue.
    Accroches : aucune. */
-import { $, esc, html, paquetDeLaPage } from "../coeur/page.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { CONSTRUCTION } from "../coeur/construction.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { $, esc, html, paquetDeLaPage } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 
 /** Les illustrations de la banque (OpenMoji), intégrées à la construction : { nom, categorie, code, src }, src posé

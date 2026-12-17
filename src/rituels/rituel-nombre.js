@@ -7,20 +7,20 @@
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
+import { Calendrier } from "../calendrier/calendrier.js";
+import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
 import { $, el, html } from "../coeur/page.js";
 import { maintenant } from "../coeur/temps.js";
-import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
-import { Calendrier } from "../calendrier/calendrier.js";
-import { alea, ritPrefs, ritRegler } from "./rituels.js";
-import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
-import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
-import { RitSerie } from "./serie-de-cartes.js";
-import { RIT_QUESTIONS_NOMBRE } from "./progression-banque.js";
-import { RitProgression } from "./progression.js";
 import { RitCartes } from "./cartes-des-rituels.js";
 import { RitFleur } from "./fleur-des-nombres.js";
+import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
 import { RitOrganisation } from "./organisation.js";
+import { RIT_QUESTIONS_NOMBRE } from "./progression-banque.js";
+import { RitProgression } from "./progression.js";
+import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
+import { alea, ritPrefs, ritRegler } from "./rituels.js";
+import { RitSerie } from "./serie-de-cartes.js";
 
 /** Les cartes du nombre du jour, par niveau (questions et réponses attendues). */
 const NB_CARTES = {

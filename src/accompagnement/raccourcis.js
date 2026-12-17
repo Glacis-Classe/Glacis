@@ -8,20 +8,20 @@
    Accroches : aucune (demarrage/demarrage.js marque les touches au démarrage et à chaque « rafraichir »).
    Pourquoi ainsi : sortie de demarrage/demarrage.js : les Réglages (accompagnement/) affichent l'aide des
      touches, et le haut ne doit pas former de boucle entre accompagnement/ et demarrage/. */
-import { $, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { Prefs } from "../coeur/preferences.js";
-import { montrerJournee } from "../coeur/vues.js";
-import { pleinEcran } from "../coeur/son-et-ecran.js";
+import { VueCal } from "../calendrier/calendrier.js";
 import { Lanceur } from "../coeur/lanceur.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { pleinEcran } from "../coeur/son-et-ecran.js";
+import { montrerJournee } from "../coeur/vues.js";
+import { Docs } from "../documents/documents.js";
+import { Tirage } from "../eleves/tirage.js";
 import { Minuteur } from "../outils/minuteur.js";
 import { Outils } from "../outils/outils.js";
-import { VueCal } from "../calendrier/calendrier.js";
-import { Docs } from "../documents/documents.js";
-import { Tableau } from "../tableaux/tableaux.js";
-import { Tirage } from "../eleves/tirage.js";
-import { Rituels } from "../rituels/onglet-rituels.js";
 import { Projecteur } from "../outils/projecteur.js";
+import { Rituels } from "../rituels/onglet-rituels.js";
+import { Tableau } from "../tableaux/tableaux.js";
 
 /* la ou les touches d'une action (« — » si elle n'en a pas) */
 function touchesAffichees(lettre, lettreAutre) {

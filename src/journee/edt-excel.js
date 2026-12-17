@@ -13,19 +13,17 @@
    Données : lit reglages/emploi-du-temps.xlsx (ou le fichier choisi) ; écrit l'emploi du temps par EdtDonnees.ecrireEdt.
    Accroches : aucune ; la section des Réglages (edt-reglages.js) et Préparer appellent EdtXlsx.
    Pourquoi ainsi : la lecture des feuilles, la grille et l'aperçu sont coupés en étapes ; l'objet est écrit en deux fichiers (lecture et import ici, export à part). */
-import { $, el, esc, html } from "../coeur/page.js";
-import { dateTexte, heureTexte, majuscule, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { ICONES, svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { lireXlsx } from "../coeur/xlsx-lecture.js";
+import { dateDuTexte } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { EnLigne } from "../coeur/en-ligne.js";
-import { Code } from "../coeur/code-protection.js";
-import { dateDuTexte } from "../calendrier/calendrier.js";
+import { ICONES, svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, heureTexte, majuscule, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
+import { lireXlsx } from "../coeur/xlsx-lecture.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { Creneaux } from "./glisser-creneaux.js";
-import { devinerType, EdtDonnees, trierPlan, TYPES_BASE } from "./edt-modele.js";
 import {
   avecLEnseignant,
   classeDuType,
@@ -39,6 +37,8 @@ import {
   signeDuType,
   valeurDuChamp,
 } from "./edt-excel-lecture.js";
+import { devinerType, EdtDonnees, trierPlan, TYPES_BASE } from "./edt-modele.js";
+import { Creneaux } from "./glisser-creneaux.js";
 
 /** Le nom du fichier Excel de l'emploi du temps, dans le sous-dossier « reglages » du dossier de la classe. */
 const EDT_XLSX = "emploi-du-temps.xlsx";

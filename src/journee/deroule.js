@@ -8,18 +8,18 @@
      seul point d'écriture) ; lit les autres jours par leur fichier.
    Accroches : aucune ; appelle les inscrits d'EcranJournee (rendre, oublier, oublierBilan, apresFin).
    Pourquoi ainsi : le déroulé faisait redessiner la journée et le bilan en les important, et ils l'importaient aussi ; l'écran s'inscrit désormais, comme les vues auprès du socle. */
-import { EDITION, ModeRemplacant } from "../coeur/edition.js";
-import { el, html } from "../coeur/page.js";
-import { maintenant, minutesDepuisMinuit, plage } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { Dossier, Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { afficherVue, vue } from "../coeur/vues.js";
-import { Code } from "../coeur/code-protection.js";
-import { Minuteur } from "../outils/minuteur.js";
 import { ajouterJours, memeJour } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { EDITION, ModeRemplacant } from "../coeur/edition.js";
+import { toast } from "../coeur/messages.js";
+import { el, html } from "../coeur/page.js";
+import { Dossier, Store } from "../coeur/stockage.js";
+import { maintenant, minutesDepuisMinuit, plage } from "../coeur/temps.js";
+import { afficherVue, vue } from "../coeur/vues.js";
 import { ecrireJour, jour } from "../eleves/eleves-et-appel.js";
 import { creneaux, prochainJourDeClasse } from "./edt-modele.js";
+import { Minuteur } from "../outils/minuteur.js";
 
 /* ---------- Déroulé de la journée : L'ENSEIGNANT VALIDE chaque activité ----------
    Stocké dans suivi/AAAA-MM-JJ.json : deroule = { cur, journal[] } (les anciens champs i, debut et force sont ignorés).
@@ -88,7 +88,7 @@ const EcranJournee = {
     for (const k of ["rendre", "oublier", "oublierBilan"]) if (e[k]) this[k] = e[k];
   },
   /** Ce qu'il faut faire après chaque geste du déroulé, une fois la journée finie (le rapport de la semaine, le message du
-   *  remplaçant), dans l'ordre des inscriptions. @param {function(): void} f */
+   *  remplaçant), dans l'ordre des inscriptions. @param {function(): void} fonction */
   declarerFin(fonction) {
     this.apresFin.push(fonction);
   },
@@ -158,7 +158,7 @@ const Deroule = {
   },
   /** Le déroulé d'un jour (activité en cours, bilan) : seul point d'écriture de la section « deroule » des fichiers du
    *  jour ; le cahier journal (activité recalée après un changement du plan) et le bilan (preparer/apres-classe.js) y passent.
-   *  @param {object} de le déroulé complet @param {Date} d le jour (aujourd'hui par défaut ; un autre jour : déjà lu) */
+   *  @param {object} etatDeroule le déroulé complet @param {Date} date le jour (aujourd'hui par défaut ; un autre jour : déjà lu) */
   enregistrer(etatDeroule, date = maintenant()) {
     ecrireJour({ deroule: etatDeroule }, date);
   },
@@ -494,7 +494,7 @@ function menuActivite(evenement, plan, i) {
   setTimeout(
     () =>
       document.addEventListener("pointerdown", function fermer(evenementFermer) {
-        if (!menu.contains(evenementFermer.target)) {
+        if (!menu.contains(/** @type {Node} */ (evenementFermer.target))) {
           menu.remove();
           document.removeEventListener("pointerdown", fermer);
         }
@@ -588,11 +588,12 @@ function etatJournee(date) {
     avant: minutes < minutesDepuisMinuit(plan[0].debut),
   };
 }
-/** temps prévu, écoulé et restant pour l'activité en cours (en minutes) */
+/** temps prévu, écoulé et restant pour l'activité en cours (en minutes)
+ *  @param {{debut: string, fin: string}} creneau @param {number} debut l'heure de départ de l'activité (millisecondes) */
 function tempsActivite(creneau, debut) {
   const prevu = minutesDepuisMinuit(creneau.fin) - minutesDepuisMinuit(creneau.debut);
   if (!debut) return { prevu, ecoule: 0, reste: prevu };
-  const ecoule = (maintenant() - debut) / 60000;
+  const ecoule = (maintenant().getTime() - debut) / 60000;
   return { prevu, ecoule, reste: prevu - ecoule };
 }
 /** activité prévue à cette heure par l'emploi du temps (simple rappel) */

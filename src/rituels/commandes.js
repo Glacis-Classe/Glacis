@@ -10,8 +10,8 @@
    Couche : fonctions (rituels/), feuille : n'emploie que le socle (aucun autre rituel), pour que chacun puisse l'appeler.
    Données : aucune.
    Accroches : aucune. */
-import { el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { el, html } from "../coeur/page.js";
 
 /** Les commandes des rituels : leur HTML, leur état, le mot de l'action principale. */
 const RitCommandes = {
@@ -40,7 +40,12 @@ const RitCommandes = {
     if (!bouton) return;
     if (bouton.dataset.icone !== icone) {
       const ancienne = bouton.querySelector("svg");
-      if (ancienne) ancienne.replaceWith(el("span", {}, svg(icone, ancienne.getAttribute("class"))).firstChild);
+      if (ancienne)
+        ancienne.replaceWith(
+          /** @type {Node} */ (
+            el("span", {}, svg(icone, /** @type {string} */ (ancienne.getAttribute("class")))).firstChild
+          )
+        );
       bouton.dataset.icone = icone;
     }
     bouton.title = titre;

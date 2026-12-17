@@ -4,13 +4,13 @@
    Données : lit et corrige les semaines de metiers (reglages/metiers.json) par Metiers.enregistrer ; rien d'autre.
    Accroches : ajoute ses membres à Metiers (declarerPartie) ; Metiers.rendreHist ouvre la fenêtre, la classe la
      redessine après un renommage. */
-import { $, html } from "../coeur/page.js";
-import { texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { texteDeLaDate } from "../coeur/temps.js";
 import { eleves } from "./eleves-et-appel.js";
 import { Metiers } from "./metiers.js";
 
@@ -36,6 +36,7 @@ function semainesJusquaCourante(donnees, courant) {
  *  @param {{semaines: Object<string, Object<string, string[]>>}} donnees les métiers @param {string[]} semaines les lundis à lire, dans l'ordre voulu
  *  @returns {Object<string, Array<{w: string, poste: string}>>} par prénom, la semaine et l'identifiant du métier */
 function metiersParEleve(donnees, semaines) {
+  /** @type {Object<string, Array<{w: string, poste: string}>>} */
   const par = {};
   for (const semaine of semaines)
     for (const [poste, noms] of Object.entries(donnees.semaines[semaine]))

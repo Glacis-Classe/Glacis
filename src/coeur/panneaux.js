@@ -3,16 +3,16 @@
    Couche : socle (coeur/). Emploie le lanceur, la navigation et les icônes ; employé par presque tous les écrans.
    Données : clé commune « gl-panneaux » (place et taille des fenêtres).
    Accroches : annonce « panneau:ouvert » et « panneau:fermeture ». */
-import { DEMO } from "./edition.js";
-import { Crochets } from "./crochets.js";
+import { AideBulles } from "./aide-bulles.js";
 import { demarre } from "./application.js";
-import { Visites } from "./visites.js";
-import { el, esc } from "./page.js";
+import { Crochets } from "./crochets.js";
+import { DEMO } from "./edition.js";
 import { svg } from "./icones.js";
 import { Lanceur } from "./lanceur.js";
 import { SitesBarre } from "./liens-barre.js";
 import { Navigation } from "./navigation.js";
-import { AideBulles } from "./aide-bulles.js";
+import { el, esc } from "./page.js";
+import { Visites } from "./visites.js";
 
 /** L'en-tête de la fenêtre dans le gabarit commun (charte § 14, article 1) : la fenêtre reçoit la classe « gabarit » (une
  *  fenêtre d'outil y gagne une vraie ligne d'en-tête, sa tuile et son nom à gauche) et un écart qui pousse à droite ce qui
@@ -23,6 +23,10 @@ function enTete(panneau) {
   if (!h.querySelector(":scope > .pEcart")) h.append(el("span", { class: "pEcart" }));
   return h;
 }
+
+/** Ce qu'on dit à « ouvrir » d'une fenêtre : son titre, son icône, sa place (x, y : centrée si absents), sa taille.
+ *  @typedef {{titre?: string, icone?: string, x?: number, y?: number, largeur?: number, h?: number, agrandir?: boolean,
+ *    tiroir?: boolean}} OptionsDePanneau */
 
 /** Les panneaux flottants : basculer (ouvrir ou fermer), devant, agrandir, fermer, la place retenue de chaque fenêtre ;
  *  le gabarit d'en-tête (nom à gauche, modes en icônes, ⚙ tiroir, ? bulles, pastilles : charte § 14). */
@@ -62,6 +66,10 @@ const Panneaux = {
   /* tiroir:true (boîte à outils, 20 novembre 2026) : la fenêtre sort du bord gauche de l'écran, sur toute la hauteur
      sous la barre de menus ; ni déplacée, ni redimensionnée, ni agrandie ; sa poignée est la languette « Outils » */
   /* titre : un texte simple (un prénom, un nom de document), échappé ici */
+  /** Ouvre une fenêtre (ou la ramène devant si elle est déjà ouverte).
+   *  @param {string} id
+   *  @param {OptionsDePanneau} options x et y absents : la fenêtre est centrée
+   *  @param {(corps: ElementDePage, panneau: HTMLElement) => *} construire remplit le corps de la fenêtre */
   ouvrir(id, { titre, icone, x, y, largeur: largeurVoulue, h, agrandir = true, tiroir = false }, construire) {
     if (Crochets.traite("panneau:demande", id)) return document.getElementById("p-" + id); // ex. fenêtre réduite : restaurée
     let panneau = document.getElementById("p-" + id);
@@ -323,9 +331,11 @@ const Panneaux = {
     }
     document.querySelector(`[data-act="${id}"]`)?.classList.remove("on");
   },
-  basculer(id, ...valeurs) {
+  /** Ouvre la fenêtre si elle est fermée, la ferme sinon.
+   *  @param {string} id @param {OptionsDePanneau} reglages @param {(corps: ElementDePage, panneau: HTMLElement) => *} construire mêmes réglages que « ouvrir » */
+  basculer(id, reglages, construire) {
     if (Crochets.traite("panneau:demande", id)) return document.getElementById("p-" + id);
-    document.getElementById("p-" + id) ? this.fermer(id) : this.ouvrir(id, ...valeurs);
+    document.getElementById("p-" + id) ? this.fermer(id) : this.ouvrir(id, reglages, construire);
   },
   devant(panneau) {
     panneau.style.zIndex = ++this.z;

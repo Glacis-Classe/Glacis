@@ -6,26 +6,26 @@
      change (Applis.deposer), sans jamais toucher à leur dossier « donnees ». Ne garde rien d'autre.
    Accroches : afficherVue pour la vue « appli » ; Lanceur.rendre et Lanceur.retenirRetour (la tuile de l'appli ouverte,
      sous « Explorer », dans le dock) ; AccesRapides.poser (la barre de menus de l'appli).
-   Pourquoi ainsi : les applis sont intégrées à Glacis, rangées dans la page par build/construire.py depuis
-     src/applis/integrees/. Dans un navigateur, l'appli s'ouvre depuis la page (adresse blob:, le pont glissé dans sa page) ;
+   Pourquoi ainsi : les applis sont intégrées à Glacis, construites depuis atelier-applis/ et rangées dans la page par
+     build/construire.py. Dans un navigateur, l'appli s'ouvre depuis la page (adresse blob:, le pont glissé dans sa page) ;
      dans l'application Windows, Glacis la dépose dans « Applis/<dossier> » et l'ouvre à l'adresse appli://… (Rust :
      src-tauri/src/lib.rs). Plusieurs applis restent ouvertes et vivantes quand on va aux Tableaux ou aux Rituels : chacune
      garde sa tuile dans le dock jusqu'à ce qu'on la quitte. */
-import { $, el, esc, html, paquetDeLaPage } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { ICONES, svg } from "../coeur/icones.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { Applis } from "./applis.js";
+import { AccesRapides } from "../coeur/acces-rapides.js";
+import { Mouv } from "../coeur/animations.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
 import { CONSTRUCTION } from "../coeur/construction.js";
+import { ICONES, svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { Lanceur } from "../coeur/lanceur.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html, paquetDeLaPage } from "../coeur/page.js";
 import { Store } from "../coeur/stockage.js";
 import { afficherVue, vue } from "../coeur/vues.js";
-import { Mouv } from "../coeur/animations.js";
-import { Lanceur } from "../coeur/lanceur.js";
-import { AccesRapides } from "../coeur/acces-rapides.js";
-import { Applis } from "./applis.js";
 
-/** Les applis livrées avec Glacis (src/applis/integrees/), reçues à la construction (coeur/construction.js). */
-const APPLIS_INTEGREES = CONSTRUCTION.applisIntegrees; // src/applis/integrees/, reçues à la construction (coeur/construction.js)
+/** Les applis livrées avec Glacis (construites depuis atelier-applis/), reçues à la construction (coeur/construction.js). */
+const APPLIS_INTEGREES = CONSTRUCTION.applisIntegrees; // construites depuis atelier-applis/, reçues à la construction (coeur/construction.js)
 /** Ce que toute appli peut faire dans son cadre : plein écran, son, copier, garder l'écran allumé. */
 const PERMISSIONS_DE_BASE = ["fullscreen", "autoplay", "clipboard-write", "screen-wake-lock"];
 /** Ce qu'une appli n'a que si sa fiche le demande (« permissions » d'appli.json, docs/APPLIS.md § 2.3). */

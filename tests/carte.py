@@ -69,11 +69,11 @@ def bornes():
         ):
             return _bornes  # page construite avant la dernière modification de src/ : pas de relevé
         page = html.read_text(encoding="utf-8")
-        i = page.index("\n  // src/")  # repères de module écrits par esbuild
+        i = page.index("// tout le script en mode strict")  # dernière ligne de src/index.html avant le programme
         debut = page.index(">", page.rindex("<script", 0, i)) + 1
         fin = page.index("</script>", i)
         script = page[debut:fin]
-        avant = script[: script.index("(() => {")].count("\n")  # lignes du script avant le programme (« use strict »)
+        avant = script[: i - debut].count("\n") + 1  # lignes du script avant le programme (« use strict »)
         donnees_carte = json.loads(carte.read_text(encoding="utf-8"))
         sources = [x.split("src/", 1)[1] if "src/" in x else None for x in donnees_carte["sources"]]
         segments, indice_source, ligne_source, colonne_source = (

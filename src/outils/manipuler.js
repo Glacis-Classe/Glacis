@@ -23,17 +23,17 @@
    l'état prefs.manipuler = {boites:{n, forme, couleurs, cases, libres, voir}, balance:{…}, triangle:{…}, reglettes:{…}} (couleurs :
    numéros dans MP_COUL ; cases : n tableaux de 10 numéros de couleur ou null ; libres : [{x, y, couleur}] en fractions de la
    zone) et l'historique ↶ de chaque outil (Ctrl+Z dans sa fenêtre). */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { declarerIcones, svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
-import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
 import { Mouv } from "../coeur/animations.js";
-import { Physique } from "../coeur/physique.js";
+import { Fenetres } from "../coeur/fenetres.js";
+import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
+import { declarerIcones, svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Physique } from "../coeur/physique.js";
+import { Prefs } from "../coeur/preferences.js";
 import { declarerOutils } from "./outils.js";
 import { Tableau } from "../tableaux/tableaux.js";
-import { Fenetres } from "../coeur/fenetres.js";
 
 const MP_COUL = ["#d23b3b", "#2f6fd6", "#f0b400", "#2a8f51", "#e0761e", "#7048c2"];
 const MP_COUL_NOM = ["rouge", "bleu", "jaune", "vert", "orange", "violet"];
@@ -204,7 +204,7 @@ const Manipuler = {
   _raw: undefined,
   hist: { boites: [], balance: [], triangle: [], reglettes: [] },
   /** Un outil de la fenêtre s'inscrit : son objet, et (réglettes) la fonction qui borne ses réglages relus d'un fichier.
-   *  @param {string} id boites, balance, triangle ou reglettes @param {object} def l'objet de l'outil
+   *  @param {string} id boites, balance, triangle ou reglettes @param {object} defaut l'objet de l'outil
    *  @param {(brut: object) => object} [normaliser] */
   declarerOutil(id, defaut, normaliser) {
     if (OUTILS_INSCRITS[id]) throw new Error(`Manipuler : l'outil « ${id} » est déjà inscrit`);
@@ -362,7 +362,7 @@ const Manipuler = {
     this.majHisto(outil);
   },
   majHisto(outil) {
-    const boutonAnnuler = this.fenetre(outil)?.querySelector(".mpAnn");
+    const boutonAnnuler = /** @type {?HTMLButtonElement} */ (this.fenetre(outil)?.querySelector(".mpAnn"));
     if (boutonAnnuler) boutonAnnuler.disabled = !this.hist[outil].length;
   },
   /** ↶ : remet l'état d'avant la dernière modification de l'outil. */
@@ -816,13 +816,13 @@ declarerIconesIllustrees({
             .join("")
         )
         .join("") +
-      [
+      /** @type {[number, number, string][]} */ ([
         [0, 0, "#ef5148"],
         [1, 0, "#ef5148"],
         [2, 0, "#ef5148"],
         [3, 0, "#2f80e8"],
         [0, 1, "#2f80e8"],
-      ]
+      ])
         .map(
           ([colonne, ligne, teinte]) =>
             `<circle cx="${11.1 + colonne * 10.4}" cy="${25.4 + ligne * 13.2}" r="3.6" fill="${teinte}"/>`
@@ -862,13 +862,13 @@ declarerIconesIllustrees({
   /* réglettes en escalier (1 blanche, 2 rouge, 3 vert clair, 4 rose, 5 jaune) sur un fond de bois clair */
   reglettes: {
     fond: ["#fff6e6", "#efd7ae"],
-    dessin: [
+    dessin: /** @type {[number, string][]} */ ([
       [1, "#f4efe3"],
       [2, "#d9262f"],
       [3, "#62bd46"],
       [4, "#d863a6"],
       [5, "#f6cd2c"],
-    ]
+    ])
       .map(
         ([longueur, teinte], i) =>
           `<rect x="7" y="${9.5 + i * 9.4}" width="${longueur * 10}" height="8" rx="1.8" fill="${teinte}"${longueur === 1 ? ' stroke="#b9ad96" stroke-width="1"' : ""}/>`

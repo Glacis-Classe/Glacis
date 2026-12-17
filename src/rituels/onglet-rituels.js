@@ -3,29 +3,29 @@
    Couche : fonctions (rituels/).
    Données : lit et écrit les réglages des rituels (onglet, niveau, palier, rituels masqués : par ritPrefs, ritRegler et
      ritMasquer) ; rien d'autre.
-   Accroches : écoute « appel:ecrit » et « profils:change » (redessine l'onglet) ; émet « rituels:rendu » après chaque
+   Accroches : écoute « profils:change » (redessine l'onglet) ; émet « rituels:rendu » après chaque
      rendu ; s'inscrit comme vue « rit ».
    Pourquoi ainsi : tous les rituels appellent Rituels.rendre pour redessiner l'onglet ; s'il les importait aussi, ils
      formeraient une boucle (15 modules jusqu'en décembre 2026). L'onglet n'importe donc aucun rituel : ce qu'il appelle
      lui est inscrit au chargement, comme un écran auprès du socle, en un seul endroit : la fin de rituels-registre.js
      (les onglets, l'organisation et la progression appelées à chaque rendu, les minuteurs des cartes et de la lecture à
      couper avant de redessiner, les tirages du nombre et du problème à oublier quand la période change). Les rituels
-     Flash Maths, Les présents et Mot et phrase du jour ajoutent leurs membres à Rituels (rituel-flash.js,
-     rituel-presents.js, rituel-mot.js, par declarerPartie). */
+     Flash Maths et Mot et phrase du jour ajoutent leurs membres à Rituels (rituel-flash.js, rituel-mot.js, par
+     declarerPartie). */
 
-import { Crochets } from "../coeur/crochets.js";
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { AideBulles } from "../coeur/aide-bulles.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { afficherVue, declarerVue, vue } from "../coeur/vues.js";
 import { coursDouble, NIVEAUX } from "../eleves/eleves-et-appel.js";
-import { ritMasquer, ritPrefs, ritRegler } from "./rituels.js";
-import { Profils } from "./profils-niveaux.js";
 import { bullesRituel } from "./aide.js";
+import { Profils } from "./profils-niveaux.js";
 import { PALIERS, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { ritMasquer, ritPrefs, ritRegler } from "./rituels.js";
 
 /** L'onglet Rituels : choix et rendu du rituel affiché ; les rituels s'y inscrivent (voir l'en-tête). */
 const Rituels = {
@@ -69,11 +69,11 @@ const Rituels = {
   },
   /* L'onglet Rituels : registre (organisation), période et objectifs du niveau (progression), puis le dessin ;
      ensuite les contrôles de progression et l'accroche « rituels:rendu » (onglets, séances, commandes). */
-  rendre(...suite) {
+  rendre() {
     const { organisation, progression } = this.inscrits;
     organisation.migrer();
     progression.appliquer();
-    const resultat = this.dessiner(...suite);
+    const resultat = this.dessiner();
     progression.controles();
     Crochets.annoncer("rituels:rendu");
     return resultat;
@@ -205,10 +205,6 @@ const Rituels = {
   },
 };
 
-/* l'appel du jour change (eleves/appel.js) : l'onglet « présents » se redessine s'il est ouvert */
-Crochets.sur("appel:ecrit", () => {
-  if (vue === "rit" && ritPrefs().onglet === "presents") Rituels.rendre();
-});
 /* le cours double change de niveau (journee/cours-double.js) : les rituels se redessinent s'ils sont ouverts */
 Crochets.sur("profils:change", () => {
   if (vue === "rit") Rituels.rendre();

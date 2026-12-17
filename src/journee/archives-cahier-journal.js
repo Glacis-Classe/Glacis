@@ -13,11 +13,17 @@
    Données : écrit cahier-journal/archives/<année scolaire>/<date>.docx dans le dossier de la classe ; lit les fichiers du
      jour.
    Accroches : écoute « dossier:branche » ; Cadence.chaque(3600) (une fois par heure). */
-import { DOSSIER_NOM, EDITION } from "../coeur/edition.js";
-import { Crochets } from "../coeur/crochets.js";
+import { ajouterJours, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
 import { demarre } from "../coeur/application.js";
 import { Cadence } from "../coeur/cadence.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM, EDITION } from "../coeur/edition.js";
+import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
 import {
   dateTexte,
   heureTexte,
@@ -27,16 +33,10 @@ import {
   minutesDepuisMinuit,
   texteDeLaDate,
 } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { ajouterJours, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
 import { coursDouble, jour, nomClasse } from "../eleves/eleves-et-appel.js";
-import { creneaux, EdtDonnees, planComplet, planDuJour } from "./edt-modele.js";
-import { STATUTS } from "./deroule.js";
 import { CahierJournalWord } from "./cahier-journal-word.js";
+import { STATUTS } from "./deroule.js";
+import { creneaux, EdtDonnees, planComplet, planDuJour } from "./edt-modele.js";
 
 /* la couleur du bilan d'une activité dans le fichier Word */
 const COULEURS_DES_STATUTS = { fait: "2E9E5B", partiel: "C27712", nonfait: "C0392B", passe: "6B7480" };

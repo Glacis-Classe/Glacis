@@ -12,11 +12,12 @@
    Pourquoi ainsi : l'observateur de documents/export-pdf.js repérait les boutons « data-imprimer » après chaque
      redessin ; les boutons sont désormais produits avec la barre, au même endroit que le bouton d'impression
      (observateurs de mutations). */
-import { html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { html } from "../coeur/page.js";
 import { ExportPdf } from "./export-pdf.js";
 
-/** Un bouton-icône : une action du lexique, sans mot (nom au survol, aria-label). */
+/** Un bouton-icône : une action du lexique, sans mot (nom au survol, aria-label).
+ *  @param {string} id @param {string} nom l'icône @param {string} titre @param {string} [extra] attributs en plus */
 function icone(id, nom, titre, extra = "") {
   return html`<button type="button" class="btnIc" id="${id}" title="${titre}" aria-label="${titre}"${extra}>${html.brut(svg(nom))}</button>`;
 }
@@ -63,7 +64,7 @@ const BarreSortie = {
 document.addEventListener("click", evenement => {
   const boutonPdf =
     evenement.target instanceof Element ? evenement.target.closest(".boutonSortiePdf[data-pdf-pour]") : null;
-  const fiche = boutonPdf && document.getElementById(boutonPdf.dataset.pdfPour);
+  const fiche = boutonPdf && document.getElementById(/** @type {string} */ (boutonPdf.dataset.pdfPour));
   if (fiche) ExportPdf.enregistrer(fiche, boutonPdf.dataset.pdfNom);
 });
 

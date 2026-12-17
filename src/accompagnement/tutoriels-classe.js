@@ -1,6 +1,6 @@
 /* Tutoriels de l'assistant, catalogue : la classe (appel, absences prévues, cantine, élèves, groupes, métiers), les
    documents et rappels, les Réglages, les Résultats, les outils de Préparer et les fiches de préparation.
-   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (ajouterTutoriel),
+   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (AjouterTutoriel),
      tutoriels-accueil.js (tutoPanneau, tutoJournee…) et les écrans de la classe, des documents et de Préparer.
    Données : aucune lue au chargement : chaque tutoriel est une liste d'étapes (repère, titre, texte, geste, préparation),
      ajoutée au catalogue dans l'ordre de la liste de l'assistant.
@@ -9,25 +9,25 @@
      sont ceux des visites guidées (Reperes, visites-guidees.js) : « #id », « @nom » (data-tour), « #id [data-x="y"] »
      ; « a|b » : deux états possibles de l'écran, le test strict exige le premier dans l'état préparé. */
 
-import { $ } from "../coeur/page.js";
-import { vue } from "../coeur/vues.js";
-import { Panneaux } from "../coeur/panneaux.js";
+import { AjouterTutoriel } from "./assistant-tutoriels.js";
+import { ouvrirReglages, RubriquesReglages } from "./reglages.js";
+import { tutoPanneau, tutoPrep } from "./tutoriels-accueil.js";
 import { Code } from "../coeur/code-protection.js";
-import { Cantine } from "../eleves/cantine.js";
+import { $ } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { vue } from "../coeur/vues.js";
 import { Docs } from "../documents/documents.js";
 import { Appel } from "../eleves/appel.js";
+import { Cantine } from "../eleves/cantine.js";
 import { Metiers } from "../eleves/metiers.js";
 import { Groupes, ongletEleves, PanneauAppel } from "../eleves/panneau-eleves.js";
 import { Tirage } from "../eleves/tirage.js";
 import { Rappels } from "../entete/rappels.js";
 import { Preparer } from "../preparer/preparer.js";
 import { Resultats } from "../resultats/resultats.js";
-import { ouvrirReglages, RubriquesReglages } from "./reglages.js";
-import { ajouterTutoriel } from "./assistant-tutoriels.js";
-import { tutoPanneau, tutoPrep } from "./tutoriels-accueil.js";
 
 const tutoAppel = tutoPanneau("appel", () => PanneauAppel.ouvrir());
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "appel",
   "Faire l’appel et enregistrer un retard",
   "Demi-journées, motifs et validation du bon jour.",
@@ -64,7 +64,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "absences-prevues",
   "Prévoir une absence future",
   "Saisir les dates et demi-journées sans valider l’appel futur.",
@@ -108,7 +108,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "cantine",
   "Valider les repas de cantine",
   "Vérifier la liste proposée et les inscriptions.",
@@ -147,7 +147,7 @@ const tutoEleves = id => () => {
   if (!$("#p-tirage") || ongletEleves !== cible) Tirage.ouvrir(cible);
   tutoPanneau("tirage", () => Tirage.ouvrir(cible))();
 };
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "eleves-tirage",
   "Tirer au sort équitablement",
   "Comprendre le tirage avant de lancer.",
@@ -175,7 +175,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "eleves-groupes",
   "Constituer des groupes",
   "Taille, règles et ajustements après répartition.",
@@ -209,7 +209,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "eleves-metiers",
   "Organiser les métiers",
   "Rotation hebdomadaire et remplacements.",
@@ -244,7 +244,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "documents",
   "Ouvrir et projeter un document",
   "PDF, Word et images : fenêtres, lecture et présentation.",
@@ -282,7 +282,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "rappels",
   "Créer des alarmes et des notes",
   "Distinguer une sonnerie d’un simple rappel visuel.",
@@ -339,7 +339,7 @@ ajouterTutoriel(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "reglages",
   "Retrouver les réglages utiles",
   "Affichage, classe, protection et mises à jour.",
@@ -378,7 +378,7 @@ ajouterTutoriel(
   ],
   true
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "resultats",
   "Comprendre la saisie des résultats",
   "Compétences, statuts et bilans dans l’espace protégé.",
@@ -434,7 +434,7 @@ const tutoPrepOutil = k => () => {
 };
 /** Déclare un tutoriel d'un outil de Préparer : l'outil s'ouvre, puis les étapes s'enchaînent. */
 const tutoOutilPrep = (k, id, nom, description, icone, lignes) =>
-  ajouterTutoriel(
+  AjouterTutoriel.classe(
     id,
     nom,
     description,
@@ -684,7 +684,7 @@ tutoOutilPrep(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.classe(
   "prep-fiches",
   "Écrire une fiche de préparation",
   "Objectif, matériel, phases et consignes d’une séance.",

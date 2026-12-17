@@ -11,16 +11,16 @@
      RitLecture, ecrireMotDuJour, cursiveSeyes, analyseHtml) et le jour de l'élève (eleves/).
    Données : lit la section « rituel » des fichiers du jour ; l'écrit par ecrireMotDuJour (rituels/problemes.js).
    Accroches : se déclare auprès du moteur (Widgets.declarer). */
-import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
 import { jour } from "../eleves/eleves-et-appel.js";
-import { ritPrefs } from "../rituels/rituels.js";
-import { ritNiveau } from "../rituels/rituels-multi-niveaux.js";
+import { wgNivBadge } from "./widgets-niveaux.js";
+import { Widgets } from "./widgets.js";
 import { RitProgression } from "../rituels/progression.js";
 import { RitLecture } from "../rituels/rituel-lecture.js";
 import { analyseHtml, cursiveSeyes, DEFI_MOT, DEFI_PHRASE, ecrireMotDuJour } from "../rituels/rituel-mot.js";
-import { Widgets } from "./widgets.js";
-import { wgNivBadge } from "./widgets-niveaux.js";
+import { ritNiveau } from "../rituels/rituels-multi-niveaux.js";
+import { ritPrefs } from "../rituels/rituels.js";
 
 const wgRituelLire = () => jour().rituel || {};
 /** Enregistre un champ du rituel. */
@@ -153,7 +153,7 @@ aria-label="Écrire le mot">${html.brut(svg("crayon"))}<span>Écrire</span></but
     zone.replaceChildren(cursiveSeyes(mot, larg, taillePolice));
   },
 };
-Widgets.declarer("mot", {
+Widgets.declarer("mot", 410, {
   nom: "Mot du jour",
   icone: "abc",
   groupe: "rituels",
@@ -308,7 +308,7 @@ aria-label="Écrire la phrase">${html.brut(svg("crayon"))}<span>Écrire</span></
       <div class="wgRiCorps">${this.corpsHtml(phrase, mots, modeActuel, legendeHtml, niveau)}</div>`;
   },
 };
-Widgets.declarer("phrase", {
+Widgets.declarer("phrase", 420, {
   nom: "Phrase du jour",
   icone: "motPhrase",
   groupe: "rituels",

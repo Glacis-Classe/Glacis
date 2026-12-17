@@ -4,11 +4,11 @@
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.monter construit l'écran une seule fois, à la première
      ouverture ; un ResizeObserver redessine la page quand la scène change de
      taille (tant que le zoom est automatique). */
-import { $, esc, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { vue } from "../coeur/vues.js";
-import { TexteRiche } from "./texte-riche.js";
 import { Atelier } from "./atelier.js";
+import { TexteRiche } from "./texte-riche.js";
+import { svg } from "../coeur/icones.js";
+import { $, esc, html } from "../coeur/page.js";
+import { vue } from "../coeur/vues.js";
 
 /* quand un bouton du ruban est grisé : [les boutons concernés, quand ils sont grisés] ; la première règle qui
    concerne le bouton s'applique (les autres boutons ne sont jamais grisés quand un élément est choisi) */
@@ -671,7 +671,7 @@ Atelier.declarerPartie({
       if (!evenement.target.closest("button")) return;
       evenement.preventDefault();
       /* un réglage en cours de frappe dans le volet de droite est gardé avant (sinon le redessin l'effacerait) */
-      const actif = document.activeElement;
+      const actif = /** @type {HTMLElement | null} */ (document.activeElement);
       if (actif?.closest?.("#atProps") && actif.matches("input, textarea")) actif.blur();
     });
     ruban.addEventListener("keydown", evenement => evenement.stopPropagation());
@@ -777,7 +777,7 @@ Atelier.declarerPartie({
     $('[data-r="police"]', ruban).value = estTexte ? (valeur("police") ?? "") : (avecMots && e.police) || "lecture";
     $('[data-r="lh"]', ruban).value = Atelier.interligneProche(e);
     const champNumero = $('[data-r="num"]', ruban);
-    if (document.activeElement !== champNumero) champNumero.value = estTexte ? +e.numero || 0 : "";
+    if (document.activeElement !== champNumero) champNumero.value = estTexte ? String(+e.numero || 0) : "";
   },
   /** Ce que le ruban doit savoir de l'élément choisi : texte, élément à mots, tableau, cases, et la zone du texte
    *  mise en forme (la sélection en cours d'écriture, sinon tout le texte). */

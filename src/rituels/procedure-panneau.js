@@ -11,11 +11,11 @@
      en « Réviser », la classe choisit dans le répertoire. Décision du 14 décembre 2026 (maquette V2). */
 
 import { $, html } from "../coeur/page.js";
-import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 import { Rituels } from "./onglet-rituels.js";
+import { procedureDe } from "./procedures-calcul.js";
 import { RIT_ANNEE, RIT_CALCULS } from "./progression-banque.js";
 import { RitProgression } from "./progression.js";
-import { procedureDe } from "./procedures-calcul.js";
+import { ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
 
 /** Les trois choix du réglage « Procédure », dans l'ordre de la liste. */
 const REGLAGES_PROCEDURE = [

@@ -7,9 +7,9 @@
    Accroches : aucune ; écoute « afterprint » du navigateur (fin de l'impression).
    Pourquoi ainsi : sorti de tableaux.js, sans rien changer ; membres ajoutés à Tableau par
      declarerPartie. */
-import { $, el, esc } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc } from "../coeur/page.js";
 import { vue } from "../coeur/vues.js";
 import { Tableau } from "./tableaux.js";
 
@@ -81,7 +81,7 @@ Tableau.declarerPartie({
     );
     document.head.append(page);
     this._imp = { portrait, k, cadre };
-    document.activeElement?.blur?.();
+    /** @type {HTMLElement | null} */ (document.activeElement)?.blur?.();
     /** Remet la page comme avant l'impression (retire la classe, les variables et le format de page). */
     const fin = () => {
       h.classList.remove("impTab");

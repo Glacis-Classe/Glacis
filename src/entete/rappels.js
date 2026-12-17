@@ -9,19 +9,19 @@
      minute), Rappels.nettoyer au départ et ouvre le panneau depuis la pastille « ! » ; journee/rendu.js emploie rpSynth et
      SONS_RAPPEL (son d'avertissement avant la fin d'une activité) ;
      journee/widgets-classe.js lit la liste (notes de l'Accueil) ; Panneaux.basculer ouvre le panneau « rappels ».
-   Pourquoi ainsi : (1) la boucle avec notes.js est coupée : l'onglet Notes s'inscrit au chargement, il est placé après ce
-     module dans build/modules.txt ; (2) les sons de l'alarme sont synthétisés (aucun fichier), avec en plus les sons
+   Pourquoi ainsi : (1) la boucle avec notes.js est coupée : l'onglet Notes s'inscrit au chargement, il importe ce
+     module, qui s'exécute donc avant lui ; (2) les sons de l'alarme sont synthétisés (aucun fichier), avec en plus les sons
      importés par l'enseignant ; ils tournent en continu (Sonnerie) tant que l'alarme n'est pas « notée ». */
-import { $, el, esc, html } from "../coeur/page.js";
-import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { contexteAudio } from "../coeur/son-et-ecran.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { contexteAudio } from "../coeur/son-et-ecran.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
 
 declarerDonnee("rappels", "reglages/rappels.json", { liste: [] });
 /** Les jours de classe (numéro de jour, nom) proposés pour un rappel « chaque semaine ». */
@@ -109,7 +109,7 @@ const SONS_RAPPEL = {
 };
 declarerDonnee("sons", "reglages/sons.json", { liste: [] }, { gros: true });
 /** Joue un son de l'alarme par synthèse (oscillateurs du navigateur).
- *  @param {object} def le son : type d'onde, volume, durée, notes [fréquence, début, durée]
+ *  @param {object} defaut le son : type d'onde, volume, durée, notes [fréquence, début, durée]
  *  @param {number} [vol] le volume, de 0 à 1 */
 function rpSynth(defaut, vol = 1) {
   try {
@@ -242,7 +242,7 @@ const Sonnerie = {
 let ongletNotes = null;
 /* vrai quand l'enseignant tape dans un champ du panneau : la boucle de chaque minute ne redessine pas sous ses doigts */
 function enTrainDeSaisir(conteneur) {
-  const actif = document.activeElement;
+  const actif = /** @type {HTMLInputElement} */ (document.activeElement); // un champ, ou n'importe quel élément
   if (!conteneur.contains(actif)) return false;
   if (actif.tagName === "TEXTAREA" || actif.tagName === "SELECT") return true;
   return actif.tagName === "INPUT" && !["checkbox", "radio", "button", "range"].includes(actif.type);
@@ -425,7 +425,7 @@ const Rappels = {
     const contenu = html`<b>!</b>${nombre > 1 ? html`<i class="nb">${nombre}</i>` : ""}`;
     if (pastille.innerHTML !== String(contenu)) pastille.innerHTML = contenu;
     pastille.title = this.titreDeLaPastille(sonnent, notes, avenir);
-    this.temoin(classe, nombre, pastille.title);
+    this.temoin(classe);
     this.alerte(sonnent, force);
   },
   /* l'info-bulle du « ! » : les alarmes qui sonnent, sinon les notes du jour, sinon la prochaine alarme */

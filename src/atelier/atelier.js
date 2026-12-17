@@ -13,16 +13,18 @@
      Atelier.declarerPartie.
    Pourquoi ainsi : ce qui était fermé dans une seule fonction est devenu des membres de Atelier (l'état en propriétés,
      les fonctions en méthodes), toujours appelés « Atelier.nom », jamais par « this » : une partie en appelle une
-     autre sans la connaître au chargement. Seuls COUL (lu par atelier-geometrie.js), ICONOM (lu par
-     atelier-reglages.js) et BANQUE (posée à la fin de atelier-fiches.js) servent dès le chargement : l'ordre de
-     build/modules.txt les respecte. */
-import { $ } from "../coeur/page.js";
+     autre sans la connaître au chargement. Seuls COUL (lu par atelier-geometrie.js) et ICONOM (lu par
+     atelier-reglages.js) servent dès le chargement : ces modules importent Atelier, qui se charge donc avant eux. Les
+     fiches de la banque (banque) sont calculées au premier emploi, quand tous les modules banque-*.js ont ajouté leurs
+     thèmes, quel que soit l'ordre où ils se chargent. */
+import { AtelierBanque } from "./banque.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { DossierRetenu, Store } from "../coeur/stockage.js";
 import { EnLigne } from "../coeur/en-ligne.js";
-import { afficherVue, declarerVue } from "../coeur/vues.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
 import { Lanceur } from "../coeur/lanceur.js";
+import { $ } from "../coeur/page.js";
+import { DossierRetenu, Store } from "../coeur/stockage.js";
+import { afficherVue, declarerVue } from "../coeur/vues.js";
 
 /** L'Atelier de fiches : le document en cours (pages d'éléments posés en millimètres), son état (page, élément choisi,
  *  zoom) et toutes les opérations qui le composent, le dessinent, l'enregistrent et l'impriment.
@@ -36,6 +38,16 @@ const Atelier = {
     }
   },
 
+  /** Les fiches de la banque, chaque thème de AtelierBanque à chaque format (A5 puis A4) : calculées une fois, au
+   *  premier emploi (les modules banque-*.js ont alors tous ajouté leurs thèmes). */
+  banque() {
+    Atelier.fichesDeLaBanque ??= AtelierBanque.themes.flatMap(theme =>
+      ["a5", "a4"].map(fmt => Atelier.ficheDeLaBanque(theme, fmt))
+    );
+    return Atelier.fichesDeLaBanque;
+  },
+  /** @type {?Array<object>} les fiches de la banque une fois calculées (banque) */
+  fichesDeLaBanque: null,
   PX: 96 / 25.4,
   G: 4,
   BROUILLON: "atelier:brouillon",
@@ -183,7 +195,7 @@ const Atelier = {
         Atelier.dessiner();
       } else {
         const x =
-          Atelier.BANQUE.find(modele => modele.id === Atelier.DEPART && modele.fmt === "a5") || Atelier.BANQUE[0];
+          Atelier.banque().find(modele => modele.id === Atelier.DEPART && modele.fmt === "a5") || Atelier.banque()[0];
         Atelier.charger({
           id: null,
           nom: x.titre,

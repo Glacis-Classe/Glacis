@@ -4,12 +4,12 @@
      (compteurs.js).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « graphisme » (par A4).
    Accroches : aucune. */
-import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, esc, html } from "../coeur/page.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
-import { Preparer } from "./preparer.js";
 import { pastilleCouleur } from "./compteurs.js";
+import { Preparer } from "./preparer.js";
 
 const GR_LIGNAGES = {
   seyes3: { nom: "Seyès 3 mm", type: "seyes", unite: 3 },

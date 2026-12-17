@@ -10,13 +10,13 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de manipulation.js (1 151 lignes de code), sans rien changer ; membres
      ajoutés à Manip par declarerPartie, comme les autres objets écrits en plusieurs fichiers. */
-import { $, el, esc } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { Mouv } from "../coeur/animations.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
-import { RANGS, Tableau } from "./tableaux.js";
 import { PATRON, styleBoites } from "./dizaines.js";
 import { Manip, MANIP_INF, MANIP_SUP } from "./manipulation.js";
+import { RANGS, Tableau } from "./tableaux.js";
 
 /** Au-dessous de cet allongement (étalement le long de l'axe principal comparé à l'étalement en travers), les éléments
  *  forment un tas : on ne leur trouve pas de direction. */
@@ -574,7 +574,7 @@ Manip.declarerPartie({
       const etendue = this.etendue(sup, { ...style, sens });
       return etendue.x >= etendue.y === direction.horizontal;
     };
-    return ["h", "v"].find(suitLAxe) || null;
+    return /** @type {("h" | "v")[]} */ (["h", "v"]).find(suitLAxe) || null;
   },
   /** Le coin du paquet formé, en fractions de la zone : centré sur ses éléments, sans sortir de la zone (ni passer
    *  sous le total, en bas). @returns {{x: number, y: number}} */

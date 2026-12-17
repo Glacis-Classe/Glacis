@@ -96,10 +96,10 @@ mise à jour automatique signée (une marque qui prouve qu'elle vient bien de l'
 
 ## Applis intégrées
 
-Les applis intégrées (Échecs, Labo des signes, La dizaine cachée, Les sons) sont fournies **déjà construites**, dans
-`src/applis/integrees/` (un dossier par appli) : la construction de Glacis les range telles quelles dans sa page.
-Leurs sources, leurs tests et leur outil de construction sont dans [`atelier-applis/`](atelier-applis/LISEZ-MOI.md), sous la
-même licence GPL-3.0-or-later.
+Les applis intégrées (Échecs, Labo des signes, La dizaine cachée, Les sons) ont leurs sources, leurs tests et leur outil
+de construction dans [`atelier-applis/`](atelier-applis/LISEZ-MOI.md), sous la même licence GPL-3.0-or-later. La
+construction de Glacis les construit à chaque fois (dans `dist/applis/`, refaites seulement quand l'atelier change) et les
+range dans sa page.
 
 ## Organisation du dépôt
 
@@ -112,7 +112,7 @@ src/                 le code : environ 270 modules JavaScript, environ 120 feuil
   journee/ tableaux/ rituels/ outils/ eleves/ preparer/ atelier/ resultats/ documents/ calendrier/ lecture/
                      un dossier par écran (le nom dit lequel)
   accompagnement/    l'Assistant : tutoriels, visites guidées, prise en main, réglages
-  applis/            Explorer, applis intégrées (applis/integrees/, des pages à part)
+  applis/            Explorer et lancement des applis intégrées (leurs sources : atelier-applis/)
   entete/ themes/    barre du haut (notes, rappels) ; thèmes et fonds d'écran
   remplacant/        mode et édition remplaçant
   styles/            styles communs et charte
@@ -125,7 +125,8 @@ tauri/               application Windows (Tauri 2, Rust)
 docs/                documentation
 ```
 
-L'ordre dans lequel les modules s'exécutent est écrit dans `build/modules.txt` ; chaque module y est décrit dans
+Les modules sont listés dans `build/modules.txt` (les feuilles de style dans l'ordre de la cascade, le JavaScript par
+ordre alphabétique : il s'exécute dans l'ordre de ses `import`) ; chaque module y est décrit dans
 [`docs/reference/MODULES.md`](docs/reference/MODULES.md).
 
 ## Construire et vérifier

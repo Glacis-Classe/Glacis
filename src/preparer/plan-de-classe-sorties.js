@@ -3,9 +3,9 @@
    Données : lit le plan courant ; n'écrit rien.
    Accroches : aucune. */
 
+import { toast } from "../coeur/messages.js";
 import { el, esc } from "../coeur/page.js";
 import { dateTexte, maintenant } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Plan } from "./plan-de-classe.js";

@@ -8,27 +8,28 @@
    Données : aucune qui lui soit propre ; un tutoriel protégé demande le code (Code.exiger).
    Accroches : aucune (l'assistant redessine la liste : AideAssistant.rendre).
    Pourquoi ainsi : catalogue et moteur sont séparés (ensemble, une seule fonction de 3 065 lignes) ; le catalogue est
-     coupé en six modules par domaine, chargés juste après celui-ci et dans l'ordre d'avant (l'ordre des tutoriels dans
-     la liste) ; l'assistant s'inscrit au lieu d'être importé, pour que le moteur et lui ne forment pas de boucle. */
+     coupé en six modules par domaine (« parties »), dont la place dans la liste est fixée ici (PARTIES_DU_CATALOGUE) :
+     elle ne dépend pas de l'ordre où les modules se chargent ; l'assistant s'inscrit au lieu d'être importé, pour que le
+     moteur et lui ne forment pas de boucle. */
 
-import { DEMO } from "../coeur/edition.js";
-import { $, html } from "../coeur/page.js";
-import { texteDeRecherche } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { vue } from "../coeur/vues.js";
-import { Sites } from "../coeur/liens-barre.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
-import { OUTILS } from "../outils/outils.js";
-import { Presentation } from "../documents/presentation.js";
-import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
-import { Fluence } from "../tableaux/fluence.js";
-import { ritPrefs } from "../rituels/rituels.js";
-import { Preparer } from "../preparer/preparer.js";
-import { Applis } from "../applis/applis.js";
 import { Demonstration } from "./demonstration.js";
-import { Tour } from "./visites-guidees.js";
 import { Recherche } from "./recherche.js";
+import { Tour } from "./visites-guidees.js";
+import { Applis } from "../applis/applis.js";
+import { Code } from "../coeur/code-protection.js";
+import { DEMO } from "../coeur/edition.js";
+import { svg } from "../coeur/icones.js";
+import { Sites } from "../coeur/liens-barre.js";
+import { $, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { texteDeRecherche } from "../coeur/temps.js";
+import { vue } from "../coeur/vues.js";
+import { Presentation } from "../documents/presentation.js";
+import { OUTILS } from "../outils/outils.js";
+import { Preparer } from "../preparer/preparer.js";
+import { ritPrefs } from "../rituels/rituels.js";
+import { Fluence } from "../tableaux/fluence.js";
+import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
 
 const CATEGORIES_TUTORIELS = {
   journee: "Accueil et journée",
@@ -41,17 +42,34 @@ const CATEGORIES_TUTORIELS = {
   reglages: "Réglages",
   assistant: "L’assistant",
 };
+/* les six parties du catalogue (un module tutoriels-*.js chacune), dans l'ordre de la liste « Apprendre » */
+const PARTIES_DU_CATALOGUE = ["accueil", "tableaux", "atelier", "rituelsOutils", "classe", "reglages"];
+/** @type {Array<{rang: number, id: string, etapes: Array<{titre: string, essai?: object}>} & Object<string, *>>} */
 const TUTORIELS = [];
 /* l'assistant (accompagnement/assistant.js), inscrit à son chargement (AideAssistant.declarerAssistant) : le moteur lit
    son onglet, sa recherche, son filtre et sa catégorie, et le rouvre à la fin d'un tutoriel */
 let assistant = null;
-/** Ajoute un tutoriel au catalogue (modules tutoriels-*.js, au chargement) : chaque ligne de `lignes` est une étape
- *  [cible, titre, texte, geste?, préparation?] ; `ouvrir` amène l'écran avant chaque étape.
+/** Ajoute un tutoriel au catalogue, à la place de sa partie (après les tutoriels déjà ajoutés de la même partie) : chaque
+ *  ligne de `lignes` est une étape [cible, titre, texte, geste?, préparation?] ; `ouvrir` amène l'écran avant chaque étape.
+ *  @param {number} rang la place de la partie (PARTIES_DU_CATALOGUE)
  *  @param {string} id @param {string} nom @param {string} description @param {string} categorie (clé de CATEGORIES)
  *  @param {string} icone @param {string[]} contextes les écrans concernés (« journee », « tab:blanc », « classe-privee »…)
  *  @param {function(): *} ouvrir @param {Array[]} lignes @param {boolean} [protege] accès protégé par le code */
-const ajouterTutoriel = (id, nom, description, categorie, icone, contextes, ouvrir, lignes, protege = false) => {
-  TUTORIELS.push({
+const ajouterAuCatalogue = (
+  rang,
+  id,
+  nom,
+  description,
+  categorie,
+  icone,
+  contextes,
+  ouvrir,
+  lignes,
+  protege = false
+) => {
+  const place = TUTORIELS.findLastIndex(tutoriel => tutoriel.rang <= rang) + 1;
+  const tutoriel = {
+    rang,
     id,
     nom,
     description,
@@ -72,15 +90,46 @@ const ajouterTutoriel = (id, nom, description, categorie, icone, contextes, ouvr
       texte,
       geste,
     })),
-  });
+  };
+  TUTORIELS.splice(place, 0, tutoriel);
+  poserLesEssaisDe(tutoriel);
 };
-/** Fait d'une étape déjà ajoutée un geste à essayer pour de vrai dans la classe de démonstration.
+/** La façon d'ajouter un tutoriel dans une partie du catalogue : il se range à la place de la partie.
+ *  @param {string} partie une partie de PARTIES_DU_CATALOGUE
+ *  @returns {function(string, string, string, string, string, string[], function(): *, Array[], boolean=): void} */
+const partieDuCatalogue = partie => {
+  const rang = PARTIES_DU_CATALOGUE.indexOf(partie);
+  if (rang < 0) throw new Error("Partie du catalogue inconnue : " + partie);
+  return (id, nom, description, categorie, icone, contextes, ouvrir, lignes, protege = false) =>
+    ajouterAuCatalogue(rang, id, nom, description, categorie, icone, contextes, ouvrir, lignes, protege);
+};
+/** Ajouter un tutoriel au catalogue (au chargement des modules tutoriels-*.js), une fonction par partie :
+ *  `AjouterTutoriel.classe(id, nom, description, categorie, icone, contextes, ouvrir, lignes, protege?)`. Chaque
+ *  tutoriel se range à la place de sa partie, dans l'ordre où son module l'ajoute, quel que soit l'ordre où les modules
+ *  se chargent. */
+const AjouterTutoriel = Object.fromEntries(PARTIES_DU_CATALOGUE.map(partie => [partie, partieDuCatalogue(partie)]));
+/** Les gestes à essayer posés avant leur tutoriel (essaiTutoriel), par tutoriel : posés quand il est ajouté.
+ *  @type {Map<string, Array<[string, object]>>} */
+const ESSAIS_EN_ATTENTE = new Map();
+/** Pose les gestes à essayer qui attendaient ce tutoriel (ajouterAuCatalogue).
+ *  @param {{id: string, etapes: Array<{titre: string, essai?: object}>}} tutoriel */
+function poserLesEssaisDe(tutoriel) {
+  for (const [titre, e] of ESSAIS_EN_ATTENTE.get(tutoriel.id) ?? []) {
+    const etape = tutoriel.etapes.find(etapeDuTutoriel => etapeDuTutoriel.titre === titre);
+    if (!etape) throw new Error("Essai sans étape : " + tutoriel.id + " · " + titre);
+    etape.essai = e;
+  }
+  ESSAIS_EN_ATTENTE.delete(tutoriel.id);
+}
+/** Fait d'une étape d'un tutoriel un geste à essayer pour de vrai dans la classe de démonstration. Le tutoriel peut
+ *  venir d'un autre module, chargé avant ou après : le geste attend qu'il soit ajouté.
  *  @param {string} id le tutoriel @param {string} titre l'étape
  *  @param {{consigne: string, zone?: string, debut?: function(): *, fait: function(*): boolean, faire: function(): void}} e */
 const essaiTutoriel = (id, titre, e) => {
-  const x = TUTORIELS.find(tutoriel => tutoriel.id === id)?.etapes.find(etape => etape.titre === titre);
-  if (!x) throw new Error("Essai sans étape : " + id + " · " + titre);
-  x.essai = e;
+  if (!ESSAIS_EN_ATTENTE.has(id)) ESSAIS_EN_ATTENTE.set(id, []);
+  ESSAIS_EN_ATTENTE.get(id).push([titre, e]);
+  const dejaAjoute = TUTORIELS.find(tutoriel => tutoriel.id === id);
+  if (dejaAjoute) poserLesEssaisDe(dejaAjoute);
 };
 /* les fenêtres que l'assistant reconnaît, par leur identifiant */
 const NOMS_DES_PANNEAUX = new Map([
@@ -323,4 +372,4 @@ const AideAssistant = {
 /* la classe de démonstration lance le tutoriel demandé dans son adresse (« ?tuto= ») : inscription */
 Demonstration.declarerTutoriels(AideAssistant);
 
-export { ajouterTutoriel, essaiTutoriel, AideAssistant };
+export { AjouterTutoriel, essaiTutoriel, AideAssistant };

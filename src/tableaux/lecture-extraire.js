@@ -7,11 +7,16 @@
    Pourquoi ainsi : sorti de Lecture.extraire() (181 lignes), sans rien changer à la lecture : un
      format par fonction, et pour Word un paragraphe par appel (paraWord). Rend une liste de paragraphes
      { texte, titre?, centre?, page? } que Lecture.tasser() resserre ensuite. */
-import { lireZip } from "../coeur/xlsx-lecture.js";
 import { attributWord, enfantWord, ouvrirWord } from "../coeur/fichiers-word.js";
+import { lireZip } from "../coeur/xlsx-lecture.js";
 import { Pdf } from "../documents/documents.js";
 
-/* espaces insécables et tabulations ramenés à une espace simple, comme dans le texte affiché */
+/** Un paragraphe lu dans un document : son texte, puis ce qu'on en sait (titre, centré, page, saut de page, gras, hauteur
+ *  des lettres) selon le format. @typedef {{ texte: string, titre?: boolean, centre?: boolean, page?: number,
+ *  saut?: boolean, gras?: boolean, h?: number }} Paragraphe */
+
+/** Espaces insécables et tabulations ramenés à une espace simple, comme dans le texte affiché.
+ *  @param {string} texte @returns {string} */
 const textePropre = texte =>
   texte
     .normalize("NFKC")
@@ -21,7 +26,7 @@ const textePropre = texte =>
 
 /** Les paragraphes d'un document, selon son extension.
  *  @param {File} fichier document Word, LibreOffice, PDF ou texte
- *  @returns {Promise<object[]>} paragraphes { texte, titre?, centre?, page? }, dans l'ordre du document
+ *  @returns {Promise<Paragraphe[]>} paragraphes { texte, titre?, centre?, page? }, dans l'ordre du document
  *  @throws {Error} document illisible ou format non pris en charge (le message est montré à l'enseignant) */
 async function extraireParagraphes(fichier) {
   const nom = fichier.name || "",
@@ -35,10 +40,15 @@ async function extraireParagraphes(fichier) {
 }
 
 /* ---------- Word ---------- */
-const actifW = n => !!n && !["0", "false", "none"].includes(attributWord(n, "val"));
+/** Une propriété Word est active quand son nœud existe et que sa valeur n'est pas « 0 », « false » ni « none ».
+ *  @param {Element | null | undefined} n @returns {boolean} */
+const actifW = n =>
+  !!n && !(/** @type {(string | null)[]} */ (["0", "false", "none"]).includes(attributWord(n, "val")));
 
-/** Lit les paragraphes d'un document Word (.docx) : titres, gras, centrage, sauts de page. */
+/** Lit les paragraphes d'un document Word (.docx) : titres, gras, centrage, sauts de page.
+ *  @param {{ arbre: Document, corps: Element }} document le document ouvert par ouvrirWord @returns {Paragraphe[]} */
 function paragraphesWord({ arbre, corps }) {
+  /** @type {Paragraphe[]} */
   const out = [];
   corpsWord(corps || arbre.documentElement, out);
   /* titres « en gras » seulement s'ils restent rares (sinon tout le texte est en gras) */
@@ -50,7 +60,8 @@ function paragraphesWord({ arbre, corps }) {
   });
   return numeroterPages(out);
 }
-/* les paragraphes d'un bloc (corps du document, tableau, zone de texte), dans l'ordre */
+/** Les paragraphes d'un bloc (corps du document, tableau, zone de texte), dans l'ordre : ils s'ajoutent à « out ».
+ *  @param {Element} x @param {Paragraphe[]} out */
 function corpsWord(x, out) {
   for (const enfant of x.children) {
     if (enfant.localName === "p") paraWord(enfant, out);
@@ -58,12 +69,14 @@ function corpsWord(x, out) {
       corpsWord(enfant, out);
   }
 }
-/* un paragraphe : le texte des « runs », les sauts de page (\f), puis ses zones de texte à part */
+/** Un paragraphe : le texte des « runs », les sauts de page (\f), puis ses zones de texte à part.
+ *  @param {Element} paragraphe @param {Paragraphe[]} out */
 function paraWord(paragraphe, out) {
   const pPr = enfantWord(paragraphe, "pPr"),
     style = attributWord(enfantWord(pPr, "pStyle"), "val") || "",
     centre = /center/.test(attributWord(enfantWord(pPr, "jc"), "val") || "");
   /* texte : le texte lu ; n : ses lettres ; lettresEnGras : celles en gras ; zones : zones de texte rencontrées */
+  /** @type {CumulDeParagraphe} */
   const cumul = { texte: actifW(enfantWord(pPr, "pageBreakBefore")) ? "\f" : "", n: 0, lettresEnGras: 0, zones: [] };
   marcherWord(paragraphe, null, cumul);
   cumul.texte.split("\f").forEach((morceau, indice) => {
@@ -79,11 +92,15 @@ function paraWord(paragraphe, out) {
   });
   cumul.zones.forEach(zone => corpsWord(zone, out));
 }
+/** Ce que marcherWord cumule dans un paragraphe : le texte lu, ses lettres, celles en gras, les zones de texte vues.
+ *  @typedef {{ texte: string, n: number, lettresEnGras: number, zones: Element[] }} CumulDeParagraphe */
+/** Le texte d'un passage (« run ») est en gras. @param {Element} passage @returns {boolean} */
 const grasWord = passage => {
   const proprietes = enfantWord(passage, "rPr");
   return actifW(enfantWord(proprietes, "b")) || actifW(enfantWord(proprietes, "bCs"));
 };
-/* parcourt un paragraphe ; r : le « run » en cours (pour savoir si son texte est en gras) */
+/** Parcourt un paragraphe ; passage : le « run » en cours (pour savoir si son texte est en gras).
+ *  @param {Element} x @param {Element | null} passage @param {CumulDeParagraphe} cumul */
 function marcherWord(x, passage, cumul) {
   for (const enfant of x.children) {
     const nomLocal = enfant.localName;
@@ -104,8 +121,10 @@ function marcherWord(x, passage, cumul) {
     else marcherWord(enfant, nomLocal === "r" ? enfant : passage, cumul);
   }
 }
-/* numérotation des pages : un saut ne compte que s'il y a eu du texte depuis le précédent */
+/** Numérotation des pages : un saut ne compte que s'il y a eu du texte depuis le précédent.
+ *  @param {Paragraphe[]} out @returns {Paragraphe[]} */
 function numeroterPages(out) {
+  /** @type {Paragraphe[]} */
   const resultat = [];
   let numero = 1,
     texteVu = false;
@@ -125,20 +144,23 @@ function numeroterPages(out) {
 }
 
 /* ---------- LibreOffice ---------- */
+/** @param {import("../coeur/xlsx-lecture.js").ArchiveZip} zip le document .odt ouvert @returns {Promise<Paragraphe[]>} */
 async function paragraphesOdt(zip) {
   const xml = await zip.texte("content.xml");
   if (!xml) throw new Error("document LibreOffice illisible");
   const doc = new DOMParser().parseFromString(xml, "application/xml"),
+    /** @type {Paragraphe[]} */
     out = [];
   for (const n of doc.getElementsByTagName("*"))
     if ((n.localName === "p" || n.localName === "h") && n.namespaceURI?.includes("text"))
       out.push({ texte: textePropre(texteOdt(n)), titre: n.localName === "h" });
   return out;
 }
-/* le texte d'un paragraphe LibreOffice : espaces répétées (text:s), tabulations, retours à la ligne */
+/** Le texte d'un paragraphe LibreOffice : espaces répétées (text:s), tabulations, retours à la ligne.
+ *  @param {Element} n @returns {string} */
 function texteOdt(n) {
   let texte = "";
-  for (const enfant of n.childNodes) {
+  for (const enfant of /** @type {NodeListOf<Element>} */ (n.childNodes)) {
     if (enfant.nodeType === 3) texte += enfant.nodeValue;
     else if (enfant.localName === "s") texte += " ".repeat(+(enfant.getAttribute("text:c") || 1));
     else if (enfant.localName === "tab") texte += " ";
@@ -149,7 +171,10 @@ function texteOdt(n) {
 }
 
 /* ---------- PDF (40 pages au plus) ---------- */
+/** @param {{ numPages: number, getPage(numero: number): Promise<any>, destroy(): void }} pdf le document ouvert par Pdf.ouvrir
+ *  @returns {Promise<Paragraphe[]>} */
 async function paragraphesPdf(pdf) {
+  /** @type {Paragraphe[]} */
   const out = [],
     max = Math.min(pdf.numPages, 40);
   for (let k = 1; k <= max; k++) {
@@ -169,15 +194,18 @@ async function paragraphesPdf(pdf) {
       .sort((premier, second) => premier - second),
     med = hauteurs[Math.floor(hauteurs.length / 2)] || 0;
   out.forEach(bloc => {
-    if (med && bloc.h > med * 1.2 && bloc.texte.length <= 90) bloc.titre = true;
+    if (med && (bloc.h ?? 0) > med * 1.2 && bloc.texte.length <= 90) bloc.titre = true;
     delete bloc.h;
   });
   return out;
 }
-/* les paragraphes d'une page : les morceaux de texte se suivent en lignes ; un écart nettement plus grand que
-   l'interligne habituel ouvre un paragraphe ; h : la plus grande hauteur de lettre (pour repérer les titres) */
+/** Les paragraphes d'une page : les morceaux de texte se suivent en lignes ; un écart nettement plus grand que
+ *  l'interligne habituel ouvre un paragraphe ; h : la plus grande hauteur de lettre (pour repérer les titres).
+ *  @param {{ str?: string | null, transform: number[], hasEOL?: boolean }[]} items les morceaux de texte de pdf.js
+ *  @param {Paragraphe[]} out */
 function paragraphesPagePdf(items, out) {
   let ligne = "",
+    /** @type {string[]} */
     par = [],
     yPrecedent = null,
     hauteurPrecedente = 0,

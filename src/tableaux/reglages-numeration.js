@@ -8,11 +8,11 @@
    Pourquoi ainsi : sorti de dizaines.js, sans rien changer : il montre les formes de sélection
      de la manipulation, et les boîtes de dix n'ont plus à connaître la manipulation (boucle défaite). */
 import { $, html } from "../coeur/page.js";
-import { vue } from "../coeur/vues.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { COULEURS_NUM, ecrireNumeration, ORDRE_R, RANGS, reglagesNumeration, Tableau } from "./tableaux.js";
+import { vue } from "../coeur/vues.js";
 import { AspectBoites } from "./dizaines.js";
 import { Manip } from "./manipulation.js";
+import { COULEURS_NUM, ecrireNumeration, ORDRE_R, RANGS, reglagesNumeration, Tableau } from "./tableaux.js";
 
 /* les choix du pas de la bande numérique, parmi ceux qui conviennent (le choisi marqué) */
 const optionsDuPasHtml = (pasPossibles, pas) =>

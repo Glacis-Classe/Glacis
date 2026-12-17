@@ -164,7 +164,7 @@ la suite et dans le socle des tests ciblés) ; les blocs seuls : `npm run test:l
 - **Couvert au 26 novembre 2026** (153 blocs, une seconde) :
   - `coeur/nombres-en-lettres.js` (0 à 999 relié par des traits d'union, mille, millions, féminin, négatifs), `outils/numeration-noms.js`, `outils/numeration-aides.js` (lire, unités, décomposer, « combien de… », niveaux), `outils/droite-graduee.js` (`nbFr`), `outils/horloge.js` (phrase de l'heure), `outils/conversion.js` (zéros significatifs) : `tests/logique/outils.test.js` (lot 5) ;
   - `coeur/page.js` (`esc`, `imageIntegree` ; gabarit ``html`…` `` qui échappe seul, textes pièges, adresses en
-    `javascript:`, imbrication et listes : `tests/logique/page.test.js`), `coeur/temps.js` (heures, dates), `coeur/mises-a-jour.js` (numéros) ;
+    `javascript:`, image `data:` hors balise d'image, `srcdoc`, imbrication et listes : `tests/logique/page.test.js`), `coeur/xlsx-lecture.js` (archive ZIP abîmée ou piégée, bombe : `zip-lecture.test.js`), `coeur/temps.js` (heures, dates), `coeur/mises-a-jour.js` (numéros) ;
   - `calendrier/calendrier.js` (année scolaire, zone B, semaine de 4 jours, fériés, rang du jour, jours avant les vacances,
     jour modifié) ; `journee/edt-excel.js` (heures Excel, plages, casse, cases et grille) ;
   - `resultats/` (positionnement et seuils, bilan, coefficients, note, périodes, trimestres et semestres du livret,

@@ -74,6 +74,24 @@ bloc("html : une adresse en javascript: ne mène nulle part", () => {
   egal(String(html`<a title="${"javascript:x"}">x</a>`), '<a title="javascript:x">x</a>', "hors adresse : du texte");
 });
 
+bloc("html : une image en data: seulement dans une balise d'image, rien dans srcdoc", () => {
+  const svg = "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=";
+  egal(String(html`<img src="${svg}">`), `<img src="${svg}">`, "SVG dans <img> : affiché comme une image");
+  egal(String(html`<svg><image href="${svg}"/></svg>`), `<svg><image href="${svg}"/></svg>`, "<image> d'un dessin");
+  egal(String(html`<a href="${svg}">x</a>`), '<a href="about:blank">x</a>', "SVG dans un lien : un document");
+  egal(String(html`<iframe src="${svg}">`), '<iframe src="about:blank">', "SVG dans un cadre");
+  egal(String(html`<object data="${svg}">`), '<object data="about:blank">', "SVG dans un objet");
+  egal(String(html`<embed src="${"data:image/png;base64,iVBO"}">`), '<embed src="about:blank">', "même une image PNG");
+  egal(String(html`<IMG SRC="${svg}">`), `<IMG SRC="${svg}">`, "balise en majuscules");
+  let refus = "";
+  try {
+    html`<iframe srcdoc="${"<script>alert(1)</script>"}">`;
+  } catch (erreur) {
+    refus = erreur.message;
+  }
+  vrai(/srcdoc/.test(refus), "srcdoc refusé : " + refus);
+});
+
 bloc("html : imbrication et listes", () => {
   const ligne = prenom => html`<li data-prenom="${prenom}">${prenom}</li>`;
   const liste = html`<ul>${["Léa", "<b>Tom</b>"].map(ligne)}</ul>`;
@@ -115,4 +133,38 @@ bloc("html.brut : un HTML du code posé tel quel", () => {
   egal(String(html`<p>${html.brut(null)}</p>`), "<p></p>", "rien pour null");
   const morceau = html`<i>${"<"}</i>`;
   vrai(html.brut(morceau) === morceau, "un morceau déjà sûr n'est pas emballé deux fois");
+});
+
+bloc("html : un « > » ou un « < » entre guillemets ne ferme ni n'ouvre de balise", () => {
+  egal(
+    String(html`<a title="a > b" href="${"javascript:alert(1)"}">x</a>`),
+    '<a title="a > b" href="about:blank">x</a>',
+    "« > » dans un attribut précédent : l'adresse reste contrôlée"
+  );
+  egal(
+    String(html`<a title='a > b' href=${"javascript:x"}>x</a>`),
+    "<a title='a > b' href=about&#x3a;blank>x</a>",
+    "entre guillemets simples, puis sans guillemets : toujours un attribut"
+  );
+  vrai(
+    refuse(() => html`<b title="1 > 0" onclick="${"alert(1)"}">`, "onclick"),
+    "« > » dans un attribut précédent : l'attribut d'évènement reste refusé"
+  );
+  egal(
+    String(html`<p title="a < b">${"<i>"}</p>`),
+    '<p title="a < b">&lt;i&gt;</p>',
+    "« < » dans un attribut : la balise est bien fermée, la valeur est du texte"
+  );
+  egal(String(html`<p>a > b ${"<i>"}</p>`), "<p>a > b &lt;i&gt;</p>", "« > » dans le texte : rien ne change");
+  egal(String(html`<b>${1}<${"i"}</b>`), "<b>1<i</b>", "un « < » en fin de morceau suivi d'une valeur : du texte");
+});
+
+bloc("html : sans guillemets, un émoji s'écrit en un seul code et les espaces rares sont écrites en code", () => {
+  egal(String(html`<td class=${"😀"}>`), "<td class=&#x1f600;>", "émoji : un seul code, pas deux moitiés");
+  egal(
+    String(html`<td class=${"a\u2003b\u3000c"}>`),
+    "<td class=a&#x2003;b&#x3000;c>",
+    "espaces cadratin et idéographique"
+  );
+  egal(String(html`<td class=${"Élève 2"}>`), "<td class=Élève&#x20;2>", "lettres accentuées et chiffres gardés");
 });

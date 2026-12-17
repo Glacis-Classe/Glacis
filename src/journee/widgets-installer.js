@@ -1,9 +1,9 @@
 /* ACCUEIL : installation de la grille de widgets
-   Dernier module de widgets (build/modules.txt) : l'Accueil s'installe une fois tous les widgets déclarés.
-   Un nouveau module de widgets se place AVANT celui-ci.
+   L'Accueil s'installe une fois tous les widgets déclarés : juste après le chargement du programme entier (une
+   micro-tâche passe après lui), quel que soit l'ordre où les modules de widgets se chargent.
    Couche : fonctions (journee/), widgets. Emploie le moteur (widgets.js).
    Données : aucune.
-   Accroches : aucune ; installe l'Accueil à son chargement (Widgets.installer). */
+   Accroches : aucune ; installe l'Accueil à la fin du chargement (Widgets.installer). */
 import { Widgets } from "./widgets.js";
 
-Widgets.installer();
+queueMicrotask(() => Widgets.installer());

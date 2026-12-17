@@ -19,9 +19,9 @@
    Accroches : aucune.
    Pourquoi ainsi : enMemeTemps (le plan d'un jour) est dans edt-modele.js ; ce module ne connaît pas
      le plan d'un jour, que le modèle construit avec lui. */
+import { toast } from "../coeur/messages.js";
 import { esc, html } from "../coeur/page.js";
 import { heureTexte, heureVers, minutesDepuisMinuit, plage, texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
 
 /* un vrai créneau (un objet), pas un trou de la liste */

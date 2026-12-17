@@ -10,7 +10,13 @@
      met à jour après chaque geste (EcranJournee.declarerFin).
    Pourquoi ainsi : lundiDe (le lundi d'une semaine) est dans calendrier/ : les métiers l'importaient
      d'ici. */
+import { ajouterJours, Calendrier, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { Code } from "../coeur/code-protection.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Store } from "../coeur/stockage.js";
 import {
   dateTexte,
   heureTexte,
@@ -21,16 +27,10 @@ import {
   texteDeLaDate,
   texteDeRecherche,
 } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
-import { ajouterJours, Calendrier, dateDuTexte, lundiDe } from "../calendrier/calendrier.js";
-import { nomClasse } from "../eleves/eleves-et-appel.js";
 import { Docs } from "../documents/documents.js";
-import { creneaux, EdtDonnees, planDuJour, prochainJourDeClasse } from "./edt-modele.js";
+import { nomClasse } from "../eleves/eleves-et-appel.js";
 import { EcranJournee, entreeBilan, STATUTS } from "./deroule.js";
+import { creneaux, EdtDonnees, planDuJour, prochainJourDeClasse } from "./edt-modele.js";
 
 /* ---------- Documents liés à une séance (colonne « Matériel ») ---------- */
 /* la ligne qui cite les documents dans le matériel d'un cahier journal préparé : « Documents : S12, Lect - Rév B D G » */

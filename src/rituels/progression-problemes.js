@@ -4,10 +4,10 @@
    Accroches : aucune.
    Pourquoi ainsi : tirerUn est coupé en une méthode par famille de situations ; l'ordre des tirages au hasard est celui d'avant.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
-import { alea, choix } from "./rituels.js";
-import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
-import { RitProgression } from "./progression.js";
 import { Probleme } from "./problemes.js";
+import { RitProgression } from "./progression.js";
+import { nombreALaFrancaise } from "./rituels-multi-niveaux.js";
+import { alea, choix } from "./rituels.js";
 
 /** Le tirage d'un problème pour un objectif de la période : situations du cours moyen, aides, nombres respectant la limite. */
 const RitProblemes = {

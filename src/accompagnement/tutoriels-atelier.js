@@ -1,16 +1,16 @@
 /* Tutoriels de l'assistant, catalogue : l'Atelier (insérer des éléments, les mettre en forme, repartir d'une fiche,
    imprimer ou faire un PDF).
-   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (ajouterTutoriel) et les vues.
+   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (AjouterTutoriel) et les vues.
    Données : aucune lue au chargement : le tutoriel est une liste d'étapes (repère, titre, texte, geste), ajoutée au
-     catalogue juste après ceux des tableaux (build/modules.txt).
+     catalogue dans sa partie « atelier », juste après ceux des tableaux (AjouterTutoriel.atelier).
    Accroches : aucune.
    Pourquoi ainsi : à part, il garde tutoriels-tableaux.js sous les 1 000 lignes de code. */
 
+import { AjouterTutoriel } from "./assistant-tutoriels.js";
 import { afficherVue, vue } from "../coeur/vues.js";
-import { ajouterTutoriel } from "./assistant-tutoriels.js";
 
 /* le tutoriel de l'Atelier */
-ajouterTutoriel(
+AjouterTutoriel.atelier(
   "atelier",
   "Composer une fiche dans l’Atelier",
   "Insérer des éléments, les mettre en forme, repartir d’une fiche de la banque, imprimer ou faire un PDF.",

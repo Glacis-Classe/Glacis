@@ -7,21 +7,23 @@
      couleurs, contenus par niveau) et n'importe plus aucun rituel : l'onglet (onglet-rituels.js) peut ainsi l'employer
      sans boucle. Le registre (rituels-registre.js) inscrit l'arrêt de leur minuteur auprès de l'onglet, avant chaque dessin. */
 
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, html } from "../coeur/page.js";
 import { son, SON_FIN } from "../coeur/son-et-ecran.js";
 import { Minuteur } from "../outils/minuteur.js";
 import { RitCommandes } from "./commandes.js";
-import { ritColonnes, ritCouleurLigne, ritCouleurQuestion } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
 import { RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
 import { RitProgression } from "./progression.js";
+import { ritColonnes, ritCouleurLigne, ritCouleurQuestion } from "./rituels-multi-niveaux.js";
 
 /* un MINUTEUR simple dans le conteneur c (barre et temps restant) : lecture chronométrée, temps de copie */
 /** Un minuteur simple dans un conteneur : barre, temps restant et bouton d'arrêt (lecture chronométrée, temps de copie). */
 const RitChrono = {
   minut: null,
-  /** Affiche un minuteur à barre dans le conteneur, qui part tout de suite et se vide jusqu'à zéro. */
+  /** Affiche un minuteur à barre dans le conteneur, qui part tout de suite et se vide jusqu'à zéro.
+   *  @param {HTMLElement | null} conteneur @param {number} duree en secondes
+   *  @param {{fin?: string, apres?: function(): void}} [options] le texte affiché à zéro, et ce qui suit la fin */
   monter(conteneur, duree, { fin: texteFin = "Stop !", apres } = {}) {
     clearInterval(this.minut);
     if (!conteneur) return;
@@ -151,7 +153,7 @@ const RitCartes = {
     $("#rituelCartesChronoDemarrer", zone)?.addEventListener("click", () => this.chrono());
     if (etat.chrono) this.majChrono();
   },
-  /** « Tout montrer » ou « Tout cacher » selon les cartes retournées : le HTML de la commande. @param {object} s la série */
+  /** « Tout montrer » ou « Tout cacher » selon les cartes retournées : le HTML de la commande. @param {object} etat la série */
   htmlTout(etat) {
     const tout = !!etat.cartes.length && etat.vus.size === etat.cartes.length;
     return RitCommandes.html(tout ? "oeilBarre" : "oeil", tout ? "Tout cacher" : "Tout montrer", {

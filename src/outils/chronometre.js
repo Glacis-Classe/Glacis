@@ -3,10 +3,10 @@
    Données : lit et écrit la section « chrono » des préférences (dixièmes affichés ou non).
    Accroches : s'inscrit dans OUTILS (id « chrono », inséré en 2ᵉ position) ; la touche Espace est lue par
      demarrage/demarrage.js, qui interroge espaceDessus (table-multiplication.js). */
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
 import { declarerOutils } from "./outils.js";
 
 /** Le chronomètre : démarrer, arrêter, noter des tours, afficher les dixièmes. `Chrono.ouvrir()` ouvre sa fenêtre. */
@@ -108,14 +108,14 @@ const Chrono = {
     };
     $("#chronometreEtiquette", corps).onkeydown = evenement => {
       evenement.stopPropagation();
-      if (evenement.key === "Enter") evenement.target.blur();
+      if (evenement.key === "Enter") /** @type {HTMLElement} */ (evenement.target).blur();
     };
     $("#chronometreDepart", this.fenetre).onclick = evenement => {
-      evenement.currentTarget.blur();
+      /** @type {HTMLElement} */ (evenement.currentTarget).blur();
       this.basculer();
     };
     $("#chTour", this.fenetre).onclick = evenement => {
-      evenement.currentTarget.blur();
+      /** @type {HTMLElement} */ (evenement.currentTarget).blur();
       this.tour();
     };
     this.majBoutons();

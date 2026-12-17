@@ -13,22 +13,22 @@
    Pourquoi ainsi : depuis le 12 novembre 2026, ce n'est plus un fichier à part : la page est la même, l'édition se décide au
      démarrage (coeur/edition.js). Depuis le 22 novembre 2026, l'édition Remplaçant est mise de côté pour la 6.0
      (REMPLACANT_DISPONIBLE à faux) : « Je suis remplaçant·e » ouvre alors le mode remplaçant de la classe (mode-remplacant.js). */
-import { Edition, EDITION, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
-import { Crochets } from "../coeur/crochets.js";
-import { demarre, toutRafraichir } from "../coeur/application.js";
-import { retirerVisite } from "../coeur/visites.js";
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { AppliBureau } from "../coeur/appli-bureau.js";
-import { changerDefaut, DEFAUTS, Store } from "../coeur/stockage.js";
+import { demarre, toutRafraichir } from "../coeur/application.js";
+import { Crochets } from "../coeur/crochets.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { Edition, EDITION, REMPLACANT_DISPONIBLE } from "../coeur/edition.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
+import { changerDefaut, DEFAUTS, Store } from "../coeur/stockage.js";
+import { retirerVisite } from "../coeur/visites.js";
+import { Classe } from "../eleves/classe.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
-import { EdtDonnees } from "../journee/edt-modele.js";
 import { Metiers } from "../eleves/metiers.js";
 import { Tirage } from "../eleves/tirage.js";
-import { Classe } from "../eleves/classe.js";
-import { Remplacant } from "./mode-remplacant.js";
 import { Rappels } from "../entete/rappels.js";
+import { EdtDonnees } from "../journee/edt-modele.js";
+import { Remplacant } from "./mode-remplacant.js";
 
 /* l'accueil de l'édition Remplaçant : aucune donnée de classe dans cette page */
 const SANS_DONNEES_DE_CLASSE =

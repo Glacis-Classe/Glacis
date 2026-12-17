@@ -7,23 +7,23 @@
    Données : écrit les sections « appel » et « absents » du fichier du jour par ecrireJour ; l'historique du mois
      relit et corrige ces fichiers (code demandé s'il est défini).
    Accroches : appelDe est lu par journee/rendu.js et l'assistant ; après chaque absence : rafraichirEntete,
-     Tirage.rendreTags, Cantine.rendre, rafraichirEleves, puis l'accroche « appel:ecrit » (les rituels redessinent
-     l'onglet « présents » s'il est ouvert, rituels/problemes.js) ; un élève absent n'est plus « préparé » au tirage.
+     Tirage.rendreTags, Cantine.rendre, rafraichirEleves, puis l'accroche « appel:ecrit » (annoncée à qui voudra l'écouter) ; un élève absent n'est plus « préparé » au tirage.
    Pourquoi ainsi : boucle écrite avec panneau-eleves.js, tirage.js et cantine.js : l'appel prévient les écrans
      voisins, et ceux-ci lisent les absents (elle fait partie de la grande boucle des écrans, dette connue ;
      demiCourante est dans eleves-et-appel.js, pour éviter une boucle entre les deux
      modules). */
-import { Crochets } from "../coeur/crochets.js";
-import { rafraichirEntete } from "../coeur/application.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
 import { ajouterJours, Calendrier, dateDuTexte, JOURS_COURTS } from "../calendrier/calendrier.js";
+import { rafraichirEntete } from "../coeur/application.js";
+import { Code } from "../coeur/code-protection.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { Cantine } from "./cantine.js";
 import {
   appelAvecAbsencePrevue,
   appelBascule,
@@ -46,7 +46,6 @@ import {
   niveauxClasse,
   rentree,
 } from "./eleves-et-appel.js";
-import { Cantine } from "./cantine.js";
 import { rafraichirEleves } from "./panneau-eleves.js";
 import { Tirage } from "./tirage.js";
 

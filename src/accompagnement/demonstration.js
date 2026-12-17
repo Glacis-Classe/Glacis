@@ -24,12 +24,12 @@
    Accroches : aucune ; un seul message entre le cadre et la page : « glacis-demo:quitter ».
    Pourquoi ainsi : rangé dans accompagnement/ (avant, dans demarrage/) : l'assistant et les visites l'ouvrent, et
      le haut ne doit pas former de boucle entre accompagnement/ et demarrage/. */
-import { DEMO, EN_LIGNE } from "../coeur/edition.js";
-import { $, el, html } from "../coeur/page.js";
-import { maintenant } from "../coeur/temps.js";
 import { typeMime } from "../coeur/appli-bureau.js";
 import { EDT_DEFAUT } from "../coeur/donnees-par-defaut.js";
+import { DEMO, EN_LIGNE } from "../coeur/edition.js";
+import { $, el, html } from "../coeur/page.js";
 import { PREFS_DEFAUT } from "../coeur/stockage.js";
+import { maintenant } from "../coeur/temps.js";
 
 class EntreeMemoire {
   constructor(nom, parent) {
@@ -337,7 +337,7 @@ const Demonstration = {
       html`<p class="demoAttente">Ouverture de la classe de démonstration…</p><iframe id="demoCadre" title="Classe de démonstration" src="${adresse.href}"></iframe>`
     );
     document.body.append(fond);
-    const cadre = $("#demoCadre", fond);
+    const cadre = /** @type {HTMLIFrameElement} */ (/** @type {unknown} */ ($("#demoCadre", fond)));
     cadre.addEventListener("load", () => {
       try {
         cadre.contentWindow.focus();

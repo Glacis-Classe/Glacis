@@ -13,18 +13,18 @@
    Pourquoi ainsi : (1) boucle de deux modules avec themes-de-base.js, décrite dans ce module-là ; (2) la couche d'ornements
      d'un thème ne connaît pas les écrans qui réécrivent la date et les icônes : ils annoncent « zone:redessinee »
      (sans observateur de mutations), et elle repose ses ornements. */
-import { DOSSIER_NOM } from "../coeur/edition.js";
+import { Mouv } from "../coeur/animations.js";
+import { CONSTRUCTION } from "../coeur/construction.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, html } from "../coeur/page.js";
-import { maintenant } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { CONSTRUCTION } from "../coeur/construction.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Mouv } from "../coeur/animations.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { maintenant } from "../coeur/temps.js";
 import { estCouleurHex, moisDeLaCollection, nomDansLaCollection, themeValide } from "./collection-themes.js";
 import { appliquerTheme, FORMES, retenirTheme, THEME_DU_MOIS, themeCourant, THEMES } from "./themes-de-base.js";
 

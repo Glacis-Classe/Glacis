@@ -3,21 +3,37 @@
      dialogues), eleves/eleves-et-appel.js (niveauxClasse) et banque.js (les thèmes).
    Données : déclare, lit et écrit la donnée « atelier » (atelier/fiches.json du dossier de la classe, par Store) ; écrit
      le brouillon de la fiche en cours dans IndexedDB (clé « atelier:brouillon », par IDB).
-   Accroches : déclare la donnée « atelier » ; ajoute ses membres à Atelier (declarerPartie) ; pose Atelier.BANQUE à la fin du fichier, à partir des thèmes
+   Accroches : déclare la donnée « atelier » ; ajoute ses membres à Atelier (declarerPartie) ; pose Atelier.banque() à la fin du fichier, à partir des thèmes
      de AtelierBanque ; écoute « afterprint » le temps d'une impression. */
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { declarerDonnee, DossierRetenu, Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { TexteRiche } from "./texte-riche.js";
-import { AtelierBanque } from "./banque.js";
 import { Atelier } from "./atelier.js";
+import { AtelierBanque } from "./banque.js";
+import { TexteRiche } from "./texte-riche.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { declarerDonnee, DossierRetenu, Store } from "../coeur/stockage.js";
+import { niveauxClasse } from "../eleves/eleves-et-appel.js";
 
 declarerDonnee("atelier", "atelier/fiches.json", { fiches: [] }, { gros: true });
 
 Atelier.declarerPartie({
+  /** Une fiche de la banque : un thème à un format (« a5 » ou « a4 »), avec sa note pour l'enseignant (Atelier.banque). */
+  ficheDeLaBanque: (theme, fmt) => {
+    const sortie = Atelier.sortie(theme, fmt),
+      noteBrute = sortie.note ?? theme.note,
+      note = (typeof noteBrute === "function" ? noteBrute({ a4: fmt === "a4" }) : noteBrute) ?? "";
+    return {
+      id: theme.id,
+      niveau: theme.niveau,
+      domaine: theme.domaine,
+      sous: theme.sous,
+      titre: theme.titre,
+      note,
+      fmt,
+      fabriquer: () => Atelier.pagesTheme(theme, fmt),
+    };
+  },
   /* ---------- banque de fiches (atelier/banque*.js) : un thème = une fiche A5 et une fiche A4 ---------- */
   NIV: AtelierBanque.NIVEAUX,
   PARTIES: AtelierBanque.PARTIES,
@@ -391,7 +407,7 @@ Atelier.declarerPartie({
 
   dateCourte: iso => {
     const date = new Date(iso);
-    return isNaN(date) ? "" : date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    return isNaN(date.getTime()) ? "" : date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   },
 
   /* la fenêtre Fiches : deux onglets (Mes fiches, Banque), des filtres, des cartes rangées par groupes ;
@@ -489,7 +505,7 @@ Atelier.declarerPartie({
     const fiches = Atelier.fiches();
     // onglet « Banque » : filtres de niveau, de domaine (seulement ceux qui ont des modèles) et de format
     if (onglet === "banque") {
-      const doms = Atelier.domOrdre().filter(domaine => Atelier.BANQUE.some(modele => modele.domaine === domaine));
+      const doms = Atelier.domOrdre().filter(domaine => Atelier.banque().some(modele => modele.domaine === domaine));
       // le domaine choisi n'a plus de modèle : on prend le premier
       if (!doms.includes(Atelier.FL.dom)) Atelier.FL.dom = doms[0];
       const niveauxSeg = Atelier.seg(
@@ -537,7 +553,7 @@ ${filtresUtiles && Atelier.filtresDeMesFiches(niveaux, doms, aClasser)}`;
     const recherche = Atelier.norm(Atelier.FL.recherche.trim()),
       vide = Atelier.doc.pages.every(page => !page.elements.length);
     if (onglet === "banque") {
-      let modeles = Atelier.BANQUE.filter(modele => modele.fmt === Atelier.FL.fmt);
+      let modeles = Atelier.banque().filter(modele => modele.fmt === Atelier.FL.fmt);
       const tous = recherche
         ? modeles.filter(modele =>
             Atelier.norm(
@@ -549,7 +565,7 @@ ${filtresUtiles && Atelier.filtresDeMesFiches(niveaux, doms, aClasser)}`;
       /** Écrit la carte d'un modèle de la banque. */
       const carte = modele => {
         const pages = modele.fabriquer(),
-          i = Atelier.BANQUE.indexOf(modele);
+          i = Atelier.banque().indexOf(modele);
         return html`<div class="atCarte">${Atelier.mini(pages[0], modele.fmt, 170)}<b>${modele.titre}</b>\
 <small>${Atelier.libelle(modele.niveau, modele.domaine, modele.sous)} \
 · ${Atelier.FORMATS[modele.fmt].nom}${pages.length > 1 ? ` · ${pages.length} pages` : ""}</small>\
@@ -690,7 +706,7 @@ page${fiche.pages.length > 1 ? "s" : ""} \
     }
     // ouvre une copie d'un modèle de la banque : ses pages se fabriquent à ce moment (x.fabriquer())
     if (k.o) {
-      const x = Atelier.BANQUE[+k.o];
+      const x = Atelier.banque()[+k.o];
       etat.fermer(null);
       if (await Atelier.avantDeQuitter())
         Atelier.charger({
@@ -708,7 +724,7 @@ page${fiche.pages.length > 1 ? "s" : ""} \
     }
     // ajoute les pages du modèle à la suite de la fiche en cours, sans la remplacer
     if (k.aj) {
-      const x = Atelier.BANQUE[+k.aj];
+      const x = Atelier.banque()[+k.aj];
       Atelier.cur = Atelier.doc.pages.length;
       Atelier.doc.pages.push(...x.fabriquer());
       Atelier.elementChoisi = null;
@@ -898,21 +914,3 @@ Partager › Enregistrer dans Fichiers).</p>
     );
   },
 });
-
-Atelier.BANQUE = AtelierBanque.themes.flatMap(theme =>
-  ["a5", "a4"].map(fmt => {
-    const sortie = Atelier.sortie(theme, fmt),
-      noteBrute = sortie.note ?? theme.note,
-      note = (typeof noteBrute === "function" ? noteBrute({ a4: fmt === "a4" }) : noteBrute) ?? "";
-    return {
-      id: theme.id,
-      niveau: theme.niveau,
-      domaine: theme.domaine,
-      sous: theme.sous,
-      titre: theme.titre,
-      note,
-      fmt,
-      fabriquer: () => Atelier.pagesTheme(theme, fmt),
-    };
-  })
-);

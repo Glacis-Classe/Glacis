@@ -8,12 +8,12 @@
    Pourquoi ainsi : proposer0 énumère les combinaisons de classes en profondeur (au plus 6 000 par tolérance), puis
      répartit et note chacune ; ses étapes se passent l'énoncé (P), les bornes (B) et l'état de la recherche (R) au lieu
      de variables partagées . */
-import { $, html } from "../coeur/page.js";
-import { dateTexte, maintenant } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant } from "../coeur/temps.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { Preparer } from "./preparer.js";
@@ -200,7 +200,7 @@ const Structure = {
   plusTard() {
     setTimeout(() => {
       const actif = document.activeElement,
-        k = actif?.dataset?.champStructure,
+        k = /** @type {HTMLElement | null} */ (actif)?.dataset?.champStructure,
         champs = () => [...(this.zone?.querySelectorAll("input,select,button,textarea") || [])],
         n = champs().indexOf(actif);
       this.rendreTout();

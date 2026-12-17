@@ -10,15 +10,20 @@
    Pourquoi ainsi : sorti de assistant.js (plus de 1 000 lignes) ; le volet, ses gestes et le journal des
      actions restent dans assistant.js, qui appelle ces membres par this (aucun import en retour). */
 
-import { $, html } from "../coeur/page.js";
-import { dateTexte, heureTexte, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
-import { MiseAJour } from "../coeur/mises-a-jour.js";
-import { Panneaux } from "../coeur/panneaux.js";
+import { AideAssistant } from "./assistant-tutoriels.js";
+import { Assistant } from "./assistant.js";
 import { ajouterJours, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { svg } from "../coeur/icones.js";
+import { MiseAJour } from "../coeur/mises-a-jour.js";
+import { $, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, heureTexte, maintenant, minutesDepuisMinuit, texteDeLaDate } from "../coeur/temps.js";
+import { appelDe } from "../eleves/appel.js";
 import { coursDouble, demiCourante, inscritsAuj, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
+import { Rappels } from "../entete/rappels.js";
+import { entreeBilan, etatJournee } from "../journee/deroule.js";
 import {
   creneaux,
   periodesDu,
@@ -27,14 +32,9 @@ import {
   prochainJourDeClasse,
   semaineAB,
 } from "../journee/edt-modele.js";
-import { entreeBilan, etatJournee } from "../journee/deroule.js";
-import { appelDe } from "../eleves/appel.js";
-import { Rappels } from "../entete/rappels.js";
-import { Visu } from "../journee/visualisation.js";
 import { sondeEmploiDuTemps } from "../journee/rendu.js";
+import { Visu } from "../journee/visualisation.js";
 import { Apres } from "../preparer/apres-classe.js";
-import { AideAssistant } from "./assistant-tutoriels.js";
-import { Assistant } from "./assistant.js";
 
 /* des activités ont commencé à cette minute de la journée */
 function dejaCommence(activites, minutes) {
@@ -233,7 +233,7 @@ Assistant.declarerPartie({
     contexte.demi = demiCourante();
     contexte.appel = appelAttendu(acts, contexte, minutes);
     contexte.bilanDate = contexte.commence ? instant : Apres.dernierJourClasse(ajouterJours(instant, -1));
-    if (contexte.bilanDate && (instant - contexte.bilanDate) / 864e5 < 8) await this.contexteBilan(contexte, instant);
+    if (contexte.bilanDate && (+instant - +contexte.bilanDate) / 864e5 < 8) await this.contexteBilan(contexte, instant);
     /* emploi du temps lu autrefois dans le fichier Excel, jamais importé ni exporté depuis : le fichier n'est plus
        relu tout seul */
     {

@@ -347,7 +347,7 @@ function basCassageIllus(modele, { LW: largeurCol, X: departCol, H: hauteurTotal
   return dessin;
 }
 /** Le dessin d'un état du modèle (une étape de l'opération posée).
- *  @param {{type: "add"|"cas"|"comp", cols: object[]}} m modèle de l'illustration (operations-posees.js)
+ *  @param {{type: "add"|"cas"|"comp", cols: object[]}} modele modèle de l'illustration (operations-posees.js)
  *  @returns {string} un élément SVG, en texte */
 function dessinIllus(modele) {
   const mesures = mesuresIllus(modele);

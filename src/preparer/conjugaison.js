@@ -4,8 +4,8 @@
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil), fiche par A4 (commun-a4.js).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « conjug » (par A4).
    Accroches : aucune. */
-import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, esc, html } from "../coeur/page.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { Preparer } from "./preparer.js";

@@ -17,16 +17,16 @@
      secoue, un message dit pourquoi, le bloc revient) ; un bloc glissé dans la colonne juste à sa droite se casse en 10 blocs
      du rang inférieur (animation « 1 font 10 ») ; un bloc du tableau glissé hors du tableau, ou rendu à la réserve, est retiré ;
      le 10ᵉ bloc d'une colonne la signale et propose « 10 font 1 » (jamais de groupement automatique : c'est l'élève qui groupe). */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
-import { NUM_CLASSES, NUM_DEC, NUM_LETTRE, NUM_NIV, NUM_RANGS } from "./numeration-noms.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { declarerOutils } from "./outils.js";
+import { Prefs } from "../coeur/preferences.js";
 import { NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { ecrireNumeration } from "../tableaux/tableaux.js";
 import { aidesHtml } from "./numeration-aides.js";
+import { NUM_CLASSES, NUM_DEC, NUM_LETTRE, NUM_NIV, NUM_RANGS } from "./numeration-noms.js";
+import { declarerOutils } from "./outils.js";
+import { ecrireNumeration } from "../tableaux/tableaux.js";
 
 /** Les deux modes de l'outil, en icônes dans l'en-tête. */
 const MODES_NUM = [

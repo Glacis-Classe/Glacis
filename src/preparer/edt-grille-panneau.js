@@ -8,26 +8,26 @@
    Accroches : aucune.
    Pourquoi ainsi : le panneau n'est pas reconstruit pendant qu'on écrit dans l'un de ses champs de texte (21 novembre
      2026) ; les heures s'enregistrent en quittant les deux champs (20 novembre 2026), voir saisieHeures. */
-import { $, el, esc, html } from "../coeur/page.js";
-import { heureTexte, heureVers, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { ICONES, svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { ICONES, svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { heureTexte, heureVers, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
 import { niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { Creneaux } from "../journee/glisser-creneaux.js";
-import { devinerType, EdtDonnees, typesActivites } from "../journee/edt-modele.js";
 import { couleur } from "../journee/deroule.js";
 import { EDT_COULEURS } from "../journee/edt-excel.js";
-import { Annuler } from "./annuler.js";
-import { EdtSemaine } from "./edt-semaine.js";
-import { EdtHoraires } from "./edt-horaires.js";
+import { devinerType, EdtDonnees, typesActivites } from "../journee/edt-modele.js";
+import { Creneaux } from "../journee/glisser-creneaux.js";
 import { iconeDeRessourceHtml, Visu } from "../journee/visualisation.js";
-import { EdtGrille } from "./edt-grille.js";
-import { Ressources } from "./ressources.js";
+import { Annuler } from "./annuler.js";
 import { EditionDesCreneaux } from "./edition-creneaux.js";
+import { EdtGrille } from "./edt-grille.js";
+import { EdtHoraires } from "./edt-horaires.js";
+import { EdtSemaine } from "./edt-semaine.js";
+import { Ressources } from "./ressources.js";
 
 /* la place, dans le plan du jour, de l'activité choisie (par son identifiant, sinon par son rang) ; -1 si elle n'y est plus */
 function rangDuCreneau(plan, selection) {
@@ -171,7 +171,7 @@ EdtGrille.declarerPartie({
       const carteGrille = `.grilleCarte[data-col="${numeroColonne}"][data-carte-rang="${i}"]`;
       $(this.quoi === "jour" ? `#apPrep .ligneJour[data-ci="${i}"]` : carteGrille)?.classList.add("elementChoisi");
     };
-    const actif = document.activeElement,
+    const actif = /** @type {HTMLInputElement} */ (document.activeElement),
       cle = String(creneau.id ?? i);
     if (
       panneau.dataset.act === cle &&
@@ -533,7 +533,7 @@ style="--c:${couleur(cle)}">${html.brut(svg(libelle.icone))}<span>${libelle.nom}
     $("#grilleSemaineBTitre", panneau)?.addEventListener("keydown", evenement => {
       if (evenement.key === "Enter") {
         evenement.preventDefault();
-        evenement.target.blur();
+        /** @type {HTMLElement} */ (evenement.target).blur();
       }
     });
     // type choisi à la main : modifType empêche de le deviner de nouveau ensuite

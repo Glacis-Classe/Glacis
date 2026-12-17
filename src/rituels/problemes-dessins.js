@@ -6,8 +6,8 @@
    Pourquoi ainsi : sorti de problemes.js ; Probleme.declarerPartie y ajoute ces membres, comme les autres objets écrits
      en plusieurs fichiers. schema() (112 lignes) est coupé en un schéma par forme : parties-tout, comparaison, groupes égaux. */
 import { esc } from "../coeur/page.js";
-import { ImgMonnaie } from "../tableaux/dizaines.js";
 import { Probleme } from "./problemes.js";
+import { ImgMonnaie } from "../tableaux/dizaines.js";
 
 /** Les quantités dessinées d'un schéma : les parties (parties-tout), les quantités comparées (comparaison) ou la part seule.
  *  @param {{k: string, parties?: {valeur: number}[], comparees?: {valeur: number}[], part?: {valeur: number}}} schema

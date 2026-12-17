@@ -10,19 +10,19 @@
    Accroches : reçoit du registre (Probleme.inscrire) le tirage (RitProblemes) et la manipulation (PbManip), qu'il
      n'importe pas.
    Pourquoi ainsi : énoncés, données et dessins sont sortis dans problemes-enonces.js, problemes-donnees.js et
-     problemes-dessins.js ; l'onglet Rituels, le Flash Maths, le mot et la phrase du jour et les présents, qui étaient
-     ici, ont leur fichier (onglet-rituels.js, rituel-flash.js, rituel-mot.js, rituel-presents.js).
+     problemes-dessins.js ; l'onglet Rituels, le Flash Maths et le mot et la phrase du jour, qui étaient
+     ici, ont leur fichier (onglet-rituels.js, rituel-flash.js, rituel-mot.js).
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { $, esc, html } from "../coeur/page.js";
-import { PB_CATS, PB_NOMS_TYPES, PB_OBJETS } from "./problemes-donnees.js";
 import { eleves, horsTirage } from "../eleves/eleves-et-appel.js";
-import { choix, PB_DEFAUT, pbPrefs, ritRegler } from "./rituels.js";
-import { contexteEnonce, ENONCES } from "./problemes-enonces.js";
 import { RitCommandes } from "./commandes.js";
-import { nombreALaFrancaise, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
 import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
+import { PB_CATS, PB_NOMS_TYPES, PB_OBJETS } from "./problemes-donnees.js";
+import { contexteEnonce, ENONCES } from "./problemes-enonces.js";
 import { RitProgression } from "./progression.js";
+import { nombreALaFrancaise, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { choix, PB_DEFAUT, pbPrefs, ritRegler } from "./rituels.js";
 
 /** Le rituel de problèmes : fabrication d'un énoncé, schéma en barres, démarche en quatre phases (comprendre, modéliser, calculer, répondre), affichage. */
 const Probleme = {

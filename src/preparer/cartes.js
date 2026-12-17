@@ -7,10 +7,10 @@
      données géographiques par coeur/geo-donnees.js (le widget Carte de l'Accueil les emploie aussi).
    Données : lit et écrit reglages/preferences.json, section « prep », clé « cartes » (par A4.lire et A4.ecrire).
    Accroches : aucune. */
-import { $, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { GeoDonnees } from "../coeur/geo-donnees.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { GeoDonnees } from "../coeur/geo-donnees.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc, html } from "../coeur/page.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { Preparer } from "./preparer.js";
@@ -153,7 +153,7 @@ function texteDEtiquetteHtml(objet, enCouleur) {
   return (
     `<text x="${(objet.x + dx).toFixed(2)}" y="${(objet.y + (dx ? 0.8 : 1)).toFixed(2)}" font-size="${styleTexte[0]}" ` +
     `text-anchor="${ancre}" fill="${enCouleur ? styleTexte[1] : "#1d2733"}" font-style="${styleTexte[2]}" ` +
-    `font-weight="${styleTexte[3]}" paint-order="stroke" stroke="#fff" stroke-width="${styleTexte[0] * 0.25}" ` +
+    `font-weight="${styleTexte[3]}" paint-order="stroke" stroke="#fff" stroke-width="${/** @type {number} */ (styleTexte[0]) * 0.25}" ` +
     `stroke-opacity=".8"${objet.type === "mer" ? ' letter-spacing=".4"' : ""}>${esc(objet.n)}</text>`
   );
 }
@@ -886,7 +886,7 @@ const Cartes = {
     carteSvg.onclick = async evenement => {
       if ((modele.reperes || []).length >= 12) return toast("12 repères au plus.", "warn");
       const clic = new DOMPoint(evenement.clientX, evenement.clientY).matrixTransform(
-          carteSvg.getScreenCTM().inverse()
+          /** @type {SVGGraphicsElement} */ (/** @type {unknown} */ (carteSvg)).getScreenCTM().inverse()
         ),
         coord = this.proj.invert?.([clic.x, clic.y]);
       if (!coord || !isFinite(coord[0])) return;

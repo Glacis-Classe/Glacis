@@ -17,8 +17,15 @@
    Données : propriétaire de preparer/fiches-de-preparation.json (Store « fiches », declarerDonnee) ; écrit le lien d'une
      fiche dans l'emploi du temps (EdtDonnees.ecrireEdt) ou dans un jour préparé (CJ.enregistrerPlan).
    Accroches : écoute « journee:rendu » (« En ce moment ») et « edt:change ». */
+import { ajouterJours, dateDuTexte } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
 import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
 import {
   dateTexte,
   heureTexte,
@@ -30,25 +37,18 @@ import {
   texteDeLaDate,
   texteDeRecherche,
 } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { vue } from "../coeur/vues.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
-import { ajouterJours, dateDuTexte } from "../calendrier/calendrier.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { EdtDonnees, planComplet, prochainJourDeClasse, typesActivites } from "../journee/edt-modele.js";
-import { couleur } from "../journee/deroule.js";
-import { Autonomie } from "../journee/cours-double.js";
 import { CahierJournal } from "../journee/cahier-journal.js";
-import { Preparer } from "./preparer.js";
-import { Annuler } from "./annuler.js";
-import { Widgets } from "../journee/widgets.js";
+import { Autonomie } from "../journee/cours-double.js";
+import { couleur } from "../journee/deroule.js";
+import { EdtDonnees, planComplet, prochainJourDeClasse, typesActivites } from "../journee/edt-modele.js";
 import { Visu } from "../journee/visualisation.js";
+import { Widgets } from "../journee/widgets.js";
+import { Annuler } from "./annuler.js";
+import { Preparer } from "./preparer.js";
 
 declarerDonnee("fiches", "preparer/fiches-de-preparation.json", { fiches: [] });
 const FP_PHASES = [
@@ -316,7 +316,7 @@ const FichesPrep = {
   async choisir(activite) {
     const liste = [...this.liste()].sort(
       (premiere, seconde) =>
-        (seconde.type === activite.type) - (premiere.type === activite.type) ||
+        Number(seconde.type === activite.type) - Number(premiere.type === activite.type) ||
         (seconde.modifie || 0) - (premiere.modifie || 0)
     );
     const k = await Dialogue.ouvrir(
@@ -916,7 +916,7 @@ ${fiche.bilan ? ligneHtml(fiche.bilan) : html`${[0, 1, 2].map(() => html`<div cl
     const pile = $(".a4Pile", zone),
       ajuster = () => {
         if (!pile.isConnected) return zone._ro?.disconnect();
-        pile.style.zoom = Math.max(0.2, Math.min(1.4, (zone.clientWidth - 40) / ((210 * 96) / 25.4)));
+        pile.style.zoom = String(Math.max(0.2, Math.min(1.4, (zone.clientWidth - 40) / ((210 * 96) / 25.4))));
       };
     ajuster();
     zone._ro?.disconnect();

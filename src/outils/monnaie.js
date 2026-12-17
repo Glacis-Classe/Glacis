@@ -17,14 +17,14 @@
    · un échange impossible (moins de 10 identiques, pas de valeur dix fois plus grande, rien à casser) secoue les
      éléments (Physique.secouer) et dit pourquoi ;
    · le tapis est mis à jour élément par élément (rien n'est réécrit), pour que les mouvements ne soient pas coupés. */
-import { $, el, html } from "../coeur/page.js";
+import { Mouv } from "../coeur/animations.js";
 import { svg } from "../coeur/icones.js";
+import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
+import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Physique } from "../coeur/physique.js";
 import { Prefs } from "../coeur/preferences.js";
 import { son } from "../coeur/son-et-ecran.js";
-import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
-import { Mouv } from "../coeur/animations.js";
-import { Physique } from "../coeur/physique.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { declarerOutils } from "./outils.js";
 
 /** Les pièces et billets en euros : `valeur` en centimes (20000 pour 200 €) ; pour une pièce, `diametre` en millimètres et
@@ -210,7 +210,7 @@ prix</button>`;
     const taille = piece.w
       ? 'width="74" height="40"'
       : `width="${piece.diametre * 2.2}" height="${piece.diametre * 2.2}"`;
-    const imageHtml = this.dessin(piece, 1.9).replace(/width="[\d.]+" height="[\d.]+"/, taille);
+    const imageHtml = this.dessin(piece).replace(/width="[\d.]+" height="[\d.]+"/, taille);
     return html`<button class="monnaieBoutonPiece" data-v="${piece.valeur}" title="Ajouter ${this.nomV(piece.valeur)}">${html.brut(imageHtml)}</button>`;
   },
   /** Dessine toute la fenêtre : prix à payer, total, tapis, réserve et commandes du bas. */
@@ -297,7 +297,7 @@ prix</button>`;
     }
     // on retire les éléments dont la pièce n'est plus sur le tapis, sauf ceux qui volent encore (animation en cours)
     const ids = new Set(this.tapis.map(piece => piece.id));
-    [...zone.children].forEach(element => {
+    /** @type {HTMLElement[]} */ ([...zone.children]).forEach(element => {
       if (!ids.has(+element.dataset.id) && !element.classList.contains("pieceEnVol")) element.remove();
     });
     for (const id of [...this.els.keys()]) if (!ids.has(id)) this.els.delete(id);
@@ -361,7 +361,7 @@ prix</button>`;
       if (evenement.button > 0) return;
       geste = { x: evenement.clientX, y: evenement.clientY, departX: piece.x, departY: piece.y, bouge: false };
       e.setPointerCapture(evenement.pointerId);
-      e.style.zIndex = 5;
+      e.style.zIndex = "5";
     });
     e.addEventListener("pointermove", evenement => {
       if (!geste) return;

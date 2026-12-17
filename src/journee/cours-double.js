@@ -9,16 +9,16 @@
    Pourquoi ainsi : les profils de niveau (Profils, PROFIL_DEFAUT) sont dans rituels/profils-niveaux.js et les consignes
      (étapes, pictogrammes) dans documents/consignes.js : les rituels et la fenêtre des documents les
      emploient, et ce module emploie les rituels et les documents. */
+import { memeJour } from "../calendrier/calendrier.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
 import { $, el, html } from "../coeur/page.js";
 import { heureTexte, maintenant, minutesDepuisMinuit, plage } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
-import { Dialogue } from "../coeur/dialogues.js";
 import { afficherVue, declarerVue, montrerJournee, vue } from "../coeur/vues.js";
 import { etapesConsigne, pictoConsigne } from "../documents/consignes.js";
-import { memeJour } from "../calendrier/calendrier.js";
 import { coursDouble, ecrireJour, jour, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { autresNiveaux } from "./edt-modele.js";
 import { couleur, etatJournee, tempsActivite } from "./deroule.js";
+import { autresNiveaux } from "./edt-modele.js";
 
 /* la voie d'un niveau à l'instant ref (minutes) : le créneau lui-même pour le premier niveau, le créneau de sa propre
    piste s'il en a une, sinon ce que le créneau prévoit pour lui (null : rien de prévu) */
@@ -187,7 +187,7 @@ const Autonomie = {
   /* les fiches de préparation (preparer/fiches-preparation.js) s'inscrivent ici : la consigne de la phase en cours, la
      phase suivante ou précédente, écrire une consigne (ce module n'importe pas Préparer) */
   fiches: null,
-  /** Les fiches de préparation s'inscrivent. @param {{consignes: Function, allerPhase: Function, ecrireConsigne: Function}} f */
+  /** Les fiches de préparation s'inscrivent. @param {*} fonction le module Fiches de préparation (consignes, allerPhase, ecrireConsigne) */
   declarerFiches(fonction) {
     this.fiches = fonction;
   },

@@ -10,10 +10,10 @@
    Couche : socle (coeur/). Emploie construction.js ; employé par les Réglages.
    Données : aucune ; les textes viennent de la construction.
    Accroches : aucune. */
-import { $ } from "./page.js";
-import { JournalErreurs } from "./journal-erreurs.js";
 import { AppliBureau } from "./appli-bureau.js";
 import { CONSTRUCTION } from "./construction.js";
+import { JournalErreurs } from "./journal-erreurs.js";
+import { $ } from "./page.js";
 
 /** Les licences des composants : brancher(details) remplit leurs textes complets dans Réglages › À propos. */
 const Licences = {

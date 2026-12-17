@@ -357,7 +357,7 @@ const TRANCHES = [
     finG: ["Bravo, il faut continuer ainsi !", "Félicitations pour ce beau travail."],
   },
 ];
-/** La tranche de réussite d'un pourcentage (ses phrases d'ouverture et de conclusion). @param {number} p en % @returns {object} */
+/** La tranche de réussite d'un pourcentage (ses phrases d'ouverture et de conclusion). @param {number} pourcentage en % @returns {object} */
 const tranche = pourcentage => {
   let k = 0;
   TRANCHES.forEach((palier, i) => {
@@ -590,8 +590,9 @@ const Propositions = {
       if (!doms.has(k)) doms.set(k, []);
       doms.get(k).push(evaluee);
     });
-    const parDom = [...doms.keys()].filter(Boolean).length >= 2,
-      items = [];
+    /** Un point du bilan : une compétence ou un domaine, sa moyenne et son niveau. @type {Array<{nom: string, moy: number, dom: boolean, n: number, niv?: string}>} */
+    const items = [];
+    const parDom = [...doms.keys()].filter(Boolean).length >= 2;
     const valeur = note => (resultats.reg().valeurs[note] ?? 0) / 100,
       moy = moyenne => moyenne.reduce((cumul, resultat) => cumul + valeur(resultat.valeur), 0) / moyenne.length;
     if (parDom)

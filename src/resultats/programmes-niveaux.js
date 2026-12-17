@@ -44,8 +44,9 @@ RES_DISC.splice(
   0,
   { k: "evar", n: "Vie affective", couleur: "#d6577a" }
 );
-RES_DISC.find(discipline => discipline.k === "anglais").n = "Langues vivantes";
-/* [niveau, [[discipline, domaine, [[id, texte], …]], …]] */
+/** @type {{n: string}} */ (RES_DISC.find(discipline => discipline.k === "anglais")).n = "Langues vivantes";
+/** Les attendus des autres niveaux : [niveau, [[discipline, domaine, [[id, texte], …]], …]].
+ *  @type {Array<[string, Array<[string, string, Array<[string, string]>]>]>} */
 const PROG_NIV_SRC = [
   [
     "PS",
@@ -3463,7 +3464,10 @@ const PROG_TOUT = [
       items.map(([id, titre]) => ({ id, discipline, dom, titre: titre, n: niveau }))
     )
   ),
-].sort((premier, second) => RES_NIV.indexOf(premier.n) - RES_NIV.indexOf(second.n));
+].sort(
+  (premier, second) =>
+    RES_NIV.indexOf(/** @type {string} */ (premier.n)) - RES_NIV.indexOf(/** @type {string} */ (second.n))
+);
 declarerProgrammes(PROG_TOUT);
 
 export { RES_NIV, RES_NIV_NOM, PROG_TOUT };

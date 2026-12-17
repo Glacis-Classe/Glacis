@@ -9,13 +9,13 @@
    Pourquoi ainsi : ces profils étaient dans journee/cours-double.js, que trois modules des rituels importaient (la journée emploie les rituels). Les rituels et la Numération les emploient ; la configuration
      de la classe (journee/configuration-classe.js) les règle. */
 import { Crochets } from "../coeur/crochets.js";
-import { html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
+import { html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
 import { vue } from "../coeur/vues.js";
 import { coursDouble, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { ecrireNumeration, reglagesNumeration, Tableau } from "../tableaux/tableaux.js";
 import { pbPrefs, ritPrefs, ritRegler } from "./rituels.js";
+import { ecrireNumeration, reglagesNumeration, Tableau } from "../tableaux/tableaux.js";
 
 /** Les réglages de départ de chaque niveau : numération, Flash Maths, problèmes, vérification. */
 const PROFIL_DEFAUT = {

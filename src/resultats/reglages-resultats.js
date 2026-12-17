@@ -10,12 +10,12 @@
    Pourquoi ainsi : la fenêtre est coupée en gabarit (une méthode par partie), lecture, exemples et gestes ; l'état qui
      change pendant qu'elle est ouverte (découpage, note, dates) tient dans un objet passé aux méthodes. */
 
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
-import { RES_COUL, RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
 import { LSU_DECOUPE } from "./appreciations.js";
+import { RES_COUL, RES_LIB, RES_MODELES, Resultats } from "./resultats.js";
 
 /* un champ d'une ligne de code (sigle, libellé, couleur, valeur, aperçu) dans la fenêtre des réglages */
 const rgChamp = (boite, code, classeCss) => $(`tr[data-code-reglage="${code}"] .${classeCss}`, boite);
@@ -188,7 +188,7 @@ Resultats.declarerPartie({
     const explication =
       "Le même découpage que celui choisi par l'école dans le LSU ; dates proposées d'après le calendrier de l'appli.";
     const decoupages = Object.entries(LSU_DECOUPE)
-      .sort((premier, second) => second[0] - premier[0])
+      .sort((premier, second) => Number(second[0]) - Number(premier[0]))
       .map(
         ([cle, decoupe]) =>
           html`<button class="${+cle === etat.nombrePeriodes ? "on" : ""}" data-nombre-periodes="${cle}">${decoupe.n}</button>`

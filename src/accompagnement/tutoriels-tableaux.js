@@ -1,5 +1,5 @@
 /* Tutoriels de l'assistant, catalogue : les tableaux (tableau blanc, lignages, numération, opérations, lecture, géométrie) et les séances enregistrées.
-   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (ajouterTutoriel),
+   Couche : haut (accompagnement/). Emploie assistant-tutoriels.js (AjouterTutoriel),
      tutoriels-accueil.js (tutoTableau) et les tableaux.
    Données : aucune lue au chargement : chaque tutoriel est une liste d'étapes (repère, titre, texte, geste, préparation),
      ajoutée au catalogue dans l'ordre de la liste de l'assistant.
@@ -8,36 +8,30 @@
      sont ceux des visites guidées (Reperes, visites-guidees.js) : « #id », « @nom » (data-tour), « #id [data-x="y"] »
      ; « a|b » : deux états possibles de l'écran, le test strict exige le premier dans l'état préparé. */
 
+import { AjouterTutoriel } from "./assistant-tutoriels.js";
+import { tutoTableau } from "./tutoriels-accueil.js";
+import { Tour } from "./visites-guidees.js";
+import { Fenetres } from "../coeur/fenetres.js";
+import { ONG_IC } from "../coeur/onglets.js";
 import { $ } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
 import { maintenant, MOIS } from "../coeur/temps.js";
 import { vue } from "../coeur/vues.js";
-import { ONG_IC } from "../coeur/onglets.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
-import { Geometrie } from "../tableaux/geometrie.js";
 import { BANQUE_CP, BanqueImages } from "../tableaux/banque-images.js";
-import { Manip } from "../tableaux/manipulation.js";
-import { ReglagesNum } from "../tableaux/reglages-numeration.js";
+import { Geometrie } from "../tableaux/geometrie.js";
 import { Lecture } from "../tableaux/lecture.js";
+import { Manip } from "../tableaux/manipulation.js";
 import { PAGES_COUL, PagesTab } from "../tableaux/pages-enregistrees.js";
-import { Fenetres } from "../coeur/fenetres.js";
-import { Tour } from "./visites-guidees.js";
-import { ajouterTutoriel } from "./assistant-tutoriels.js";
-import { tutoTableau } from "./tutoriels-accueil.js";
+import { ReglagesNum } from "../tableaux/reglages-numeration.js";
+import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
 
-/** Ajoute le tutoriel d'un tableau (catégorie Tableaux, contexte « tab:type »).
- *  @param {string} id @param {string} nom @param {string} description @param {string} type @param {Array[]} lignes */
-const tutoTab = (id, nom, description, type, lignes) =>
-  ajouterTutoriel(
-    id,
-    nom,
-    description,
-    "tableaux",
-    ONG_IC[type] || "tableau",
-    ["tab:" + type],
-    tutoTableau(type),
-    lignes
-  );
+/** La façon d'ajouter le tutoriel d'un tableau (catégorie Tableaux, contexte « tab:type ») dans une partie du
+ *  catalogue : celle des tableaux ici (tutoTab) ; un autre module de tutoriels donne la sienne.
+ *  @param {function(string, string, string, string, string, string[], function(): *, Array[]): void} ajouter
+ *  @returns {function(string, string, string, string, Array[]): void} (id, nom, description, type, lignes) */
+const tutoTabDans = ajouter => (id, nom, description, type, lignes) =>
+  ajouter(id, nom, description, "tableaux", ONG_IC[type] || "tableau", ["tab:" + type], tutoTableau(type), lignes);
+const tutoTab = tutoTabDans(AjouterTutoriel.tableaux);
 tutoTab(
   "blanc-bulles",
   "Écrire dans une bulle lignée",
@@ -894,7 +888,7 @@ tutoTab(
     ],
   ]
 );
-ajouterTutoriel(
+AjouterTutoriel.tableaux(
   "seances",
   "Enregistrer et rouvrir une séance de tableau",
   "Garder un support nommé et retrouver le bon tableau.",
@@ -916,13 +910,9 @@ ajouterTutoriel(
         if (!document.querySelector("#nomSeanceEnregistree"))
           PagesTab.fenetre({
             titre: "Enregistrer cette séance",
-            nom:
-              (TYPES_TAB[Tableau.prefs().type] || "Tableau") +
-              " " +
-              maintenant().getDate() +
-              " " +
-              MOIS[maintenant().getMonth()],
+            nom: `${TYPES_TAB[Tableau.prefs().type] || "Tableau"} ${maintenant().getDate()} ${MOIS[maintenant().getMonth()]}`,
             couleur: PAGES_COUL[0],
+            existe: false,
           });
       },
     ],
@@ -972,4 +962,4 @@ ajouterTutoriel(
   ]
 );
 
-export { tutoTab };
+export { tutoTabDans };

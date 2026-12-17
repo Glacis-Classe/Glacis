@@ -54,6 +54,8 @@ SOCLE = [
     "donnees_dossier",
     "depart_robuste",
 ]  # sans « remplacant » (édition hors 6.0, 22 novembre 2026) ; logique : sans navigateur, une seconde
+# Scénarios des applis intégrées : lancés dès qu'un fichier de l'atelier (atelier-applis/) change
+SCENARIOS_DES_APPLIS = ["applis_integrees", "applis", "contrat_applis"]
 # Scénarios que l'action de publication ne lance pas (--publication), avec la raison. Tous les autres sont lancés.
 # Vide depuis le 14 décembre 2026 : l'inventaire a des tirages rejouables et passe en parties, l'historique des métiers
 # lit le titre de sa fenêtre seul et tire au hasard depuis une graine fixe.
@@ -253,13 +255,8 @@ def choisir(fichiers, carte, tests, base_commune=None):
                     for j in sorted(j for j in modules_js if j.startswith(module.rsplit("/", 1)[0] + "/")):
                         par_module(j, fichier)
             elif module.startswith("applis/"):
-                ident = (
-                    module.split("/")[2]
-                    if module.startswith("applis/integrees/") and module.count("/") >= 3
-                    else "pont"
-                )
                 par_module("applis/applis.js", fichier)
-                ajouter(mentionnent(ident), fichier)
+                ajouter(mentionnent("pont"), fichier)
             elif module.endswith(".md"):
                 continue
             elif module.endswith(".js") and module in carte.get("fonctions", {}):
@@ -269,6 +266,11 @@ def choisir(fichiers, carte, tests, base_commune=None):
         elif fichier.startswith("themes/"):
             src_touche = True
             ajouter([scenario for scenario in tests if scenario.startswith("themes_")], fichier)
+        elif fichier.startswith("atelier-applis/"):
+            # une appli intégrée (ses sources ou sa fiche) : les scénarios des applis et ceux qui la nomment ; le
+            # canevas commun ou les outils de l'atelier : les scénarios des applis
+            parties = chemin.parts[2:] if chemin.parts[1] == "_sources" else chemin.parts[1:]
+            ajouter(SCENARIOS_DES_APPLIS + (mentionnent(parties[0]) if len(parties) > 1 else []), fichier)
         elif fichier.startswith("tauri/"):
             ajouter(mentionnent("__TAURI__") + ["mises_a_jour", "csp_application"], fichier)
         else:
@@ -303,7 +305,7 @@ def construire_si_besoin():
     page = RACINE / "dist" / "Glacis.html"
     sources = [
         fichier
-        for dossier in ("src", "build", "themes", "vendor", "config")
+        for dossier in ("src", "build", "themes", "vendor", "config", "atelier-applis")
         for fichier in (RACINE / dossier).rglob("*")
         if fichier.is_file()
     ]

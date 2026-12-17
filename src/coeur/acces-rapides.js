@@ -16,9 +16,9 @@
    Données : aucune.
    Accroches : écoute « vue:affichee » (nom de l'écran). */
 import { Crochets } from "./crochets.js";
+import { Sites, SitesBarre } from "./liens-barre.js";
 import { $ } from "./page.js";
 import { titreDeVue, vue } from "./vues.js";
-import { Sites, SitesBarre } from "./liens-barre.js";
 
 /** La barre de menus en haut de l'écran : le nom ou les onglets de l'écran affiché (poser), les accès rapides à droite. */
 const AccesRapides = {

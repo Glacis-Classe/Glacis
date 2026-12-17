@@ -6,16 +6,16 @@
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel ; la série et les cartes viennent du socle.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
+import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { $, esc, html } from "../coeur/page.js";
 import { JOURS, maintenant, MOIS } from "../coeur/temps.js";
-import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
+import { RitCartes } from "./cartes-des-rituels.js";
 import { ritNiveau, selonPalier } from "./rituels-multi-niveaux.js";
 import { RitSerie } from "./serie-de-cartes.js";
-import { RitCartes } from "./cartes-des-rituels.js";
 
 /* ---------- DATE DU JOUR ---------- */
 const ROMAIN = n =>
-  [
+  /** @type {[number, string][]} */ ([
     [1000, "M"],
     [900, "CM"],
     [500, "D"],
@@ -29,7 +29,7 @@ const ROMAIN = n =>
     [5, "V"],
     [4, "IV"],
     [1, "I"],
-  ].reduce((romain, [valeur, lettres]) => {
+  ]).reduce((romain, [valeur, lettres]) => {
     while (n >= valeur) {
       romain += lettres;
       n -= valeur;
@@ -84,7 +84,7 @@ const DATE_CARTES = {
   siecle: date => ["Quel siècle ?", `le ${Math.floor((date.getFullYear() - 1) / 100) + 1}<sup>e</sup> siècle`],
   jourAn: date => [
     "Le combientième jour de l'année ?",
-    `le ${Math.round((date - new Date(date.getFullYear(), 0, 1)) / 864e5) + 1}<sup>e</sup>`,
+    `le ${Math.round((date - +new Date(date.getFullYear(), 0, 1)) / 864e5) + 1}<sup>e</sup>`,
   ],
   romain: date => [
     "Le siècle en chiffres romains",

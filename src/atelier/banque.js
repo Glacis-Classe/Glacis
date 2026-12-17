@@ -2,7 +2,7 @@
    Les fiches sont organisées par domaines (les fiches enregistrées aussi).
    Couche : fonctions (atelier/). Emploie preparer/edt-horaires.js (les domaines de l'emploi du temps).
    Données : NIVEAUX (de la GS au CM2, CM1 et CM2 séparés), PARTIES (un découpage fixe de chaque domaine : nombres, calcul…
-     écriture, code…), les thèmes ajoutés par les modules de banque*.js. Un thème est une fiche courte A5 et une fiche
+     écriture, code…), les thèmes ajoutés par les modules de banque*.js, rangés par domaine (ORDRE_DES_DOMAINES). Un thème est une fiche courte A5 et une fiche
      longue A4, écrites par une seule fonction ({a4, W} => blocs) : les deux formats existent toujours.
    Accroches : AtelierBanque.ajouter(domaine, thèmes) est appelé par chaque module de banque ; AtelierBanque.O offre les
      outils d'écriture (txt, sey, tab, colonnes…).
@@ -58,18 +58,28 @@ const AtelierBanque = {
   domaines: () => EdtHoraires.DOMAINES,
   court: domaine => EdtHoraires.COURT[domaine] || EdtHoraires.DOMAINES[domaine] || "",
   themes: [],
+  /* l'ordre des domaines dans la banque : les thèmes s'y rangent quel que soit l'ordre où les modules banque-*.js se
+     chargent (un domaine absent de la liste va à la fin) */
+  ORDRE_DES_DOMAINES: ["ma", "fr", "sci", "hge", "lv"],
   /* un module de domaine ajoute ses thèmes : {id, niveau, sous, titre, note?, fabriquer:({a4, W}) => blocs ou [pages de blocs]} ;
      un modèle (gabarit) vaut pour plusieurs niveaux : {nivs:[…]} donne un thème par niveau (id suivi du niveau) */
   ajouter(dom, liste) {
+    const nouveaux = [];
     for (const theme of liste) {
       if (!theme.nivs) {
-        AtelierBanque.themes.push({ domaine: dom, ...theme });
+        nouveaux.push({ domaine: dom, ...theme });
         continue;
       }
       const { nivs: niveaux, ...x } = theme;
       for (const niveau of niveaux)
-        AtelierBanque.themes.push({ domaine: dom, ...x, niveau: niveau, id: x.id + "-" + niveau.toLowerCase() });
+        nouveaux.push({ domaine: dom, ...x, niveau: niveau, id: x.id + "-" + niveau.toLowerCase() });
     }
+    const rang = domaine =>
+      AtelierBanque.ORDRE_DES_DOMAINES.includes(domaine)
+        ? AtelierBanque.ORDRE_DES_DOMAINES.indexOf(domaine)
+        : AtelierBanque.ORDRE_DES_DOMAINES.length;
+    const place = AtelierBanque.themes.findLastIndex(theme => rang(theme.domaine) <= rang(dom)) + 1;
+    AtelierBanque.themes.splice(place, 0, ...nouveaux);
   },
 
   /* ---------- outils d'écriture des fiches ----------

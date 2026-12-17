@@ -5,8 +5,8 @@
    Couche : socle (coeur/). Emploie animations.js ; employé par le démarrage.
    Données : aucune.
    Accroches : aucune. */
-import { $ } from "./page.js";
 import { Mouv } from "./animations.js";
+import { $ } from "./page.js";
 
 /** La page d'accueil : entrée de la carte, reflet qui suit la souris, sortie en fondu quand on commence (quitter). */
 const Accueil = {

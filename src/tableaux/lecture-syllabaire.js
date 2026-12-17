@@ -11,9 +11,11 @@
    Pourquoi ainsi : (1) une seule fonction dessine les volets (dessinerClasseur) ; tourner un volet, tirer au hasard ou
      faire défiler ne changent que les positions, puis animent la page qui change ; (2) le hasard ne tire jamais une
      syllabe qui ne se lit pas comme on l'a apprise, le classeur l'affiche mais le dit en dessous. */
-import { $, esc, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
+import { Mouv } from "../coeur/animations.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { $, esc, html } from "../coeur/page.js";
+import { GraphemesEtudies } from "../lecture/graphemes-etudies.js";
 import {
   ATTAQUES,
   FINALES,
@@ -25,10 +27,8 @@ import {
   SYLLABES_A_EVITER,
   VOYELLES,
 } from "../lecture/syllabaire-donnees.js";
-import { GraphemesEtudies } from "../lecture/graphemes-etudies.js";
-import { Mouv } from "../coeur/animations.js";
-import { Tableau } from "./tableaux.js";
 import { Minute } from "./lecture-syllabaire-minute.js";
+import { Tableau } from "./tableaux.js";
 
 /* le bouton du défilé : « Pause » pendant le défilé, « Reprendre » après une pause, sinon « Lancer » */
 function libelleDuDefile(minuterie, compteur) {
@@ -122,7 +122,7 @@ const Syllabaire = {
   raison(morceaux) {
     const coches = GraphemesEtudies.coches();
     for (const syllabe of this.enSyllabes(morceaux)) {
-      const raison = raisonDIllisibilite(syllabe, coches);
+      const raison = raisonDIllisibilite(/** @type {Parameters<typeof raisonDIllisibilite>[0]} */ (syllabe), coches);
       if (raison) return raison;
     }
     return syllabeAEviter(morceaux) ? "syllabe de la liste à éviter" : "";

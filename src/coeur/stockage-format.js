@@ -6,9 +6,9 @@
    Accroches : aucune.
    Pourquoi ainsi : ce bloc a été sorti de stockage.js pour tenir le plafond de taille de ce fichier (docs/REGLES_DU_CODE.md
      § 2) ; il reste séparé parce qu'il forme un tout : numéro lu, lecture seule, migrations. */
-import { toast } from "./messages.js";
 import { FormatDossier } from "./format-dossier.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { toast } from "./messages.js";
 
 /** Ce que ces membres emploient du stockage (coeur/stockage.js), où ils sont rangés : « this » est Store.
  *  @typedef {{dir: *, mem: Object<string, *>, attente: Set<string>, minuterie: *, REPRISES: number[],

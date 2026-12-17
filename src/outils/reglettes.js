@@ -30,16 +30,16 @@
      poussées : Physique.aimanter). Mouvements réduits (ou mode léger) : tout se pose d'un coup, sans vol ni rebond.
    État : prefs.manipuler.reglettes = {reglettes:[{numero, longueur, x, y}] (numero : numéro propre
    à la réglette), gamme (5 ou 10), afficherNombres, unites, quad, regle, calc, comparer} ; ↶ remet les réglettes (pas l'affichage). Le reste vit en mémoire. */
+import { Mouv } from "../coeur/animations.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
-import { Mouv } from "../coeur/animations.js";
+import { $, el, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
-import { Manipuler, MP_DEFAUT } from "./manipuler.js";
 import { CUISENAIRE } from "./couleurs-cuisenaire.js";
-import { Surcouche } from "../tableaux/surcouche.js";
+import { Manipuler, MP_DEFAUT } from "./manipuler.js";
 import { inclinaisonDuVol, regleGradueeHtml, volAuRepos } from "./reglettes-calculs.js";
+import { Surcouche } from "../tableaux/surcouche.js";
 
 const REGLETTES = {
   coul: CUISENAIRE.coul,
@@ -1031,6 +1031,7 @@ ${bouton("quad", reglages.quad, "Quadrillage", "Le quadrillage du tapis, une cas
   actions() {
     const reglages = this.lireReglages(),
       // les boutons de la capsule, dans l'ordre : Escalier, Comparer, Écrire les calculs
+      /** @type {{id: string, icone: string, nom: string, prim?: boolean, title: string, on?: boolean, faire: () => void}[]} */
       boutons = [
         {
           id: "rgEsc",

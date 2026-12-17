@@ -24,6 +24,13 @@ un dock en verre en bas de l'écran et peut être enregistré en « séance ».
 | Sortie | `tableaux-impression.js`, `pages-enregistrees.js` (séances) |
 | Aide | `aide.js` |
 
+## Les types
+
+Tous les modules de `tableaux/` sont lus par TypeScript (`jsconfig.json`, `npm run types`) : leurs commentaires JSDoc
+disent ce qu'ils reçoivent et rendent, sans rien changer à la page. Mode souple : aucune erreur ; mode strict : les modules
+listés dans `build/typage-strict.txt`. Les parties de `Tableau` (`declarerPartie`) attendent leur tour en mode strict :
+leur `this` est le tableau entier, que TypeScript ne voit pas encore.
+
 ## Ce que ce dossier ne fait pas
 
 - Il ne contient pas les règles de découpage en syllabes ni la liste des graphèmes étudiés : elles sont dans `lecture/`.

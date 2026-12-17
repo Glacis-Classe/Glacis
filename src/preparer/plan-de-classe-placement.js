@@ -188,7 +188,7 @@ Plan.declarerPartie({
   annoncerPlacement(best) {
     const obligatoires = best.viol.filter(regle => regle.force === "obligatoire");
     if (obligatoires.length) {
-      const regles = obligatoires.map(regle => this.texteRegle(regle).replace(/<[^>]+>/g, "")).join(" ; ");
+      const regles = obligatoires.map(regle => String(this.texteRegle(regle)).replace(/<[^>]+>/g, "")).join(" ; ");
       return toast(`Règles impossibles à respecter toutes ensemble : ${regles}.`, "warn", 12000);
     }
     const nombre = best.viol.length,

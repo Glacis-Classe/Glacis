@@ -13,32 +13,32 @@
    Données : aucune ; ne lit pas le dossier (les documents restent dans Explorer).
    Accroches : signale « recherche:… » quand une source échoue ; déclare le geste « reglages » du socle
      (Application.declarer). */
-import { EDITION } from "../coeur/edition.js";
-import { Crochets } from "../coeur/crochets.js";
+import { ouvrirRubriqueReglages, RubriquesReglages } from "./reglages.js";
+import { Applis, motsRecherche, rangRecherche } from "../applis/applis.js";
 import { Application } from "../coeur/application.js";
-import { $ } from "../coeur/page.js";
-import { Prefs } from "../coeur/preferences.js";
-import { montrerJournee, vue } from "../coeur/vues.js";
-import { pleinEcran } from "../coeur/son-et-ecran.js";
+import { Crochets } from "../coeur/crochets.js";
+import { EDITION } from "../coeur/edition.js";
 import { ouvrirLien } from "../coeur/liens-barre.js";
 import { ONG_IC } from "../coeur/onglets.js";
+import { $ } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { OutilsPerso } from "../outils/outils-perso.js";
-import { Outils, OUTILS } from "../outils/outils.js";
-import { Cantine } from "../eleves/cantine.js";
+import { Prefs } from "../coeur/preferences.js";
+import { pleinEcran } from "../coeur/son-et-ecran.js";
+import { montrerJournee, vue } from "../coeur/vues.js";
 import { Docs } from "../documents/documents.js";
-import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
-import { Rapport } from "../journee/rapport.js";
+import { Cantine } from "../eleves/cantine.js";
 import { PanneauAppel } from "../eleves/panneau-eleves.js";
 import { Tirage } from "../eleves/tirage.js";
-import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { Rappels } from "../entete/rappels.js";
-import { Rituels } from "../rituels/onglet-rituels.js";
 import { JourneeFaites } from "../journee/journee-faites.js";
+import { Rapport } from "../journee/rapport.js";
+import { OutilsPerso } from "../outils/outils-perso.js";
+import { Outils, OUTILS } from "../outils/outils.js";
 import { Preparer } from "../preparer/preparer.js";
+import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { Resultats } from "../resultats/resultats.js";
-import { Applis, motsRecherche, rangRecherche } from "../applis/applis.js";
-import { ouvrirRubriqueReglages, RubriquesReglages } from "./reglages.js";
+import { Rituels } from "../rituels/onglet-rituels.js";
+import { Tableau, TYPES_TAB } from "../tableaux/tableaux.js";
 
 /** La recherche commune : declarer une source, chercher(q, {max}), rang (règle mot par mot), reglages (ouvrir une rubrique). */
 const Recherche = {

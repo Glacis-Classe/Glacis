@@ -757,8 +757,8 @@ corbeille du lexique veut dire « tout effacer ») ; le zoom passe en boutons-ic
 
 ### 14.12 Ce que le lot H7 a posé (28 novembre 2026) : les applis intégrées
 
-**Contrat d'appli.** Une appli livrée avec Glacis est un dossier de `src/applis/integrees/` ; l'ajouter ou la retirer ne
-demande aucune ligne ailleurs dans `src/` (`APPLIS.md` § 2.3). Deux gardes à la construction (`build/contrat_applis.py`) et le
+**Contrat d'appli.** Une appli livrée avec Glacis est une appli de l'atelier (`atelier-applis/`), construite à chaque
+fabrication ; l'ajouter ou la retirer ne demande aucune ligne dans `src/` (`APPLIS.md` § 2.3). Deux gardes à la construction (`build/contrat_applis.py`) et le
 scénario `contrat_applis` (ajout et retrait sur une copie du dépôt) la tiennent.
 
 **Échecs.** Mêmes règles que le reste de Glacis : plus d'émojis ni de flèches écrites dans les commandes (👥 🤖 💾 🧽 ✋ ▶ ↶ ↺ ⇅ ✕

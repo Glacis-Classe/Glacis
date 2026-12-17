@@ -1,7 +1,8 @@
 /* =====================================================================
    LECTURE DES FICHIERS OFFICE, SANS BIBLIOTHÈQUE
    · lireZip(buf) : un fichier zip (.docx, .xlsx) → {noms(), octets(nom), texte(nom)}
-     (cahier journal Word, configuration de la classe, classeurs) ;
+     (cahier journal Word, configuration de la classe, classeurs) ; le fichier peut venir d'un collègue : chaque
+     position lue est vérifiée et ce qu'on décompresse est borné (64 Mo par fichier, 256 Mo en tout) ;
    · cheminsXlsx(zip) : les feuilles d'un classeur et leur chemin dans le zip ;
    · lireXlsx(buf) : un classeur Excel → {nom de feuille: lignes[colonnes]} (valeurs, textes partagés) ;
      chaque feuille porte aussi ses cases fusionnées (lignes.fusions) (emploi du temps, import des résultats).
@@ -13,8 +14,20 @@
  *  s'il manque).
  *  @typedef {{noms: () => string[], octets: (nom: string) => Promise<?Uint8Array>,
  *    texte: (nom: string) => Promise<?string>}} ArchiveZip */
-/** Les fichiers d'une archive ZIP (classeur Excel, document Word). @param {ArrayBuffer} buf @returns {Promise<ArchiveZip>} */
-async function lireZip(buf) {
+/** Ce qu'une archive peut donner une fois décompressée : un fichier, et tous ceux qu'on y lit ensemble. Un classeur ou
+ *  un document de la classe en reste très loin ; au-delà, c'est une « bombe » (quelques Ko qui se déplient en Go) et la
+ *  lecture s'arrête avant de remplir la mémoire. */
+const ZIP_TAILLE_MAX_FICHIER = 64 * 1024 * 1024,
+  ZIP_TAILLE_MAX_TOTALE = 256 * 1024 * 1024;
+const ZIP_ABIME = "fichier abîmé : son contenu ne se lit pas";
+/** Refuse une position ou une longueur lue dans l'archive qui sortirait du fichier (archive abîmée ou piégée).
+ *  @param {ArrayBuffer} buf @param {number} debut @param {number} longueur */
+function zipPlage(buf, debut, longueur) {
+  if (!(debut >= 0 && longueur >= 0 && debut + longueur <= buf.byteLength)) throw new Error(ZIP_ABIME);
+}
+/** Le répertoire central d'une archive : nom → {meth, csize, lo} (méthode de compression, taille compressée, début de
+ *  l'en-tête local). Chaque position est vérifiée avant d'être lue. @param {ArrayBuffer} buf */
+function zipRepertoire(buf) {
   const vueOctets = new DataView(buf);
   let eocd = -1;
   for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--)
@@ -25,32 +38,72 @@ async function lireZip(buf) {
   if (eocd < 0) throw new Error("ce fichier n'est pas un document Word (.docx)");
   const n = vueOctets.getUint16(eocd + 10, true);
   let position = vueOctets.getUint32(eocd + 16, true);
-  const fichiers = {};
+  const fichiers = Object.create(null);
   for (let k = 0; k < n; k++) {
-    const meth = vueOctets.getUint16(position + 10, true),
-      csize = vueOctets.getUint32(position + 20, true),
-      longueurNom = vueOctets.getUint16(position + 28, true),
+    zipPlage(buf, position, 46);
+    if (vueOctets.getUint32(position, true) !== 0x02014b50) throw new Error(ZIP_ABIME);
+    const longueurNom = vueOctets.getUint16(position + 28, true),
       longueurExtra = vueOctets.getUint16(position + 30, true),
-      longueurNote = vueOctets.getUint16(position + 32, true),
-      debutLocal = vueOctets.getUint32(position + 42, true);
+      longueurNote = vueOctets.getUint16(position + 32, true);
+    zipPlage(buf, position + 46, longueurNom);
     fichiers[new TextDecoder().decode(new Uint8Array(buf, position + 46, longueurNom))] = {
-      meth,
-      csize,
-      lo: debutLocal,
+      meth: vueOctets.getUint16(position + 10, true),
+      csize: vueOctets.getUint32(position + 20, true),
+      lo: vueOctets.getUint32(position + 42, true),
     };
     position += 46 + longueurNom + longueurExtra + longueurNote;
   }
-  /** Lit les octets d'un fichier de l'archive (décompressé au besoin). */
+  return fichiers;
+}
+/** Décompresse des octets (méthode « deflate ») en s'arrêtant dès que le résultat dépasse `limite` octets.
+ *  @param {Uint8Array} donnees @param {number} limite @returns {Promise<Uint8Array>} */
+async function zipDecompresser(donnees, limite) {
+  const lecteur = new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (donnees)])
+    .stream()
+    .pipeThrough(new DecompressionStream("deflate-raw"))
+    .getReader();
+  const morceaux = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    total += value.length;
+    if (total > limite) {
+      await lecteur.cancel();
+      throw new Error("fichier trop gros une fois décompressé : il n'est pas lu");
+    }
+    morceaux.push(value);
+  }
+  const resultat = new Uint8Array(total);
+  let position = 0;
+  for (const morceau of morceaux) {
+    resultat.set(morceau, position);
+    position += morceau.length;
+  }
+  return resultat;
+}
+/** Les fichiers d'une archive ZIP (classeur Excel, document Word). Une archive abîmée est refusée avec un message clair,
+ *  et ce qu'on en décompresse est borné (ZIP_TAILLE_MAX_FICHIER, ZIP_TAILLE_MAX_TOTALE).
+ *  @param {ArrayBuffer} buf @returns {Promise<ArchiveZip>} */
+async function lireZip(buf) {
+  const vueOctets = new DataView(buf),
+    fichiers = zipRepertoire(buf);
+  let resteADecompresser = ZIP_TAILLE_MAX_TOTALE;
+  /** Lit les octets d'un fichier de l'archive (décompressé au besoin, dans la limite de ce qui reste permis). */
   const octets = async nom => {
     const fichier = fichiers[nom];
     if (!fichier) return null;
+    zipPlage(buf, fichier.lo, 30);
+    if (vueOctets.getUint32(fichier.lo, true) !== 0x04034b50) throw new Error(ZIP_ABIME);
     const lnl = vueOctets.getUint16(fichier.lo + 26, true),
       lxl = vueOctets.getUint16(fichier.lo + 28, true);
+    zipPlage(buf, fichier.lo + 30 + lnl + lxl, fichier.csize);
     const data = new Uint8Array(buf, fichier.lo + 30 + lnl + lxl, fichier.csize);
     if (fichier.meth === 0) return data;
-    return new Uint8Array(
-      await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()
-    );
+    if (fichier.meth !== 8) throw new Error("fichier compressé d'une façon que Glacis ne lit pas");
+    const contenu = await zipDecompresser(data, Math.min(ZIP_TAILLE_MAX_FICHIER, resteADecompresser));
+    resteADecompresser -= contenu.length;
+    return contenu;
   };
   return {
     noms: () => Object.keys(fichiers).filter(nom => !nom.endsWith("/")),
@@ -73,12 +126,14 @@ async function cheminsXlsx(zip) {
     xml = source => lecteur.parseFromString(source, "application/xml");
   const classeur = await zip.texte("xl/workbook.xml");
   if (!classeur) throw new Error("ce fichier n'est pas un classeur Excel (.xlsx)");
-  const rels = {},
+  // dictionnaires sans prototype : un identifiant ou un nom de feuille « __proto__ » ou « constructor » écrit dans le
+  // fichier reste un nom comme un autre
+  const rels = Object.create(null),
     relations = await zip.texte("xl/_rels/workbook.xml.rels");
   if (relations)
     for (const relation of xml(relations).getElementsByTagName("Relationship"))
       rels[relation.getAttribute("Id")] = relation.getAttribute("Target");
-  const chemins = {};
+  const chemins = Object.create(null);
   let n = 0;
   for (const feuille of xml(classeur).getElementsByTagName("sheet")) {
     n++;
@@ -121,7 +176,7 @@ async function lireXlsx(buf) {
           .join("")
       )
     : [];
-  const feuilles = {};
+  const feuilles = Object.create(null); // sans prototype, comme chemins (cheminsXlsx)
   for (const [nom, chemin] of Object.entries(chemins)) {
     const texteFeuille = await zip.texte(chemin);
     if (!texteFeuille) continue;
@@ -156,4 +211,4 @@ async function lireXlsx(buf) {
   return feuilles;
 }
 
-export { lireZip, indexDeColonne, cheminsXlsx, lireXlsx };
+export { ZIP_TAILLE_MAX_FICHIER, ZIP_TAILLE_MAX_TOTALE, lireZip, indexDeColonne, cheminsXlsx, lireXlsx };

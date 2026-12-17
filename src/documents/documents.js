@@ -18,18 +18,18 @@
    Boucle admise avec fenetre-document.js et presentation.js : le panneau ouvre un document en fenêtre
      (FenDoc.ouvrir), la fenêtre lit le PDF et le libellé ici (Pdf, libelleDocument) et lance la présentation, qui lit le
      même libellé ; piste : ranger Pdf et libelleDocument dans un module à part. */
-import { DOSSIER_NOM } from "../coeur/edition.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, html, imageIntegree, paquetDeLaPage } from "../coeur/page.js";
-import { texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { DOSSIER_NOM } from "../coeur/edition.js";
+import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Dossier, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { EnLigne } from "../coeur/en-ligne.js";
-import { declarerVue, montrerJournee, rendreVueActuelle, vue } from "../coeur/vues.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html, imageIntegree, paquetDeLaPage } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Dossier, Store } from "../coeur/stockage.js";
+import { texteDeRecherche } from "../coeur/temps.js";
+import { declarerVue, montrerJournee, rendreVueActuelle, vue } from "../coeur/vues.js";
 import { FenDoc } from "./fenetre-document.js";
 
 /** Les extensions d'images que le panneau Documents montre et que la visionneuse ouvre. */
@@ -136,7 +136,7 @@ const Docs = {
      pas tableaux/ */
   tableaux: { lecture: null, extLecture: null, restaurer: null },
   /** Inscription des tableaux : Tableau › Lecture et la reprise d'un tableau enregistré (tableaux/lecture.js,
-   *  tableaux/tableaux.js, au chargement). @param {{lecture?: object, extLecture?: RegExp, restaurer?: function(object): void}} o */
+   *  tableaux/tableaux.js, au chargement). @param {{lecture?: object, extLecture?: RegExp, restaurer?: function(object): void}} ajouts */
   declarerTableaux(ajouts) {
     Object.assign(this.tableaux, ajouts);
   },
@@ -567,7 +567,7 @@ const Visionneuse = {
   },
   /* glisser pour se déplacer dans un document agrandi · Ctrl + molette (ou pincement du pavé tactile) pour zoomer · double-clic : page entière ↔ largeur */
   brancherStage() {
-    const scene = $("#docStage");
+    const scene = /** @type {ElementDePage & {_branche?: boolean}} */ ($("#docStage"));
     // une seule fois : la scène reste en place d'un document à l'autre, un second branchement doublerait les gestes
     if (scene._branche) return;
     scene._branche = true;

@@ -1,6 +1,7 @@
 /* Fichiers Word (.docx) : ce que tous les modules qui lisent ou écrivent un document Word ont en commun.
    · W_NS, enfantsCorps : l'espace de noms de Word et les blocs du corps d'un document ;
-   · ouvrirWord : ouvre le fichier, lit word/document.xml et en rend l'arbre et le corps (w:body) ;
+   · ouvrirWord : ouvre le fichier, lit word/document.xml et en rend l'arbre et le corps (w:body ; un document sans
+     corps est refusé par le message de l'appelant) ;
    · liensWord : les liens du document (images…), par leur identifiant ;
    · attributWord, enfantWord : un attribut Word (w:val…) et le premier enfant d'un nom donné, sans erreur sur un
      nœud absent ;
@@ -39,24 +40,29 @@ function enfantsCorps(body) {
   return out;
 }
 
-/** Ouvre un document Word : son zip, l'arbre de word/document.xml et son corps (w:body, absent d'un document abîmé).
+/** Ouvre un document Word : son zip, l'arbre de word/document.xml et son corps (w:body).
  *  @param {ArrayBuffer} octets le fichier .docx
- *  @param {string} [messageIllisible] le message de l'erreur quand le fichier n'a pas de texte
- *  @returns {Promise<{zip: import("./xlsx-lecture.js").ArchiveZip, arbre: Document, corps: (Element|undefined)}>} */
+ *  @param {string} [messageIllisible] le message de l'erreur quand le fichier n'a pas de texte ou pas de corps
+ *  @returns {Promise<{zip: import("./xlsx-lecture.js").ArchiveZip, arbre: Document, corps: Element}>} */
 async function ouvrirWord(octets, messageIllisible = "document Word illisible") {
   const zip = await lireZip(octets),
     xml = await zip.texte("word/document.xml");
   if (!xml) throw new Error(messageIllisible);
-  const arbre = new DOMParser().parseFromString(xml, "application/xml");
-  return { zip, arbre, corps: arbre.getElementsByTagNameNS(W_NS, "body")[0] };
+  const arbre = new DOMParser().parseFromString(xml, "application/xml"),
+    corps = arbre.getElementsByTagNameNS(W_NS, "body")[0];
+  // un document sans corps (abîmé, ou qui n'est pas un texte Word) : le message de l'appelant, pas une erreur technique
+  // plus loin chez chacun (la fenêtre des documents, le cahier journal, la notice du remplaçant la rencontraient)
+  if (!corps) throw new Error(messageIllisible);
+  return { zip, arbre, corps };
 }
 
 /** Les liens du document (word/_rels/document.xml.rels) : identifiant → chemin (une image, par exemple).
  *  @param {import("./xlsx-lecture.js").ArchiveZip} zip le fichier ouvert par ouvrirWord
  *  @returns {Promise<Object<string, string>>} */
 async function liensWord(zip) {
-  /** @type {Object<string, string>} */
-  const liens = {};
+  /** @type {Object<string, string>} sans prototype : un identifiant « constructor » ou « __proto__ » écrit dans le
+   *  fichier reste un identifiant comme un autre */
+  const liens = Object.create(null);
   const xml = await zip.texte("word/_rels/document.xml.rels");
   if (!xml) return liens;
   for (const relation of new DOMParser().parseFromString(xml, "application/xml").getElementsByTagName("Relationship"))

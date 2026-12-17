@@ -6,14 +6,14 @@
    Accroches : le rouage d'Explorer appelle Applis.basculerReglages, qui demande le code (Code.exiger) avant d'ouvrir.
    Pourquoi ainsi : les réglages se montrent à la place de la grille, dans le même panneau (tant que Applis.reglage n'est
      pas nul, Applis.rendre appelle rendreReglages) ; les réglages sont protégés par le code, comme ceux de Glacis. */
-import { $, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { AppliBureau } from "../coeur/appli-bureau.js";
-import { Store } from "../coeur/stockage.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Code } from "../coeur/code-protection.js";
 import { Applis } from "./applis.js";
+import { AppliBureau } from "../coeur/appli-bureau.js";
+import { Code } from "../coeur/code-protection.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
 
 /* une ligne des réglages : un nom (et son aide), puis l'interrupteur */
 function pastilleHtml(attr, allume, nomHtml, aide = "") {

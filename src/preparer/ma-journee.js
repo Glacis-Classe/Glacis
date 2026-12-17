@@ -11,17 +11,21 @@
    Pourquoi ainsi : ces fonctions ne sont pas dans preparer.js, qui emploierait alors toute la grille horaire alors
    que la grille l'emploierait aussi (boucle de huit modules) ; l'écran de Préparer ne connaît plus que ses outils, et
    « Ma journée » est l'un d'eux. */
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { ajouterJours, Calendrier, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
+import { Code } from "../coeur/code-protection.js";
+import { EnLigne } from "../coeur/en-ligne.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Prefs } from "../coeur/preferences.js";
-import { EnLigne } from "../coeur/en-ligne.js";
-import { Code } from "../coeur/code-protection.js";
-import { ajouterJours, Calendrier, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
-import { Creneaux } from "../journee/glisser-creneaux.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, JOURS, maintenant, majuscule, minutesDepuisMinuit, MOIS, texteDeLaDate } from "../coeur/temps.js";
+import { ArchivesCJ } from "../journee/archives-cahier-journal.js";
+import { CahierJournalWord } from "../journee/cahier-journal-word.js";
+import { CahierJournal } from "../journee/cahier-journal.js";
+import { Apercu, etatJournee } from "../journee/deroule.js";
+import { EdtXlsx } from "../journee/edt-excel.js";
 import {
   assurerIdsCreneaux,
   creneaux,
@@ -32,22 +36,18 @@ import {
   prochainJourDeClasse,
   semaineAB,
 } from "../journee/edt-modele.js";
-import { Apercu, etatJournee } from "../journee/deroule.js";
-import { EdtXlsx } from "../journee/edt-excel.js";
-import { CahierJournalWord } from "../journee/cahier-journal-word.js";
-import { CahierJournal } from "../journee/cahier-journal.js";
-import { Preparer } from "./preparer.js";
-import { Annuler } from "./annuler.js";
-import { EdtSemaine } from "./edt-semaine.js";
-import { EdtChrono } from "./edt-chrono.js";
-import { EdtHoraires } from "./edt-horaires.js";
-import { ArchivesCJ } from "../journee/archives-cahier-journal.js";
 import { EdtReglages } from "../journee/edt-reglages.js";
-import { EdtGrille } from "./edt-grille.js";
-import { EdtPeriodes } from "./edt-periodes.js";
-import { EdtImpression } from "./edt-impression.js";
-import { FichesPrep } from "./fiches-preparation.js";
+import { Creneaux } from "../journee/glisser-creneaux.js";
+import { Annuler } from "./annuler.js";
 import { Apres } from "./apres-classe.js";
+import { EdtChrono } from "./edt-chrono.js";
+import { EdtGrille } from "./edt-grille.js";
+import { EdtHoraires } from "./edt-horaires.js";
+import { EdtImpression } from "./edt-impression.js";
+import { EdtPeriodes } from "./edt-periodes.js";
+import { EdtSemaine } from "./edt-semaine.js";
+import { FichesPrep } from "./fiches-preparation.js";
+import { Preparer } from "./preparer.js";
 
 /* d'où vient le plan d'un jour (pictogrammes dessinés, comme le reste de l'appli, 11 novembre 2026) */
 const sourceJour = jourDate => {
@@ -402,7 +402,7 @@ aria-label="Copier le ${j}">${html.brut(svg("dupliquer"))}</button>\
       .forEach(bouton => (bouton.onclick = () => EdtSemaine.copierType(bouton.dataset.copieType)));
   },
   /** Enregistre un jour de l'emploi du temps (code demandé), trié par heure de début, puis redessine Préparer.
-   *  @param {string} j le jour (« lundi »…) @param {object[]} nv ses activités @param {string} [msg] message affiché */
+   *  @param {string} j le jour (« lundi »…) @param {object[]} nouveauPlan ses activités @param {string} [message] message affiché */
   async enregistrerType(j, nouveauPlan, message) {
     if (!(await Code.exiger("Emploi du temps"))) return Preparer.rendre();
     const avant = EdtDonnees.avantChangement();
@@ -441,5 +441,5 @@ Preparer.declarerJournee({
   ecran: (zone, ecran, avecFiches) => PreparerJournee.rendre(zone, ecran, avecFiches),
 });
 /* l'emploi du temps et les jours préparés notent leur état d'avant pour « Annuler » : le modèle (journee/edt-modele.js)
-   le reçoit ici, Annuler ne pouvant pas s'y inscrire lui-même (il est chargé avant le modèle, build/modules.txt ; le modèle n'importe pas Annuler) */
+   le reçoit ici, Annuler ne pouvant pas s'y inscrire lui-même (Annuler n'importe pas le modèle, ni le modèle Annuler : couches) */
 EdtDonnees.declarerHistorique(Annuler);

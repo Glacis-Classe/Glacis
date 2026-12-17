@@ -4,3 +4,5 @@ playwright==1.60.0
 cryptography==50.0.1
 # Mise en forme du Python et contrôle des erreurs F (tests/logique.py les vérifie ; npm run forme:python applique la forme).
 ruff==0.16.9
+# Images des scénarios des thèmes et des captures (tests/themes*.py, tests/captures.py) ; aussi fixée par les actions.
+pillow==13.0.0

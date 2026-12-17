@@ -4,11 +4,13 @@
    Accroches : écoute « profils:quitte » (sauvegarde la progression du profil qu'on quitte).
    Pourquoi ainsi : Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, esc, html } from "../coeur/page.js";
-import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
-import { alea, choix, ritPrefs, ritRegler } from "./rituels.js";
+import { $, esc, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
+import { RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
+import { RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES } from "./progression-banque.js";
 import {
   egTrou,
   nombreALaFrancaise,
@@ -16,9 +18,7 @@ import {
   ritNiveau,
   ritPalier,
 } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
-import { RitMemo } from "./garder-imprimer.js";
-import { RIT_ANNEE, RIT_CALCULS, RIT_PROBLEMES } from "./progression-banque.js";
+import { alea, choix, ritPrefs, ritRegler } from "./rituels.js";
 
 const RIT_MATHS = ["calcul", "pb", "fluence", "flash", "nombre", "fleur"];
 /** L'ordre de reprise des objectifs selon leur bilan collectif : « à reprendre » d'abord, puis « à consolider », puis le reste. */
@@ -484,7 +484,7 @@ const limiteDesAdditions = contexte => {
 };
 /** Une série de fluence : des égalités à trou d'une même tâche, sans doublon.
  * @param {string} tache "addition", "multiplication" ou "procedure"
- * @param {object} ctx contexte de la progression
+ * @param {object} contexte contexte de la progression
  * @param {number} [n] nombre d'égalités
  * @returns {object[]}
  */
@@ -568,9 +568,9 @@ function ritCompleter(serie, nombreCartes) {
 }
 /** Une série de calculs pour des objectifs, dans les nombres de la période.
  * @param {string[]} ids objectifs de calcul
- * @param {object} ctx contexte de la progression
- * @param {number} nbCartes nombre de cartes
- * @returns {object[]}
+ * @param {object} contexte contexte de la progression
+ * @param {number} nombreCartes nombre de cartes
+ * @returns {{cartes: object[], exemple: *, jusqua: number, limite: *}} la série, son exemple et la limite des nombres
  */
 function ritSerieCalculs(ids, contexte, nombreCartes) {
   const progression = RitProgression,

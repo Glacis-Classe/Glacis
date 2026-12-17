@@ -9,7 +9,8 @@
                                          fichiers nouvellement mesurés (seulement avec l'accord du responsable du projet)
 
    Fichiers lus par un véritable analyseur de JavaScript : les modules .js de src/, le script des applis intégrées
-   (src/applis/integrees/<id>/index.html), les scripts .js et .mjs de build/ et de tests/. Mesures :
+   (dist/applis/<id>/index.html, construit depuis l'atelier par build/construire.py), les scripts .js et .mjs de build/
+   et de tests/. Mesures :
    - nom-court : un nom déclaré (variable, paramètre, fonction, classe, prise dans une déstructuration) d'une ou deux
      lettres. Restent libres, parce que tout programmeur les lit sans hésiter : les compteurs i, j, k ; les coordonnées
      x, y, dx, dy, x1, y1, x2, y2, w, h ; l'erreur ou l'évènement e ; le nombre n ; id ; le « rien » _.
@@ -152,22 +153,16 @@ const CONSEILS = {
 
 /** Les modules .js de src/, en chemins relatifs à src/ (« outils/chronometre.js »), triés. */
 function modules() {
-  return fichiersDe(SRC, nom => nom.endsWith(".js"), "applis/integrees")
+  return fichiersDe(SRC, nom => nom.endsWith(".js"))
     .map(chemin => path.relative(SRC, chemin).split(path.sep).join("/"))
     .sort();
 }
 
 /** Tous les fichiers mesurés, avec leur clé dans la liste des plafonds : relative à src/ pour ce qui est dans src/
-    (modules, feuilles de style, applis intégrées), relative à la racine pour build/ et tests/. */
+    (modules, feuilles de style), relative à la racine pour les applis intégrées construites, build/ et tests/. */
 function fichiersMesures() {
-  const dansSrc = fichiersDe(SRC, nom => /\.(js|css)$/.test(nom), "applis/integrees").map(chemin =>
-    path.relative(SRC, chemin)
-  );
-  const applis = fs.existsSync(path.join(SRC, "applis", "integrees"))
-    ? fichiersDe(path.join(SRC, "applis", "integrees"), nom => nom === "index.html").map(chemin =>
-        path.relative(SRC, chemin)
-      )
-    : [];
+  const dansSrc = fichiersDe(SRC, nom => /\.(js|css)$/.test(nom)).map(chemin => path.relative(SRC, chemin));
+  const applis = pagesDesApplis().map(chemin => path.relative(RACINE, chemin));
   const scripts = ["build", "tests"].flatMap(dossier =>
     fichiersDe(path.join(RACINE, dossier), nom => /\.m?js$/.test(nom), "sorties").map(chemin =>
       path.relative(RACINE, chemin)
@@ -194,9 +189,23 @@ function fichiersDe(dossier, garder, sousDossierSaute = null) {
   return trouves;
 }
 
-/** Le chemin sur le disque d'une clé de la liste (« outils/minuteur.js » ou « build/noms.mjs »). */
+/** Le chemin sur le disque d'une clé de la liste (« outils/minuteur.js », « build/noms.mjs » ou
+    « dist/applis/echecs/index.html »). */
 function cheminDe(cle) {
-  return /^(build|tests)\//.test(cle) ? path.join(RACINE, cle) : path.join(SRC, cle);
+  return /^(build|tests|dist)\//.test(cle) ? path.join(RACINE, cle) : path.join(SRC, cle);
+}
+
+/** Les pages construites des applis intégrées (dist/applis/<id>/index.html). Elles ne sont pas dans Git : sans elles,
+    leurs plafonds ne seraient plus tenus, alors on refuse de mesurer tant que la page de Glacis n'est pas construite. */
+function pagesDesApplis() {
+  const construites = path.join(RACINE, "dist", "applis");
+  const atelier = path.join(RACINE, "atelier-applis", "_sources");
+  if (!fs.existsSync(atelier)) return [];
+  if (!fs.existsSync(construites)) {
+    console.error("Noms et commentaires : les applis intégrées ne sont pas construites : python3 build/construire.py");
+    process.exit(1);
+  }
+  return fichiersDe(construites, nom => nom === "index.html");
 }
 
 /** Les abréviations refusées : Map « abréviation » → « mot entier à écrire ». */
@@ -578,7 +587,7 @@ function resumer(mesures) {
   const dossiers = new Map();
   const totaux = mesuresVides();
   for (const [fichier, resultat] of mesures) {
-    const dossier = fichier.startsWith("applis/integrees") ? "applis intégrées" : fichier.split("/")[0];
+    const dossier = fichier.startsWith("dist/applis/") ? "applis intégrées" : fichier.split("/")[0];
     const compte = dossiers.get(dossier) || Object.fromEntries(MESURES.map(mesure => [mesure, 0]));
     for (const mesure of MESURES) {
       compte[mesure] += resultat[mesure].length;

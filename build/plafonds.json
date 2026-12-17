@@ -24,7 +24,7 @@
       "max-lines": 932
     },
     "src/accompagnement/tutoriels-tableaux.js": {
-      "max-lines": 954
+      "max-lines": 942
     },
     "src/accompagnement/visites-guidees.js": {
       "max-lines": 973
@@ -50,7 +50,7 @@
       "max-lines": 699
     },
     "src/atelier/atelier-fiches.js": {
-      "max-lines": 798
+      "max-lines": 796
     },
     "src/atelier/atelier-geometrie.js": {
       "max-lines": 706
@@ -357,7 +357,7 @@
       "max-lines": 864
     },
     "src/preparer/edt-grille-gestes.js": {
-      "max-lines": 570
+      "max-lines": 569
     },
     "src/preparer/edt-grille-panneau.js": {
       "max-lines": 647
@@ -382,7 +382,7 @@
       "couleur-en-dur": 7
     },
     "src/preparer/modeles-ecriture.js": {
-      "max-lines": 558
+      "max-lines": 556
     },
     "src/preparer/outils.css": {
       "couleur-en-dur": 10

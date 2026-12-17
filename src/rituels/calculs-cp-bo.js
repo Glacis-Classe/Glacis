@@ -10,13 +10,15 @@
      que la banque (qui réunit tout dans RIT_CALCULS) les importe sans cycle. Les textes affichés sont dans procedures-calcul-bo.js. */
 import { alea } from "./rituels.js";
 
-/** Une carte de calcul : la question, la réponse et l'explication (plus, au besoin, `trou: true` pour un « … »). */
+/** Une carte de calcul : la question, la réponse et l'explication (plus, au besoin, `trou: true` pour un « … »).
+ *  @param {string} question @param {number | string} reponse @param {string} explication @param {object} [extra] */
 const ritCalc = (question, reponse, explication, extra = {}) => ({ question, reponse, explication, ...extra });
-/** Une carte « terme + … = somme » : la réponse est ce qui manque. */
+/** Une carte « terme + … = somme » : la réponse est ce qui manque. @param {number} terme @param {number} somme */
 const ritComplement = (terme, somme) =>
   ritCalc(`${terme} + … = ${somme}`, somme - terme, `${terme} + ${somme - terme} = ${somme}`, { trou: true });
 
-/** Le plus grand nombre à employer : celui de la période, jamais moins de 40 pour avoir de quoi tirer. */
+/** Le plus grand nombre à employer : celui de la période, jamais moins de 40 pour avoir de quoi tirer.
+ *  @param {{max: number}} contexte */
 const limiteDe = contexte => Math.max(40, Math.min(contexte.max, 100));
 
 /** Les objectifs ajoutés au CP : nom, prérequis, générateur de cartes. */
@@ -24,7 +26,7 @@ const RIT_CALCULS_BO = {
   plusunites: {
     nom: "Ajouter un petit nombre en passant la dizaine",
     pre: "Compléments à 10 et ajout d'une dizaine.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
+    /** Tire une opération de cette procédure : la question, le résultat et l'explication. @param {{max: number}} contexte */
     generateur: contexte => {
       const dizaines = alea(1, Math.floor((limiteDe(contexte) - 18) / 10)),
         unites = alea(2, 9),
@@ -40,7 +42,7 @@ const RIT_CALCULS_BO = {
   moinsdizaines: {
     nom: "Retirer des dizaines entières",
     pre: "Dizaines et unités d'un nombre.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
+    /** Tire une opération de cette procédure : la question, le résultat et l'explication. @param {{max: number}} contexte */
     generateur: contexte => {
       const nombre = alea(31, limiteDe(contexte)),
         dizaines = Math.floor(nombre / 10),
@@ -55,7 +57,7 @@ const RIT_CALCULS_BO = {
   moinsunites: {
     nom: "Retirer un petit nombre à des dizaines entières",
     pre: "Compléments à 10 et retrait d'une dizaine.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
+    /** Tire une opération de cette procédure : la question, le résultat et l'explication. @param {{max: number}} contexte */
     generateur: contexte => {
       const nombre = alea(2, Math.floor(limiteDe(contexte) / 10)) * 10,
         retire = alea(2, 9);
@@ -69,7 +71,7 @@ const RIT_CALCULS_BO = {
   plusdeuxnombres: {
     nom: "Ajouter deux nombres inférieurs à 100",
     pre: "Ajouter des dizaines entières, puis des unités.",
-    /** Tire une opération de cette procédure : la question, le résultat et l'explication. */
+    /** Tire une opération de cette procédure : la question, le résultat et l'explication. @param {{max: number}} contexte */
     generateur: contexte => {
       const limite = limiteDe(contexte),
         nombre = alea(11, limite - 21),

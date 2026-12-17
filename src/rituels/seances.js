@@ -4,38 +4,38 @@
    Données : écrit et lit une séance par fichier (documents/rituels/<nom>.rituels.json, indépendants des journées) ; lit et écrit les préférences des rituels (ritPrefs, ritRegler).
    Accroches : écoute « rituels:rendu » (redessine la barre des séances). « Joindre › Séance » (journee/seances-liees.js) lit ses séances (liste, retrouver, ouvrir).
    Pourquoi ainsi : valider, restaurer et rendre sont coupés en étapes : la validation garde l'ordre d'origine, donc le même premier message d'erreur. */
-import { DOSSIER_NOM } from "../coeur/edition.js";
-import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
-import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { ConversionNoms } from "../coeur/conversion-noms.js";
-import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
 import { AccesRapides } from "../coeur/acces-rapides.js";
+import { ConversionNoms } from "../coeur/conversion-noms.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM } from "../coeur/edition.js";
+import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
+import { svg } from "../coeur/icones.js";
+import { JournalErreurs } from "../coeur/journal-erreurs.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { coursDouble, jour, NIVEAUX, niveauxClasse } from "../eleves/eleves-et-appel.js";
-import { groupeSeances, itemSeance, PAGES_COUL } from "../tableaux/pages-enregistrees.js";
-import { REPS, ritMasquer, ritPrefs, ritRegler, ritRemplacer } from "./rituels.js";
-import { Profils } from "./profils-niveaux.js";
-import { PALIERS, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
+import { RitCartes } from "./cartes-des-rituels.js";
+import { FLR_PETALES, RitFleur } from "./fleur-des-nombres.js";
 import { RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
+import { RitOrganisation } from "./organisation.js";
+import { Probleme } from "./problemes.js";
+import { Profils } from "./profils-niveaux.js";
 import { RIT_CALCULS, RIT_PROBLEMES } from "./progression-banque.js";
 import { RitProgression } from "./progression.js";
-import { RitCartes } from "./cartes-des-rituels.js";
-import { RitFluence } from "./rituel-fluence.js";
-import { FLR_PETALES, RitFleur } from "./fleur-des-nombres.js";
-import { RitOrganisation } from "./organisation.js";
-import { RitNombre } from "./rituel-nombre.js";
-import { Probleme } from "./problemes.js";
-import { RitLecture } from "./rituel-lecture.js";
 import { RitCalcul } from "./rituel-calcul.js";
-import { RITUELS } from "./rituels-registre.js";
+import { RitFluence } from "./rituel-fluence.js";
+import { RitLecture } from "./rituel-lecture.js";
 import { ecrireMotDuJour } from "./rituel-mot.js";
+import { RitNombre } from "./rituel-nombre.js";
+import { PALIERS, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { RITUELS } from "./rituels-registre.js";
+import { REPS, ritMasquer, ritPrefs, ritRegler, ritRemplacer } from "./rituels.js";
+import { groupeSeances, itemSeance, PAGES_COUL } from "../tableaux/pages-enregistrees.js";
 
 /** Le bouton à viser après une touche de la liste des séances : le premier (Début), le dernier (Fin), ou le suivant ou le précédent en bouclant.
  *  @param {string} touche @param {number} indice le bouton actuel @param {number} nombre @returns {number} */
@@ -129,6 +129,7 @@ const CONTROLES_ENTETE = [
   ],
 ];
 /* les séries gardées (cartes, nombres, problème, mots) : chaque série connue a son test ; null = pas de série */
+/** Pour chaque série, la fonction qui la dit mal formée et le message d'erreur. @type {Map<string, [function(*): boolean, string]>} */
 const SERIES_INVALIDES = new Map([
   [
     "calcul",
@@ -781,7 +782,7 @@ const RitSeances = {
         e.stopPropagation();
         if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
           const boutons = [...zone.querySelectorAll("button")],
-            i = boutons.indexOf(document.activeElement);
+            i = boutons.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
           if (!boutons.length) return;
           e.preventDefault();
           e.stopPropagation();
@@ -810,7 +811,7 @@ const RitSeances = {
       ici = ritNiveau() + "|" + RitProgression.periode();
     const groupes = [...new Set(liste.map(cle))].sort(
       (seanceA, seanceB) =>
-        (seanceB === ici) - (seanceA === ici) ||
+        Number(seanceB === ici) - Number(seanceA === ici) ||
         rangN(seanceA.split("|")[0]) - rangN(seanceB.split("|")[0]) ||
         seanceA.split("|")[1] - seanceB.split("|")[1]
     );

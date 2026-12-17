@@ -10,6 +10,8 @@ en suivant les import (build/fabriquer.mjs) : il faut Node et « npm ci » une f
     python build/construire.py --en-ligne   -> dist/en-ligne/index.html et ses aperçus (version en ligne de démonstration,
                                                construite sans données de classe ; voir docs/CONSTRUCTION_ET_EDITIONS.md)
     python build/construire.py --abaisser-valeurs          -> met à jour build/cliquets-autorises.txt (cliquets)
+    python build/construire.py --lisible    -> la page avec un programme non réduit (chercher un défaut à l'œil ;
+                                               jamais pour une publication)
 
 Garde-fou : la construction échoue si un module a plus d'observateurs, d'émojis dans une commande, de pictogrammes
 dessinés à part, d'avertissements sans journal ou de boutons refaits que build/cliquets-autorises.txt ne le permet
@@ -29,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reperes
 import cliquets
 import contrat_applis
-from modules_standard import sans_import_export
+import applis_atelier
 from numeros import VERSION_JS
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -56,16 +58,9 @@ CONTRAT_EXCEPTIONS = RACINE / "build" / "contrat-applis-exceptions.txt"
 
 
 def textes_js():
-    """Les modules JavaScript sans leurs import / export (build/modules_standard.py) : le texte que lisent les gardes
-    (cliquets, repères). Le programme de la page, lui, est fabriqué par esbuild (fabriquer_programme)."""
-    try:
-        return OrderedDict(
-            (module, sans_import_export(lire(SRC / module), f"src/{module}"))
-            for module in modules()
-            if module.endswith(".js")
-        )
-    except ValueError as e:
-        sys.exit(f"Construction refusée : {e}")
+    """Le texte de chaque module JavaScript, dans l'ordre de la liste : ce que lisent les gardes (cliquets, repères,
+    contrat d'appli). Le programme de la page, lui, est fabriqué par esbuild (fabriquer_programme)."""
+    return OrderedDict((module, lire(SRC / module)) for module in modules() if module.endswith(".js"))
 
 
 def textes_css():
@@ -100,13 +95,29 @@ def garde_cliquets():
 def garde_contrat():
     """Contrat d'appli : fiches et pages conformes, aucune citation d'une appli hors de son dossier : voir build/contrat_applis.py."""
     textes = {**textes_js(), "index.html": lire(SRC / "index.html")}
-    erreurs = contrat_applis.verifier(SRC / "applis/integrees", textes, CONTRAT_EXCEPTIONS)
+    erreurs = contrat_applis.verifier(dossiers_des_applis(), textes, CONTRAT_EXCEPTIONS)
     if erreurs:
         sys.exit(
             "Construction refusée : contrat d'appli non respecté :\n  "
             + "\n  ".join(erreurs)
             + "\nVoir docs/APPLIS.md « Ajouter ou retirer une appli » et build/contrat_applis.py."
         )
+
+
+def dossiers_des_applis():
+    """Les dossiers construits des applis intégrées (dist/applis/<appli>/), refaits depuis l'atelier s'il a changé :
+    voir build/applis_atelier.py. La première demande les prépare ; les suivantes reprennent la même liste."""
+    if not DOSSIERS_DES_APPLIS:
+        try:
+            dossiers, phrase = applis_atelier.preparer()
+        except RuntimeError as erreur:
+            sys.exit(f"Construction refusée : applis intégrées : {erreur}")
+        print(phrase)
+        DOSSIERS_DES_APPLIS.append(dossiers)
+    return DOSSIERS_DES_APPLIS[0]
+
+
+DOSSIERS_DES_APPLIS = []  # mémoire de dossiers_des_applis() pour une construction
 
 
 def garde_fou():
@@ -216,11 +227,9 @@ def paquets_de_la_page():
 
 
 def applis_integrees():
-    """Les applis livrées avec Glacis : un dossier de src/applis/integrees par appli (voir son LISEZ-MOI.md)."""
+    """Les applis livrées avec Glacis : le dossier construit de chaque appli de l'atelier (docs/APPLIS.md)."""
     out = []
-    for dossier in sorted((SRC / "applis/integrees").iterdir()):
-        if not dossier.is_dir() or dossier.name.startswith(("_", ".")):
-            continue
+    for dossier in dossiers_des_applis():
         fiche = json.loads(lire(dossier / "appli.json"))
         entree = fiche.get("entree") or "index.html"
         octets_page = (dossier / entree).read_bytes()
@@ -337,7 +346,7 @@ def fabriquer_construction(modele, remplacant=False):
             ("banqueCP", json.dumps(banque, ensure_ascii=False).replace("</", "<\\/")),
             ("themesIntegres", integres.replace("</", "<\\/")),
             ("themesTextures", json.dumps(textures)),
-            # applis intégrées (src/applis/integrees/<id>/ : appli.json, page d'un seul tenant, icône)
+            # applis intégrées (dist/applis/<id>/, construites depuis l'atelier : appli.json, page d'un seul tenant, icône)
             ("applisIntegrees", json_dans_la_page(applis)),
             ("licences", json.dumps(licences()).replace("</", "<\\/")),
             (
@@ -366,8 +375,8 @@ CARTE_DES_SOURCES = DIST / "Glacis.programme.map"
 
 def fabriquer_programme(construction):
     """Le programme de la page, fabriqué par esbuild à partir des import (build/fabriquer.mjs).
-    Chaque module garde sa portée ; le tout est une seule fonction exécutée tout de suite. La fabrication s'arrête si
-    l'ordre réel d'exécution n'est pas celui de build/modules.txt, ou au moindre avertissement d'esbuild. Écrit aussi la
+    Chaque module garde sa portée ; le tout est une seule fonction exécutée tout de suite, réduite sauf avec --lisible. La fabrication s'arrête au
+    moindre avertissement d'esbuild. Écrit aussi la
     carte des sources (dist/Glacis.programme.map, hors de la page), que lit tests/carte.py."""
     import shutil, subprocess, tempfile
 
@@ -391,9 +400,10 @@ def fabriquer_programme(construction):
             "construction": str(dossier_temporaire / "construction.js"),
             "sortie": str(dossier_temporaire / "programme.js"),
             "carte": str(dossier_temporaire / "programme.map"),
+            "lisible": "--lisible" in sys.argv,  # programme non réduit (build/fabriquer.mjs)
         }
         (dossier_temporaire / "demande.json").write_text(json.dumps(demande), encoding="utf-8")
-        # le script Node fabrique le programme ; un refus (ordre des modules différent, avertissement d'esbuild) arrête la construction
+        # le script Node fabrique le programme ; un refus (erreur ou avertissement d'esbuild) arrête la construction
         resultat = subprocess.run(
             ["node", str(RACINE / "build" / "fabriquer.mjs"), str(dossier_temporaire / "demande.json")],
             cwd=RACINE,

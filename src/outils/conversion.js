@@ -5,10 +5,10 @@
    Principe :
    On place un nombre dans son unité, puis on déplace la virgule vers
    l'unité demandée : les zéros ajoutés apparaissent en orange. */
-import { $, html } from "../coeur/page.js";
 import { toast } from "../coeur/messages.js";
-import { Prefs } from "../coeur/preferences.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
 
 const CONV_FAMILLES = {
   long: {

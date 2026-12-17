@@ -12,21 +12,21 @@
    Accroches : écoute « tableau:rendu » (le menu suit le tableau affiché).
    Pourquoi ainsi : rendre() (177 lignes) est coupé en une fonction par élément de la barre
      (ligne, bouton, actions, fenêtre du menu, contenu), créés dans le même ordre qu'avant. */
-import { DOSSIER_NOM } from "../coeur/edition.js";
+import { AccesRapides } from "../coeur/acces-rapides.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, html } from "../coeur/page.js";
-import { maintenant, MOIS } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM } from "../coeur/edition.js";
+import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { DOCK_ICONES, tuileOutil } from "../coeur/icones-outils.js";
-import { AccesRapides } from "../coeur/acces-rapides.js";
+import { toast } from "../coeur/messages.js";
 import { ongletsDeuxRangs } from "../coeur/onglets.js";
-import { Tableau, TYPES_TAB } from "./tableaux.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { maintenant, MOIS } from "../coeur/temps.js";
 import { HistoTab } from "./historique.js";
+import { Tableau, TYPES_TAB } from "./tableaux.js";
 
 /* le bouton du menu à atteindre : le premier (Début), le dernier (Fin), le suivant ou le précédent (en boucle) */
 function boutonVise(touche, i, nombre) {
@@ -274,7 +274,7 @@ const PagesTab = {
         e.stopPropagation();
         if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
           const boutons = [...popover.querySelectorAll("button")],
-            i = boutons.indexOf(document.activeElement);
+            i = boutons.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
           if (!boutons.length) return;
           e.preventDefault();
           boutons[boutonVise(e.key, i, boutons.length)].focus();
@@ -296,7 +296,7 @@ const PagesTab = {
     /** Dit quand la séance a été enregistrée. */
     const quand = x => {
       const dateSeance = x.date ? new Date(x.date) : null;
-      return dateSeance && !isNaN(dateSeance)
+      return dateSeance && !isNaN(+dateSeance)
         ? `${jourEcrit(dateSeance)} ${MOIS[dateSeance.getMonth()]} ${dateSeance.getFullYear()}`
         : "";
     };
@@ -382,7 +382,8 @@ const PagesTab = {
       date: maintenant().toISOString(),
     };
   },
-  /* fenêtre : nom + couleur (et, pour une page existante, remplacer / supprimer) */
+  /** La fenêtre : nom + couleur (et, pour une page existante, remplacer / supprimer)
+   @param {{ titre: string, nom: string, couleur: string, existe?: boolean }} options */
   async fenetre({ titre, nom, couleur, existe }) {
     return Dialogue.ouvrir(
       `<h3>${esc(titre)}</h3>

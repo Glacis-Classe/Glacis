@@ -10,21 +10,21 @@
      rituels/ : le tableau de numération (outils/) n'a pas besoin des rituels pour dessiner, et outils/ n'emploie pas
      rituels/. */
 import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
-import { dessinBlocs } from "./numeration-dessin.js";
 import { PIECES } from "./monnaie.js";
+import { dessinBlocs } from "./numeration-dessin.js";
 
 /* un nombre avec ses espaces entre les tranches de trois chiffres et sa virgule (nbDecimales : chiffres après la virgule) */
 /** Un nombre écrit avec ses espaces de milliers et nbDecimales décimales (virgule).
  * @param {number} n
- * @param {number} [nbDecimales] nombre de décimales
+ * @param {number} [nombreDecimales] nombre de décimales
  * @returns {string} */
 const flrFmt = (n, nombreDecimales) => {
   const texte = n.toFixed(nombreDecimales),
     [e, chiffres] = texte.split(".");
   return e.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (chiffres ? "," + chiffres : "");
 };
-/* le début de la droite : l'unité (ou le dixième…) en dessous ; pour un entier, la dizaine en dessous, ou 5 avant une
-   dizaine ronde (sans descendre sous 0) */
+/** Le début de la droite : l'unité (ou le dixième…) en dessous ; pour un entier, la dizaine en dessous, ou 5 avant une
+ * dizaine ronde (sans descendre sous 0). @param {number} n @param {number} [nombreDecimales] @returns {number} */
 function debutDeLaDroite(n, nombreDecimales) {
   if (nombreDecimales) return Math.floor(n * 10 ** (nombreDecimales - 1) + 1e-9) / 10 ** (nombreDecimales - 1);
   return n % 10 ? Math.floor(n / 10) * 10 : Math.max(0, n - 5);
@@ -32,15 +32,15 @@ function debutDeLaDroite(n, nombreDecimales) {
 /* droite graduée : 10 intervalles autour du nombre, flèche sur le nombre */
 /** La droite graduée (10 intervalles) autour d'un nombre, avec une flèche sur le nombre.
  * @param {number} n
- * @param {number} [nbDecimales] nombre de décimales
+ * @param {number} [nombreDecimales] nombre de décimales
  * @returns {string} le SVG */
-function flrDroite(n, nombreDecimales) {
+function flrDroite(n, nombreDecimales = 0) {
   const pas = nombreDecimales ? 10 ** -nombreDecimales : 1,
     debut = debutDeLaDroite(n, nombreDecimales);
   const fin = debut + 10 * pas,
-    abscisse = valeur => 22 + ((valeur - debut) / (fin - debut)) * 216,
-    ecrire = valeur => flrFmt(valeur, nombreDecimales),
-    ecrireCourt = valeur => flrFmt(valeur, Math.max(0, nombreDecimales - 1));
+    abscisse = (/** @type {number} */ valeur) => 22 + ((valeur - debut) / (fin - debut)) * 216,
+    ecrire = (/** @type {number} */ valeur) => flrFmt(valeur, nombreDecimales),
+    ecrireCourt = (/** @type {number} */ valeur) => flrFmt(valeur, Math.max(0, nombreDecimales - 1));
   let dessin = `<line x1="6" y1="40" x2="254" y2="40" stroke="#1d2733" stroke-width="2"/>`;
   for (let k = 0; k <= 10; k++) {
     const valeur = debut + k * pas,
@@ -88,6 +88,7 @@ function flrMateriel(n) {
  * @returns {string} le HTML */
 function flrMonnaie(cents, numer) {
   const valeurs = numer ? [10000, 1000, 100] : [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
+  /** @type {[number, number][]} */
   const lots = [];
   let reste = cents;
   for (const valeur of valeurs) {
@@ -98,21 +99,23 @@ function flrMonnaie(cents, numer) {
     }
     if (k) lots.push([valeur, k]);
   }
-  const billets = lots.filter(([valeur]) => PIECES.find(candidate => candidate.valeur === valeur).w),
-    pieces = lots.filter(([valeur]) => !PIECES.find(candidate => candidate.valeur === valeur).w);
+  const modeleDe = (/** @type {number} */ valeur) =>
+    /** @type {(typeof PIECES)[number]} */ (PIECES.find(candidate => candidate.valeur === valeur));
+  const billets = lots.filter(([valeur]) => modeleDe(valeur).w),
+    pieces = lots.filter(([valeur]) => !modeleDe(valeur).w);
   /** Une pile de « k » images de la pièce ou du billet de valeur « valeur », qui se chevauchent un peu. */
-  const image = (valeur, k) => {
-    const modele = PIECES.find(candidate => candidate.valeur === valeur),
-      w = modele.w ? 4.3 : (modele.diametre / 25.75) * 2.1,
+  const image = (/** @type {number} */ valeur, /** @type {number} */ k) => {
+    const modele = modeleDe(valeur),
+      w = modele.w ? 4.3 : (Number(modele.diametre) / 25.75) * 2.1,
       recouvrement = `;margin-left:-${(w * (modele.w ? 0.7 : 0.5)).toFixed(2)}em`;
     return Array.from(
       { length: k },
       (_, i) =>
-        `<img src="${MONNAIE_IMG[valeur]}" class="${modele.w ? "b" : "p"}" ` +
+        `<img src="${/** @type {Record<number, string>} */ (MONNAIE_IMG)[valeur]}" class="${modele.w ? "b" : "p"}" ` +
         `style="width:${w.toFixed(2)}em${i ? recouvrement : ""}" alt="">`
     ).join("");
   };
-  const ligne = groupe =>
+  const ligne = (/** @type {[number, number][]} */ groupe) =>
     groupe.length
       ? `<div class="g">${groupe.map(([valeur, quantite]) => `<span class="fleurLot">${image(valeur, quantite)}</span>`).join("")}</div>`
       : "";
@@ -120,6 +123,7 @@ function flrMonnaie(cents, numer) {
 }
 
 /* ---------- représentations des nombres ---------- */
+/** Les points d'un dé, de 1 à 6, sur une grille de 10 par 10. @type {Record<number, [number, number][]>} */
 const PIPS = {
   1: [[5, 5]],
   2: [
@@ -153,12 +157,13 @@ const PIPS = {
     [7.4, 7.8],
   ],
 };
+/** Un dé (de 1 à 6 points). @param {number} n @returns {string} du SVG */
 const deSvg = n =>
   `<svg viewBox="0 0 10 10" class="fleurDe">` +
   `<rect x=".4" y=".4" width="9.2" height="9.2" rx="1.6" fill="#fff" stroke="#1d2733" stroke-width=".35"/>` +
   `${(PIPS[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".95" fill="#1d2733"/>`).join("")}</svg>`;
 /** Une main (gauche, ou son miroir) avec « levees » doigts levés, dans l'ordre : pouce, index, majeur, annulaire,
- *  auriculaire. */
+ *  auriculaire. @param {number} levees @param {boolean} miroir @returns {string} du SVG */
 function main_(levees, miroir) {
   /* main gauche vue de face (pouce à droite) ; la seconde main est son miroir.
      Doigts levés dans l'ordre français : pouce, index, majeur, annulaire, auriculaire. */
@@ -193,8 +198,9 @@ function main_(levees, miroir) {
     `${doigts}${pouce}${paume}${levees >= 1 ? pli : ""}${replie}</svg>`
   );
 }
-/** « n » points posés au hasard, sans se chevaucher. */
+/** « n » points posés au hasard, sans se chevaucher. @param {number} n @returns {string} du SVG */
 function collection(n) {
+  /** @type {[number, number][]} */
   const pts = [];
   let essais = 0;
   while (pts.length < n && essais++ < 4000) {
@@ -204,7 +210,7 @@ function collection(n) {
   }
   return `<svg viewBox="0 0 100 70" class="fleurPointsColonne">${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.2" fill="#2f6fd6"/>`).join("")}</svg>`;
 }
-/** « n » bâtons groupés par cinq : le cinquième barre les quatre autres. */
+/** « n » bâtons groupés par cinq : le cinquième barre les quatre autres. @param {number} n @returns {string} du SVG */
 function batons(n) {
   const groupes = [];
   for (let k = 0; k < n; k += 5) {

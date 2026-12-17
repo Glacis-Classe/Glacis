@@ -6,11 +6,12 @@
    Pourquoi ainsi : sortie de rituels-multi-niveaux.js, qui ne garde que ce que tout le dossier emploie et n'importe plus
      aucun rituel (voir son en-tête). */
 
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
-import { ritPrefs, ritRegler } from "./rituels.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { ritImprimer, RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
 import {
   RIT_LIGNES,
   RIT_SEYES,
@@ -19,8 +20,7 @@ import {
   ritCouleurQuestion,
   ritNiveau,
 } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
-import { ritImprimer, RitMemo } from "./garder-imprimer.js";
+import { ritPrefs, ritRegler } from "./rituels.js";
 
 /** Une case vide de la grille d'une liste à plastifier : complète la dernière ligne. */
 const CASE_VIDE = html`<span></span>`;
@@ -311,6 +311,8 @@ const RitSerie = {
   /* LE CORRIGÉ DU PLAN, au tableau (option « Corrigé ») : la même disposition que le plan, avec seulement ce que les élèves
      devaient y écrire. description = {titre, grille:[réponses]} ou {titre, encadres:[{question, cases?, reps?, rep?, large?}], centre?, valeur?} ;
      zone : la zone (le tableau des rituels par défaut) ; retour : revenir aux cartes */
+  /** @param {object} description @param {HTMLElement | null} [zone] @param {function(): *} [retour]
+   *  @param {{bouton?: string, entete?: string}} [reglages] le texte du bouton de retour et le titre du corrigé */
   corrige(description, zone = $("#ritZone"), retour = () => Rituels.rendre(), { bouton = "Revenir", entete } = {}) {
     if (!zone) return;
     // les réponses, questions et cases du corrigé sont déjà du HTML (chaque rituel les écrit et les échappe)

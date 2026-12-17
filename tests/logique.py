@@ -6,7 +6,7 @@ la même façon par Glacis (MiseAJour.comparer, MiseAJour.libelle) et par les ou
 cle, libelle). Même critère de réussite que les scénarios : « erreurs: aucune » en dernière ligne. Voir docs/TESTS.md
 § 1 quater."""
 
-import json, os, pathlib, shutil, subprocess, sys, tempfile
+import json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent / "build"))
@@ -37,15 +37,14 @@ with tempfile.TemporaryDirectory() as dossier_temp:
 
 erreurs = [] if lancement.returncode == 0 else ["tests de logique en échec"]
 
-# Mise en forme (docs/REGLES_DU_CODE.md § 3) : Prettier ne doit rien avoir à changer dans src/, dans les applis
-# intégrées, ni dans les scripts JavaScript de tests/ et de build/ ; ruff format ne doit rien avoir à changer dans le
+# Mise en forme (docs/REGLES_DU_CODE.md § 3) : Prettier ne doit rien avoir à changer dans src/, ni dans les scripts
+# JavaScript de tests/ et de build/ (les pages des applis intégrées sont mises en forme à leur construction) ; ruff format ne doit rien avoir à changer dans le
 # Python de tests/, build/ et themes/ (même liste que « npm run verifier:forme »). Sans les outils (npm install,
 # pip install -r tests/requirements.txt), la vérification est sautée ici ; la validation GitHub (main) les installe
 # toujours.
 PRETTIER = ICI.parent / "node_modules" / "prettier" / "bin" / "prettier.cjs"
 GLOBS_PRETTIER = [
     "src/**/*.{js,css}",
-    "src/applis/integrees/**/*.html",
     "tests/**/*.{js,mjs}",
     "build/**/*.{js,mjs}",
 ]
@@ -65,7 +64,7 @@ if PRETTIER.exists():
         )
     print(
         ("✓ " if controle_forme.returncode == 0 else "✗ ")
-        + "mise en forme › JavaScript, CSS et pages des applis intégrées identiques à ce que Prettier écrirait"
+        + "mise en forme › JavaScript et CSS de src/, scripts de tests/ et de build/ identiques à ce que Prettier écrirait"
     )
 else:
     print("– mise en forme non vérifiée : « npm install » une fois pour installer Prettier")
@@ -109,6 +108,18 @@ if shutil.which("ruff"):
         ("✓ " if controle_erreurs.returncode == 0 else "✗ ")
         + "Python › aucun import ni variable inutilisé (ruff check)"
     )
+
+# Paquets Python : les actions installent tests/exigences-ci.txt (empreintes exigées) ; il fixe les mêmes versions que
+# tests/requirements.txt, qu'emploient les postes de développement.
+FIXES = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)", re.M)
+voulus = {
+    nom.lower().replace("_", "-"): version for nom, version in FIXES.findall((ICI / "requirements.txt").read_text())
+}
+fixes_ci = {nom.lower(): version for nom, version in FIXES.findall((ICI / "exigences-ci.txt").read_text())}
+ecarts_paquets = sorted(nom for nom, version in voulus.items() if fixes_ci.get(nom) != version)
+if ecarts_paquets:
+    erreurs.append("tests/exigences-ci.txt ne fixe pas la même version : " + ", ".join(ecarts_paquets))
+print(("✓ " if not ecarts_paquets else "✗ ") + "Python › paquets des actions = tests/requirements.txt, avec empreintes")
 
 # Application (Tauri) : mise en forme de cargo fmt (rustfmt.toml : largeur 120) sur tous les fichiers .rs, et tests Rust
 # des modules sans dépendance à Tauri (chemins, appli, ecriture, rendu_linux), compilés seuls par rustc comme sur un
@@ -177,43 +188,62 @@ print(
     ("✓ " if not sans_entete else "✗ ") + "en-têtes › tests, build et themes : chaque script dit ce qu'il fait en tête"
 )
 
-# Modules standard : le retrait des import / export donne le même texte en Python (construction) et en
-# JavaScript (contrôles et analyse de build/), pour chaque module ; puis ESLint et l'exactitude des import (npm run verifier:code).
-sys.path.insert(0, str(ICI.parent / "build"))
-from modules_standard import sans_import_export  # noqa: E402
-import hashlib  # noqa: E402
 
-MODS = [
-    ligne.strip()
-    for ligne in (ICI.parent / "build" / "modules.txt").read_text(encoding="utf-8").splitlines()
-    if ligne.strip().endswith(".js") and not ligne.strip().startswith("#")
-]
-SCRIPT_EMPREINTES = """import fs from "node:fs"; import crypto from "node:crypto"; import { sansImportExport } from "./build/modules-standard.mjs";
-const out = {}; for (const m of process.argv.slice(1)) { let t; try { t = sansImportExport(fs.readFileSync("src/" + m, "utf8"), m); } catch (e) { t = "ERREUR " + e.message; }
-out[m] = crypto.createHash("sha256").update(t, "utf8").digest("hex"); } console.log(JSON.stringify(out));"""
-j = subprocess.run(
-    ["node", "--input-type=module", "-e", SCRIPT_EMPREINTES, *MODS], cwd=ICI.parent, capture_output=True, text=True
-)
-try:
-    hjs = json.loads(j.stdout)
-except ValueError:
-    hjs = {}
-ecarts = []
-for module in MODS:
+# Applis intégrées construites à la fabrication (build/applis_atelier.py), sur une copie de l'atelier : les pages
+# construites sont celles de la construction précédente (mêmes octets) ; tant que l'atelier ne change pas, rien n'est
+# refait ; une source retouchée refait la page, un essai retouché non ; une appli retirée de l'atelier disparaît des
+# dossiers construits ; une construction qui échoue arrête tout en nommant l'appli.
+def essayer_les_applis_construites(applis_atelier, racine_temporaire):
+    """Rend la liste des écarts constatés (vide : tout se passe comme prévu)."""
+    ecarts = []
+    attendues = {dossier.name: (dossier / "index.html").read_bytes() for dossier in applis_atelier.dossiers()}
+    shutil.copytree(applis_atelier.ATELIER, racine_temporaire / "atelier", ignore=shutil.ignore_patterns("index.html"))
+    applis_atelier.ATELIER = racine_temporaire / "atelier"
+    applis_atelier.CONSTRUITES = racine_temporaire / "construites"
+    applis_atelier.EMPREINTE = applis_atelier.CONSTRUITES / ".empreinte"
+    dossiers, phrase = applis_atelier.preparer()
+    if {dossier.name: (dossier / "index.html").read_bytes() for dossier in dossiers} != attendues:
+        ecarts.append("une copie de l'atelier ne donne pas les mêmes pages")
+    if "déjà construites" not in applis_atelier.preparer()[1]:
+        ecarts.append(f"atelier inchangé, applis refaites quand même ({phrase})")
+    essai = applis_atelier.ATELIER / "_sources" / "echecs" / "tests" / "essai.py"
+    essai.write_text(essai.read_text(encoding="utf-8") + "\n# essai retouché\n", encoding="utf-8")
+    if "déjà construites" not in applis_atelier.preparer()[1]:
+        ecarts.append("un essai retouché refait les pages")
+    source = applis_atelier.ATELIER / "_sources" / "labo-signes" / "labo.js"
+    source.write_text(source.read_text(encoding="utf-8") + "\n// source retouchée\n", encoding="utf-8")
+    shutil.rmtree(applis_atelier.ATELIER / "_sources" / "dizaine-cachee")
+    dossiers = applis_atelier.preparer()[0]
+    if "source retouchée" not in (applis_atelier.CONSTRUITES / "labo-signes" / "index.html").read_text("utf-8"):
+        ecarts.append("une source retouchée ne refait pas la page")
+    if [dossier.name for dossier in dossiers] != ["echecs", "labo-signes", "les-sons"] or (
+        applis_atelier.CONSTRUITES / "dizaine-cachee"
+    ).exists():
+        ecarts.append("une appli retirée de l'atelier reste construite")
+    (applis_atelier.ATELIER / "_sources" / "echecs" / "construire.py").write_text("raise SystemExit(3)\n")
     try:
-        hpy = hashlib.sha256(
-            sans_import_export((ICI.parent / "src" / module).read_text(encoding="utf-8"), module).encode("utf-8")
-        ).hexdigest()
-    except ValueError as e:
-        hpy = "ERREUR " + str(e)
-    if hjs.get(module) != hpy:
-        ecarts.append(module)
-if ecarts:
-    erreurs.append("retrait des import / export différent entre Python et JavaScript : " + ", ".join(ecarts[:5]))
-print(
-    ("✓ " if not ecarts else "✗ ")
-    + f"modules standard › même texte sans import / export en Python et en JavaScript ({len(MODS)} modules)"
-)
+        applis_atelier.preparer()
+        ecarts.append("une construction en échec n'arrête rien")
+    except RuntimeError as erreur:
+        if "echecs" not in str(erreur):
+            ecarts.append(f"l'échec ne nomme pas l'appli ({erreur})")
+    return ecarts
+
+
+if PRETTIER.exists() and (ICI.parent / "dist" / "applis").is_dir():
+    sys.path.insert(0, str(ICI.parent / "build"))
+    import applis_atelier  # noqa: E402
+
+    with tempfile.TemporaryDirectory() as dossier_temp:
+        ecarts_applis = essayer_les_applis_construites(applis_atelier, pathlib.Path(dossier_temp))
+    if ecarts_applis:
+        erreurs.append("applis intégrées construites : " + " ; ".join(ecarts_applis))
+    print(
+        ("✓ " if not ecarts_applis else "✗ ")
+        + "applis intégrées › construites depuis l'atelier, refaites seulement quand une source change"
+    )
+
+# ESLint et l'exactitude des import (npm run verifier:code).
 if (ICI.parent / "node_modules" / "eslint").exists():
     verification_code = subprocess.run(
         ["npm", "run", "-s", "verifier:code"], cwd=ICI.parent, capture_output=True, text=True
@@ -227,7 +257,7 @@ if (ICI.parent / "node_modules" / "eslint").exists():
         erreurs.append("code : " + " | ".join(detail[-6:])[:600] + " (npm run verifier:code pour le détail)")
     print(
         ("✓ " if verification_code.returncode == 0 else "✗ ")
-        + "code › ESLint, import / export exacts, trois couches, ordre de chargement, plus grande boucle"
+        + "code › ESLint, import / export exacts, trois couches, emploi au chargement hors boucle, plus grande boucle"
     )
 
     # Contrôleur « chacun chez soi » (26 novembre 2026) : l'exemption des parties d'un même objet ne vaut que pour l'Atelier
@@ -267,9 +297,10 @@ if (ICI.parent / "node_modules" / "eslint").exists():
         + "code › l'exemption des parties d'un même objet ne vaut que pour l'Atelier (un autre objet est refusé)"
     )
 
-    # Fabrication par esbuild : l'ordre réel d'exécution doit être celui de build/modules.txt. Trois dépôts
-    # minuscules : a importe b mais b est placé après (refusé : esbuild exécuterait b d'abord) ; b avant a (accepté) ;
-    # a et b s'importent l'un l'autre (une boucle), b placé avant (accepté : esbuild entre par a, le dernier de la boucle).
+    # Fabrication par esbuild : la liste des modules JavaScript de build/modules.txt n'est qu'un inventaire, rangé par
+    # ordre alphabétique (l'ordre d'exécution vient des import). Trois dépôts minuscules : a puis b, a important b
+    # (accepté : peu importe que b s'exécute d'abord) ; b puis a (refusé : la liste n'est pas rangée) ; a et b
+    # s'importent l'un l'autre (une boucle), a puis b (accepté).
     def depot_ordre(liste, a_importe_b=True, b_importe_a=False):
         depot = pathlib.Path(tempfile.mkdtemp())
         (depot / "build").mkdir()
@@ -467,23 +498,51 @@ if (ICI.parent / "node_modules" / "eslint").exists():
         + "code › en CSS, une couleur ou un rayon en dur, un !important ou un z-index en nombre au-delà du plafond sont refusés"
     )
 
-    ordre_refuse, ordre_accepte, ordre_boucle = (
+    ordre_accepte, ordre_refuse, ordre_boucle = (
         depot_ordre(["a", "b"]),
         depot_ordre(["b", "a"]),
-        depot_ordre(["b", "a"], b_importe_a=True),
+        depot_ordre(["a", "b"], b_importe_a=True),
     )
-    reussi = ordre_refuse[0] == 1 and "ordre" in ordre_refuse[1] and ordre_accepte[0] == 0 and ordre_boucle[0] == 0
+    reussi = (
+        ordre_refuse[0] == 1 and "alphabétique" in ordre_refuse[1] and ordre_accepte[0] == 0 and ordre_boucle[0] == 0
+    )
     if not reussi:
         erreurs.append(
             f"fabrication par esbuild : ordre refusé {ordre_refuse[0]} (attendu 1), accepté {ordre_accepte[0]}, boucle {ordre_boucle[0]} (attendus 0) : {(ordre_refuse[1] + ordre_accepte[1] + ordre_boucle[1]).strip()[:300]}"
         )
     print(
         ("✓ " if reussi else "✗ ")
-        + "fabrication › esbuild exécute les modules dans l'ordre de la liste, sinon la fabrication est refusée"
+        + "fabrication › la liste des modules JavaScript est rangée par ordre alphabétique, sinon la fabrication est refusée"
     )
 else:
     print("– code non vérifié : « npm install » une fois pour installer ESLint")
 
+
+def essayer_trouver_module():
+    """La page est réduite (build/fabriquer.mjs) : build/trouver-module.py retrouve par la carte des sources le module et
+    la ligne d'une position de la page (ici, un texte du chronomètre, src/outils/chronometre.js, ligne 86)."""
+    page = ICI.parent / "dist" / "Glacis.html"
+    if not page.exists():
+        print("– trouver-module non vérifié : pas de page construite")
+        return
+    texte = page.read_text(encoding="utf-8")
+    position = texte.index("Noter le temps sans arrêter")
+    ligne = texte.count("\n", 0, position) + 1
+    colonne = position - texte.rfind("\n", 0, position)
+    sortie = subprocess.run(
+        [sys.executable, str(ICI.parent / "build" / "trouver-module.py"), f"Glacis.html:{ligne}:{colonne}"],
+        capture_output=True,
+        text=True,
+    ).stdout
+    reussi = "vient de src/outils/chronometre.js, ligne 86" in sortie
+    if not reussi:
+        erreurs.append(f"build/trouver-module.py : {sortie.strip()[:300]}")
+    print(
+        ("✓ " if reussi else "✗ ") + "erreurs › trouver-module.py situe une position de la page réduite dans son module"
+    )
+
+
+essayer_trouver_module()
 
 versions = next((e["versions"] for e in exports if "versions" in e), None)
 if not versions:

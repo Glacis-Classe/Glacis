@@ -9,11 +9,11 @@
      autres sections.
    Pourquoi ainsi : demiCourante (le matin jusqu'à 12 h 45) est ici et non dans appel.js : ce module de base ne dépend
      pas de l'écran d'appel. */
-import { html } from "../coeur/page.js";
-import { maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
 import { ajouterJours, CAL_DEFAUT, Calendrier, dateDuTexte } from "../calendrier/calendrier.js";
+import { html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { maintenant, texteDeLaDate } from "../coeur/temps.js";
 
 /** La liste des élèves de la classe, dans l'ordre de l'appel.
  * @returns {string[]} */

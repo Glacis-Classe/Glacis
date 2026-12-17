@@ -20,28 +20,28 @@
    Pourquoi ainsi : (1) la règle de recherche « mot par mot » (motsRecherche, rangRecherche) est rangée ici : Explorer
      ne doit pas employer l'assistant, qui s'en sert aussi (accompagnement/recherche.js) ;
      (2) l'objet est coupé en quatre fichiers : le panneau, le lancement, le pont, les réglages, chacun sous les
-     1 000 lignes de code ; les trois derniers se chargent après celui-ci (build/modules.txt). */
-import { DOSSIER_NOM, EDITION, MC, ModeRemplacant } from "../coeur/edition.js";
+     1 000 lignes de code ; les trois derniers l'importent, ils se chargent donc après lui. */
+import { AideBulles } from "../coeur/aide-bulles.js";
+import { Mouv } from "../coeur/animations.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, html } from "../coeur/page.js";
-import { texteDeRecherche } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { DOSSIER_NOM, EDITION, MC, ModeRemplacant } from "../coeur/edition.js";
+import { iconeOutil } from "../coeur/icones-illustrees.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { declarerVue, vue } from "../coeur/vues.js";
-import { iconeOutil } from "../coeur/icones-illustrees.js";
-import { Mouv } from "../coeur/animations.js";
 import { Lanceur } from "../coeur/lanceur.js";
 import { creerSite, iconeLien, modeLien, ouvrirLien } from "../coeur/liens-barre.js";
-import { AideBulles } from "../coeur/aide-bulles.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { texteDeRecherche } from "../coeur/temps.js";
+import { declarerVue, vue } from "../coeur/vues.js";
+import { EXT_IMG, EXT_PDF, Visionneuse } from "../documents/documents.js";
 import { OutilsPerso } from "../outils/outils-perso.js";
 import { BoiteOutils, Outils, OUTILS } from "../outils/outils.js";
-import { EXT_IMG, EXT_PDF, Visionneuse } from "../documents/documents.js";
-import { Tableau } from "../tableaux/tableaux.js";
 import { EXT_LECT, Lecture } from "../tableaux/lecture.js";
+import { Tableau } from "../tableaux/tableaux.js";
 
 /* La règle de recherche d'Explorer, « mot par mot », dans n'importe quel ordre (« jeu sons » trouve « Jeu des sons ») :
    chaque mot tapé doit commencer un mot du nom, de la description ou des mots-clés ; à partir de 3 lettres, il peut

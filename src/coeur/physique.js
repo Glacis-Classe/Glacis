@@ -41,8 +41,8 @@
    Couche : socle (coeur/). Emploie les animations ; employé par les outils à glisser-déposer.
    Données : aucune.
    Accroches : aucune. */
-import { JournalErreurs } from "./journal-erreurs.js";
 import { Mouv } from "./animations.js";
+import { JournalErreurs } from "./journal-erreurs.js";
 
 /** Les mouvements des objets à glisser-déposer (élan, rebond, chute, aimantation). */
 const Physique = {

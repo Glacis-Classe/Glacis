@@ -52,7 +52,7 @@ async def controler_nom_de_la_classe(page, errs):
     # erreurs rattrapées qui cachent un problème de données : notées, sauf un fichier absent ; tout le script en mode strict
     resultat = await page.evaluate(
         """JournalErreurs.rattrapee({name:'NotFoundError', message:'absent'}, 'x'); JournalErreurs.rattrapee(new SyntaxError('JSON illisible'), 'fichier illisible : edt.json');
-      const l = JournalErreurs.liste(); JournalErreurs.vider(); [l.length, l[0]?.type, l[0]?.endroit, [...document.scripts].some(x => /^\\s*"use strict";/.test(x.text) && x.text.includes("// src/coeur/journal-erreurs.js"))]"""
+      const l = JournalErreurs.liste(); JournalErreurs.vider(); [l.length, l[0]?.type, l[0]?.endroit, [...document.scripts].some(x => /^\\s*"use strict";/.test(x.text) && x.text.length > 1e6)]"""
     )
     verifier(
         resultat == [1, "rattrapée", "fichier illisible : edt.json", True],

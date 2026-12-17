@@ -17,10 +17,10 @@
    Pourquoi ainsi : le dessin des figures (geometrie-dessin.js) et les gestes sur la surface (geometrie-gestes.js) en sont
      sortis : ce module garde l'état, le dock, les instruments, le zoom, les figures aux mesures
      précises et les calculs (bornes, guides, bords des instruments). */
-import { $, el, esc, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { DOCK_ICONES } from "../coeur/icones-outils.js";
+import { svg } from "../coeur/icones.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Tableau, ZOOMS_TAB } from "./tableaux.js";
 
 const GEO_TAILLES = [10, 15, 20];
@@ -641,7 +641,7 @@ const Geometrie = {
       champ.hidden = !labels[i - 1];
       $("span", champ).textContent = labels[i - 1] || "";
     });
-    $("#geoMesure1", dialogue).max = valeurs.type === "cercle" ? 5 : 10;
+    /** @type {HTMLInputElement} */ ($("#geoMesure1", dialogue)).max = valeurs.type === "cercle" ? "5" : "10";
     const figure = this.figureMesuree(valeurs),
       apercu = $(".geoFigureApercu", dialogue);
     $("#geoFigureErreur", dialogue).textContent = figure ? "" : erreurDeFigure(valeurs.type);

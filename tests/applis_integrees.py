@@ -466,8 +466,9 @@ async def controler_garde_et_capture(navigateur, ctx, page, errs, evaluer):
 
 async def controler_octets_deposes(page, evaluer):
     """Chaque appli intégrée est rangée en texte dans la page de Glacis : une fois déposée dans « Applis/<dossier> », sa page
-    et son icône ont exactement les octets des fichiers de src/applis/integrees (empreinte SHA-256 comparée)."""
-    for dossier in sorted((RACINE / "src/applis/integrees").iterdir()):
+    et son icône ont exactement les octets des fichiers construits depuis l'atelier, dans dist/applis (empreinte SHA-256
+    comparée)."""
+    for dossier in sorted((RACINE / "dist/applis").iterdir()):
         if not dossier.is_dir() or dossier.name.startswith(("_", ".")):
             continue
         fiche = json.loads((dossier / "appli.json").read_text(encoding="utf-8"))

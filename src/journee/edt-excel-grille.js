@@ -9,8 +9,11 @@
      sous les 1 000 lignes de code. La ligne des jours et la colonne des horaires restent dans edt-excel.js. */
 
 import { minutesDepuisMinuit } from "../coeur/temps.js";
-import { devinerType } from "./edt-modele.js";
 import { EdtXlsx } from "./edt-excel.js";
+import { devinerType } from "./edt-modele.js";
+
+/** Une activité lue dans une case de la grille : son titre et son détail, ses heures écrites (« plage ») ou déduites.
+ *  @typedef {{plage?: *, detail: string[], titre?: string, debut?: string, fin?: string}} ActiviteDeCase */
 
 /* la case (numeroLigne, colonne) est dans cette zone fusionnée */
 function dansLaFusion(zone, numeroLigne, colonne) {
@@ -133,9 +136,11 @@ EdtXlsx.declarerPartie({
   },
   /* une case de la grille → [{debut, fin, titre, detail}] */
   caseGrille(texte, debut, fin) {
+    /** @type {ActiviteDeCase[]} */
     const out = [];
+    /** @type {?ActiviteDeCase} */
     let courant = null;
-    /** Sépare le titre d'une activité de son détail. */
+    /** Sépare le titre d'une activité de son détail. @param {ActiviteDeCase} creneau @param {string} texte */
     const titre = (creneau, texte) => {
       const trouve = texte.match(/^(.+?)\s+·\s+(.+)$/);
       if (trouve && this.majuscules(trouve[1]) && !this.majuscules(trouve[2])) {

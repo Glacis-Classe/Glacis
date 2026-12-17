@@ -15,8 +15,8 @@
    Pourquoi ainsi : le geste (124 lignes dans brancher()) est coupé en commencer, gommer, bouger
      et finir, son état gardé dans un objet G au lieu de variables de fermeture. */
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, esc, html } from "../coeur/page.js";
 import { DOCK_ICONES } from "../coeur/icones-outils.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 
 /** marge du Tableau avec lignages : sur un trait vertical du quadrillage (2 carreaux), sans couper un carreau */

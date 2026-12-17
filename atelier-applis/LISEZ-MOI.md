@@ -36,8 +36,16 @@ fonctions peu ramifiées (complexité 15 au plus, imbrication 4 au plus). Les no
 ## Mettre à jour une appli intégrée dans Glacis
 
 1. Retoucher les sources, augmenter `version` (et `notes`) dans `<appli>/appli.json`, reconstruire, lancer les tests.
-2. Recopier le dossier construit (`appli.json`, `icone.svg`, `index.html`) dans `src/applis/integrees/<appli>/`, puis le
-   remettre en forme (`npm run forme`) : le script et les styles sont identiques après réduction.
-3. Contrôler (`python3 build/verifier.py`) : le contrat d'appli et les cliquets de Glacis s'appliquent à la page recopiée.
+2. Construire Glacis (`python3 build/construire.py`, depuis la racine du dépôt) : il construit lui-même chaque appli de
+   l'atelier (`build/applis_atelier.py`), la met en forme par Prettier et range `appli.json`, `icone.svg` et `index.html`
+   dans `dist/applis/<appli>/` (ignoré par Git), puis dans sa page. Rien n'est à recopier : la page de Glacis porte
+   toujours l'atelier tel qu'il est. Tant que rien ne change dans l'atelier, les applis déjà construites resservent.
+3. Contrôler (`python3 build/verifier.py`) : le contrat d'appli et les cliquets de Glacis s'appliquent à la page construite.
+
+## Ajouter une appli
+
+Ses sources et son `construire.py` dans `_sources/<appli>/` (il écrit `<appli>/index.html`, d'un seul tenant), sa fiche
+`appli.json` et son icône dans `<appli>/` : la construction suivante de Glacis la range dans sa page, sans une ligne à
+changer ailleurs (`docs/APPLIS.md` § 2.3). Pour la retirer, supprimer ces deux dossiers.
 
 Les applis personnelles de l'auteur ne sont pas ici.

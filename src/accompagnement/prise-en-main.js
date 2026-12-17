@@ -11,18 +11,18 @@
    Données : écrit la section « priseEnMain » des préférences ({faits: [étapes cochées à la main], ecartee: vrai}).
    Accroches : s'inscrit auprès du catalogue des tutoriels (AideAssistant.declarerPriseEnMain : une entrée en tête de
      l'onglet Apprendre) ; demarrage/demarrage.js branche le bouton de l'écran d'accueil. */
+import { AideAssistant } from "./assistant-tutoriels.js";
+import { ouvrirRubriqueReglages } from "./reglages.js";
+import { Code } from "../coeur/code-protection.js";
 import { DEMO } from "../coeur/edition.js";
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
 import { ModeTBI } from "../coeur/mode-tbi.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
-import { ouvrirRubriqueReglages } from "./reglages.js";
-import { AideAssistant } from "./assistant-tutoriels.js";
 
 /* les étapes : titre, ce qu'on y fait, le tutoriel qui le montre, et comment savoir qu'elle est faite */
 const ETAPES = [

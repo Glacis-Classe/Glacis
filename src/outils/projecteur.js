@@ -14,11 +14,11 @@
    Pourquoi ainsi : une seule surface (l'ombre immense du faisceau fait le voile) plutôt qu'un masque ou un flou, pour
      rester fluide sur un vieux PC ; dans outils/ et pas dans coeur/, parce qu'il s'inscrit dans la boîte à outils. */
 
-import { el, esc } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
-import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
 import { Mouv } from "../coeur/animations.js";
+import { declarerIconesIllustrees } from "../coeur/icones-illustrees.js";
+import { svg } from "../coeur/icones.js";
+import { el, esc } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
 import { declarerOutils } from "./outils.js";
 
 /** Les bornes du faisceau, en pixels : plus petit et plus grand côté. */
@@ -66,10 +66,13 @@ const Projecteur = {
   centreX: 0,
   centreY: 0,
   /** La dernière position connue de la souris (le faisceau s'y allume), null avant le premier mouvement. */
-  sourisX: null,
-  sourisY: null,
+  sourisX: /** @type {number | null} */ (null),
+  sourisY: /** @type {number | null} */ (null),
   /** Les éléments du projecteur, fabriqués au premier allumage (creer). */
-  elements: null,
+  elements:
+    /** @type {{ voile: HTMLElement, faisceau: HTMLElement, poignee: HTMLElement, capsule: HTMLElement, fixer: HTMLElement | null } | null} */ (
+      null
+    ),
   /** Le minuteur de l'enregistrement en attente (garderReglages). */
   attenteEnregistrement: 0,
 
@@ -212,10 +215,8 @@ const Projecteur = {
     void faisceau.offsetWidth; // relance l'animation même si on rallume aussitôt
     faisceau.classList.add("allumage");
   },
-};
 
-/* ---------- fabrication et gestes ---------- */
-Object.assign(Projecteur, {
+  /* ---------- fabrication et gestes ---------- */
   /** Fabrique le voile, le faisceau, sa poignée et la capsule, une seule fois (au premier allumage). */
   creer() {
     const voile = el("div", { class: "pjVoile", id: "pjVoile", hidden: "" });
@@ -348,7 +349,7 @@ Object.assign(Projecteur, {
     if (!sens) return null;
     return () => this.placer(this.centreX + sens[0] * PAS_DE_DEPLACEMENT, this.centreY + sens[1] * PAS_DE_DEPLACEMENT);
   },
-});
+};
 
 /* La tuile de la boîte à outils et d'Explorer : un projecteur dans la nuit, son faisceau jaune et le rond de lumière. */
 declarerIconesIllustrees({

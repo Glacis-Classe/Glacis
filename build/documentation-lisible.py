@@ -73,9 +73,9 @@ INTERNES = {
 
 
 def chemin_existe(chemin, document):
-    """Vrai si le chemin cité existe depuis la racine, src/, l'application (tauri/src-tauri), les applis intégrées ou
+    """Vrai si le chemin cité existe depuis la racine, src/, l'application (tauri/src-tauri), l'atelier des applis ou
     le dossier du document : la documentation écrit souvent « coeur/x.js » pour « src/coeur/x.js »."""
-    bases = (RACINE, RACINE / "src", RACINE / "tauri" / "src-tauri", RACINE / "src" / "applis" / "integrees")
+    bases = (RACINE, RACINE / "src", RACINE / "tauri" / "src-tauri", RACINE / "atelier-applis")
     if chemin in INTERNES and not (RACINE / chemin).exists():
         return True
     return any((base / chemin).exists() for base in bases + (document.parent,))
@@ -100,10 +100,9 @@ def fiches_absentes():
 
 
 def compter_vraiment():
-    """Le vrai nombre de chaque chose comptée : modules .js et feuilles .css de src/ (hors applis intégrées, qui sont
-    des pages à part), scénarios de la liste TESTS de tests/tout.py."""
-    src = RACINE / "src"
-    hors_applis = [chemin for chemin in src.rglob("*") if "integrees" not in chemin.relative_to(src).parts]
+    """Le vrai nombre de chaque chose comptée : modules .js et feuilles .css de src/, scénarios de la liste TESTS de
+    tests/tout.py."""
+    hors_applis = list((RACINE / "src").rglob("*"))
     liste = re.search(r"TESTS\s*=\s*\[(.*?)\]", (RACINE / "tests" / "tout.py").read_text(encoding="utf-8"), re.S)
     return {
         "modules JavaScript": sum(1 for chemin in hors_applis if chemin.suffix == ".js"),

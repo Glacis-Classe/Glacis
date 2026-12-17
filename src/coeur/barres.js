@@ -13,8 +13,8 @@
      des Rituels à leur dessin.
    Données : aucune.
    Accroches : aucune. */
-import { $, el, esc } from "./page.js";
 import { ApresGeste } from "./apres-geste.js";
+import { $, el, esc } from "./page.js";
 
 const Barres = {
   NIV: /^(TPS|PS|MS|GS|CP|CE1|CE2|CM1|CM2)\b/,

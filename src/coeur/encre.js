@@ -17,11 +17,11 @@
    Accroches : aucune.
    Pourquoi ainsi : les méthodes d'une feuille sont communes (FEUILLE_ENCRE, l'hôte dans this.o) au lieu d'être
      recréées dans une fonction de 225 lignes ; les gestes sont coupés en contact, bouger, lever. */
-import { MC } from "./edition.js";
-import { $, el } from "./page.js";
-import { svg } from "./icones.js";
 import { ConversionNoms } from "./conversion-noms.js";
+import { MC } from "./edition.js";
+import { svg } from "./icones.js";
 import { JournalErreurs } from "./journal-erreurs.js";
+import { $, el } from "./page.js";
 
 const ENCRE_COULEURS = {
   stylo: ["#1d2733", "#d23b3b", "#2f6fd6", "#2a8f51", "#e0761e", "#7048c2"],

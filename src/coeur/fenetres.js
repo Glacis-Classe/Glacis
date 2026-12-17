@@ -14,10 +14,10 @@
    Couche : socle (coeur/). Emploie les panneaux et les animations ; employé par les outils, les documents et les tutoriels.
    Données : aucune.
    Accroches : écoute « panneau:demande », « panneau:ouvert », « panneau:fermeture ». */
-import { Crochets } from "./crochets.js";
-import { $, el, esc } from "./page.js";
-import { svg } from "./icones.js";
 import { Mouv } from "./animations.js";
+import { Crochets } from "./crochets.js";
+import { svg } from "./icones.js";
+import { $, el, esc } from "./page.js";
 import { Panneaux } from "./panneaux.js";
 
 /* Le nom d'une fenêtre : le texte de son titre sans celui de son icône. Plusieurs icônes d'outils écrivent des

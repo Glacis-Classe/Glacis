@@ -3,13 +3,13 @@
    Données : lit et écrit la section « fractions » des préférences.
    Accroches : s'inscrit dans OUTILS (id « fractions ») ; nombres en lettres par coeur/nombres-en-lettres.js ; nbFr vient
      de droite-graduee.js. */
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { enLettres, nombreEnLettres } from "../coeur/nombres-en-lettres.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { declarerOutils } from "./outils.js";
+import { Prefs } from "../coeur/preferences.js";
 import { nombreEcritEnFrancais } from "./droite-graduee.js";
+import { declarerOutils } from "./outils.js";
 
 const DEN_NOM = { 2: ["demi", "demis"], 3: ["tiers", "tiers"], 4: ["quart", "quarts"] };
 DEN_NOM[10] ||= ["dixième", "dixièmes"];
@@ -18,7 +18,7 @@ DEN_NOM[1000] = ["millième", "millièmes"];
 /* fractions décimales : dénominateurs 10, 100, 1 000 ; forme « Grille » : bande de 10, carré de 100,
    carré de 100 cases partagées en 10 (millièmes) ; écriture décimale (0,35) et décomposition (3 dixièmes et 5 centièmes) */
 const FR_DEC = [10, 100, 1000];
-/** Une fraction écrite en lettres (« trois dixièmes »). @param {number} n le numérateur @param {number} d le dénominateur @returns {string} */
+/** Une fraction écrite en lettres (« trois dixièmes »). @param {number} n le numérateur @param {number} denominateur le dénominateur @returns {string} */
 function fractionLettres(n, denominateur) {
   if (n >= 1000)
     return `${nombreEnLettres(n)} ${(DEN_NOM[denominateur] || [denominateur + "e", denominateur + "es"])[1]}`; // au-delà de 999 parts (millièmes)

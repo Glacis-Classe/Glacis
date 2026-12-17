@@ -8,10 +8,10 @@
      état du moteur) restent avec le moteur dans visites-guidees.js, qui garde ainsi moins de 1 000 lignes de code ;
      l'ordre du menu y est fixé (ordonnerVisites). */
 
-import { declarerVisite } from "../coeur/visites.js";
 import { $ } from "../coeur/page.js";
-import { afficherVue } from "../coeur/vues.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { declarerVisite } from "../coeur/visites.js";
+import { afficherVue } from "../coeur/vues.js";
 import { Docs } from "../documents/documents.js";
 import { Remplacant } from "../remplacant/mode-remplacant.js";
 import { Rituels } from "../rituels/onglet-rituels.js";

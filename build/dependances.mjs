@@ -10,8 +10,8 @@
    Pour chaque module :
    - les noms qu'il déclare au premier niveau (const, let, function, class) : tous visibles de tous les autres modules ;
    - les noms qu'il emploie sans les déclarer : ceux d'un autre module (un lien), ou ceux du navigateur ;
-   - si l'emploi a lieu AU CHARGEMENT du module (hors de toute fonction : l'autre module doit être placé avant dans
-     build/modules.txt) ou seulement À L'APPEL (dans une fonction : l'ordre n'importe pas) ;
+   - si l'emploi a lieu AU CHARGEMENT du module (hors de toute fonction : l'autre module doit s'exécuter avant lui, ce
+     que son import garantit, sauf dans une boucle) ou seulement À L'APPEL (dans une fonction : l'ordre n'importe pas) ;
    - s'il ÉCRIT dans un nom d'un autre module (X = …), dans un de ses membres (X.m = …) ou le complète (Object.assign(X, …)).
 
    Puis, sur l'ensemble : les boucles (modules qui dépendent les uns des autres en rond), et la place de chaque module
@@ -216,7 +216,8 @@ for (const m of MODULES)
     if (!(A[m].parties.has(nom) && OBJETS_A_ETAT_PARTAGE.includes(nom)))
       for (const k of e.membresEcrits) membresEcrits.push({ objet: nom, membre: k, de: p, par: m });
   }
-const rang = Object.fromEntries(MODULES.map((m, i) => [m, i]));
+const boucleDe = new Map();
+for (const boucle of boucles(MODULES, liens)) for (const module of boucle) boucleDe.set(module, boucle);
 const somme = carte => [...carte.values()].reduce((t, s) => t + s.size, 0);
 const fonctions = MODULES.filter(m => !estSocle(m) && !HAUT.has(m));
 const compte = l => Object.entries(l.reduce((t, x) => ((t[x] = (t[x] || 0) + 1), t), {})).sort((a, b) => b[1] - a[1]);
@@ -228,8 +229,8 @@ const R = {
   nomsJamaisEmployesAilleurs: Object.keys(proprio).filter(n => !emploisParNom[n]).length,
   liens: somme(liens),
   liensAuChargement: somme(liensCharge),
-  liensAuChargementVersUnModulePlaceApres: MODULES.flatMap(m =>
-    [...liensCharge.get(m)].filter(o => rang[o] > rang[m]).map(o => `${m} → ${o}`)
+  liensAuChargementDansUneBoucle: MODULES.flatMap(m =>
+    [...liensCharge.get(m)].filter(o => boucleDe.has(m) && boucleDe.get(m) === boucleDe.get(o)).map(o => `${m} → ${o}`)
   ),
   boucles: boucles(MODULES, liens).map(c => c.length),
   modulesHorsBoucle: MODULES.length - boucles(MODULES, liens).reduce((t, c) => t + c.length, 0),
@@ -278,11 +279,11 @@ const R = {
 };
 
 /* --verifier (npm run verifier:code, depuis le lot 3 de la restructuration) : deux cliquets.
-   1. Aucun emploi AU CHARGEMENT d'un module placé après dans build/modules.txt : un tel emploi échouerait (nom pas encore
-      défini). Depuis le lot 13, la liste est l'ordre réel où esbuild exécute les modules (build/fabriquer.mjs le vérifie) ;
-      esbuild exécute toujours un module après ceux qu'il importe, sauf dans une boucle, où ce contrôle reste le seul
-      garde-fou. C'est aussi la règle des inscriptions : le registre (vues, dock, visites…) est placé avant les modules qui
-      s'y inscrivent.
+   1. Aucun emploi AU CHARGEMENT d'un module de la même boucle : esbuild exécute un module après ceux qu'il importe
+      (build/fabriquer.mjs), sauf dans une boucle, où l'ordre dépend du rangement des import et n'est décrit nulle part ;
+      un tel emploi pourrait échouer (nom pas encore défini). Hors des boucles, un emploi au chargement est sûr : le nom
+      est importé (build/imports.mjs), son module s'exécute avant. C'est aussi la règle des inscriptions : le module qui
+      s'inscrit importe le registre (vues, dock, visites…), qui s'exécute donc avant lui.
    2. La plus grande boucle ne grandit pas : PLAFOND_BOUCLE ne fait que DESCENDRE (4 : l'onglet des rituels n'importe plus les rituels).
    3. Aucune écriture dans un nom ou dans l'objet d'un autre module (lot 4), sauf les parties de l'Atelier : cet objet, écrit
       en plusieurs fichiers par Atelier.declarerPartie({…}) (lot 6), reste un seul objet, que ses parties écrivent
@@ -322,7 +323,7 @@ function bouclesDeDossiers() {
 }
 if (process.argv.includes("--verifier")) {
   const fautes = [
-    ...R.liensAuChargementVersUnModulePlaceApres.map(l => "emploi au chargement d'un module placé après : " + l),
+    ...R.liensAuChargementDansUneBoucle.map(l => "emploi au chargement d'un module de la même boucle : " + l),
   ];
   if ((R.boucles[0] || 0) > PLAFOND_BOUCLE)
     fautes.push(`plus grande boucle : ${R.boucles[0]} modules, plafond ${PLAFOND_BOUCLE}`);
@@ -339,7 +340,7 @@ if (process.argv.includes("--verifier")) {
     process.exit(1);
   }
   console.log(
-    `Dépendances : aucun emploi au chargement d'un module placé après ; plus grande boucle ${R.boucles[0] || 0} (plafond ${PLAFOND_BOUCLE}) ; aucune écriture dans un autre module ; ${HORS_BOUCLE.length} dossiers hors de toute boucle de dossiers.`
+    `Dépendances : aucun emploi au chargement dans une boucle ; plus grande boucle ${R.boucles[0] || 0} (plafond ${PLAFOND_BOUCLE}) ; aucune écriture dans un autre module ; ${HORS_BOUCLE.length} dossiers hors de toute boucle de dossiers.`
   );
   process.exit(0);
 }
@@ -379,7 +380,7 @@ console.log(
   `${R.modules} modules, ${R.noms} noms au premier niveau (${R.nomsEnDouble.length} en double, ${R.nomsJamaisEmployesAilleurs} jamais employés hors de leur module)`
 );
 console.log(
-  `${R.liens} liens entre modules, dont ${R.liensAuChargement} au chargement (${R.liensAuChargementVersUnModulePlaceApres.length} vers un module placé après)`
+  `${R.liens} liens entre modules, dont ${R.liensAuChargement} au chargement (${R.liensAuChargementDansUneBoucle.length} dans une boucle)`
 );
 console.log(
   `Boucles : ${R.boucles.join(", ") || "aucune"} modules ; ${R.modulesHorsBoucle} modules hors de toute boucle`

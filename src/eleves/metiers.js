@@ -7,18 +7,18 @@
    Accroches : déclare l'action « Métiers de la semaine » de l'assistant (Actions.declarer : attribue la rotation le
      premier jour de classe de la semaine) ; Metiers.renommerEleve et retirerEleve suivent la classe ; une partie
      s'ajoute par declarerPartie, elle ne remplace aucun membre. */
-import { DOSSIER_NOM } from "../coeur/edition.js";
-import { Crochets } from "../coeur/crochets.js";
-import { $, html } from "../coeur/page.js";
-import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { ICONES, svg } from "../coeur/icones.js";
-import { CONSTRUCTION } from "../coeur/construction.js";
-import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
-import { Dialogue } from "../coeur/dialogues.js";
-import { Panneaux } from "../coeur/panneaux.js";
 import { lundiDe } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { CONSTRUCTION } from "../coeur/construction.js";
+import { Crochets } from "../coeur/crochets.js";
+import { Dialogue } from "../coeur/dialogues.js";
+import { DOSSIER_NOM } from "../coeur/edition.js";
+import { ICONES, svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { declarerDonnee, Dossier, Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant, texteDeLaDate } from "../coeur/temps.js";
 import { absents, ecrireJour, eleves, jour } from "./eleves-et-appel.js";
 import {
   cleDeLIcone,

@@ -4,11 +4,11 @@
    Données : rien ne s'enregistre ici : des tables fixes (types d'éléments et leurs réglages de départ, teintes, billets et
      pièces) et des mesures calculées sur les éléments d'une fiche (opération posée, étiquettes, relier, graphique…).
    Accroches : ajoute ses membres à Atelier (declarerPartie). */
-import { esc } from "../coeur/page.js";
-import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
-import { Imagier } from "./imagier.js";
-import { AtelierBanque } from "./banque.js";
 import { Atelier } from "./atelier.js";
+import { AtelierBanque } from "./banque.js";
+import { Imagier } from "./imagier.js";
+import { MONNAIE_IMG } from "../coeur/monnaie-images.js";
+import { esc } from "../coeur/page.js";
 
 Atelier.declarerPartie({
   TYPES: {

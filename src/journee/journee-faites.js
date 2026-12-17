@@ -10,20 +10,20 @@
    Données : écrit le statut des activités par Deroule (section « deroule » des fichiers du jour) ; enregistre le rapport
      du jour dans le dossier « rapports ».
    Accroches : écoute « journee:rendu » (les cases de la journée) ; déclare l'action « rapport » de l'assistant. */
+import { ajouterJours, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
+import { Actions } from "../coeur/actions.js";
+import { Code } from "../coeur/code-protection.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, heureTexte, maintenant, majuscule, plage, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { Store } from "../coeur/stockage.js";
-import { Actions } from "../coeur/actions.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { Code } from "../coeur/code-protection.js";
-import { ajouterJours, dateDuTexte, lundiDe, memeJour } from "../calendrier/calendrier.js";
+import { Store } from "../coeur/stockage.js";
+import { dateTexte, heureTexte, maintenant, majuscule, plage, texteDeLaDate } from "../coeur/temps.js";
 import { jour } from "../eleves/eleves-et-appel.js";
-import { creneaux, planDuJour } from "./edt-modele.js";
 import { Deroule, entreeBilan, etatJournee, STATUTS } from "./deroule.js";
+import { creneaux, planDuJour } from "./edt-modele.js";
 import { hhmm, mdVersHtml, Rapport } from "./rapport.js";
 
 /* la bulle de la case « faite » d'une activité, selon son bilan */

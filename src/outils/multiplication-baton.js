@@ -11,10 +11,10 @@
    Pourquoi ainsi : le bâton montre une table comme des bonds réguliers sur une ligne (la droite graduée des multiples),
      ce que la table de Pythagore ne montre pas ; les cartes cachées en font un jeu de mémoire sans rien écrire.
      Mouvements par coeur/physique.js, comme les autres outils à manipuler. */
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
-import { Physique } from "../coeur/physique.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Physique } from "../coeur/physique.js";
 
 /** Le nombre de bonds sur le bâton (de × 1 à × 10). */
 const NOMBRE_DE_BONDS = 10;
@@ -132,7 +132,7 @@ const BatonDesNombres = {
   dessiner() {
     for (const carte of this.corps.querySelectorAll(".mbCarte")) {
       const rang = +carte.dataset.rang;
-      $(".mbAvant", carte).textContent = rang * this.table;
+      $(".mbAvant", carte).textContent = String(rang * this.table);
       carte.classList.toggle("montree", this.montres.has(rang));
       carte.classList.toggle("designee", this.designe === rang);
     }

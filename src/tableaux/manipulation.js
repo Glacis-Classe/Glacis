@@ -54,10 +54,9 @@
    Pourquoi ainsi : « Faire un paquet » et « Casser » (manipulation-paquets.js), la sélection de zone et « Colorier »
      (manipulation-gestes.js) en sont sortis ; le geste sur un élément (brancherItem, 90 lignes)
      est coupé en prendre, bouger, lâcher. */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
 import { ICONES } from "../coeur/icones.js";
-import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import {
   couleurDuRang,
   COULEURS_BOITES,
@@ -67,6 +66,7 @@ import {
   jeton,
   styleBoites,
 } from "./dizaines.js";
+import { RANGS, rangsActifs, Tableau, ZOOMS_TAB } from "./tableaux.js";
 
 /** Rangs voisins de la manipulation : le rang supérieur (MANIP_SUP) et inférieur (MANIP_INF) de chaque rang. */
 const MANIP_SUP = { u: "d", d: "c", c: "m" },

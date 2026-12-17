@@ -19,7 +19,7 @@ des progressions modifiables, l'impression et l'enregistrement en PDF.
 | Module | Rôle |
 |---|---|
 | `rituel-calcul.js`, `rituel-nombre.js`, `rituel-lecture.js` | trois des six rituels : calcul mental, nombre du jour, lecture flash |
-| `rituel-flash.js`, `rituel-mot.js`, `rituel-presents.js` | Flash Maths, Mot et phrase du jour (et la cursive sur Seyès), Les présents en nombres : des parties de `Rituels` |
+| `rituel-flash.js`, `rituel-mot.js` | Flash Maths, Mot et phrase du jour (et la cursive sur Seyès) : des parties de `Rituels` |
 | `serie-de-cartes.js`, `cartes-des-rituels.js` | la série de cartes (`RitSerie` : tirage, fiche plastifiée, impression) ; les cartes et le chronomètre (`RitCartes`, `RitChrono`) |
 | `procedures-calcul.js`, `procedure-panneau.js` | les procédures de calcul mental par objectif (des données) et leur panneau « Comment je fais ? » au TBI |
 | `rituel-date.js`, `rituel-fluence.js` | des cartes de date et de fluence, reprises par les autres rituels |

@@ -4,11 +4,11 @@
    Données : aucune.
    Accroches : inscrit quatre entrées dans OUTILS (calendrier en 2ᵉ position, horloge, thermomètre, conversion).
    Pourquoi ainsi : ce module ne fait qu'inscrire : chaque outil vit dans son fichier. */
-import { declarerOutils } from "./outils.js";
 import { VueCal } from "../calendrier/calendrier.js";
-import { Horloge } from "./horloge.js";
-import { Thermometre } from "./thermometre.js";
 import { Conversion } from "./conversion.js";
+import { Horloge } from "./horloge.js";
+import { declarerOutils } from "./outils.js";
+import { Thermometre } from "./thermometre.js";
 
 declarerOutils({
   id: "calendrier",

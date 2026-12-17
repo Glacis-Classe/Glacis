@@ -9,19 +9,19 @@
      declarerPartie, comme avant, quand il était écrit dans problemes.js ; cursiveSeyes et analyseHtml servent aussi aux
      widgets de l'Accueil (journee/widgets-francais.js). */
 
-import { $, el, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { vue } from "../coeur/vues.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
+import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { vue } from "../coeur/vues.js";
 import { ecrireJour, jour } from "../eleves/eleves-et-appel.js";
-import { ritPrefs, ritRegler } from "./rituels.js";
-import { RitCommandes } from "./commandes.js";
-import { RIT_SEYES, ritNiveau } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
-import { ritImprimer } from "./garder-imprimer.js";
-import { RitSerie } from "./serie-de-cartes.js";
 import { RitChrono } from "./cartes-des-rituels.js";
+import { RitCommandes } from "./commandes.js";
+import { ritImprimer } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
+import { RIT_SEYES, ritNiveau } from "./rituels-multi-niveaux.js";
+import { ritPrefs, ritRegler } from "./rituels.js";
+import { RitSerie } from "./serie-de-cartes.js";
 
 /* ---------- Mot et phrase du jour : un défi par niveau ---------- */
 /** Le défi du mot du jour, par niveau. */
@@ -111,10 +111,10 @@ Rituels.declarerPartie({
   async afficherMots() {
     await this.ecrireMots();
     const niveau = ritNiveau();
-    [
+    /** @type {Array<[string, Record<string, string>]>} */ ([
       ["#motMot", DEFI_MOT],
       ["#motPhraseBloc", DEFI_PHRASE],
-    ].forEach(([id, defi]) => {
+    ]).forEach(([id, defi]) => {
       const zoneMot = $(id);
       if (zoneMot && !zoneMot.querySelector(".motVide"))
         zoneMot.append(
@@ -148,7 +148,7 @@ Rituels.declarerPartie({
 });
 
 /** Le mot et la phrase du jour (rituel « Mot et phrase du jour », widgets de l'Accueil, séance reprise) : seul point
- *  d'écriture de la section « rituel » du fichier du jour. @param {{mot: string, phrase: string}} r */
+ *  d'écriture de la section « rituel » du fichier du jour. @param {{mot: string, phrase: string}} rituel */
 function ecrireMotDuJour(rituel) {
   ecrireJour({ rituel });
 }
@@ -159,9 +159,9 @@ function ecrireMotDuJour(rituel) {
 /** Un texte en cursive sur la réglure Seyès, mis à la taille de la largeur donnée.
  * @param {string} texte
  * @param {number} largeur
- * @param {number} I hauteur d'un interligne
+ * @param {number} interligne hauteur d'un interligne
  * @param {object} [couleurs] couleurs de la réglure
- * @returns {string} le SVG
+ * @returns {HTMLDivElement} le cadre qui contient le SVG
  */
 function cursiveSeyes(texte, largeur, interligne, couleurs = Rituels.couleursSeyes()) {
   const mesure = (texte, taille) => Ecriture.largeur(texte, taille, taille * 0.48);

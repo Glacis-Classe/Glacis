@@ -5,10 +5,10 @@
    Pourquoi ainsi : les quatre premières aides sont du texte calculé à partir du nombre, sans écran ; elles sont séparées
    de la fenêtre pour se lire (et se tester) une par une. Les représentations réemploient les dessins de la fleur des
    nombres (rituels/) : c'est le seul lien de ce module vers un autre dossier que le socle. */
-import { esc } from "../coeur/page.js";
 import { enLettres, nombreEnLettres } from "../coeur/nombres-en-lettres.js";
-import { NUM_DEC, NUM_RANGS, rangAuSingulier } from "./numeration-noms.js";
+import { esc } from "../coeur/page.js";
 import { dessinDuDe, flrBatons, flrDoigts, flrDroite, flrMateriel, flrMonnaie } from "./fleur-dessins.js";
+import { NUM_DEC, NUM_RANGS, rangAuSingulier } from "./numeration-noms.js";
 
 /** Un nombre écrit avec une espace entre les groupes de trois chiffres (« 12 500 »). */
 const groupes = texte => texte.replace(/\B(?=(\d{3})+(?!\d))/g, " ");

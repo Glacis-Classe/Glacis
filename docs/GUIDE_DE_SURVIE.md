@@ -1,18 +1,15 @@
 # Guide de survie
 
 **C'est la seule porte d'entrée pour qui débute** : lisez ce guide en premier, il renvoie ensuite à tout le reste
-(`README.md`, `LISEZ-MOI.md` et le guide de reprise s'adressent à d'autres lecteurs).
+(`README.md` et `LISEZ-MOI.md` s'adressent à d'autres lecteurs).
 
 **En bref.** Ce qu'il faut savoir faire seul, sans aide : installer les outils, fabriquer la page, vérifier que tout va
 bien, voir ce qui a changé, annuler, et que faire quand quelque chose casse. Une page, en français simple ; les mots
-marqués d'un ↗ sont expliqués dans le [glossaire](GLOSSAIRE.md#mots-du-métier). Écrit le 29 novembre 2026 pour un Mac
-(la classe utilise un PC Windows, mais on développe sur le Mac).
-
-> Les étapes 1 à 3 ont été essayées sur la machine de travail des assistants (Linux), **pas encore sur le Mac** : notez
-> ce qui coince, c'est ainsi qu'on améliore ce guide.
+marqués d'un ↗ sont expliqués dans le [glossaire](GLOSSAIRE.md#mots-du-métier). Les exemples sont donnés pour un Mac ;
+sous Linux, les commandes sont les mêmes. Si une étape coince, notez-le : c'est ainsi qu'on améliore ce guide.
 
 Toutes les commandes se tapent dans le **Terminal** (Applications › Utilitaires › Terminal), dans le dossier du
-dépôt ↗ : `cd` suivi du chemin du dossier, par exemple `cd ~/Documents/Ma-classe`.
+dépôt ↗ : `cd` suivi du chemin du dossier, par exemple `cd ~/Documents/Glacis`.
 
 ## 1. Installer les outils (une fois)
 
@@ -135,11 +132,10 @@ page fabriquée avec des prénoms ne se partage jamais.
 
 | Ce qu'on voit | Que faire |
 |---|---|
-| Une erreur dans Glacis | **Réglages › Mises à jour, à propos › Journal des erreurs** : copier le message. S'il cite `Glacis.html:64840`, taper `python3 build/trouver-module.py 64840` : le module et la ligne en cause ([leçon 2](apprendre/2-diagnostiquer.md)) |
+| Une erreur dans Glacis | **Réglages › Mises à jour, à propos › Journal des erreurs** : copier le message. S'il cite `Glacis.html:35713:6555` (ligne et colonne), taper `python3 build/trouver-module.py 35713:6555` : le module et la ligne en cause ([leçon 2](apprendre/2-diagnostiquer.md)) |
 | `build/verifier.py` échoue | lire l'étape en ✗ et son conseil ; si on ne comprend pas, annuler (§ 5) |
 | Une publication échoue | rien n'est cassé chez les utilisateurs : le site garde sa dernière version réussie. Ne rien forcer ; lire `PUBLICATION.md` § 7 E et § 9 |
 | On ne sait plus où on en est | `git status`, puis `git log --oneline -5` ; tant que rien n'est envoyé, tout peut s'annuler |
 
 Pour aller plus loin, dans cet ordre : le [parcours d'apprentissage](apprendre/LISEZ-MOI.md) (trois leçons avec
-exercices), le [glossaire](GLOSSAIRE.md) quand un mot vous arrête (Git, outils et mots du web), puis le
-guide de reprise (la façon de travailler de l'atelier, à plusieurs).
+exercices), puis le [glossaire](GLOSSAIRE.md) quand un mot vous arrête (Git, outils et mots du web).

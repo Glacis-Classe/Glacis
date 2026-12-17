@@ -6,17 +6,17 @@
    Pourquoi ainsi : un seul objet Numeration, écrit en deux fichiers (numeration.js : réglages, mode Chiffres, aides ;
    ce fichier : mode Matériel) par Numeration.declarerPartie ; Numeration.rendreZone choisit le mode. Mouvements communs :
    coeur/physique.js (chute avec rebond, accueil de la colonne, secousse de refus, retour qui se cale), rien en mode léger. */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
-import { NUM_BLOC, NUM_PLEIN, NUM_RANGS, NUM_UN_BLOC, rangAuSingulier, rangAvecArticle } from "./numeration-noms.js";
-import { dessinBlocs, NUM_COUL } from "./numeration-dessin.js";
 import { Mouv } from "../coeur/animations.js";
-import { Physique } from "../coeur/physique.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { nombreEnLettres } from "../coeur/nombres-en-lettres.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { Numeration } from "./numeration.js";
+import { Physique } from "../coeur/physique.js";
 import { Manipuler } from "./manipuler.js";
+import { dessinBlocs, NUM_COUL } from "./numeration-dessin.js";
+import { NUM_BLOC, NUM_PLEIN, NUM_RANGS, NUM_UN_BLOC, rangAuSingulier, rangAvecArticle } from "./numeration-noms.js";
+import { Numeration } from "./numeration.js";
 
 /* un nombre de blocs au hasard pour une colonne : 1 à 3 dans la plus grande, sinon de quoi faire des échanges
    (5 à 24 unités, 1 à 15 des autres) */
@@ -136,7 +136,7 @@ disabled`
   },
   /* saisie d'un nombre, hasard, collection en vrac, tout grouper */
   /** La capsule du mode Matériel : le nombre à construire, « Placer » (action principale), le hasard, la collection en vrac,
-   *  tout grouper. @param {number[]} C les blocs de chaque colonne */
+   *  tout grouper. @param {number[]} compteurs les blocs de chaque colonne */
   capsuleMateriel(compteurs, nombreColonnes) {
     const bouton = (id, nom, icone, plus = "") =>
       html`<button type="button" class="btnIc" id="${id}" title="${nom}" aria-label="${nom}"${plus}>${html.brut(svg(icone))}</button>`;

@@ -30,11 +30,11 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 
 ## 2. Ce que fait `construire.py`
 
-1. Lit `build/modules.txt` (lignes vides et `#` ignorées) ; **refuse** un module listé mais absent. Lit chaque module
-   JavaScript **sans ses `import` / `export`** (`build/modules_standard.py`, lot 2 de la restructuration) : un seul bloc
-   d'`import` suivi d'une ligne vide, un seul `export { … };` à la fin ; toute autre ligne qui commence par `import` ou
-   `export` **arrête la construction**. Les gardes ci-dessous lisent ce même texte ; le programme de la page, lui, est
-   fabriqué par esbuild (point 3 bis).
+1. Lit `build/modules.txt` (lignes vides et `#` ignorées) ; **refuse** un module listé mais absent. Les gardes
+   ci-dessous lisent le texte de chaque module tel qu'il est écrit ; le programme de la page, lui, est fabriqué par
+   esbuild (point 3 bis). La forme des `import` / `export` (un seul bloc d'`import` suivi d'une ligne vide, un seul
+   `export { … };` à la fin, aucune autre ligne qui commence par `import` ou `export`) est tenue par
+   `npm run verifier:code` (`build/imports.mjs`, `build/modules-standard.mjs`), donc par la garde avant chaque commit.
 2. **Redéfinitions entre modules** (les « couches ») : plus de garde dans la construction. `build/dependances.mjs` refuse
    qu'un module écrive dans un nom, un membre ou un objet d'un autre module (`Objet.methode = function|=>`,
    `Object.assign(Objet, {…})`, `fonctionGlobale = …`), et `eslint.config.js` refuse `X.prototype.m = …` (npm run
@@ -50,6 +50,13 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
    **Garde-fou des repères** (`build/reperes.py`, aussi lançable seul) : chaque cible de visite ou de tutoriel
    doit être `#id`, `@nom` ou `#id [data-x="y"]`, et chaque `@nom` déclaré par une seule ligne `data-tour` de `src/`
    (`@corps.<panneau>` : posé par `Panneaux`) ; sinon la construction **s'arrête**.
+   **Applis intégrées construites** (`build/applis_atelier.py`, aussi lançable seul ; `--forcer` refait tout) : chaque
+   appli de l'atelier (un dossier `atelier-applis/_sources/<id>/` avec son `construire.py`) est construite sur une copie
+   temporaire de l'atelier, mise en forme par Prettier, puis rangée avec sa fiche et son icône dans `dist/applis/<id>/`
+   (ignoré par Git). Une empreinte SHA-256 de l'atelier et des réglages de Prettier (`dist/applis/.empreinte`) évite de
+   tout refaire quand rien n'a changé (≈ 2 s sinon). Une appli qui ne se construit pas arrête la construction en la
+   nommant. Le contrat d'appli s'applique à ces dossiers construits. Sans `atelier-applis/_sources/`, la page se
+   construit sans appli intégrée.
 3. Concatène **tous les `.css`** (dans l'ordre de leurs lignes) dans `/*@@CSS@@*/` et **tous les `.js`** dans
    `/*@@JS@@*/` de `src/index.html`. L'ordre relatif CSS/JS ne compte pas ; l'ordre **au sein** des CSS et au sein des JS compte.
 4. Remplace les marqueurs de `src/index.html` et de `styles/base.css` (fonction `repere`, depuis le 24 novembre 2026) :
@@ -75,7 +82,7 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `horsMetiers` | `eleves/metiers.js` | `horsMetiers` de la configuration |
 | `banqueCP` | `tableaux/banque-images.js` (`BANQUE_CP`) | catalogue de `vendor/banque-cp/` (nom, thème, code) ; l'image (`src`, `data:image/svg+xml;base64,…`, mêmes octets qu'avant) est posée dès la page lue par `BanqueImages.preparer`, depuis le paquet `paquet-banque-cp` |
 | `themesIntegres`, `themesTextures` | `themes/themes-importes.js` | thèmes livrés (générateurs de `themes/` qui définissent `pack_integre` ; aucun depuis le 13 décembre 2026) et leurs images partagées, écrites une seule fois |
-| `applisIntegrees` | `applis/applis.js` | fiche de chaque appli de `src/applis/integrees/` (sans sa page) et le nom de son paquet (`paquet`) ; la page est rangée **compressée** dans le paquet `paquet-appli-<id>`, lue à l'ouverture ou au dépôt de l'appli : mêmes octets une fois déposée dans « Applis/<dossier> » (`tests/applis_integrees.py` compare les empreintes) |
+| `applisIntegrees` | `applis/applis.js` | fiche de chaque appli construite dans `dist/applis/` (sans sa page) et le nom de son paquet (`paquet`) ; la page est rangée **compressée** dans le paquet `paquet-appli-<id>`, lue à l'ouverture ou au dépôt de l'appli : mêmes octets une fois déposée dans « Applis/<dossier> » (`tests/applis_integrees.py` compare les empreintes) |
 | `licences` | `coeur/licences.js` | textes complets des licences (`LICENSE`, `vendor/polices/LICENCE-*.txt`, `vendor/pdfjs/LICENSE`, `vendor/geo/LICENCES.txt`, `vendor/banque-cp/SOURCE.md` : liste `LICENCES` de `build/construire.py`), lus dans Réglages › À propos |
 | `modeleEdtXlsx` | `journee/edt-excel.js` | modèle Excel d'emploi du temps (`vendor/modeles/`) en base64 |
 
@@ -143,23 +150,34 @@ suite** (format « iife ») :
 - **chaque module garde sa portée** : ce qu'il n'exporte pas reste à lui ; **aucun nom n'est visible de la page**, sauf
   l'objet figé `window.Glacis` posé par la **vitrine** (`demarrage/vitrine.js`, écrite par `build/vitrine.py`), par où
   les scénarios et la console atteignent l'application ;
-- **l'ordre d'exécution est vérifié** : esbuild exécute un module après ceux qu'il importe. Cet ordre réel doit être
-  exactement celui de `build/modules.txt`, sinon la fabrication s'arrête et dit les écarts ; `npm run ordre`
-  (`node build/fabriquer.mjs --ordre`) recopie l'ordre réel dans la liste (à relire). Dans une boucle de modules, esbuild
-  entre par le dernier de la boucle dans la liste et exécute les autres en suivant leurs `import`, rangés par
-  `build/imports.mjs` (ceux d'une même boucle par ordre alphabétique : ainsi, la liste et l'ordre réel ne se changent
-  pas l'un l'autre sans fin) ;
-- **une liste qui se voit à l'écran ne dépend pas de l'ordre de chargement** : les outils (`declarerOutils`, rang), les
-  sous-onglets de Préparer (`Preparer.declarerOutil`, rang), les actions de l'assistant (`Actions.declarer`, rang), les
-  sources du dock (ordre des préfixes), les visites guidées (ordre calculé), les abonnés d'une accroche qui dépendent
-  d'un autre (`Crochets.sur(nom, f, {ordre})`) ;
-- options : syntaxe inchangée, textes en UTF-8, rien de réduit ni de retiré (pas d'élagage), commentaires enlevés ; un
-  avertissement d'esbuild arrête la fabrication. À côté de la page, la **carte des sources**
+- **l'ordre d'exécution n'est écrit nulle part, et rien n'en dépend** (depuis le 17 décembre 2026) : esbuild exécute un
+  module après ceux qu'il importe, en suivant l'entrée et les blocs d'`import`, tous rangés par **ordre alphabétique**
+  (`build/modules.txt` pour les modules JavaScript, `build/imports.mjs` pour les blocs). L'ordre est donc le même d'une
+  fabrication à l'autre, mais un `import` ajouté peut le changer : la liste n'est qu'un **inventaire**, et la
+  fabrication refuse seulement une liste JavaScript qui n'est pas rangée (les feuilles de style, elles, gardent l'ordre
+  de la cascade) ;
+- **ce qui protège de l'ordre** : un module qui emploie un nom **au chargement** l'importe, donc son module passe avant
+  (`build/dependances.mjs` refuse un tel emploi dans une boucle de modules, où esbuild ne le garantit pas) ; une
+  **liste qui se voit à l'écran** est rangée par un rang : outils (`declarerOutils`), sous-onglets de Préparer
+  (`Preparer.declarerOutil`), actions de l'assistant (`Actions.declarer`), sources du dock (ordre des préfixes), visites
+  guidées (ordre calculé), tutoriels (`AjouterTutoriel.<partie>`, partie du catalogue), thèmes de la banque de l'Atelier
+  (`AtelierBanque.ORDRE_DES_DOMAINES`), widgets (`Widgets.declarer(type, rang, …)`) ; un **abonné d'accroche** qui
+  dépend d'un autre donne un `ordre` (`Crochets.sur(nom, f, {ordre})`) ; ce qui a besoin de **tous** les modules
+  attend la fin du chargement (grille de l'Accueil : `queueMicrotask`) ou se calcule à la demande (banque de l'Atelier :
+  `Atelier.banque()`) ; un essai de tutoriel attend que son tutoriel soit ajouté (`essaiTutoriel`). Preuve : la page
+  fabriquée dans l'ordre alphabétique de la liste, puis dans l'ordre réel, comparée à l'ancienne (état de
+  `window.Glacis`, plan de la page avant et après « Commencer ») ;
+- options : syntaxe inchangée, textes en UTF-8, rien de retiré (pas d'élagage), commentaires enlevés, programme
+  **réduit** (« minify » : espaces, écritures plus courtes, noms locaux raccourcis ; lot F du plan 6.1, 17 décembre
+  2026 : page 8,7 → 6,6 Mo, Accueil environ 20 % plus vite sur un processeur ralenti quatre fois) ;
+  `python3 build/construire.py --lisible` fabrique une page non réduite, pour lire le programme à l'œil (jamais pour
+  une publication). Un avertissement d'esbuild arrête la fabrication. À côté de la page, la **carte des sources**
   (`dist/Glacis.programme.map`, hors de la page) dit d'où vient chaque position du programme : `tests/carte.py` s'en
-  sert pour la carte des scénarios.
+  sert pour la carte des scénarios, `build/trouver-module.py` pour situer une erreur (ligne et colonne de la page) ;
+  pour une version publiée, refabriquer la page à partir de son étiquette donne la même carte.
 
-`npm run verifier:code` lance aussi `node build/fabriquer.mjs --verifier` (fabrication avec le modèle vide, ordre
-vérifié) et `python3 build/vitrine.py --verifier`.
+`npm run verifier:code` lance aussi `node build/fabriquer.mjs --verifier` (fabrication avec le modèle vide, liste
+rangée vérifiée) et `python3 build/vitrine.py --verifier`.
 
 ## 4. L'application Windows
 
@@ -170,9 +188,9 @@ et [`../tauri/LISEZ-MOI.md`](../tauri/LISEZ-MOI.md).
 ## 5. Ajouter un module
 
 1. Créer `src/<domaine>/<nom>.js` (ou `.css`) avec son **en-tête** (voir Conventions).
-2. L'ajouter à `build/modules.txt` **après** les modules qu'il importe. Si la fabrication refuse l'ordre (esbuild
-   l'exécuterait ailleurs), `npm run ordre` recopie l'ordre réel ; relire le changement. S'il s'inscrit dans une liste
-   qui se voit (outils, sous-onglets, actions), il y donne son **rang** : sa place ne dépend pas de l'ordre de chargement.
+2. L'ajouter à `build/modules.txt` : un `.js` à sa place dans l'**ordre alphabétique** (la fabrication refuse une liste
+   mal rangée), un `.css` à sa place dans la cascade. S'il s'inscrit dans une liste qui se voit (outils, sous-onglets,
+   actions, tutoriels, widgets), il y donne son **rang** : rien ne dépend de l'ordre de chargement.
 3. Ne rien redéfinir d'un autre module (garde-fou) ; s'abonner aux accroches. Écrire ses `import` / `export` :
    `npm run imports` les écrit d'après l'emploi réel des noms (et met à jour les modules qui emploient les siens).
 4. Le décrire dans [`reference/MODULES.md`](reference/MODULES.md) ; `python3 build/verifier.py`.

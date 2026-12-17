@@ -12,10 +12,10 @@
    Couche : socle (coeur/). Emploie verre-liquide.js et apres-geste.js ; employé par les panneaux, les vues et beaucoup d'écrans (Mouv).
    Données : aucune.
    Accroches : écoute « vue:affichee », « panneau:ouvert » et « panneau:fermeture » (en plus de celles d'apres-geste.js). */
+import { ApresGeste } from "./apres-geste.js";
 import { Crochets } from "./crochets.js";
 import { $, el } from "./page.js";
 import { Verre } from "./verre-liquide.js";
-import { ApresGeste } from "./apres-geste.js";
 
 /** Les mouvements communs : reduit() (mouvements réduits demandés), courbes (doux…), changement de vue, ouverture et fermeture des panneaux, pastilles qui glissent. */
 const Mouv = {

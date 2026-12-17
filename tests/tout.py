@@ -48,6 +48,7 @@ TESTS = [
     "modeles_ecriture",
     "outils_preparer",
     "outils_preparer2",
+    "plan_de_classe",
     "resultats",
     "resultats_excel",
     "configuration",

@@ -8,16 +8,16 @@
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
 import { $, html } from "../coeur/page.js";
-import { nombreALaFrancaise, ritColonnes, ritPalier } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
-import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
-import { RitSerie } from "./serie-de-cartes.js";
-import { RIT_CALCULS } from "./progression-banque.js";
-import { ritCarteCalcul, RitProgression, ritSerieCalculs } from "./progression.js";
 import { RitCartes } from "./cartes-des-rituels.js";
-import { RitFluence } from "./rituel-fluence.js";
+import { ritImprimerCartes, RitMemo } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
 import { RitOrganisation } from "./organisation.js";
 import { ProcedurePanneau } from "./procedure-panneau.js";
+import { RIT_CALCULS } from "./progression-banque.js";
+import { ritCarteCalcul, RitProgression, ritSerieCalculs } from "./progression.js";
+import { RitFluence } from "./rituel-fluence.js";
+import { nombreALaFrancaise, ritColonnes, ritPalier } from "./rituels-multi-niveaux.js";
+import { RitSerie } from "./serie-de-cartes.js";
 
 /* ---------- CALCUL MENTAL : 6 à 12 calculs (avec aide, deux de moins, au moins 4), minuteur, lignes de couleurs, plan à
    plastifier (socle commun RitSerie, plus haut) ; les mêmes couleurs dans le widget « Calcul mental » de l'Accueil ---------- */
@@ -73,8 +73,8 @@ const RitCalcul = {
     return ritColonnes(n);
   },
   /* la série est tirée sous la limite des nombres choisie (progression) */
-  preparer(...suite) {
-    return RitProgression.sousLimite(() => this.preparerSerie(...suite));
+  preparer() {
+    return RitProgression.sousLimite(() => this.preparerSerie());
   },
   /** Prépare la série d'opérations de la procédure choisie (gardée en mémoire tant que la clé ne change pas). */
   preparerSerie() {

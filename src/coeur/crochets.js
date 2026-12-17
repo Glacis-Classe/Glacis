@@ -2,9 +2,9 @@
    POINTS D'ACCROCHE
    Un module annonce ce qui vient de se passer (« dossier branché », « vue affichée »…) et les autres
    modules s'y abonnent, au lieu de redéfinir ses fonctions (les « couches » : build/dependances.mjs les refuse).
-   Les abonnés sont appelés dans l'ordre des modules (build/modules.txt, l'ordre où esbuild les exécute), sauf
-   ceux qui demandent un ordre (Crochets.sur(nom, f, {ordre})) : un abonné qui dépend d'un autre le dit, il ne
-   compte pas sur l'ordre de chargement. Une erreur chez un abonné est notée dans le journal des erreurs sans
+   Les abonnés sont appelés dans l'ordre où ils se sont abonnés (l'ordre où esbuild exécute les modules, qui n'est écrit
+   nulle part), sauf ceux qui demandent un ordre (Crochets.sur(nom, f, {ordre})) : un abonné qui dépend d'un autre le
+   dit, il ne compte pas sur l'ordre de chargement. Une erreur chez un abonné est notée dans le journal des erreurs sans
    empêcher les suivants.
 
    Accroches existantes :
@@ -38,8 +38,8 @@ const Crochets = {
   liste: {},
   /** S'abonne à une accroche. @param {string} nom @param {Function} fonction
    *  @param {{ordre?: number}} [o] ordre : les abonnés de plus petit ordre passent d'abord (0 par défaut ; à égalité,
-   *  dans l'ordre où ils se sont abonnés, c'est-à-dire l'ordre des modules). Un abonné qui dépend d'un autre le dit ainsi
-   *  (esbuild exécute les modules dans l'ordre de leurs import, qui n'est pas forcément celui qu'on attend). */
+   *  dans l'ordre où ils se sont abonnés, c'est-à-dire l'ordre de chargement). Un abonné qui dépend d'un autre le dit ainsi
+   *  (esbuild exécute les modules dans l'ordre de leurs import, qui n'est écrit nulle part et peut changer). */
   sur(nom, fonction, { ordre = 0 } = {}) {
     const abonnes = (this.liste[nom] ||= []),
       ordres = (this._ordres[nom] ||= []);

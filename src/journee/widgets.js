@@ -15,18 +15,30 @@
    Données : écrit la section « accueil » des préférences (par Prefs : widgets posés, tailles, places).
    Accroches : émet « accueil:change » ; écoute « vue:affichee » et « metiers:change » (eleves/metiers.js : les métiers
      de la semaine changent, les widgets se redessinent). */
-import { modeRestreint } from "../coeur/edition.js";
+import { Mouv } from "../coeur/animations.js";
 import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
+import { modeRestreint } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
 import { Prefs } from "../coeur/preferences.js";
 import { afficherVue, vue } from "../coeur/vues.js";
-import { Mouv } from "../coeur/animations.js";
-import { Panneaux } from "../coeur/panneaux.js";
+
+/** Ce que le moteur sait de chaque widget : ce que son module déclare (nom, tailles…), plus ce que le moteur y garde.
+ *  @typedef {{rang: number, nom: string, icone: string, description: string, groupe: string,
+ *    tailles: Object<string, CasesDeWidget>,
+ *    defaut: string, carte?: string, creer?: () => HTMLElement, maj?: (force?: boolean) => void,
+ *    _el?: ?HTMLElement, _cle?: string}} DefinitionDeWidget */
+/** Les cases qu'occupe un widget à une taille : [colonnes, lignes]. @typedef {[number, number]} CasesDeWidget */
+/** Où est posé un widget sur la grille (x et y comptent depuis 1). @typedef {{type: string, x: number, y: number,
+ *  taille: string}} PlaceDeWidget */
+/** Un coin de la grille : la case où poser un widget. @typedef {{x: number, y: number}} CaseDeGrille */
 
 const WG_COLS = 4,
   WG_LIGNES = 4;
+/** @type {Object<string, string>} */
 const WG_TAILLES = { petit: "Petit", moyen: "Moyen", grand: "Grand" };
+/** Les groupes de la galerie « Modifier l'accueil » : identifiant → nom. @type {Object<string, string>} */
 const WG_GROUPES = { journee: "La journée", classe: "Outils de la classe" };
 /** La disposition de l'Accueil la première fois : « Maintenant », « Ensuite » et « La journée ». */
 const WG_DEFAUT = [
@@ -36,14 +48,20 @@ const WG_DEFAUT = [
 ];
 /** Le moteur des widgets de l'Accueil : déclarer un widget, l'installer, le dessiner, la grille (places, tailles), la section « accueil » des préférences (ecrireAccueil). */
 const Widgets = {
+  /** @type {Object<string, DefinitionDeWidget>} */
   types: {},
+  /** @type {string[]} */
   ordre: [],
   edition: false,
-  /* def : {nom, icone, description, groupe ("journee" par défaut, ou "classe"), tailles:{petit:[colonnes, lignes]…}, defaut,
-     carte (sélecteur d'une carte existante) ou creer(), maj(force)} */
-  declarer(type, definition) {
-    this.types[type] = { groupe: "journee", ...definition };
-    if (!this.ordre.includes(type)) this.ordre.push(type);
+  /** Déclare un widget : son rang (sa place dans la galerie « Modifier l'accueil » : 110, 120… ; une centaine par
+   *  module), puis nom, icône, description, groupe (« journee » par défaut, ou « classe »), tailles ({petit: [colonnes,
+   *  lignes]…}), taille par défaut, carte (sélecteur d'une carte existante) ou creer(), maj(force). L'ordre des widgets,
+   *  et celui des groupes (rangés d'après leur premier widget), suit les rangs, pas l'ordre où les modules se chargent.
+   *  @param {string} type @param {number} rang
+   *  @param {Omit<DefinitionDeWidget, "rang" | "groupe"> & {groupe?: string}} definition */
+  declarer(type, rang, definition) {
+    this.types[type] = { groupe: "journee", ...definition, rang };
+    this.ordre = Object.keys(this.types).sort((premier, second) => this.types[premier].rang - this.types[second].rang);
   },
   grille() {
     return $("#wgGrille");
@@ -51,6 +69,7 @@ const Widgets = {
   restreint() {
     return !!modeRestreint();
   },
+  /** @param {string} type */
   present(type) {
     return !!document.querySelector(`#wgGrille > .widgetDeGrille[data-type-widget="${type}"]`);
   },
@@ -60,8 +79,11 @@ const Widgets = {
     const brut = Prefs.lire().accueil?.widgets;
     return this.verifier(Array.isArray(brut) ? brut : WG_DEFAUT);
   },
-  /* types connus, une seule fois chacun, tailles permises, dans la grille et sans chevauchement (sinon : première place libre) */
+  /** Types connus, une seule fois chacun, tailles permises, dans la grille et sans chevauchement (sinon : première
+   *  place libre).
+   *  @param {PlaceDeWidget[]} liste @returns {PlaceDeWidget[]} */
   verifier(liste) {
+    /** @type {PlaceDeWidget[]} */
     const acceptes = [];
     for (const w of liste) {
       const definition = this.types[w?.type];
@@ -81,17 +103,20 @@ const Widgets = {
     }
     return this.trier(acceptes);
   },
+  /** @param {PlaceDeWidget[]} liste @returns {PlaceDeWidget[]} */
   trier(liste) {
     return liste.sort((premier, second) => premier.y - second.y || premier.x - second.x);
   },
+  /** Les cases que prend un widget à sa taille. @param {PlaceDeWidget} place @returns {CasesDeWidget} */
   dim(place) {
     return this.types[place.type].tailles[place.taille];
   },
+  /** @param {PlaceDeWidget} place */
   dedans(place) {
     const [w, h] = this.dim(place);
     return place.x >= 1 && place.y >= 1 && place.x + w - 1 <= WG_COLS && place.y + h - 1 <= WG_LIGNES;
   },
-  /** Dit si deux widgets se chevauchent. */
+  /** Dit si deux widgets se chevauchent. @param {PlaceDeWidget} placeA @param {PlaceDeWidget} placeB */
   chevauche(placeA, placeB) {
     const [largeurA, hauteurA] = this.dim(placeA),
       [largeurB, hauteurB] = this.dim(placeB);
@@ -102,8 +127,11 @@ const Widgets = {
       placeB.y < placeA.y + hauteurA
     );
   },
-  /* première place où le widget tient sans recouvrir les autres ; « preferee » est essayée d'abord */
+  /** Première place où le widget tient sans recouvrir les autres ; « preferee » est essayée d'abord.
+   *  @param {PlaceDeWidget[]} liste @param {string} type @param {string} taille @param {CaseDeGrille} [preferee]
+   *  @returns {?CaseDeGrille} */
   placeLibre(liste, type, taille, preferee) {
+    /** @type {CaseDeGrille[]} */
     const essais = preferee ? [preferee] : [];
     for (let y = 1; y <= WG_LIGNES; y++) for (let x = 1; x <= WG_COLS; x++) essais.push({ x, y });
     for (const e of essais) {
@@ -113,10 +141,13 @@ const Widgets = {
     }
     return null;
   },
-  /* poser un widget (déplacé, agrandi ou ajouté) ; ceux qu'il recouvre vont à la place qu'il quitte, sinon à la première place libre */
+  /** Pose un widget (déplacé, agrandi ou ajouté) ; ceux qu'il recouvre vont à la place qu'il quitte, sinon à la
+   *  première place libre.
+   *  @param {PlaceDeWidget[]} liste @param {PlaceDeWidget} place @param {CaseDeGrille} quitte @returns {?PlaceDeWidget[]} */
   poser(liste, place, quitte) {
     if (!this.types[place.type] || !this.dedans(place)) return null;
     const fixes = [place],
+      /** @type {PlaceDeWidget[]} */
       pousses = [];
     for (const autre of liste)
       if (autre.type !== place.type) (this.chevauche(autre, place) ? pousses : fixes).push(autre);
@@ -132,7 +163,8 @@ const Widgets = {
   ecrireAccueil(parties) {
     Prefs.ecrire({ accueil: { ...(Prefs.lire().accueil || {}), ...parties } });
   },
-  /* prefs.accueil garde aussi le contenu de certains widgets (postit) : seule la disposition est remplacée */
+  /** prefs.accueil garde aussi le contenu de certains widgets (postit) : seule la disposition est remplacée.
+   *  @param {PlaceDeWidget[]} liste */
   enregistrer(liste) {
     this.ecrireAccueil({
       version: 1,
@@ -141,15 +173,18 @@ const Widgets = {
   },
 
   /* ----- l'affichage ----- */
+  /** La carte d'un widget : celle de la journée, ou celle que son module fabrique (une seule fois).
+   *  @param {string} type */
   carte(type) {
     const definition = this.types[type];
     if (definition.carte) return $(definition.carte);
-    return (definition._el ||= definition.creer());
+    return (definition._el ||= /** @type {() => HTMLElement} */ (definition.creer)());
   },
-  /* range la carte d'un widget retiré dans la réserve (les cartes de la journée doivent toujours exister) */
+  /** Range la carte d'un widget retiré dans la réserve (les cartes de la journée doivent toujours exister).
+   *  @param {HTMLElement} w */
   ranger(w) {
     const carte = w.firstElementChild?.classList.contains("card") ? w.firstElementChild : null;
-    if (carte) $("#wgReserve").append(carte);
+    if (carte) /** @type {ElementDePage} */ ($("#wgReserve")).append(carte);
     w.remove();
   },
   /** Dessine les widgets de l'accueil. */
@@ -166,7 +201,7 @@ const Widgets = {
       let w = grille.querySelector(`:scope > .widgetDeGrille[data-type-widget="${place.type}"]`);
       if (!w) {
         w = el("div", { class: `widgetDeGrille wg-${place.type}`, "data-type-widget": place.type });
-        w.append(this.carte(place.type));
+        w.append(/** @type {HTMLElement} */ (this.carte(place.type)));
       }
       w.dataset.taille = place.taille;
       w.style.gridArea = `${place.y} / ${place.x} / span ${hauteurCases} / span ${largeurCases}`;
@@ -184,11 +219,12 @@ const Widgets = {
       .forEach(widget => positions.set(widget.dataset.typeWidget, widget.getBoundingClientRect()));
     return positions;
   },
-  /* chaque widget glisse de son ancienne place à la nouvelle ; un nouveau venu apparaît avec un petit élan */
+  /** Chaque widget glisse de son ancienne place à la nouvelle ; un nouveau venu apparaît avec un petit élan.
+   *  @param {Map<string, DOMRect>} avant les places avant le changement (voir « positions ») */
   animer(avant) {
     if (Mouv.reduit()) return;
     this.grille()
-      .querySelectorAll(":scope > .widgetDeGrille")
+      ?.querySelectorAll(":scope > .widgetDeGrille")
       .forEach(widget => {
         const positionAvant = avant.get(widget.dataset.typeWidget),
           positionApres = widget.getBoundingClientRect();
@@ -220,7 +256,8 @@ const Widgets = {
         );
       });
   },
-  /** Change le nombre de colonnes ou de lignes de la grille. */
+  /** Pose une nouvelle disposition : l'enregistre, la dessine, l'anime.
+   *  @param {PlaceDeWidget[]} n la disposition @param {string} [quoi] ce qui a changé (annoncé aux autres modules) */
   changer(n, quoi) {
     const avant = this.positions();
     this.enregistrer(n);
@@ -229,7 +266,7 @@ const Widgets = {
     if (quoi) Crochets.annoncer("accueil:change", quoi);
     this.galerie();
   },
-  /** Refuse un déplacement et affiche pourquoi. */
+  /** Refuse un déplacement et affiche pourquoi. @param {?HTMLElement} w le widget @param {string} texte */
   refuser(w, texte) {
     if (!w) return;
     if (!Mouv.reduit())
@@ -253,11 +290,12 @@ const Widgets = {
   },
 
   /* ----- modifier l'accueil ----- */
-  modifier(actif = !this.edition) {
+  /** Entre dans le mode « Modifier l'accueil » (actif) ou en sort. @param {boolean} actif */
+  modifier(actif) {
     if (actif && this.restreint()) return;
     if (actif && vue !== "journee") afficherVue("journee");
     this.edition = actif;
-    $("#vJournee").classList.toggle("wgEdition", actif);
+    /** @type {ElementDePage} */ ($("#vJournee")).classList.toggle("wgEdition", actif);
     const bouton = $("#wgModifier");
     if (bouton) {
       bouton.setAttribute("aria-pressed", String(actif));
@@ -292,7 +330,7 @@ const Widgets = {
       });
       // le voile : nom, boutons de taille (s'il y en a plusieurs), bouton Retirer
       const tailles = Object.keys(definition.tailles);
-      const taille = nom =>
+      const taille = (/** @type {string} */ nom) =>
         html`<button type="button" data-taille="${nom}"${nom === widget.dataset.taille && html` class="on" aria-pressed="true"`}>${WG_TAILLES[nom]}</button>`;
       const taillesHtml =
         tailles.length > 1 &&
@@ -302,7 +340,7 @@ const Widgets = {
         ${taillesHtml}
         <div class="wgMsg" aria-live="polite"></div>`;
       // gestes : retirer, changer de taille, glisser pour déplacer
-      $(".wgRetirer", voile).onclick = () => this.retirer(widget.dataset.typeWidget);
+      /** @type {ElementDePage} */ ($(".wgRetirer", voile)).onclick = () => this.retirer(widget.dataset.typeWidget);
       voile
         .querySelectorAll("[data-taille]")
         .forEach(bouton => (bouton.onclick = () => this.taille(widget.dataset.typeWidget, bouton.dataset.taille)));
@@ -312,13 +350,13 @@ const Widgets = {
         const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[evenement.key];
         if (dir && evenement.target === voile) {
           evenement.preventDefault();
-          this.deplacer(widget.dataset.typeWidget, ...dir);
+          this.deplacer(widget.dataset.typeWidget, dir[0], dir[1]);
         }
       });
       widget.append(voile);
     });
   },
-  /* au clavier : une case dans la direction de la flèche */
+  /** Au clavier : une case dans la direction de la flèche. @param {string} type @param {number} dx @param {number} dy */
   deplacer(type, dx, dy) {
     const liste = this.disposition(),
       place = liste.find(autre => autre.type === type);
@@ -328,7 +366,7 @@ const Widgets = {
     else this.refuser($(`#wgGrille > .widgetDeGrille[data-type-widget="${type}"]`), "Pas de place de ce côté.");
     $(`#wgGrille > .widgetDeGrille[data-type-widget="${type}"] > .wgVoile`)?.focus();
   },
-  /** Change la taille d'un widget. */
+  /** Change la taille d'un widget. @param {string} type @param {string} taille */
   taille(type, taille) {
     const liste = this.disposition(),
       place = liste.find(autre => autre.type === type);
@@ -348,7 +386,7 @@ const Widgets = {
       );
     this.changer(resultat, "taille");
   },
-  /** Retire un widget de l'accueil. */
+  /** Retire un widget de l'accueil. @param {string} type */
   retirer(type) {
     const w = $(`#wgGrille > .widgetDeGrille[data-type-widget="${type}"]`),
       /** Termine l'animation. */
@@ -368,7 +406,8 @@ const Widgets = {
       ).finished.then(fin, fin);
     } else fin();
   },
-  /* ajouter un widget : sa taille par défaut, sinon une plus petite, à la première place libre */
+  /** Ajoute un widget : sa taille par défaut, sinon une plus petite, à la première place libre.
+   *  @param {string} type @returns {boolean} faux s'il n'y a plus de place (ou s'il est déjà posé) */
   ajouter(type) {
     const definition = this.types[type],
       liste = this.disposition();
@@ -406,12 +445,13 @@ const Widgets = {
     Crochets.annoncer("accueil:change", "defaut");
     this.galerie();
   },
-  /* glisser un widget : il suit le pointeur, une case en pointillés montre où il ira (rouge : impossible) */
+  /** Glisser un widget : il suit le pointeur, une case en pointillés montre où il ira (rouge : impossible).
+   *  @param {HTMLElement} voile la poignée @param {HTMLElement} w le widget */
   brancherGlisser(voile, w) {
     voile.addEventListener("pointerdown", evenement => {
-      if (evenement.button !== 0 || evenement.target.closest("button")) return;
+      if (evenement.button !== 0 || /** @type {Element} */ (evenement.target).closest("button")) return;
       evenement.preventDefault();
-      const grille = this.grille(),
+      const grille = /** @type {ElementDePage} */ (this.grille()),
         rectGrille = grille.getBoundingClientRect(),
         rectWidget = w.getBoundingClientRect(),
         styleGrille = getComputedStyle(grille);
@@ -424,10 +464,12 @@ const Widgets = {
       if (!place) return;
       const [largeurCases, hauteurCases] = this.dim(place);
       let tire = false,
+        /** @type {?CaseDeGrille} */
         cible = null,
         possible = false,
+        /** @type {*} */ // un élément « div », créé au premier mouvement
         fantome = null;
-      /** Suit la souris pendant le glisser. */
+      /** Suit la souris pendant le glisser. @param {PointerEvent} e */
       const bouge = e => {
         const dx = e.clientX - evenement.clientX,
           dy = e.clientY - evenement.clientY;
@@ -505,7 +547,7 @@ const Widgets = {
     if (!barre) return;
     const presents = new Set(this.disposition().map(place => place.type));
     /* la carte d'un type de widget : son nom, son aperçu, « Ajouter » s'il n'est pas déjà posé */
-    const carte = type => {
+    const carte = (/** @type {string} */ type) => {
       const definition = this.types[type],
         estPresent = presents.has(type);
       const ajouter = html`<button type="button" class="btn actionPrincipale" data-ajout="${type}">${html.brut(svg("ajouter"))}<span>Ajouter</span></button>`;
@@ -517,17 +559,17 @@ const Widgets = {
           <small>${tailles}</small></div>
           ${estPresent ? html`<span class="wgGLa">${html.brut(svg("coche"))} Sur l'accueil</span>` : ajouter}</div>`;
     };
-    const groupe = ([nom, titre]) =>
-      html`<h4 class="wgGalT">${titre}</h4><div class="wgGal">${this.ordre.filter(type => this.types[type].groupe === nom).map(carte)}</div>`;
+    const groupe = (/** @type {string} */ nom) =>
+      html`<h4 class="wgGalT">${WG_GROUPES[nom]}</h4><div class="wgGal">${this.ordre.filter(type => this.types[type].groupe === nom).map(carte)}</div>`;
     barre.innerHTML = html`<p class="wgGalAide">Un clic sur « Ajouter » pose le widget à la première place libre. Glissez-le ensuite où vous voulez.</p>
-      ${Object.entries(WG_GROUPES).map(groupe)}
+      ${[...new Set(this.ordre.map(type => this.types[type].groupe))].map(groupe)}
       <p class="wgGalMsg" aria-live="polite"></p>`;
     // « Ajouter » pose le widget ; sans place libre, un message le dit
     barre.querySelectorAll("[data-ajout]").forEach(
       element =>
         (element.onclick = () => {
-          if (!this.ajouter(element.dataset.ajout))
-            $(".wgGalMsg", barre).textContent =
+          if (!this.ajouter(/** @type {string} */ (element.dataset.ajout)))
+            /** @type {ElementDePage} */ ($(".wgGalMsg", barre)).textContent =
               "Plus de place sur l'accueil : réduisez ou retirez un widget, puis recommencez.";
         })
     );
@@ -547,7 +589,7 @@ const Widgets = {
       },
       html`${html.brut(svg("grille"))}<span>Modifier l'accueil</span>`
     );
-    fenetre.onclick = () => this.modifier();
+    fenetre.onclick = () => this.modifier(!this.edition);
     const barre = el(
       "div",
       { class: "wgBarre", id: "wgBarre", role: "toolbar", "aria-label": "Modifier l'accueil" },
@@ -556,15 +598,15 @@ const Widgets = {
 ${html.brut(svg("annuler"))}<span>Disposition de départ</span></button>
        <button type="button" class="btn actionPrincipale" id="wgFini">${html.brut(svg("coche"))}<span>Terminé</span></button>`
     );
-    $("#wgAjouter", barre).onclick = () => this.ouvrirGalerie();
-    $("#wgDefaut", barre).onclick = () => this.reinitialiser();
-    $("#wgFini", barre).onclick = () => this.modifier(false);
+    /** @type {ElementDePage} */ ($("#wgAjouter", barre)).onclick = () => this.ouvrirGalerie();
+    /** @type {ElementDePage} */ ($("#wgDefaut", barre)).onclick = () => this.reinitialiser();
+    /** @type {ElementDePage} */ ($("#wgFini", barre)).onclick = () => this.modifier(false);
     ecran.append(fenetre, barre);
     this.dessiner();
   },
 };
 /* quitter l'Accueil, ou Échap, termine la modification */
-Crochets.sur("vue:affichee", nomVue => {
+Crochets.sur("vue:affichee", (/** @type {string} */ nomVue) => {
   if (nomVue !== "journee" && Widgets.edition) Widgets.modifier(false);
   if (nomVue === "journee") Widgets.dessiner();
 });

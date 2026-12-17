@@ -10,16 +10,16 @@
      (rendu.js : TRANSITION_DEFAUT, delaiValidation, oublierDessinJournee), le calendrier et le socle.
    Données : écrit la section « transition » des préférences (par Prefs) ; l'alternance A/B par EdtDonnees.ecrireEdt.
    Accroches : écoute « edt:change » (la section se redessine si les Réglages sont ouverts). */
-import { Crochets } from "../coeur/crochets.js";
-import { $, html } from "../coeur/page.js";
-import { maintenant } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
 import { Calendrier } from "../calendrier/calendrier.js";
-import { EdtDonnees, semaineAB } from "./edt-modele.js";
+import { Crochets } from "../coeur/crochets.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { maintenant } from "../coeur/temps.js";
 import { EDT_XLSX, EdtXlsx } from "./edt-excel.js";
+import { EdtDonnees, semaineAB } from "./edt-modele.js";
 import { delaiValidation, oublierDessinJournee, TRANSITION_DEFAUT } from "./rendu.js";
 
 /* d'où vient l'emploi du temps : le dernier import, ou le fichier Excel autrefois relu tout seul */

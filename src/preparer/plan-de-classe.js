@@ -8,12 +8,12 @@
    Couche : fonctions (preparer/) ; outil de Préparer (Preparer.declarerOutil) ; emploie les élèves (eleves()).
    Données : propriétaire de preparer/plans-de-classe.json (Store « plans », declarerDonnee).
    Accroches : aucune. */
-import { $, el, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { ConversionNoms } from "../coeur/conversion-noms.js";
-import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { declarerDonnee, Store } from "../coeur/stockage.js";
 import { vue } from "../coeur/vues.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
@@ -307,7 +307,8 @@ const Plan = {
     if (type === "doubles") grille("double", Math.ceil(n / 2), 60, 75);
     else if (type === "simples") grille("simple", n, 45, 65);
     else if (type === "ilots") grille("ilot4", Math.ceil(n / 4), 110, 100, 230);
-    else if (type === "evaluation") grille("simple", n, 90, 85, 190);
+    // évaluation : six colonnes, jusqu'à 24 élèves tiennent dans la salle de 9 m × 7 m
+    else if (type === "evaluation") grille("simple", n, 60, 85, 190);
     else if (type === "u") {
       const nombre = Math.ceil(n / 2),
         cote = Math.max(1, Math.floor(nombre / 3)),
@@ -597,28 +598,30 @@ data-a="sup">${html.brut(svg("fermer"))} Supprimer</button>`;
         if (n) this.tirerEleve(evenement, n, { meuble: meuble.id, i: +groupe.dataset.placePlan });
       })
     );
-    // raccourcis clavier, posés une seule fois : R tourne le meuble choisi, Suppr le retire (outil Plan, mode meubles, hors champ de saisie)
+    // raccourcis clavier, posés une seule fois ; l'écoute passe avant celle des raccourcis généraux (R ouvre les Rituels)
     if (!this._clav) {
       this._clav = true;
-      document.addEventListener("keydown", evenement => {
-        if (
-          vue !== "prep" ||
-          Preparer.outil !== "plan" ||
-          this.mode !== "meubles" ||
-          !this.meubleChoisi ||
-          evenement.target.matches("input,textarea,select")
-        )
-          return;
-        if (evenement.key === "r" || evenement.key === "R") {
-          evenement.preventDefault();
-          this.action("rot");
-        }
-        if (evenement.key === "Delete") {
-          evenement.preventDefault();
-          this.action("sup");
-        }
-      });
+      document.addEventListener("keydown", evenement => this.touche(evenement), true);
     }
+  },
+  /** R tourne le meuble choisi, Suppr le retire (outil Plan, mode meubles, hors champ de saisie et sans Ctrl, Alt ni
+   *  Méta) ; la touche prise n'arrive pas aux raccourcis généraux. @param {KeyboardEvent} evenement */
+  touche(evenement) {
+    const avecModificateur = evenement.ctrlKey || evenement.metaKey || evenement.altKey;
+    const commande = new Map([
+      ["r", "rot"],
+      ["delete", "sup"],
+    ]).get(evenement.key.toLowerCase());
+    if (!commande || avecModificateur || vue !== "prep" || Preparer.outil !== "plan") return;
+    if (
+      this.mode !== "meubles" ||
+      !this.meubleChoisi ||
+      /** @type {Element} */ (evenement.target).matches("input,textarea,select")
+    )
+      return;
+    evenement.preventDefault();
+    evenement.stopPropagation();
+    this.action(commande);
   },
   /** Convertit un point de l'écran en point du dessin. */
   pointDuSvg(elementSvg, evenement) {

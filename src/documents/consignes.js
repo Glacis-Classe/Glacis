@@ -7,6 +7,7 @@
      journee/cours-double.js (Autonomie.etapes, Autonomie.picto), que documents/ devait alors importer. */
 import { texteDeRecherche } from "../coeur/temps.js";
 
+/** Les motifs de mots et le pictogramme de chacun. @type {[RegExp, string][]} */
 const PICTOS = [
   [/lire|lecture|livre|album|texte/, "livre"],
   [/ecri|copi|dictee|recopi/, "crayon"],
@@ -34,7 +35,7 @@ function etapesConsigne(texte) {
  *  @param {string} texte la consigne @returns {string} le nom d'une icône (svg) */
 function pictoConsigne(texte) {
   const n = texteDeRecherche(texte);
-  return (PICTOS.find(([motif]) => motif.test(n)) || [, "etoile"])[1];
+  return PICTOS.find(([motif]) => motif.test(n))?.[1] ?? "etoile";
 }
 
 export { etapesConsigne, pictoConsigne };

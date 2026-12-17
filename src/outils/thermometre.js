@@ -3,11 +3,11 @@
    Données : lit et écrit la section « thermo » des préférences (dont la valeur).
    Accroches : affiché par outils-permanents.js (entrée « thermometre » de OUTILS) ; température dite en lettres par
      coeur/nombres-en-lettres.js. */
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { enLettres } from "../coeur/nombres-en-lettres.js";
+import { $, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
 
 const THERMO_PRESETS = {
   classe: { nom: "De 0 à 40 °C", min: 0, max: 40, pas: 1 },
@@ -153,7 +153,7 @@ repères (eau, corps)</label>`;
     const corps = this.corps;
     if (!corps?.isConnected) return;
     const preferences = this.prefs();
-    corps.innerHTML = this.contenuHtml(preferences);
+    corps.innerHTML = this.contenuHtml();
     Panneaux.capsule(this.fenetre, this.capsuleHtml(preferences));
     this.brancherBoutons(this.fenetre);
     this.brancherGeste(corps);

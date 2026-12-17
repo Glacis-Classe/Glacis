@@ -2,7 +2,9 @@
 exécuter de code dans Glacis. Dans les deux éditions, à 1366 × 768 :
 - Word (.docx) : couleur, surlignage, fusion de cellules et taille piégés n'injectent rien ; les vraies valeurs passent
   (couleur hexadécimale, surlignage de Word, fusion, taille) ; une balise cachée dans une entité XML reste du texte et
-  une entité qui se démultiplie n'est pas déployée ;
+  une entité qui se démultiplie n'est pas déployée ; un document sans corps est refusé par un message clair, et une
+  « bombe » (65 Mo qui pèsent moins d'un Mo compressés) est arrêtée à la limite de lecture des archives ;
+- Excel (.xlsx) : des feuilles nommées « __proto__ » ou « constructor » restent des feuilles ;
 - tableau (séance, .tableau.json) : image, largeur, dessin, type, nom de réglage, réglage piégés → fichier refusé,
   réglages du tableau inchangés ; une séance riche fabriquée par l'appli (textes avec < > " ', bulle, étiquette,
   image, flèche, modèle d'écriture, texte de la Lecture) est acceptée telle quelle et ses textes restent du texte ;
@@ -61,6 +63,21 @@ def docx_avec_entites():
 
 
 DOCX_ENTITES = docx_avec_entites()
+
+
+def docx_brut(document_xml):
+    """Fabrique un fichier Word (encodé en base64, compressé comme ceux de Word) dont word/document.xml est le texte donné."""
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", document_xml)
+    return base64.b64encode(tampon.getvalue()).decode()
+
+
+# un document sans corps (w:body), et une « bombe » : 65 Mo d'espaces, qui pèsent moins d'un Mo une fois compressés
+DOCX_SANS_CORPS = docx_brut(f'<?xml version="1.0"?><w:document {ESPACE_DE_NOMS_WORD}></w:document>')
+DOCX_BOMBE = docx_brut(
+    f'<?xml version="1.0"?><w:document {ESPACE_DE_NOMS_WORD}><w:body>' + " " * (65 << 20) + "</w:body></w:document>"
+)
 
 
 JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=="
@@ -198,6 +215,43 @@ async def controler_word_sans_injection(nom, page):
             f"{nom} tableau piégé « {cle} » : réglages changés"
         )
         assert await piege(page) == 0, f"{nom} tableau piégé « {cle} » : code exécuté"
+
+
+def xlsx_noms_pieges():
+    """Un classeur (encodé en base64) dont les feuilles s'appellent « __proto__ » et « constructor », une case chacune."""
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "xl/workbook.xml",
+            '<workbook><sheets><sheet name="__proto__"/><sheet name="constructor"/></sheets></workbook>',
+        )
+        for rang, valeur in ((1, "a"), (2, "b")):
+            archive.writestr(
+                f"xl/worksheets/sheet{rang}.xml",
+                f'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>{valeur}</t></is></c></row></sheetData></worksheet>',
+            )
+    return base64.b64encode(tampon.getvalue()).decode()
+
+
+XLSX_NOMS_PIEGES = xlsx_noms_pieges()
+
+
+async def controler_word_abime(nom, page):
+    """Word abîmé ou piégé : refusé par un message clair (pas d'erreur technique), la bombe arrêtée à la limite ; un
+    classeur Excel aux noms de feuilles piégés est lu tel quel."""
+    lire = """async b64 => { try { await docxHtml(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer); return 'lu'; }
+      catch (e) { return e.message; } }"""
+    message = await page.evaluate(lire, DOCX_SANS_CORPS)
+    assert message == "document Word illisible", f"{nom} Word sans corps : {message}"
+    message = await page.evaluate(lire, DOCX_BOMBE)
+    assert message == "fichier trop gros une fois décompressé : il n'est pas lu", f"{nom} Word « bombe » : {message}"
+    # Excel : des noms de feuilles piégés restent des noms de feuilles (aucun prototype touché)
+    feuilles = await page.evaluate(
+        """async b64 => { const f = await lireXlsx(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer);
+      return Object.keys(f).map(cle => [cle, Object.hasOwn(f, cle) ? f[cle][0][0] : null]); }""",
+        XLSX_NOMS_PIEGES,
+    )
+    assert feuilles == [["__proto__", "a"], ["constructor", "b"]], f"{nom} Excel aux noms piégés : {feuilles}"
 
 
 async def controler_seance_riche_acceptee(nom, page):
@@ -359,6 +413,7 @@ async def verifier(navigateur, nom, dossier):
     contexte, page, erreurs = await demarrer(navigateur, nom, dossier)
 
     await controler_word_sans_injection(nom, page)
+    await controler_word_abime(nom, page)
     await controler_seance_riche_acceptee(nom, page)
     await controler_images_et_vignettes_piegees(nom, page)
     await controler_titre_de_fenetre_piege(nom, page)

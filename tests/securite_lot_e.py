@@ -135,12 +135,12 @@ async def verifier_atelier(page):
     verifier(lue["x"] == 0 and lue["meme"] and not lue["piege"], f"Mes fiches contrôlées : {lue}")
 
     # aucune fiche de la banque n'est changée par le contrôle
-    changees = await page.evaluate("""() => Atelier.BANQUE.filter(b => {
+    changees = await page.evaluate("""() => Atelier.banque().filter(b => {
           const fiche = { nom: b.id, format: b.fmt, pages: b.fabriquer() };
           return JSON.stringify(Atelier.fichePropre(structuredClone(fiche))) !== JSON.stringify(fiche);
         }).map(b => b.id + ' ' + b.fmt)""")
     verifier(not changees, f"fiches de la banque changées : {changees[:5]}")
-    nombre = await page.evaluate("Atelier.BANQUE.length")
+    nombre = await page.evaluate("Atelier.banque().length")
     print(f"Atelier : fiche piégée nettoyée ; {nombre} fiches de la banque inchangées", flush=True)
 
 

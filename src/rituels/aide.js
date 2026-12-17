@@ -15,6 +15,7 @@ const CARTES = [
   { sur: ".rituelCartesGrille", texte: "Touche une carte pour retourner sa réponse." },
   { sur: "#rcSuiv", texte: "La réponse suivante : Espace ou la flèche droite. La flèche gauche cache la dernière." },
 ];
+/** Les bulles d'aide de chaque rituel. @type {Record<string, {sur: string, texte: string}[]>} */
 const BULLES = {
   calcul: [...COMMUN, ...CARTES],
   nombre: [
@@ -65,7 +66,7 @@ const BULLES = {
 
 /** Les bulles d'aide de l'onglet affiché.
  *  @param {string} onglet identifiant du rituel (calcul, flash, nombre, lecture, mot, pb)
- *  @param {string} [vue] « fleur » pour la fleur de l'onglet « nombre »
+ *  @param {string} [vue] vaut « fleur » pour la fleur de l'onglet « nombre »
  *  @returns {{sur: string, texte: string}[]} */
 function bullesRituel(onglet, vue) {
   return BULLES[onglet === "nombre" && vue === "fleur" ? "fleur" : onglet] || COMMUN;

@@ -5,11 +5,11 @@
    Accroches : aucune.
    Pourquoi ainsi : le formulaire est la plus grosse partie du plan de classe ; à part, chaque fichier reste lisible. */
 
-import { $, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
 import { Dialogue } from "../coeur/dialogues.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, html } from "../coeur/page.js";
+import { Store } from "../coeur/stockage.js";
 import { A4 } from "../documents/fiche-a4.js";
 import { eleves } from "../eleves/eleves-et-appel.js";
 import { PL_MEUBLES, PL_REGLES, PL_ZONES, Plan } from "./plan-de-classe.js";

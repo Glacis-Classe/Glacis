@@ -10,13 +10,13 @@
    Couche : fonctions (journee/), widgets. Emploie le moteur (widgets.js), le calendrier et le socle.
    Données : aucune qui lui soit propre (les réglages des widgets : section « accueil », par Widgets).
    Accroches : se déclare auprès du moteur (Widgets.declarer) ; écoute « journee:rendu ». */
+import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { Crochets } from "../coeur/crochets.js";
 import { $, el, html } from "../coeur/page.js";
 import { JOURS, maintenant, majuscule, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { ajouterJours, Calendrier } from "../calendrier/calendrier.js";
 import { Widgets } from "./widgets.js";
 
-Widgets.declarer("maintenant", {
+Widgets.declarer("maintenant", 110, {
   nom: "En ce moment",
   icone: "eclair",
   carte: "#now",
@@ -25,7 +25,7 @@ Widgets.declarer("maintenant", {
     "L'activité en cours : horaire, temps restant, contenu préparé ou fiche de préparation (phase en cours, consigne), Précédente et Suivante.",
   tailles: { petit: [2, 1], moyen: [2, 2], grand: [2, 3] },
 });
-Widgets.declarer("ensuite", {
+Widgets.declarer("ensuite", 120, {
   nom: "Ensuite",
   icone: "suivant",
   carte: "#carteSuivante",
@@ -33,7 +33,7 @@ Widgets.declarer("ensuite", {
   description: "L'activité suivante, son horaire et le matériel à sortir, pour préparer la transition.",
   tailles: { petit: [1, 1], moyen: [2, 1] },
 });
-Widgets.declarer("journee", {
+Widgets.declarer("journee", 130, {
   nom: "Journée",
   icone: "cahierJ",
   carte: "#friseJournee",
@@ -76,10 +76,10 @@ const WidgetHorloge = {
     this.cadran(carte);
     return carte;
   },
-  /** Dessine le cadran de l'horloge. */
+  /** Dessine le cadran de l'horloge. @param {HTMLElement} carte */
   cadran(carte) {
     const rayon = 100,
-      point = (angle, distance) =>
+      point = (/** @type {number} */ angle, /** @type {number} */ distance) =>
         [Math.sin((angle * Math.PI) / 180) * distance, -Math.cos((angle * Math.PI) / 180) * distance].map(valeur =>
           valeur.toFixed(2)
         );
@@ -97,9 +97,9 @@ const WidgetHorloge = {
       dessin.push(html`<text x="${x}" y="${y}" class="chiffreHorloge gros">${k}</text>`);
     }
     dessin.push(html`<g class="wgAig"></g><circle r="5.5" class="hzCtr"/>`);
-    $("svg", carte).innerHTML = html`${dessin}`;
+    /** @type {ElementDePage} */ ($("svg", carte)).innerHTML = html`${dessin}`;
   },
-  /** Met à jour l'horloge. */
+  /** Met à jour l'horloge. @param {boolean} [force] */
   maj(force) {
     const carte = Widgets.types.horloge._el;
     if (!carte?.isConnected) return;
@@ -109,18 +109,18 @@ const WidgetHorloge = {
     if (!force && minutes === this.minute) return;
     this.minute = minutes;
     const rayon = 100,
-      point = (angle, distance) =>
+      point = (/** @type {number} */ angle, /** @type {number} */ distance) =>
         [Math.sin((angle * Math.PI) / 180) * distance, -Math.cos((angle * Math.PI) / 180) * distance].map(valeur =>
           valeur.toFixed(2)
         );
     const [heureX, heureY] = point((h % 12) * 30 + minutes * 0.5, rayon * 0.52),
       [minuteX, minuteY] = point(minutes * 6, rayon * 0.82);
-    $(".wgAig", carte).innerHTML =
+    /** @type {ElementDePage} */ ($(".wgAig", carte)).innerHTML =
       html`<line x1="0" y1="0" x2="${heureX}" y2="${heureY}" class="aiguilleHeures"/><line x1="0" y1="0" x2="${minuteX}" y2="${minuteY}" class="aiguilleMinutes"/>`;
     carte.setAttribute("aria-label", `Horloge : ${h} h ${String(minutes).padStart(2, "0")}`);
   },
 };
-Widgets.declarer("horloge", {
+Widgets.declarer("horloge", 140, {
   nom: "Horloge",
   icone: "horlogeP",
   defaut: "petit",
@@ -136,7 +136,7 @@ const WidgetDate = {
   creer() {
     return el("div", { class: "card wgCarte wgDate" });
   },
-  /** Met à jour le widget de la date. */
+  /** Met à jour le widget de la date. @param {boolean} [force] */
   maj(force) {
     const carte = Widgets.types.date._el;
     if (!carte?.isConnected) return;
@@ -147,14 +147,14 @@ const WidgetDate = {
     const hier = ajouterJours(date, -1),
       demain = ajouterJours(date, 1),
       tags = Calendrier.tags(date);
-    const etiquettes = tags.map(tag => Calendrier.tagHtml(tag));
+    const etiquettes = tags.map((/** @type {*} */ tag) => Calendrier.tagHtml(tag));
     carte.innerHTML = html`<div class="wgDNum">${date.getDate() === 1 ? html`1<sup>er</sup>` : date.getDate()}</div>
       <div class="wgDTx"><div class="wgDJour">${majuscule(JOURS[date.getDay()])}</div><div class="wgDMois">${MOIS[date.getMonth()]} ${date.getFullYear()}</div>
         <div class="wgDAutour">Hier : ${JOURS[hier.getDay()]} · Demain : ${JOURS[demain.getDay()]}</div>
         ${tags.length ? html`<div class="wgDTags">${etiquettes}</div>` : ""}</div>`;
   },
 };
-Widgets.declarer("date", {
+Widgets.declarer("date", 150, {
   nom: "Date",
   icone: "calendrier",
   defaut: "moyen",

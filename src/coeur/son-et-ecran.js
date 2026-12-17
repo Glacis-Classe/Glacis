@@ -3,8 +3,8 @@
    Couche : socle (coeur/). Emploie appli-bureau.js et application.js ; employé par le minuteur, les rituels, les raccourcis, la recherche et le démarrage.
    Données : aucune.
    Accroches : écoute « fullscreenchange » (le bouton du dock s'allume en plein écran). */
-import { demarre } from "./application.js";
 import { AppliBureau } from "./appli-bureau.js";
+import { demarre } from "./application.js";
 
 /** @type {?AudioContext} */
 let audioCtx = null;
@@ -35,7 +35,7 @@ function son(notes) {
     // son impossible (pas de carte son, navigateur qui le refuse avant un geste) : la classe continue sans bip
   }
 }
-/** Les notes de fin du minuteur. */
+/** Les notes de fin du minuteur. @type {Array<[number, number, number, number?]>} */
 const SON_FIN = [
   [523, 0, 0.6],
   [659, 0.25, 0.6],
@@ -44,7 +44,7 @@ const SON_FIN = [
   [659, 1.65, 0.6],
   [784, 1.9, 1.2],
 ];
-/** La note d'alerte (une seule). */
+/** La note d'alerte (une seule). @type {Array<[number, number, number, number?]>} */
 const SON_ALERTE = [[880, 0, 0.35, 0.15]];
 
 /* ---------- Écran toujours allumé ---------- */

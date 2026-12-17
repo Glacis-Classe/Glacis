@@ -12,25 +12,26 @@
      l'assistant.
    Pourquoi ainsi : joindre (Ressources) est un geste de Préparer (preparer/ressources.js) et la lecture des fichiers
      Word est dans documents/word-html.js. */
-import { Crochets } from "../coeur/crochets.js";
-import { $, el, html } from "../coeur/page.js";
-import { maintenant } from "../coeur/temps.js";
-import { svg } from "../coeur/icones.js";
 import { Actions } from "../coeur/actions.js";
-import { afficherVue, montrerJournee, vue } from "../coeur/vues.js";
-import { docxHtml } from "../documents/word-html.js";
-import { etapesConsigne, pictoConsigne } from "../documents/consignes.js";
+import { Crochets } from "../coeur/crochets.js";
+import { svg } from "../coeur/icones.js";
 import { ouvrirFenetre } from "../coeur/liens-barre.js";
 import { Navigation } from "../coeur/navigation.js";
-import { Minuteur } from "../outils/minuteur.js";
-import { coursDouble } from "../eleves/eleves-et-appel.js";
+import { $, el, html } from "../coeur/page.js";
+import { maintenant } from "../coeur/temps.js";
+import { afficherVue, montrerJournee, vue } from "../coeur/vues.js";
+import { etapesConsigne, pictoConsigne } from "../documents/consignes.js";
 import { lireFichierClasse, Pdf } from "../documents/documents.js";
 import { FenDoc } from "../documents/fenetre-document.js";
-import { autresNiveaux, enMemeTemps } from "./edt-modele.js";
+import { docxHtml } from "../documents/word-html.js";
+import { coursDouble } from "../eleves/eleves-et-appel.js";
 import { etatJournee } from "./deroule.js";
+import { autresNiveaux, enMemeTemps } from "./edt-modele.js";
 import { SeancesLiees } from "./seances-liees.js";
+import { Minuteur } from "../outils/minuteur.js";
 
 /** les pictogrammes des documents joints : dessinés, comme le reste de l'appli (11 novembre 2026 : plus d'émojis) */
+/** @type {Object<string, string>} */
 const RESS_IC = { consignes: svg("liste"), doc: svg("fichier"), site: svg("globe") };
 /** pictogramme d'une pièce jointe ; une séance liée prend celui du tableau ou des rituels (journee/seances-liees.js) */
 const iconeDeRessourceHtml = ressource => {
@@ -54,7 +55,7 @@ const Visu = {
   /* les fiches de préparation (preparer/fiches-preparation.js) s'inscrivent ici : titre d'une fiche jointe, l'ouvrir en
      fenêtre (ce module n'importe pas Préparer) */
   fiches: null,
-  /** Les fiches de préparation s'inscrivent. @param {{trouver: function(string): ?object, ouvrirFenetre: function(string): void}} f */
+  /** Les fiches de préparation s'inscrivent. @param {{trouver: function(string): ?object, ouvrirFenetre: function(string): void}} fonction */
   declarerFiches(fonction) {
     this.fiches = fonction;
   },
@@ -164,7 +165,7 @@ const Visu = {
       if (/\.pdf$/i.test(ressource.nom)) return this.pdf(zone, await fichier.arrayBuffer(), zoom);
       if (/\.docx$/i.test(ressource.nom)) {
         if (zoom) {
-          $(".vzWord", zone)?.style.setProperty("--vz", this.z);
+          $(".vzWord", zone)?.style.setProperty("--vz", String(this.z));
           return;
         }
         const documentHtml = await docxHtml(await fichier.arrayBuffer());

@@ -4,6 +4,7 @@
    Données : aucune.
    Accroches : aucune. */
 
+/** Les bulles d'aide de chaque vue de Résultats. @type {Record<string, {sur: string, texte: string}[]>} */
 const BULLES = {
   saisie: [
     {

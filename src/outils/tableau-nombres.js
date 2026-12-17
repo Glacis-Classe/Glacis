@@ -21,15 +21,15 @@
      cale sur une case (aimanter). Par défaut elle CACHE ses cinq nombres, à retrouver avec +1, −1, +10, −10 ; un appui
      la soulève (les nombres et leurs écarts apparaissent) ; « Ne voir que la croix » inverse : le reste du tableau
      est caché. Un clic sur une case y amène la croix. Rien ne bouge en mode léger ou avec « réduire les animations ». */
-import { $, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { Mouv } from "../coeur/animations.js";
-import { Physique } from "../coeur/physique.js";
-import { Panneaux } from "../coeur/panneaux.js";
-import { declarerOutils } from "./outils.js";
 import { Fenetres } from "../coeur/fenetres.js";
+import { svg } from "../coeur/icones.js";
+import { $, html } from "../coeur/page.js";
+import { Panneaux } from "../coeur/panneaux.js";
+import { Physique } from "../coeur/physique.js";
+import { Prefs } from "../coeur/preferences.js";
 import { Manipuler } from "./manipuler.js";
+import { declarerOutils } from "./outils.js";
 
 const TN_COULEURS = [
   ["#ffd84d", "jaune"],
@@ -319,7 +319,7 @@ croix</button>
       { debut } = this.prefs();
     const unites = Array.from({ length: 10 }, (_, k) => (debut + k) % 10);
     // la grille : en-têtes de colonnes (chiffre des unités), puis chaque ligne avec son en-tête
-    grille.style.setProperty("--lig", rangees.length);
+    grille.style.setProperty("--lig", String(rangees.length));
     grille.innerHTML = html`<button class="tableauNombresEntete tnCoin" title="Tout montrer" aria-label="Tout montrer" data-tout>${html.brut(svg("oeil", "iconeSvg"))}</button>${unites.map(
       (chiffre, indice) =>
         html`<button class="tableauNombresEntete" data-col="${indice}" title="Cacher ou montrer la colonne des nombres terminés par ${chiffre}">${chiffre}</button>`
@@ -494,7 +494,7 @@ croix</button>
   vague() {
     Physique.vague(this.corps.querySelectorAll("#tableauNombresGrille .tableauNombresCase[data-nombre-case]"), {
       forme: "gonfle",
-      retard: cellule => {
+      retard: /** @param {HTMLElement} cellule */ cellule => {
         const position = this.pos(+cellule.dataset.nombreCase);
         return (position.rangee + position.colonne) * 26;
       },
@@ -557,7 +557,7 @@ croix</button>
     });
   },
   /* dessine la croix : cinq blocs posés sur les cinq cases ; depuis = {dx, dy} : elle arrive en ressort de ce décalage */
-  placerCroix({ depuis } = {}) {
+  placerCroix({ depuis } = /** @type {{ depuis?: { dx: number, dy: number } }} */ ({})) {
     const zoneCroix = $("#tableauNombresCroixZone", this.corps);
     if (!zoneCroix) return;
     const n = this.mode === "croix" ? this.croixN() : null;
@@ -580,7 +580,7 @@ croix</button>
         style="left:${cadre.left - cadreZone.left}px;top:${cadre.top - cadreZone.top}px;width:${cadre.width}px;height:${cadre.height}px">${levee && texte ? html`<i>${texte}</i>` : ""}</div>`;
     });
     zoneCroix.innerHTML = html`<div class="tnCxP${levee ? " levee" : ""}${this.croixVoir ? " seule" : ""}">${blocs}</div>`;
-    const croix = zoneCroix.firstElementChild;
+    const croix = /** @type {HTMLElement} */ (zoneCroix.firstElementChild);
     croix.onpointerdown = evenement => this.glisserCroix(evenement);
     if (depuis) Physique.aimanter(croix, depuis.dx, depuis.dy);
   },
@@ -605,7 +605,7 @@ croix</button>
     if (evenement.button > 0) return;
     evenement.preventDefault();
     const zoneCroix = $("#tableauNombresCroixZone", this.corps),
-      croix = zoneCroix.firstElementChild,
+      croix = /** @type {HTMLElement | null} */ (zoneCroix.firstElementChild),
       cadreGrille = $("#tableauNombresGrille", this.corps).getBoundingClientRect();
     if (!croix) return;
     const centres = this.centres(),

@@ -19,10 +19,11 @@ ses `import { … } from "…";` en tête disent ce qu'il emprunte à quel modul
 détail dans [`CONSTRUCTION_ET_EDITIONS.md`](CONSTRUCTION_ET_EDITIONS.md) § 3 bis) : chaque module garde **sa propre
 portée**, et rien n'est visible de la page sauf `window.Glacis`, la **vitrine** (`demarrage/vitrine.js`) par où les
 scénarios et la console atteignent l'application. Jusqu'au lot 12, les modules étaient mis bout à bout dans une seule
-portée, où tout voyait tout. **L'ordre compte encore** : un module s'exécute après ceux qu'il importe, et beaucoup
-s'inscrivent en se chargeant (vues, outils, tutoriels) ; la fabrication exige que l'ordre réel soit celui de
-`build/modules.txt`, et une liste qui se voit à l'écran donne un **rang** à chacun (outils, sous-onglets de Préparer,
-actions de l'assistant) plutôt que de dépendre de l'ordre de chargement.
+portée, où tout voyait tout. **Rien ne dépend de l'ordre de chargement** (depuis le 17 décembre 2026) : un module s'exécute après ceux qu'il
+importe, et beaucoup s'inscrivent en se chargeant (vues, outils, tutoriels) auprès d'un registre qu'ils importent ; une
+liste qui se voit à l'écran donne un **rang** à chacun (outils, sous-onglets de Préparer, actions de l'assistant,
+tutoriels, widgets). Les modules JavaScript de `build/modules.txt` ne sont qu'un inventaire, rangé par ordre
+alphabétique.
 
 ## Noyau garanti et écrans évolutifs
 
@@ -157,7 +158,7 @@ chaque écran s'y inscrit à son chargement. `declarerVue(id, {rendre, quitter, 
 `montrerReglages`, et depuis le lot 11 `rafraichirEntete`, `activiteEnCours`) ; `ouvrirVue(v, …)` (`coeur/vues.js`, lot 11 : une
 vue déclare `ouvrir`, ex. Préparer sur un outil et une date) ; `ModeRemplacant.declarer` et `modeRestreint()` (`coeur/edition.js`) ; `Dossier.declarerRelecture`
 (cahiers journaux, documents) ; `Panneaux.garderEchap(f)` ; `Lanceur.declarerSource`, `Lanceur.declarerFonction` (dock).
-Le registre doit être placé **avant** les modules qui s'y inscrivent dans `build/modules.txt`.
+Le module qui s'inscrit **importe** le registre : esbuild exécute donc le registre avant lui.
 
 **Inscriptions entre dossiers (lot 11 de la restructuration, 26 novembre 2026).** La journée n'est plus un carrefour à
 double sens : les dossiers qu'elle emploie ne l'importent pas, ils reçoivent ce qu'il leur faut par inscription. Le
@@ -191,7 +192,7 @@ l'enseignant) et Lecture ↔ Fluence (2), notées dans le registre des dettes de
 qui n'importe aucun rituel : ce qu'il appelle (les onglets, l'organisation et la progression à chaque rendu, l'arrêt des
 minuteurs avant de redessiner, l'oubli des tirages quand la période change) lui est inscrit en un seul endroit, la fin de
 `rituels/rituels-registre.js` (`Rituels.inscrire`, `inscrireArret`, `inscrireOubli`), qui inscrit de même auprès des problèmes
-leur tirage et leur manipulation (`Probleme.inscrire`). Flash Maths, Les présents et Mot et phrase du jour sont des parties de
+leur tirage et leur manipulation (`Probleme.inscrire`). Flash Maths et Mot et phrase du jour sont des parties de
 `Rituels` (`declarerPartie`) dans leurs fichiers ; la série et les cartes (`serie-de-cartes.js`, `cartes-des-rituels.js`) et
 les procédures de calcul (`procedures-calcul.js`, des données) aussi. Plus grande boucle : 4 modules (`PLAFOND_BOUCLE`).
 
@@ -208,7 +209,7 @@ sections, journées d'un cahier journal, paragraphes de lecture).
 `declarerDonnee(cle, chemin, defaut, {gros})` (`coeur/stockage.js`) ; des icônes par `declarerIcones` et
 `declarerIconesIllustrees` ; un onglet de tableau par `Tableau.declarerOnglet` ; un outil de préparation par
 `Preparer.declarerOutil` ; une fenêtre minimale par `Fenetres.declarerMini` ; des groupes de widgets par
-`declarerGroupesWidgets` ; une représentation de nombre par `declarerRepresentations` ; un programme par
+`declarerGroupesWidgets` (un widget donne son rang à `Widgets.declarer(type, rang, définition)` : sa place dans la galerie) ; une représentation de nombre par `declarerRepresentations` ; un programme par
 `declarerProgrammes`. Un module qui remet un autre objet dans un état connu (visites, tutoriels, séances reprises)
 appelle sa méthode `retablir(etat)` ou une méthode nommée (`Rappels.editer`, `Resultats.choisirVue`,
 `Lecture.ouvrirFichierLibre`, `Tableau.choisirOutilBlanc`…). Une partie d'un objet écrite dans un autre fichier

@@ -721,7 +721,7 @@ async def controler_banque_de_fiches(page, evaluer):
     # ---------- banque : rangement, paires A5/A4, mise en page, cases et balances ----------
     resultat = await evaluer(
         """(() => { const pb = [], N = AtelierBanque.NIVEAUX, D = AtelierBanque.domaines(), P = AtelierBanque.PARTIES, vus = {}, nb = t => String(t).split(/[^0-9]+/).filter(Boolean).map(Number);
-      for (const b of Atelier.BANQUE){ const pages = b.fabriquer(); (vus[b.id] ||= []).push(b.fmt);
+      for (const b of Atelier.banque()){ const pages = b.fabriquer(); (vus[b.id] ||= []).push(b.fmt);
         if (!N.includes(b.niveau) || !D[b.domaine] || !P[b.domaine]?.[b.sous]) pb.push(b.id + ' : rangement inconnu');
         for (const x of Atelier.controler(pages, b.fmt)) pb.push(b.id + ' ' + b.fmt + ' : ' + x);
         for (const e of pages.flatMap(p => p.elements)){
@@ -736,7 +736,7 @@ async def controler_banque_de_fiches(page, evaluer):
         f"banque : rangée, en A5 et en A4, rien hors de la zone utile ni qui se chevauche, cases et balances justes : {resultat[:8]}",
     )
     resultat = await evaluer(
-        "AtelierBanque.NIVEAUX.map(n => ['fr', 'ma'].map(d => Atelier.BANQUE.filter(b => b.niveau === n && b.domaine === d && b.fmt === 'a5').length))"
+        "AtelierBanque.NIVEAUX.map(n => ['fr', 'ma'].map(d => Atelier.banque().filter(b => b.niveau === n && b.domaine === d && b.fmt === 'a5').length))"
     )
     verifier(
         min(min(x) for x in resultat) >= 3, f"trois thèmes au moins par niveau en français et en maths : {resultat}"
@@ -774,7 +774,7 @@ async def controler_banque_de_fiches(page, evaluer):
     )
     await page.click('.fenetreDialogue [data-ong="banque"]')
     await page.wait_for_timeout(300)
-    n = await evaluer("Atelier.BANQUE.filter(b => b.niveau === 'CP' && b.domaine === 'ma' && b.fmt === 'a5').length")
+    n = await evaluer("Atelier.banque().filter(b => b.niveau === 'CP' && b.domaine === 'ma' && b.fmt === 'a5').length")
     return n
 
 

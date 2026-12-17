@@ -6,12 +6,12 @@
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.brancherGestes écoute le toucher sur la page, les
      touches du clavier et le collage d'une image (les touches et le collage ne comptent que si la vue « atelier » est
      ouverte et qu'aucune fenêtre ne l'est). */
-import { $, esc } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { vue } from "../coeur/vues.js";
-import { TexteRiche } from "./texte-riche.js";
-import { Imagier } from "./imagier.js";
 import { Atelier } from "./atelier.js";
+import { Imagier } from "./imagier.js";
+import { TexteRiche } from "./texte-riche.js";
+import { toast } from "../coeur/messages.js";
+import { $, esc } from "../coeur/page.js";
+import { vue } from "../coeur/vues.js";
 
 /* ---------- la taille de chaque sorte d'élément, qui découle de son contenu ---------- */
 

@@ -1,9 +1,9 @@
 /* Boucles de modules : les groupes de modules qui s'emploient les uns les autres en rond (A emploie B qui emploie A,
-   directement ou par d'autres). Employé par build/dependances.mjs (mesure et plafond des boucles), build/imports.mjs
-   (rangement des import d'une même boucle) et build/fabriquer.mjs (entrée d'esbuild dans chaque boucle). */
+   directement ou par d'autres). Employé par build/dependances.mjs (mesure et plafond des boucles, emplois au chargement
+   dans une boucle). */
 
 /** Les boucles d'un graphe : ses composantes fortement connexes de plus d'un nœud (algorithme de Tarjan, sans récursion).
- *  @param {string[]} noeuds les modules, dans l'ordre de build/modules.txt
+ *  @param {string[]} noeuds les modules (ceux de build/modules.txt)
  *  @param {Map<string, Iterable<string>>} liens pour chaque module, ceux qu'il emploie
  *  @returns {string[][]} les boucles, de la plus grande à la plus petite */
 export function boucles(noeuds, liens) {

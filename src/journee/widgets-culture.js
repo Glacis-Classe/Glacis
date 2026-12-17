@@ -20,22 +20,22 @@
      choisies dans documents/accueil/oeuvres/.
    Accroches : se déclare auprès du moteur (Widgets.declarer, declarerGroupesWidgets). */
 import { DOSSIER_NOM } from "../coeur/edition.js";
-import { $, el, esc, html } from "../coeur/page.js";
-import { maintenant, MOIS, texteDeLaDate } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { GeoDonnees } from "../coeur/geo-donnees.js";
 import { EnLigne } from "../coeur/en-ligne.js";
-import { NIVEAUX } from "../eleves/eleves-et-appel.js";
+import { GeoDonnees } from "../coeur/geo-donnees.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
+import { Store } from "../coeur/stockage.js";
+import { maintenant, MOIS, texteDeLaDate } from "../coeur/temps.js";
 import { FenDoc } from "../documents/fenetre-document.js";
-import { nombreALaFrancaise, ritNiveau } from "../rituels/rituels-multi-niveaux.js";
-import { declarerGroupesWidgets, Widgets } from "./widgets.js";
-import { Visu } from "./visualisation.js";
-import { wgEcrireAccueil, wgEditeur } from "./widgets-niveaux.js";
+import { NIVEAUX } from "../eleves/eleves-et-appel.js";
 import { CULTURE_DOMAINES, CULTURE_FAITS, CULTURE_JOURNEES } from "./culture-ephemeride.js";
 import { CULTURE_OEUVRES, CULTURE_QTYPES, CULTURE_TYPES } from "./culture-oeuvres.js";
+import { Visu } from "./visualisation.js";
+import { wgEcrireAccueil, wgEditeur } from "./widgets-niveaux.js";
+import { declarerGroupesWidgets, Widgets } from "./widgets.js";
+import { nombreALaFrancaise, ritNiveau } from "../rituels/rituels-multi-niveaux.js";
 
 declarerGroupesWidgets({ culture: "Culture et découverte" });
 /** Calcule un nombre à partir d'un texte (pour tirer toujours le même résultat le même jour). */
@@ -56,9 +56,9 @@ const wgCultTypo = texte =>
     .replace(/« /g, "«\u00a0")
     .replace(/ (»|:|\?|!|;)/g, "\u00a0$1");
 const wgCultBadge = () => html`<span class="wgNiv" title="Niveau de la classe (onglet Rituels)">${ritNiveau()}</span>`;
-/** Écrit un nombre en chiffres romains. */
+/** Écrit un nombre en chiffres romains. @param {number} n */
 const wgCultRomain = n =>
-  [
+  /** @type {Array<[number, string]>} */ ([
     [1000, "M"],
     [900, "CM"],
     [500, "D"],
@@ -72,7 +72,7 @@ const wgCultRomain = n =>
     [5, "V"],
     [4, "IV"],
     [1, "I"],
-  ].reduce((somme, [valeur, reste]) => {
+  ]).reduce((somme, [valeur, reste]) => {
     while (n >= valeur) {
       somme += reste;
       n -= valeur;
@@ -241,7 +241,7 @@ const WidgetCeJour = {
         ${journee ? html`<div class="wgCjJour">${html.brut(svg("globe"))}<span>Aujourd'hui : ${journee}</span></div>` : ""}</div>`;
   },
 };
-Widgets.declarer("cejour", {
+Widgets.declarer("cejour", 510, {
   nom: "Ce jour-là",
   icone: "calendrier",
   groupe: "culture",
@@ -773,7 +773,7 @@ const WidgetCarte = {
     zoneBoite.setAttribute("aria-pressed", String(this.estReponseMontree));
   },
 };
-Widgets.declarer("carte", {
+Widgets.declarer("carte", 520, {
   nom: "Où est-ce ?",
   icone: "carteGeo",
   groupe: "culture",
@@ -934,7 +934,7 @@ const WidgetOeuvre = {
           <ol class="wgOeQ">${questions.map(question => html`<li>${wgCultTypo(question)}</li>`)}</ol></div></div>`;
   },
 };
-Widgets.declarer("oeuvre", {
+Widgets.declarer("oeuvre", 530, {
   nom: "Œuvre du jour",
   icone: "palette",
   groupe: "culture",

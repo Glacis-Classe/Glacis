@@ -4,16 +4,16 @@
      mode).
    Accroches : s'inscrit dans OUTILS (id « droite ») ; mouvements de coeur/physique.js et de coeur/animations.js ;
      Manipuler.glisser ; nbFr (format français des nombres) est aussi employé par fractions.js. */
-import { $, el, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { Mouv } from "../coeur/animations.js";
-import { Physique } from "../coeur/physique.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
-import { declarerOutils } from "./outils.js";
-import { Manipuler } from "./manipuler.js";
+import { Physique } from "../coeur/physique.js";
+import { Prefs } from "../coeur/preferences.js";
 import { CUISENAIRE } from "./couleurs-cuisenaire.js";
+import { Manipuler } from "./manipuler.js";
+import { declarerOutils } from "./outils.js";
 
 declarerOutils({
   id: "droite",
@@ -628,8 +628,8 @@ hasard : quel est ce nombre ?">${html.brut(svg("mystere"))}Nombre mystère</butt
     const texte = nombreEcritEnFrancais(this.val(i)),
       w = Math.max(44, 20 + texte.length * 15);
     $(".drBulleT", pionDessin).textContent = texte;
-    $(".drBulleF", pionDessin).setAttribute("x", -w / 2);
-    $(".drBulleF", pionDessin).setAttribute("width", w);
+    $(".drBulleF", pionDessin).setAttribute("x", String(-w / 2));
+    $(".drBulleF", pionDessin).setAttribute("width", String(w));
   },
   /* un pion qui apparaît (premier départ d'un bond) : il se pose d'un petit saut depuis le dessus */
   pose() {
@@ -754,8 +754,8 @@ hasard : quel est ce nombre ?">${html.brut(svg("mystere"))}Nombre mystère</butt
       if (i !== geste.cur) {
         geste.cur = i;
         this.majBulle(i);
-        $(".drAim", this.corps)?.setAttribute("cx", this.X(i));
-      } else $(".drAim", this.corps)?.setAttribute("cx", this.X(i));
+        $(".drAim", this.corps)?.setAttribute("cx", String(this.X(i)));
+      } else $(".drAim", this.corps)?.setAttribute("cx", String(this.X(i)));
     } else if (i !== geste.cur) {
       geste.cur = i;
       const apercu = $(".drApercu", this.corps),
@@ -771,8 +771,8 @@ hasard : quel est ce nombre ?">${html.brut(svg("mystere"))}Nombre mystère</butt
         milieu = (x1 + x2) / 2,
         ecart = Math.round((this.val(i) - this.val(geste.depart)) * 1000) / 1000;
       apercu.setAttribute("d", `M${x1} ${this.Y - 6}Q${milieu} ${this.Y - 6 - h * 2} ${x2} ${this.Y - 6}`);
-      texteApercu.setAttribute("x", milieu);
-      texteApercu.setAttribute("y", this.Y - 12 - h);
+      texteApercu.setAttribute("x", String(milieu));
+      texteApercu.setAttribute("y", String(this.Y - 12 - h));
       texteApercu.textContent = `${ecart > 0 ? "+" : "−"}${nombreEcritEnFrancais(Math.abs(ecart))}`;
     }
   },

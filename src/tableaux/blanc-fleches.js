@@ -6,8 +6,8 @@
    Accroches : aucune.
    Pourquoi ainsi : sorti de actions.js, sans rien changer ; membres ajoutés à Tableau par
      declarerPartie. */
-import { $, el, esc, html } from "../coeur/page.js";
 import { ICONES } from "../coeur/icones.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { Tableau } from "./tableaux.js";
 
 /* flèches du Tableau blanc : formes, couleurs et épaisseurs de la palette (au-dessus de « Flèches ») */

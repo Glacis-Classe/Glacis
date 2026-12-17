@@ -6,14 +6,14 @@
      impression par A4, PDF par ExportPdf.
    Données : lit et écrit reglages/preferences.json, sections « modeleEcriture » et « modelesEcritureSauves » (par Prefs).
    Accroches : aucune. */
-import { $, el, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
-import { Prefs } from "../coeur/preferences.js";
 import { Dialogue } from "../coeur/dialogues.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
-import { ExportPdf } from "../documents/export-pdf.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
+import { Prefs } from "../coeur/preferences.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
+import { ExportPdf } from "../documents/export-pdf.js";
 
 const ME_COUL = {
   noir: ["Noir", "#1d2733"],
@@ -60,6 +60,11 @@ const ME_DEFAUT = () => ({
   nombreParPage: 0,
   bordure: true,
 });
+/** @typedef {{i: number, x: number, w: number, glyphe?: {w: number, d: string}, decalageGlyphe?: number,
+ *    unite?: number, lettre?: string, g?: {w: number, d: string}, gl?: number, u?: number, t?: string}} MorceauDeModele
+ *  Un morceau de ligne : les capitales du modèle le nomment en toutes lettres, l'écriture cursive du cœur
+ *  (coeur/ecriture-cursive.js) avec g, gl, u et t. */
+
 /* le contour qui épaissit les lettres d'un modèle « gras » (rien sinon) */
 function contourGras(gros, couleur, epaisseur) {
   if (!gros) return "";
@@ -120,6 +125,7 @@ const ModelesEcriture = {
   disposerCapitales(texte, taillePolice, interligne) {
     const unite = 0.3 * interligne,
       gap = 0.75 * interligne,
+      /** @type {MorceauDeModele[]} */
       parts = [];
     let x = 0;
     for (let i = 0; i < texte.length; i++) {
@@ -164,21 +170,19 @@ const ModelesEcriture = {
           ? this.disposerCapitales(texte, taillePolice, interligne)
           : Ecriture.disposer(texte, taillePolice, interligne, modele.police !== "cursive");
     const x = modele.align === "centre" ? departX + Math.max(0, (largeurUtile - disposition.w) / 2) : departX;
-    for (const preferences of disposition.parts) {
-      if (preferences.glyphe) {
-        morceaux.push(
-          `<path d="${preferences.glyphe.d}" ` +
-            `transform="translate(${(x + preferences.x + preferences.decalageGlyphe).toFixed(2)} ` +
-            `${(y - 10 * preferences.unite).toFixed(2)}) scale(${preferences.unite})" fill="none" stroke="${fill}" ` +
-            `stroke-width="${(((gros ? 0.3 : 0.19) * interligne) / preferences.unite).toFixed(3)}" ` +
-            `stroke-linecap="round" stroke-linejoin="round"/>`
-        );
-        continue;
-      }
+    const epaisseurDuTrait = (gros ? 0.3 : 0.19) * interligne;
+    for (const morceau of /** @type {MorceauDeModele[]} */ (disposition.parts)) {
+      const { glyphe = morceau.g, decalageGlyphe = morceau.gl, unite = morceau.u, lettre = morceau.t } = morceau;
       morceaux.push(
-        `<text x="${(x + preferences.x).toFixed(2)}" y="${y}" font-family="Marelle" ` +
-          `font-size="${taillePolice.toFixed(2)}" fill="${fill}"${contourGras(gros, fill, 0.09 * interligne)} ` +
-          `style="white-space:pre">${esc(preferences.lettre)}</text>`
+        glyphe
+          ? `<path d="${glyphe.d}" ` +
+              `transform="translate(${(x + morceau.x + decalageGlyphe).toFixed(2)} ` +
+              `${(y - 10 * unite).toFixed(2)}) scale(${unite})" fill="none" stroke="${fill}" ` +
+              `stroke-width="${(epaisseurDuTrait / unite).toFixed(3)}" ` +
+              `stroke-linecap="round" stroke-linejoin="round"/>`
+          : `<text x="${(x + morceau.x).toFixed(2)}" y="${y}" font-family="Marelle" ` +
+              `font-size="${taillePolice.toFixed(2)}" fill="${fill}"${contourGras(gros, fill, 0.09 * interligne)} ` +
+              `style="white-space:pre">${esc(lettre)}</text>`
       );
     }
     return { w: disposition.w, svg: morceaux.join("") };
@@ -554,13 +558,13 @@ title="Une ligne de plus">${html.brut(svg("ajouter"))}</button></div>
       : html`<span class="meTrop">Le modèle est trop haut pour la page : moins de lignes ou un lignage plus petit.</span>`;
   },
   /* si un PDF est demandé (export-pdf.js), le document est préparé sans partir à l'imprimante, puis remis à ExportPdf */
-  imprimer(...options) {
-    if (!ExportPdf.attente) return this.imprimerFiche(...options);
+  imprimer() {
+    if (!ExportPdf.attente) return this.imprimerFiche();
     const sansImpression = window.__sansImpression,
       avant = this.dernier;
     window.__sansImpression = true;
     try {
-      this.imprimerFiche(...options);
+      this.imprimerFiche();
     } finally {
       window.__sansImpression = sansImpression;
     }

@@ -3,14 +3,7 @@
 import globals from "globals";
 
 /** Fichiers qu'ESLint ne lit pas. */
-const fichiersIgnores = [
-  "dist/**",
-  "vendor/**",
-  "node_modules/**",
-  "tauri/**",
-  "src/applis/integrees/**",
-  "src/applis/pont-applis.js",
-];
+const fichiersIgnores = ["dist/**", "vendor/**", "node_modules/**", "tauri/**", "src/applis/pont-applis.js"];
 
 /** Langage des modules de src/ : JavaScript récent, modules, noms du navigateur et deux bibliothèques chargées à part. */
 const optionsDeLangage = {

@@ -7,12 +7,12 @@
      Numeration.dessin, ce qui faisait une boucle numeration.js → numeration-aides.js → fleur-dessins.js → numeration.js. */
 
 /** Les deux couleurs (fond, trait) des blocs de chaque rang : u unités, d dizaines, c centaines, m milliers. */
-const NUM_COUL = {
+const NUM_COUL = /** @type {Record<string, [string, string]>} */ ({
   u: ["#cfe0fb", "#2f6fd6"],
   d: ["#fbd0d0", "#d23b3b"],
   c: ["#c8ecd5", "#1d8a4b"],
   m: ["#e4d6fb", "#7048c2"],
-};
+});
 /** Le dessin de n blocs d'un rang (0 unités, 1 barres de dix, 2 plaques de cent, 3 cubes de mille), rangés par paquets.
  * @param {number} rang le rang @param {number} n le nombre de blocs
  * @returns {{w: number, h: number, s: string}} largeur, hauteur (unités SVG) et le SVG des blocs (un <g data-b> par bloc) */
@@ -24,7 +24,8 @@ function dessinBlocs(rang, n) {
     hauteur = 0;
   // chaque bloc est un groupe « data-b » numéroté, pour qu'on puisse le retrouver
   for (let i = 0; i < n; i++) {
-    let x, y;
+    let x = 0,
+      y = 0;
     dessin += `<g data-bloc-numero="${i}">`;
     // unités : des carrés, cinq par rangée, avec un petit espace de plus tous les dix
     if (rang === 0) {

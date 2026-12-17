@@ -7,11 +7,17 @@
    Accroches : aucune.
    Pourquoi ainsi : à part, ces règles se vérifient sans ouvrir de classeur, et edt-excel.js garde sa taille. */
 
-import { heureTexte, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { ICONES } from "../coeur/icones.js";
+import { heureTexte, minutesDepuisMinuit, texteDeRecherche } from "../coeur/temps.js";
 import { NIVEAUX } from "../eleves/eleves-et-appel.js";
 
-/** pourquoi une ligne est inutilisable : sans nom, heure illisible, fin qui n'est pas après le début (null : elle va) */
+/** Une ligne d'une feuille de l'emploi du temps : on y lit une colonne par son nom (« debut », « du », « active »…).
+ *  @typedef {{get: (colonne: string) => *}} LigneDeTableau */
+/** Une matière de l'emploi du temps, telle que l'aperçu de l'import la montre.
+ *  @typedef {{nom?: string, icone?: string, couleur?: string, retire?: boolean, nouveau?: boolean}} MatiereImportee */
+
+/** Pourquoi une ligne est inutilisable : sans nom, heure illisible, fin qui n'est pas après le début (null : elle va).
+ *  @param {LigneDeTableau} ligneTableau @param {?string} debut @param {?string} fin @param {string} titre */
 function defautDeLaLigne(ligneTableau, debut, fin, titre) {
   if (!titre) return "nom de l'activité manquant";
   if (!debut || !fin) return `heure illisible (« ${!debut ? ligneTableau.get("debut") : ligneTableau.get("fin")} »)`;
@@ -20,21 +26,24 @@ function defautDeLaLigne(ligneTableau, debut, fin, titre) {
   return null;
 }
 
-/** l'icône : celle du tableau si Glacis la connaît, sinon celle du type ou celle devinée d'après le titre */
+/** L'icône : celle du tableau si Glacis la connaît, sinon celle du type ou celle devinée d'après le titre.
+ *  @param {string} iconeTexte @param {{type: string, icone: string}} typeDevine @param {string} type
+ *  @param {{types: Object<string, MatiereImportee>}} rapport */
 function iconeDuCreneau(iconeTexte, typeDevine, type, rapport) {
   if (ICONES[iconeTexte]) return iconeTexte;
   if (typeDevine.type === type) return typeDevine.icone;
   return rapport.types[type]?.icone || typeDevine.icone;
 }
 
-/** colonne « Active » à non, n, 0 ou false : la ligne de « Variantes » est ignorée */
+/** Colonne « Active » à non, n, 0 ou false : la ligne de « Variantes » est ignorée. @param {LigneDeTableau} ligneTableau */
 function ligneInactive(ligneTableau) {
   const active = texteDeRecherche(ligneTableau.get("active"));
   if (active === "non" || active === "n" || active === "0" || active === "false") return true;
   return ligneTableau.get("active") === false;
 }
 
-/** pourquoi une ligne de « Variantes » est écartée : date « Du » illisible, « Au » avant « Du », jour illisible (null : elle va) */
+/** Pourquoi une ligne de « Variantes » est écartée : date « Du » illisible, « Au » avant « Du », jour illisible (null :
+ *  elle va). @param {LigneDeTableau} ligneTableau @param {?string} debutPeriode @param {string} finPeriode @param {*} jour */
 function defautDeLaVariante(ligneTableau, debutPeriode, finPeriode, jour) {
   if (!debutPeriode) return `date « Du » illisible (« ${ligneTableau.get("du")} »)`;
   if (finPeriode < debutPeriode) return "la date « Au » est avant la date « Du »";
@@ -42,13 +51,14 @@ function defautDeLaVariante(ligneTableau, debutPeriode, finPeriode, jour) {
   return null;
 }
 
-/** un texte de plus de 48 caractères est coupé (« … ») pour tenir dans une ligne de l'aperçu */
+/** Un texte de plus de 48 caractères est coupé (« … ») pour tenir dans une ligne de l'aperçu. @param {*} texte */
 function texteRaccourciPourLApercu(texte) {
   texte = String(texte);
   return texte.length > 48 ? texte.slice(0, 46).trim() + "…" : texte;
 }
 
-/** un champ d'un créneau tel que l'aperçu l'affiche : heure, nom de la matière, « … » pour les autres niveaux, texte entre guillemets */
+/** Un champ d'un créneau tel que l'aperçu l'affiche : heure, nom de la matière, « … » pour les autres niveaux, texte
+ *  entre guillemets. @param {Object<string, *>} activite @param {string} k le champ @param {Object<string, MatiereImportee>} types */
 function valeurDuChamp(activite, k, types) {
   if (k === "debut" || k === "fin") return heureTexte(minutesDepuisMinuit(activite[k]));
   if (k === "type") return types[activite.type]?.nom || activite.type || "—";
@@ -56,33 +66,37 @@ function valeurDuChamp(activite, k, types) {
   return activite[k] ? `« ${texteRaccourciPourLApercu(activite[k])} »` : "vide";
 }
 
-/** une matière de l'aperçu : retirée (re), nouvelle (aj) ou modifiée (mo) */
+/** Une matière de l'aperçu : retirée (re), nouvelle (aj) ou modifiée (mo). @param {MatiereImportee} type */
 function classeDuType(type) {
   if (type.retire) return "re";
   return type.nouveau ? "aj" : "mo";
 }
 
-/** le signe d'une matière de l'aperçu : − retirée, + nouvelle, ~ modifiée */
+/** Le signe d'une matière de l'aperçu : − retirée, + nouvelle, ~ modifiée. @param {MatiereImportee} type */
 function signeDuType(type) {
   if (type.retire) return "−";
   return type.nouveau ? "+" : "~";
 }
 
-/** « Avec l'enseignant » : tous, ou un niveau */
+/** « Avec l'enseignant » : tous, ou un niveau. @param {string} avec */
 function avecLEnseignant(avec) {
   if (/deux|tous|ensemble/.test(avec)) return "tous";
   return NIVEAUX.find(niveau => texteDeRecherche(niveau) === avec) || avec.toUpperCase();
 }
 
-/** la couleur d'un type : celle de la feuille, sinon celle qu'il avait déjà (rien s'il n'en a pas) */
+/** La couleur d'un type : celle de la feuille, sinon celle qu'il avait déjà (rien s'il n'en a pas).
+ *  @param {?string} couleurHex @param {?MatiereImportee} [ancien] */
 function couleurGardee(couleurHex, ancien) {
   if (couleurHex) return { couleur: couleurHex };
   return ancien?.couleur ? { couleur: ancien.couleur } : {};
 }
 
-/** l'emploi du temps à écrire : celui du fichier ; une grille ne décrit que la semaine type (périodes particulières et
-   matières de Glacis gardées) ; les réglages propres à Glacis sont gardés */
+/** L'emploi du temps à écrire : celui du fichier ; une grille ne décrit que la semaine type (périodes particulières et
+ *  matières de Glacis gardées) ; les réglages propres à Glacis sont gardés.
+ *  @param {Object<string, *>} analyse @param {Object<string, *>} ancien @param {boolean} grille
+ *  @param {string} fichier @param {string} [dossier] @returns {Object<string, *>} */
 function emploiDuTempsImporte(analyse, ancien, grille, fichier, dossier) {
+  /** @type {Object<string, *>} */
   const e = {
     version: 2,
     source: "xlsx",
@@ -98,7 +112,8 @@ function emploiDuTempsImporte(analyse, ancien, grille, fichier, dossier) {
   return e;
 }
 
-/** l'import ne change rien : aucun jour, aucune période, aucun type différent */
+/** L'import ne change rien : aucun jour, aucune période, aucun type différent. @param {{jours: Array<{ajouts: *[],
+ *  retraits: *[], modifs: *[]}>, variantes: {ajouts: *[], retraits: *[], modifs: *[]}, types: *[]}} diff */
 function diffVide(diff) {
   return (
     diff.jours.every(

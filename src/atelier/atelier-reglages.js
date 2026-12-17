@@ -3,9 +3,9 @@
    Données : rien ne s'enregistre ici : un champ modifié change l'élément (ou la fiche) et redessine l'Atelier.
    Accroches : ajoute ses membres à Atelier (declarerPartie) ; Atelier.CHAMPS donne, par type d'élément, les champs de
      réglage ; Atelier.dessinerProps remplit le volet. */
-import { $, html } from "../coeur/page.js";
-import { Imagier } from "./imagier.js";
 import { Atelier } from "./atelier.js";
+import { Imagier } from "./imagier.js";
+import { $, html } from "../coeur/page.js";
 
 /* les éléments dont la hauteur suit leur contenu (pas de champ « Hauteur ») */
 const HAUTEUR_CALCULEE = [

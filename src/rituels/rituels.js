@@ -1,4 +1,4 @@
-/* RITUELS : Flash Maths · Mot et phrase du jour · Les présents en nombres
+/* RITUELS : Flash Maths · Mot et phrase du jour
    Couche : fonctions (rituels/).
    Données : lit et écrit la section « rituels » des préférences (Prefs.lire, Prefs.ecrire) : le seul module qui l'écrit.
    Accroches : aucune.
@@ -15,16 +15,16 @@ const RIT_DEFAUT = {
   verifier: true,
 };
 /** Les réglages des rituels (section « rituels » des préférences) complétés par les valeurs par défaut.
- * @returns {object}
+ * @returns {Record<string, any>}
  */
 function ritPrefs() {
   const prefsRituels = Prefs.lire().rituels || {};
   return { ...RIT_DEFAUT, ...prefsRituels, flash: { ...RIT_DEFAUT.flash, ...(prefsRituels.flash || {}) } };
 }
-/** Un entier au hasard entre a et b compris (a si b ne lui est pas supérieur). */
+/** Un entier au hasard entre a et b compris (a si b ne lui est pas supérieur). @param {number} minimum @param {number} maximum */
 const alea = (minimum, maximum) =>
   maximum <= minimum ? minimum : minimum + Math.floor(Math.random() * (maximum - minimum + 1));
-/** Un élément au hasard d'une liste. */
+/** Un élément au hasard d'une liste. @template T @param {T[]} liste @returns {T} */
 const choix = liste => liste[Math.floor(Math.random() * liste.length)];
 /* les réglages des problèmes (rituel « Problèmes ») : catégories, plus grand nombre, prénoms de la classe, dessins */
 /** Les réglages des problèmes avant tout choix : catégories, plus grand nombre, prénoms de la classe, dessins, étiquette, illustration. */
@@ -37,7 +37,7 @@ const PB_DEFAUT = {
   illustrer: false,
 };
 /** Les réglages des problèmes complétés par les valeurs par défaut.
- * @returns {object}
+ * @returns {Record<string, any>}
  */
 function pbPrefs() {
   return { ...PB_DEFAUT, ...(ritPrefs().problemes || {}) };
@@ -46,7 +46,7 @@ function pbPrefs() {
    qu'ici : les séances, les profils du cours double et la configuration de la classe passent
    par ritRegler, ritRemplacer et ritMasquer. */
 /** Modifie les réglages des rituels : la fonction reçoit la section « rituels » et la modifie en place, puis elle est enregistrée.
- * @param {function(object): void} fn
+ * @param {function(object): void} modification
  */
 function ritRegler(modification) {
   const prefs = ritPrefs();
@@ -64,7 +64,11 @@ function ritMasquer(masques, avant) {
   else Prefs.ecrire({ rituelsMasques: masques });
 }
 
-/** Les représentations d'un nombre du Flash Maths (dé, doigts, dizaines, collection, bâtons…) : nom, plus grand nombre montrable et dessin. */
+/** Une représentation d'un nombre : son nom, le plus grand nombre montrable, son dessin (null : dessiné ailleurs) et,
+ *  au besoin, le test des nombres qu'elle sait montrer. @typedef {{nom: string, max: number,
+ *  html: ((n: number) => string) | null, ok?: (n: number) => boolean}} Representation */
+/** Les représentations d'un nombre du Flash Maths (dé, doigts, dizaines, collection, bâtons…) : nom, plus grand nombre montrable et dessin.
+ *  @type {Record<string, Representation>} */
 const REPS = {
   de: { nom: "Dé", max: 12, html: n => dessinDuDe(n) },
   doigts: { nom: "Doigts", max: 10, html: n => flrDoigts(n) },
@@ -75,7 +79,7 @@ const REPS = {
 };
 
 /** D'autres représentations d'un nombre s'ajoutent (rituels/rituels-multi-niveaux.js ; avant, écrites dans
- *  REPS). @param {object} liste identifiant → {nom, max, html} */
+ *  REPS). @param {Record<string, Representation>} liste identifiant → {nom, max, html} */
 function declarerRepresentations(liste) {
   Object.assign(REPS, liste);
 }

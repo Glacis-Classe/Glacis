@@ -8,9 +8,12 @@
    Pourquoi ainsi : sorti de tableaux.js, sans rien changer, pour que tableaux.js n'emploie plus
      les modules du dossier qui l'emploient (boîtes de dix, manipulation) : il en était le carrefour. Membres ajoutés à
      Tableau par declarerPartie. */
-import { $, el, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, el, html } from "../coeur/page.js";
 import { coursDouble } from "../eleves/eleves-et-appel.js";
+import { AspectBoites, blocsNombre, styleBoites } from "./dizaines.js";
+import { Manip, tailleCaseNiveau } from "./manipulation.js";
+import { ReglagesNum } from "./reglages-numeration.js";
 import {
   COULEURS_NUM,
   ecrireNumeration,
@@ -21,9 +24,6 @@ import {
   reglagesNumeration,
   Tableau,
 } from "./tableaux.js";
-import { AspectBoites, blocsNombre, styleBoites } from "./dizaines.js";
-import { Manip, tailleCaseNiveau } from "./manipulation.js";
-import { ReglagesNum } from "./reglages-numeration.js";
 
 /* bande adaptée au niveau : CP de 1 en 1, CE1 de 10 en 10, CE2 de 100 en 100 (21 cases) */
 const BANDE_NIV = { d: [0, 20, 1], c: [0, 200, 10], m: [0, 2000, 100] };
@@ -152,8 +152,8 @@ Tableau.declarerPartie({
       nombreCases = Math.floor((dernier - premier) / pas) + 1;
     // --nb et --lg règlent la grille de la feuille de style : nombre de cases, et largeur du dernier nombre en caractères (2 au moins)
     const bande = el("div", { class: "bande" });
-    bande.style.setProperty("--nb", nombreCases);
-    bande.style.setProperty("--lg", Math.max(2, dernier.toLocaleString("fr-FR").length));
+    bande.style.setProperty("--nb", String(nombreCases));
+    bande.style.setProperty("--lg", String(Math.max(2, dernier.toLocaleString("fr-FR").length)));
     // flèche de gauche : décale la bande de dix pas
     bande.append(
       el(

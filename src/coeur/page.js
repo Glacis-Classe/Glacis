@@ -56,10 +56,12 @@ const imageIntegree = source =>
    Ce que fait html selon l'endroit où tombe la valeur :
    · dans le texte : échappée ; un morceau html`…` est posé tel quel ; une liste est posée élément par élément ;
    · dans un attribut entre guillemets : échappée, guillemets simples compris ; une adresse (href, src…) en
-     « javascript: », « vbscript: » ou « data: » autre qu'une image devient « about:blank » (elle ne mène nulle part) ;
+     « javascript: », « vbscript: » ou « data: » devient « about:blank » (elle ne mène nulle part), sauf une image
+     « data:image/… » dans une balise d'image (<img>, <image> d'un dessin SVG) ;
    · dans un attribut sans guillemets : chaque signe autre qu'une lettre ou un chiffre est écrit en code (&#x…;) ;
    · parmi les attributs (« <input ${coche}> ») : seulement un morceau html`…` ou rien ; un texte y est refusé ;
-   · dans un attribut d'évènement (onclick…) : refusé (le navigateur y relirait le texte comme du programme).
+   · dans un attribut d'évènement (onclick…) ou dans srcdoc : refusé (le navigateur y relirait le texte comme du
+     programme ou comme une page).
    null et undefined ne posent rien ; false non plus (« ${actif && html`…`} »), sauf dans un attribut, où il s'écrit
    « false » comme dans un gabarit ordinaire (aria-pressed="false"). Ne sert pas dans <script> ni <style>. */
 
@@ -87,54 +89,93 @@ const ATTRIBUTS_ADRESSE = new Set([
   "poster",
   "cite",
   "background",
+  "data",
 ]);
-// ce qui reste sans danger dans une adresse « data: » : une image (affichée par <img>, elle n'exécute rien)
-const ADRESSE_REFUSEE = /^(javascript|vbscript|data(?!:image\/))\s*:/i;
+const ADRESSE_REFUSEE = /^(javascript|vbscript|data)\s*:/i,
+  ADRESSE_IMAGE_INTEGREE = /^data:image\//i;
+// une image en « data: » ne reste sans danger qu'affichée comme une image : <img src>, <image href> d'un dessin SVG (un
+// SVG n'y exécute rien) ; dans un lien, un cadre ou un objet, un SVG est un document qui peut exécuter du programme
+const BALISES_IMAGE = new Set(["img", "image"]);
 const ADRESSE_NEUTRE = "about:blank";
 
 /** L'endroit où tombe une valeur : dans le texte, parmi les attributs d'une balise, ou dans un attribut.
  *  @typedef {{sorte: "texte"} | {sorte: "balise"} | AttributCommence} Endroit */
-/** Un attribut déjà commencé : son nom (en minuscules), sa valeur déjà écrite et son guillemet ("" s'il n'y en a pas).
- *  @typedef {{sorte: "attribut", nom: string, debut: string, guillemet: string}} AttributCommence */
+/** Un attribut déjà commencé : son nom (en minuscules), sa valeur déjà écrite, son guillemet ("" s'il n'y en a pas)
+ *  et le nom de sa balise (en minuscules).
+ *  @typedef {{sorte: "attribut", nom: string, debut: string, guillemet: string, balise: string}} AttributCommence */
+/** Où en est la lecture du HTML déjà écrit : jusqu'où il est lu, où commence la balise encore ouverte (-1 dans le
+ *  texte), le guillemet de l'attribut en cours ("" hors guillemets) et si le dernier signe lu dans la balise est « = ».
+ *  @typedef {{position: number, debutDeBalise: number, guillemet: string, apresEgal: boolean}} Lecture */
+
+/** Poursuit la lecture du HTML écrit, signe par signe. Pourquoi pas chercher le dernier « < » et le premier « > » qui le
+ *  suit : un attribut déjà écrit peut contenir « > » ou « < » entre guillemets (title="a > b"), qui ne ferment ni
+ *  n'ouvrent rien. Un « < » en toute fin attend le signe suivant pour savoir s'il ouvre une balise.
+ *  @param {Lecture} lecture modifiée sur place @param {string} ecrit le HTML écrit jusque-là */
+function poursuivreLecture(lecture, ecrit) {
+  for (; lecture.position < ecrit.length; lecture.position++) {
+    const signe = ecrit[lecture.position];
+    if (lecture.debutDeBalise >= 0) lireDansLaBalise(lecture, signe);
+    else if (signe === "<" && lecture.position + 1 === ecrit.length) return;
+    else if (signe === "<" && /[a-zA-Z]/.test(ecrit[lecture.position + 1])) lecture.debutDeBalise = lecture.position;
+  }
+}
+
+/** Lit un signe d'une balise ouverte : un guillemet ne s'ouvre que juste après « = » (ailleurs, il fait partie d'une
+ *  valeur sans guillemets), un « > » hors guillemets ferme la balise. @param {Lecture} lecture @param {string} signe */
+function lireDansLaBalise(lecture, signe) {
+  if (lecture.guillemet) {
+    if (signe === lecture.guillemet) lecture.guillemet = "";
+  } else if (signe === ">") lecture.debutDeBalise = -1;
+  else if ((signe === '"' || signe === "'") && lecture.apresEgal) lecture.guillemet = signe;
+  if (!/\s/.test(signe)) lecture.apresEgal = signe === "=" && !lecture.guillemet;
+}
+
 /** L'endroit de la page où tombe une valeur, d'après le HTML déjà écrit avant elle : « texte », « balise » (parmi les
  *  attributs) ou « attribut » (avec son nom, sa valeur déjà commencée et son guillemet, "" s'il n'y en a pas).
  *  Les valeurs déjà posées sont échappées : elles n'ont ni chevron ni guillemet qui tromperait la lecture.
- *  @param {string} avant le HTML écrit jusque-là @returns {Endroit} */
-function endroitDeLaValeur(avant) {
-  const ouverture = avant.lastIndexOf("<");
-  if (ouverture < 0 || avant.indexOf(">", ouverture) >= 0) return { sorte: "texte" };
-  const balise = avant.slice(ouverture);
-  if (!/^<[a-zA-Z]/.test(balise)) return { sorte: "texte" };
+ *  @param {string} avant le HTML écrit jusque-là @param {number} debutDeBalise où commence la balise encore ouverte,
+ *  -1 dans le texte (voir poursuivreLecture) @returns {Endroit} */
+function endroitDeLaValeur(avant, debutDeBalise) {
+  if (debutDeBalise < 0) return { sorte: "texte" };
+  const balise = avant.slice(debutDeBalise);
   const attribut = /\s([^\s"'<>\/=]+)\s*=\s*(?:"([^"]*)|'([^']*)|([^\s"'=<>`]*))$/.exec(balise);
   if (!attribut) return { sorte: "balise" };
-  const [, nom, entreDoubles, entreSimples, sansGuillemets] = attribut;
-  if (entreDoubles !== undefined)
-    return { sorte: "attribut", nom: nom.toLowerCase(), debut: entreDoubles, guillemet: '"' };
-  if (entreSimples !== undefined)
-    return { sorte: "attribut", nom: nom.toLowerCase(), debut: entreSimples, guillemet: "'" };
-  return { sorte: "attribut", nom: nom.toLowerCase(), debut: sansGuillemets, guillemet: "" };
+  const [, nom, entreDoubles, entreSimples, sansGuillemets] = attribut,
+    commun = { sorte: /** @type {"attribut"} */ ("attribut"), nom: nom.toLowerCase(), balise: nomDeBalise(balise) };
+  if (entreDoubles !== undefined) return { ...commun, debut: entreDoubles, guillemet: '"' };
+  if (entreSimples !== undefined) return { ...commun, debut: entreSimples, guillemet: "'" };
+  return { ...commun, debut: sansGuillemets, guillemet: "" };
 }
 
 /** Le texte échappé pour un attribut : esc() entre guillemets ; sans guillemets autour, tout signe autre qu'une
- *  lettre ou un chiffre (une espace finirait l'attribut). @param {string} texte @param {string} guillemet @returns {string} */
+ *  lettre ou un chiffre (une espace finirait l'attribut). Lettres et chiffres de toutes les écritures (\p{L}, \p{N}) ;
+ *  le drapeau « u » lit un émoji comme un seul signe, écrit en un seul code (pas en deux moitiés qui ne veulent rien
+ *  dire). @param {string} texte @param {string} guillemet @returns {string} */
 function echapperPourAttribut(texte, guillemet) {
   if (guillemet) return esc(texte);
-  return texte.replace(/[^A-Za-z0-9À-￿]/g, signe => `&#x${/** @type {number} */ (signe.codePointAt(0)).toString(16)};`);
+  return texte.replace(/[^\p{L}\p{N}]/gu, signe => `&#x${/** @type {number} */ (signe.codePointAt(0)).toString(16)};`);
 }
 
+/** Le nom d'une balise commencée (« <img src=… » → « img »), en minuscules. @param {string} balise @returns {string} */
+const nomDeBalise = balise => (/^<([^\s/>]+)/.exec(balise)?.[1] ?? "").toLowerCase();
+
 /** Vrai si une adresse mène à du programme (« javascript: »…), même déguisée par des espaces ou des caractères de
- *  contrôle, que le navigateur retire avant de la lire. @param {string} adresse @returns {boolean} */
-function adresseRefusee(adresse) {
-  return ADRESSE_REFUSEE.test(adresse.replace(/[\u0000- \u007F]+/g, ""));
+ *  contrôle, que le navigateur retire avant de la lire ; une image en « data: » n'est permise que dans une balise
+ *  d'image. @param {string} adresse @param {string} balise le nom de la balise, en minuscules @returns {boolean} */
+function adresseRefusee(adresse, balise) {
+  const lue = adresse.replace(/[\u0000- \u007F]+/g, "");
+  if (ADRESSE_IMAGE_INTEGREE.test(lue)) return !BALISES_IMAGE.has(balise);
+  return ADRESSE_REFUSEE.test(lue);
 }
 
 /** Une valeur écrite dans un attribut : refusée dans un attribut d'évènement, rendue neutre si c'est une adresse qui
  *  mène à du programme, puis échappée. @param {string} texte @param {AttributCommence} endroit voir endroitDeLaValeur
  *  @returns {string} */
 function valeurDAttribut(texte, endroit) {
-  if (endroit.nom.startsWith("on"))
-    throw new TypeError(`html : une valeur ne peut pas être posée dans l'attribut d'évènement « ${endroit.nom} ».`);
-  const adresse = ATTRIBUTS_ADRESSE.has(endroit.nom) && adresseRefusee(endroit.debut + texte);
+  // un attribut d'évènement est relu comme du programme ; srcdoc, comme une page entière (ses &lt; y redeviennent <)
+  if (endroit.nom.startsWith("on") || endroit.nom === "srcdoc")
+    throw new TypeError(`html : une valeur ne peut pas être posée dans l'attribut « ${endroit.nom} ».`);
+  const adresse = ATTRIBUTS_ADRESSE.has(endroit.nom) && adresseRefusee(endroit.debut + texte, endroit.balise);
   return echapperPourAttribut(adresse ? ADRESSE_NEUTRE : texte, endroit.guillemet);
 }
 
@@ -156,8 +197,11 @@ function valeurEnHtml(valeur, endroit) {
  *  @param {TemplateStringsArray} morceaux les morceaux de texte du gabarit @param {...*} valeurs @returns {string} un MorceauHtml */
 function html(morceaux, ...valeurs) {
   let ecrit = morceaux[0];
+  /** @type {Lecture} */
+  const lecture = { position: 0, debutDeBalise: -1, guillemet: "", apresEgal: false };
   valeurs.forEach((valeur, rang) => {
-    ecrit += valeurEnHtml(valeur, endroitDeLaValeur(ecrit)) + morceaux[rang + 1];
+    poursuivreLecture(lecture, ecrit);
+    ecrit += valeurEnHtml(valeur, endroitDeLaValeur(ecrit, lecture.debutDeBalise)) + morceaux[rang + 1];
   });
   return /** @type {string} */ (/** @type {unknown} */ (new MorceauHtml(ecrit))); // décrit comme un texte : voir MorceauHtml
 }

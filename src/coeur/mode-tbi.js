@@ -11,8 +11,8 @@
    Couche : socle (coeur/). Emploie les accroches ; employé par les Réglages, les tableaux et la surcouche d'écriture.
    Données : clé du navigateur MC + « -tbi » (ce poste seulement).
    Accroches : annonce « tbi:change ». */
-import { MC } from "./edition.js";
 import { Crochets } from "./crochets.js";
+import { MC } from "./edition.js";
 import { JournalErreurs } from "./journal-erreurs.js";
 
 /** Le mode TBI / ENI de ce poste (écriture dans les tableaux, surcouche) : actif, tactile (écran tactile détecté), regler. */

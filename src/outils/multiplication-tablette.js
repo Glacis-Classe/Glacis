@@ -13,8 +13,8 @@
      tablette est un quadrillage rectangulaire, la représentation de référence de la multiplication à l'école. Les couleurs
      des apparences sont posées par ce module (variables CSS de la tablette), la feuille de style n'en écrit aucune.
      Mouvements par coeur/physique.js. */
-import { $, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
+import { $, html } from "../coeur/page.js";
 import { Physique } from "../coeur/physique.js";
 
 /** Le nombre maximal de rangées et de colonnes de la tablette. */
@@ -191,7 +191,7 @@ const Tablette = {
     const tablette = $("#mtTablette", this.corps),
       presents = new Set(),
       nouveaux = [];
-    tablette.style.setProperty("--colonnes", this.colonnes);
+    tablette.style.setProperty("--colonnes", String(this.colonnes));
     this.poserApparence();
     const carres = [];
     for (let rangee = 0; rangee < this.rangees; rangee++)

@@ -19,9 +19,9 @@
    Pourquoi ainsi : chaque fonction garde la main chez elle (« chacun chez soi ») : elle demande elle-même si elle est
      réservée, plutôt qu'un module qui intercepterait les clics des autres. Le grisé se fait en CSS (coeur/en-ligne.css),
      sous la classe « enLigne » de la page. */
+import { Dialogue } from "./dialogues.js";
 import { EN_LIGNE } from "./edition.js";
 import { $, esc } from "./page.js";
-import { Dialogue } from "./dialogues.js";
 
 /** La page qui présente la version installée de Glacis et son téléchargement. */
 const ADRESSE_VERSION_INSTALLEE = "https://glacis-classe.fr/";

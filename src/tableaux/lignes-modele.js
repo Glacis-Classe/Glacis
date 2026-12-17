@@ -9,10 +9,10 @@
      touches à toucheLigne(). Les lignes écrites sont rangées par numéro de ligne de la page : passer à la ligne fait
      descendre d'un cran les lignes écrites qui suivent, jusqu'à la première ligne vide, sans bousculer un paragraphe
      écrit plus bas (insererLigne, retirerLigne). Membres ajoutés à Tableau par declarerPartie. */
-import { $, el, html } from "../coeur/page.js";
 import { Ecriture } from "../coeur/ecriture-cursive.js";
-import { FEUILLES, Tableau } from "./tableaux.js";
+import { $, el, html } from "../coeur/page.js";
 import { MARGE_C, OutilsLignes } from "./outils-lignes.js";
+import { FEUILLES, Tableau } from "./tableaux.js";
 
 /* écrit `texte` sur la ligne `numero` ; si elle est déjà écrite, elle et les lignes écrites qui la suivent descendent
    d'un cran, jusqu'à la première ligne vide. Rend les nouvelles lignes, ou null s'il n'y a plus de place en bas. */
@@ -86,7 +86,7 @@ Tableau.declarerPartie({
   texteModele(modele) {
     const lignes = this.lignesModele(modele);
     return Object.keys(lignes)
-      .sort((cleA, cleB) => cleA - cleB)
+      .sort((cleA, cleB) => +cleA - +cleB)
       .map(cle => lignes[cle])
       .filter(Boolean)
       .join(" ");

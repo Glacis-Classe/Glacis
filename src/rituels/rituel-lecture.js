@@ -6,16 +6,16 @@
    Pourquoi ainsi : sorti de rituels-multi-niveaux.js, un fichier par rituel.
      Hors de toute boucle : appelle l'onglet (onglet-rituels.js : Rituels.rendre), qui ne l'importe pas. */
 
-import { $, esc, html } from "../coeur/page.js";
-import { svg } from "../coeur/icones.js";
 import { Dialogue } from "../coeur/dialogues.js";
-import { RIT_DEFAUT, ritPrefs, ritRegler } from "./rituels.js";
-import { RitCommandes } from "./commandes.js";
-import { RIT_LIGNES, ritColonnes, ritCouleurLigne, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
-import { Rituels } from "./onglet-rituels.js";
-import { ritImprimer, RitMemo, ritTete } from "./garder-imprimer.js";
-import { RitSerie } from "./serie-de-cartes.js";
+import { svg } from "../coeur/icones.js";
+import { $, esc, html } from "../coeur/page.js";
 import { RitChrono } from "./cartes-des-rituels.js";
+import { RitCommandes } from "./commandes.js";
+import { ritImprimer, RitMemo, ritTete } from "./garder-imprimer.js";
+import { Rituels } from "./onglet-rituels.js";
+import { RIT_LIGNES, ritColonnes, ritCouleurLigne, ritNiveau, ritPalier } from "./rituels-multi-niveaux.js";
+import { RIT_DEFAUT, ritPrefs, ritRegler } from "./rituels.js";
+import { RitSerie } from "./serie-de-cartes.js";
 
 /* ---------- LECTURE FLASH ---------- */
 const LF_LISTES = {

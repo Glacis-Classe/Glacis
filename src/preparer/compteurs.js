@@ -5,11 +5,11 @@
      compteurs-formes.js ; pastilleCouleur sert aussi au graphisme.
    Données : lit et écrit reglages/preferences.json, section « prep », clé « compteurs » (par A4).
    Accroches : aucune. */
-import { $, esc, html } from "../coeur/page.js";
 import { svg } from "../coeur/icones.js";
-import { CPT_FORMES, FormesDesCompteurs } from "./compteurs-formes.js";
+import { $, esc, html } from "../coeur/page.js";
 import { BarreSortie } from "../documents/barre-sortie.js";
 import { A4 } from "../documents/fiche-a4.js";
+import { CPT_FORMES, FormesDesCompteurs } from "./compteurs-formes.js";
 import { Preparer } from "./preparer.js";
 
 const CPT_FORMATS = {
@@ -34,7 +34,7 @@ const COUL_NOM = {
   "#8e44ad": "Violet",
   "#1d2733": "Noir",
 };
-/** Une pastille de couleur à choisir (Compteurs, Graphisme). @param {string} c la couleur @param {boolean} choisie @returns {string} */
+/** Une pastille de couleur à choisir (Compteurs, Graphisme). @param {string} teinte la couleur @param {boolean} choisie @returns {string} */
 const pastilleCouleur = (teinte, choisie) =>
   html`<button type="button" class="pastilleTeinte${choisie ? " on" : ""}" data-teinte="${teinte}" style="background:${teinte}" title="${COUL_NOM[teinte] || teinte}" \
 aria-label="${COUL_NOM[teinte] || teinte}" aria-pressed="${!!choisie}"></button>`;

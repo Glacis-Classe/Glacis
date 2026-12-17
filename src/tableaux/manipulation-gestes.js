@@ -6,13 +6,13 @@
    Accroches : aucune ; gestes de la souris et du doigt sur la zone du tableau.
    Pourquoi ainsi : sorti de manipulation.js ; brancherCadre() (85 lignes) est coupé en début et
      fin du tracé. Membres ajoutés à Manip par declarerPartie. */
-import { $, el, esc, html } from "../coeur/page.js";
-import { toast } from "../coeur/messages.js";
-import { svg } from "../coeur/icones.js";
 import { Mouv } from "../coeur/animations.js";
-import { Tableau } from "./tableaux.js";
+import { svg } from "../coeur/icones.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, esc, html } from "../coeur/page.js";
 import { styleBoites } from "./dizaines.js";
 import { Manip, MANIP_INF } from "./manipulation.js";
+import { Tableau } from "./tableaux.js";
 
 /** La sélection de zone, le tracé du paquet et « Colorier » (membres de Manip). */
 Manip.declarerPartie({

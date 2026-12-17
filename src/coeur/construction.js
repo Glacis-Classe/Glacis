@@ -6,7 +6,7 @@
    - eleves, horsTirage, horsMetiers : la classe, lue dans config/classe.local.json (jamais dans le dépôt) ;
    - banqueCP : les illustrations de vendor/banque-cp, chacune avec son image ;
    - themesIntegres, themesTextures : les thèmes livrés avec Glacis (générateurs de themes/) et leurs textures ;
-   - applisIntegrees : les applis de src/applis/integrees/ ;
+   - applisIntegrees : les applis de l'atelier (atelier-applis/), construites à la fabrication ;
    - licences : les textes des licences (LICENSE et vendor/) ;
    - modeleEdtXlsx : le modèle Excel d'emploi du temps (vendor/modeles), en base64.
    Pourquoi ainsi : avant, chaque valeur était collée dans le code d'un module à la place d'un

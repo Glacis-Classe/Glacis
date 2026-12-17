@@ -16,20 +16,20 @@
      Remplaçant à part est mise de côté pour la 6.0 (22 novembre 2026, edition-remplacant.js). La notice contient des
      informations confidentielles (PAI, santé) : ses sections sensibles s'affichent repliées (notice.js) et un avertissement
      invite à la lire avec le vidéoprojecteur éteint ou figé. */
-import { EDITION, ModeRemplacant } from "../coeur/edition.js";
 import { demarrer } from "../coeur/application.js";
-import { Visites } from "../coeur/visites.js";
-import { $, el, html } from "../coeur/page.js";
-import { dateTexte, maintenant, majuscule } from "../coeur/temps.js";
-import { toast } from "../coeur/messages.js";
+import { EDITION, ModeRemplacant } from "../coeur/edition.js";
 import { svg } from "../coeur/icones.js";
 import { JournalErreurs } from "../coeur/journal-erreurs.js";
-import { DossierRetenu, Store } from "../coeur/stockage.js";
-import { Prefs } from "../coeur/preferences.js";
-import { docxVersHtml } from "./notice.js";
+import { toast } from "../coeur/messages.js";
+import { $, el, html } from "../coeur/page.js";
 import { Panneaux } from "../coeur/panneaux.js";
+import { Prefs } from "../coeur/preferences.js";
+import { DossierRetenu, Store } from "../coeur/stockage.js";
+import { dateTexte, maintenant, majuscule } from "../coeur/temps.js";
+import { Visites } from "../coeur/visites.js";
 import { ecrireJour, jour, nomClasse } from "../eleves/eleves-et-appel.js";
 import { EcranJournee, etatJournee } from "../journee/deroule.js";
+import { docxVersHtml } from "./notice.js";
 
 /* la flèche du schéma de l'accueil : elle montre le bouton du haut */
 const FLECHE_DU_SCHEMA = html`<svg class="rmpFleche" viewBox="0 0 60 70"><path d="M30 66V12M14 28l16-18 16 18" fill="none" stroke="#d23b3b" \

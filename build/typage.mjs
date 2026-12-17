@@ -6,7 +6,8 @@
 
    Ce que TypeScript vérifie ici : il lit le JavaScript de src/coeur/ et ses commentaires JSDoc (@param, @returns,
    @typedef…) sans rien fabriquer (« noEmit » : la page ne change pas). Trois contrôles :
-   1. jsconfig.json (mode souple) : aucune erreur dans tout coeur/. Un appel avec un argument de trop, une propriété qui
+   1. jsconfig.json (mode souple) : aucune erreur dans les modules qu'il déclare (tout coeur/, les dossiers déjà typés et
+      deux modules des élèves ; un module seulement importé, pas encore déclaré, attend son tour). Un appel avec un argument de trop, une propriété qui
       n'existe pas, un @param qui ne nomme plus le bon paramètre arrêtent la vérification.
    2. jsconfig.strict.json (mode strict : « null » possible, type de chaque paramètre…) : les modules listés dans
       build/typage-strict.txt n'y ont aucune erreur. C'est un cliquet : un module de la liste ne peut plus en sortir ;
@@ -29,11 +30,18 @@ function erreursPar(reglage) {
   const lecture = typescript.readConfigFile(path.join(RACINE, reglage), typescript.sys.readFile);
   const options = typescript.parseJsonConfigFileContent(lecture.config, typescript.sys, RACINE);
   const programme = typescript.createProgram(options.fileNames, options.options);
+  const dansLeReglage = new Set(options.fileNames.map(nom => path.relative(RACINE, nom).split(path.sep).join("/")));
   const parFichier = {};
+  const surveilles = new Set(options.fileNames.map(nom => path.resolve(nom)));
   for (const diagnostic of typescript.getPreEmitDiagnostics(programme)) {
+    // Un module hors de la liste « include » n'est lu que parce qu'un module surveillé l'importe : ses défauts
+    // attendent le lot qui l'ajoute à jsconfig.json.
+    if (diagnostic.file && !surveilles.has(path.resolve(diagnostic.file.fileName))) continue;
     const fichier = diagnostic.file
       ? path.relative(RACINE, diagnostic.file.fileName).split(path.sep).join("/")
       : reglage;
+    // un module atteint par un import mais pas encore dans « include » attend son tour : ses écarts ne comptent pas
+    if (diagnostic.file && !dansLeReglage.has(fichier)) continue;
     const position = diagnostic.file?.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
     const texte = typescript.flattenDiagnosticMessageText(diagnostic.messageText, " ");
     (parFichier[fichier] ??= []).push(`${fichier}:${(position?.line ?? 0) + 1} ${texte}`);
@@ -68,8 +76,10 @@ function silences() {
 /** Les écarts des trois contrôles (liste de phrases) et les modules propres en strict qui ne sont pas encore listés. */
 function controler() {
   const ecarts = [];
-  const souple = erreursPar("jsconfig.json").parFichier;
-  for (const messages of Object.values(souple)) ecarts.push(...messages);
+  const { parFichier: souple, modules: modulesSouples } = erreursPar("jsconfig.json");
+  // Seuls les modules déclarés dans jsconfig.json comptent : un module importé mais pas encore déclaré attend son tour.
+  for (const module of modulesSouples) ecarts.push(...(souple[module] || []));
+  ecarts.push(...(souple["jsconfig.json"] || []));
   const { parFichier: strict, modules } = erreursPar("jsconfig.strict.json");
   const liste = lireListe();
   for (const module of liste) {

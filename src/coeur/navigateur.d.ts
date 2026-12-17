@@ -36,8 +36,18 @@ interface Window {
   __TAURI__?: TauriDeGlacis;
   __depart?: SentinelleDuDepart;
   webkitAudioContext?: typeof AudioContext;
+  /** Posé à vrai par les essais et l'export PDF : un document à imprimer se prépare sans partir à l'imprimante. */
+  __sansImpression?: boolean;
   showDirectoryPicker?(options?: { id?: string; mode?: "read" | "readwrite" }): Promise<FileSystemDirectoryHandle>;
   showSaveFilePicker?(options?: ChoixDEnregistrement): Promise<FileSystemFileHandle>;
+}
+
+/* Les attributs data-… que Glacis pose toujours sur certains éléments (les autres restent « string | undefined »). */
+interface DOMStringMap {
+  /** data-type-widget : posé sur chaque widget de la grille de l'Accueil (journee/widgets.js). */
+  typeWidget: string;
+  /** data-taille : la taille d'un widget (petit, moyen, grand) ou du bouton qui la choisit. */
+  taille: string;
 }
 
 interface Navigator {
@@ -73,6 +83,7 @@ interface Element {
    modifié) : ce qu'on y lit est décrit ici, facultatif, puisque la fenêtre et le document sont aussi des cibles. */
 interface EventTarget {
   closest?<E extends Element = HTMLElement>(selecteurs: string): E | null;
+  classList?: DOMTokenList;
   value?: string;
   checked?: boolean;
   files?: FileList | null;
@@ -81,6 +92,27 @@ interface EventTarget {
 /** Un élément trouvé par $ (coeur/page.js) : un élément HTML, qui peut être un champ de formulaire (value, checked…
  *  sont alors présents). */
 type ElementDePage = HTMLElement &
-  Partial<Pick<HTMLInputElement, "value" | "checked" | "files" | "disabled" | "src" | "select" | "setSelectionRange">>;
+  Partial<
+    Pick<
+      HTMLInputElement,
+      | "value"
+      | "checked"
+      | "files"
+      | "disabled"
+      | "src"
+      | "select"
+      | "setSelectionRange"
+      | "selectionStart"
+      | "selectionEnd"
+      | "placeholder"
+      | "type"
+    >
+  > & {
+    /* les souvenirs que le code pose sur un élément pour s'en servir au tour suivant (un par ligne) */
+    _depuis?: any;
+    _html?: any;
+    _rendre?: any;
+    _t?: any;
+  };
 
 declare const Geo: { geoArea(objet: object): number; [autre: string]: any };
