@@ -24,7 +24,6 @@ Python 3 (bibliothèque standard) et **Node** : `npm ci` une fois à la racine i
 | `python build/police-lecture.py <Andika-6.101.zip>` | refait `vendor/polices/glacis-lecture-400.woff2` et `-700.woff2` à partir de l'archive officielle d'Andika (SIL) : sous-ensemble latin, nouveau nom « Glacis Lecture » (licence : noms réservés « Andika » et « SIL »), mêmes octets à chaque lancement |
 | `python build/licences-rust.py [--verifier]` | écrit `tauri/src-tauri/licences/licences-rust.txt` (licences de Tauri et des bibliothèques Rust de l'application Windows, par **cargo-about**, réglé par `tauri/src-tauri/about.toml`) ; `--verifier` dit seulement s'il correspond encore à `Cargo.lock` (refus de `construire-appli.py` sinon) |
 | `python build/publier-en-ligne.py` | construit la version en ligne et la contrôle avant publication (aperçus complets, balise `en-ligne`) |
-| `python build/publier-applis.py <dossier d'appli> site [--canal stable\|essai]` | paquet et entrée d'une appli pour le Store (catalogue signé par le dépôt public ; voir [`APPLIS.md`](APPLIS.md) § 5) |
 
 `dist/` est ignoré par Git : les fichiers construits ne sont **jamais** commités dans le dépôt.
 

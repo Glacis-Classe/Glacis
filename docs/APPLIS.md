@@ -22,7 +22,7 @@ protocole `appli` de `tauri/src-tauri/src/lib.rs`. Scénario : `tests/applis.py`
 > **Mettre à jour une appli intégrée** : retoucher ses sources dans l'atelier (version augmentée dans `appli.json`) ;
 > la construction suivante de Glacis la reprend d'elle-même, puis publier Glacis.
 > Le § 5 ci-dessous (Store) ne décrit plus que l'histoire : le module du Store est retiré ; le catalogue
-> `applis.json` du site reste servi pour les versions installées avant.
+> `applis.json` du site n'est plus servi (retiré le 17 décembre 2026).
 
 ## 1. Pour l'enseignant
 
@@ -219,27 +219,17 @@ chiffrement par phrase d'activation reste une option (§ 5.4).
 Canal : celui des mises à jour (**Réglages › Mises à jour**). En « versions bêta », une appli publiée en bêta (canal technique « essai ») est
 proposée avec la marque **Essai** ; sinon sa version publiée. Le catalogue n'est lu qu'à l'ouverture de l'onglet Store.
 
-### 5.2 Publier une appli (procédure)
+### 5.2 Publier une appli (procédure retirée)
 
 **Où sont les applis.** Les sources des applis intégrées sont dans l'atelier des applis, sous licence
 GPL-3.0-or-later : [`atelier-applis/`](../atelier-applis/LISEZ-MOI.md) dans ce dépôt (sources et `construire.py` de chaque
 appli intégrée, `_canevas/`, `_modele/`, tests). Les applis personnelles de l'auteur et leurs dépôts restent privés et hors de
-ce dépôt. Le dossier `site/applis/` de ce dépôt reste
-la seule vitrine lue par le Store. **Le script `publier.py` de l'atelier est l'outil de référence** : même format que
-`build/publier-applis.py` ci-dessous, avec en plus une **garde** (dossier de l'appli enregistré et poussé, version qui
-ne recule pas), le commit source noté dans l'entrée (`source`, ignoré par Glacis), la date gardée quand le paquet
-ne change pas, `--etat`, et le canal **essai par défaut**. `build/publier-applis.py` et `exemples/applis/essai-pont/`
-restent ici pour la documentation et l'exemple ; « Essai du pont » se publie désormais depuis l'atelier des applis.
+ce dépôt.
 
-1. Dans le dossier de l'appli, `appli.json` donne au moins `nom` et `version` (`id`, `description`, `couleur`, `icone`,
-   `notes`, `maClasseMin`, `entree` facultatifs ; icône de 64 Ko au plus, intégrée au catalogue). Exemple :
-   `exemples/applis/essai-pont/` (compteur d'ouvertures et micro, par le pont).
-2. `python build/publier-applis.py <dossier de l'appli> site --canal essai` (ou `stable`, sur
-   la décision de publier) : paquet reproductible `applis/paquets/<id>-<version>.zip` (sans `donnees`, sans fichiers
-   cachés), entrée `applis/entrees/<id>.json` ; une version déjà publiée ne peut plus changer de contenu (augmenter
-   `version`). `--retirer <id>` retire une appli d'un canal.
-3. Commit sur `main`, puis Actions › Publier › Run workflow › `republier-le-site` : l'action signe `applis.json`
-   (`site/outils/signer.py`, même clé que `versions.json`) et le publie avec les paquets annoncés. Le journal de l'action affiche « applis.json signé : … ».
+**Plus de script de publication.** Les deux anciens scripts de publication vers le Store (celui de Glacis dans `build/` et celui du dépôt `Applis-classe`) ne
+servent plus : l'ancien Store est retiré depuis le 1er décembre 2026 et les applis intégrées voyagent avec Glacis. Ils sont
+supprimés (17 décembre 2026, accord) ; l'historique Git les garde. Le catalogue `applis.json` n'est plus signé ni servi : `site/applis/`, la fonction de
+`signer.py` qui le signait et l'appli d'exemple « Essai du pont » sont supprimés (accord, 17 décembre 2026).
 
 Le paquet est **public** : aucun contenu dont l'auteur n'a pas les droits (par exemple une méthode commerciale recréée),
 aucune donnée d'élève.

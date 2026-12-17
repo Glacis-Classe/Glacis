@@ -102,9 +102,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: page
+          # les tests jouent aussi les applis construites (dist/applis/, octets déposés comparés) et la carte des sources
+          # (trouver-module.py) : sans elles, « applis_integrees » et « logique » échouent
           path: |
             dist/Glacis.html
+            dist/Glacis.programme.map
             dist/en-ligne/
+            dist/applis/
           if-no-files-found: error
           retention-days: 3
 
@@ -363,7 +367,7 @@ jobs:
         run: |
           python site/outils/releases.py paquets
           python site/outils/assembler.py paquets/*
-      - name: Signer versions.json et applis.json
+      - name: Signer versions.json
         env:
           MAJ_CLE_PRIVEE: ${{ secrets.MAJ_CLE_PRIVEE }}
         run: python site/outils/signer.py
@@ -408,7 +412,7 @@ jobs:
         run: |
           python site/outils/releases.py paquets
           python site/outils/assembler.py paquets/*
-      - name: Signer versions.json et applis.json
+      - name: Signer versions.json
         env:
           MAJ_CLE_PRIVEE: ${{ secrets.MAJ_CLE_PRIVEE }}
         run: python site/outils/signer.py

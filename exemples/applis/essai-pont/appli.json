@@ -1,9 +1,0 @@
-{
-  "id": "essai-pont",
-  "nom": "Essai du pont",
-  "description": "Vérifie l'enregistrement dans le dossier de la classe et le micro",
-  "version": "1.0.0",
-  "couleur": "#2a8f51",
-  "icone": "icone.svg",
-  "notes": ["Première version : compteur d'ouvertures et enregistrement de la voix dans « donnees »."]
-}

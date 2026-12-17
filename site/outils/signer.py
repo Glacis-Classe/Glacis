@@ -1,8 +1,7 @@
 """Assemble et signe versions.json à partir de entrees/*.json, puis prépare le site (dossier _site).
-Assemble et signe aussi applis.json, le catalogue du Store des applis, à partir de applis/entrees/*.json.
 
 Le site est celui de Glacis, https://glacis-classe.fr (Cloudflare Pages) : pages de présentation (liste PAGES), icone.svg, vitrine/,
-fiches signées, pages et installateurs. Les formats « ma-classe-versions » et « ma-classe-applis » gardent leur nom.
+fiches signées, pages et installateurs. Le format « ma-classe-versions » garde son nom.
 Lancé par GitHub Actions à chaque envoi (voir .github/workflows/publier.yml) ; la clé privée Ed25519
 (base64, 32 octets) est lue dans la variable d'environnement MAJ_CLE_PRIVEE (secret de l'environnement « publication »).
 Vérifie que chaque fichier annoncé existe et a bien l'empreinte annoncée avant de signer.
@@ -195,37 +194,8 @@ def verifier_fichier(origine, x):
         sys.exit(f"{origine} : {x['url']} ne correspond pas à son empreinte")
 
 
-def catalogue_applis(k):
-    """Store des applis : applis/entrees/<id>.json (écrits par build/publier-applis.py) -> applis.json
-    signé, au même format que versions.json mais de type « applis » ; seuls les paquets annoncés sont mis en ligne."""
-    applis, paquets, resume = [], set(), []
-    dossier = ICI / "applis" / "entrees"
-    for fiche_entree in sorted(dossier.glob("*.json")) if dossier.is_dir() else []:
-        e = json.loads(fiche_entree.read_text(encoding="utf-8"))
-        if e.get("id") != fiche_entree.stem or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", fiche_entree.stem):
-            sys.exit(f"{fiche_entree.name} : identifiant d'appli invalide")
-        for canal, canal_de_appli in (e.get("canaux") or {}).items():
-            if canal not in ("stable", "essai"):
-                sys.exit(f"{fiche_entree.name} : canal inconnu {canal}")
-            x = canal_de_appli["fichier"]
-            if not x["url"].startswith("applis/paquets/"):
-                sys.exit(f"{fiche_entree.name} : paquet hors de applis/paquets/")
-            verifier_fichier(fiche_entree.name, x)
-            paquets.add(x["url"])
-            resume.append(f"{e['id']} {canal_de_appli['version']} ({canal})")
-        if e.get("canaux"):
-            applis.append({**e, "canaux": essai_suit_stable(dict(e["canaux"]), e["id"])})
-    contenu = json.dumps({"type": "applis", "applis": applis}, ensure_ascii=False, separators=(",", ":"))
-    fiche = fiche_signee("ma-classe-applis", contenu, k)
-    for paquet in sorted(paquets):
-        (SITE / paquet).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ICI / paquet, SITE / paquet)
-    (SITE / "applis.json").write_text(json.dumps(fiche, ensure_ascii=False), encoding="utf-8")
-    print("applis.json signé :", ", ".join(resume) or "aucune appli")
-
-
 def main():
-    """Vérifie les fiches entrees/*.json, signe versions.json, prépare _site/ (pages, médias, en-têtes), signe applis.json."""
+    """Vérifie les fiches entrees/*.json, signe versions.json, prépare _site/ (pages, médias, en-têtes)."""
     cle = os.environ.get("MAJ_CLE_PRIVEE", "").strip()
     if not cle:
         sys.exit(
@@ -272,7 +242,6 @@ def main():
         "versions.json signé :",
         ", ".join(f"{dossier_de_canal} {e['version']}" for dossier_de_canal, e in canaux.items()),
     )
-    catalogue_applis(k)
 
 
 if __name__ == "__main__":

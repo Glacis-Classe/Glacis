@@ -1,4 +1,4 @@
-# Paquets Python de l'action « Publier les mises à jour » (signature de versions.json et applis.json, contrôle des
+# Paquets Python de l'action « Publier les mises à jour » (signature de versions.json, contrôle des
 # signatures des installateurs) : versions fixées et empreintes exigées (pip install --require-hashes --only-binary
 # :all: -r outils/exigences.txt). Seules les roues Linux x86_64 (runner ubuntu-latest, Python 3.12) sont listées.
 # Mise à jour : nouvelle version de chaque paquet, empreintes reprises de https://pypi.org/pypi/<paquet>/<version>/json.
