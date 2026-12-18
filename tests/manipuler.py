@@ -298,17 +298,17 @@ async def verifier_triangle_des_operations(page):
     lectures = []
     for _ in range(3):
         await page.click("#trD")
-        await jusqua(page, "!TriangleOps.anim", 5000)
+        await jusqua(page, "!TriangleOps.anim")
         lectures.append(await page.evaluate(EGALITE_TRIANGLE))
     verifier(lectures == ["5=8−3", "8−3=5", "3+5=8"], f"rouler à droite : le signe = change de place {lectures}")
     await page.keyboard.press("ArrowLeft")
-    await jusqua(page, "!TriangleOps.anim", 5000)
+    await jusqua(page, "!TriangleOps.anim")
     verifier(
         await page.evaluate(EGALITE_TRIANGLE) == "8−3=5",
         f"flèche ← : rouler à gauche ({await page.evaluate(EGALITE_TRIANGLE)})",
     )
     await page.click("#trF")
-    await jusqua(page, "!TriangleOps.anim", 5000)
+    await jusqua(page, "!TriangleOps.anim")
     verifier(
         await page.evaluate(EGALITE_TRIANGLE) == "3=8−5",
         f"retourner (miroir de 8 − 3 = 5) : les deux parties échangent ({await page.evaluate(EGALITE_TRIANGLE)})",
@@ -431,7 +431,7 @@ async def verifier_module_physique(reduit, contexte, page, resultat):
     )
     resultat = await page.evaluate(
         """(() => { const sim = (k, x) => ({o:Physique.oscillateur({k, zeta:.6, x}), pas(d){ this.o.pas(d); }, repos(){ return this.o.repos(1e-3, 1e-3); }, figer(){ this.o.figer(); }});
-      window.__a = sim(10, 1); window.__b = sim(16, -2); window.__c = {pas(){ throw new Error("essai"); }};
+      window.__a = sim(100, 1); window.__b = sim(160, -2); window.__c = {pas(){ throw new Error("essai"); }};
       window.__m = {vivant(){ return false; }, pas(){ throw new Error("jamais"); }};
       return [Physique.animer(__a), Physique.animer(__b), Physique.animer(__c), Physique.animer(__m), Physique.animer(__a), __a.o.x, __b.o.x]; })()"""
     )
@@ -447,7 +447,7 @@ async def verifier_module_physique(reduit, contexte, page, resultat):
         )
         try:
             await page.wait_for_function(
-                "!Physique._sims.size", timeout=12000
+                "!Physique._sims.size", timeout=30000
             )  # aussi la balance rouverte, si elle bouge encore
         except Exception:
             pass

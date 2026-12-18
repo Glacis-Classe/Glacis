@@ -52,8 +52,11 @@ async def ouvrir_en_mode_leger(nom, dossier, prefixe, navigateur):
         and resultat[3].split(",")[0].strip() == "0s"
     ), f"mode léger : {resultat}"
     assert resultat[4] is True and resultat[5] == 0 and resultat[6] == "infinite", f"animations et signaux : {resultat}"
+    # en mode léger, une animation d'une minute dure 0 ms : elle finit à la prochaine image, bien avant 3 s (une machine
+    # de test chargée peut espacer ses images de plusieurs centaines de ms, surtout sous WebKit) ; sans le mode léger, elle
+    # ne finirait pas à temps
     fin = await page.evaluate(
-        "new Promise(res => { const a = document.body.animate([{opacity:1}, {opacity:1}], 500); a.onfinish = () => res(true); setTimeout(() => res(false), 300); })"
+        "new Promise(res => { const a = document.body.animate([{opacity:1}, {opacity:1}], 60000); a.onfinish = () => res(true); setTimeout(() => res(false), 3000); })"
     )
     assert fin, "une animation en mode léger ne se termine pas"
     return contexte, page, erreurs, toasts, resultat
