@@ -10,7 +10,6 @@ Documents techniques publiés avec le code (architecture, construction, tests, r
 - [`CONSTRUCTION_ET_EDITIONS.md`](CONSTRUCTION_ET_EDITIONS.md) : Construction et éditions
 - [`COUVERTURE.md`](COUVERTURE.md) : Couverture des modules par les scénarios
 - [`GLOSSAIRE.md`](GLOSSAIRE.md) : Glossaire
-- [`GUIDE_DE_SURVIE.md`](GUIDE_DE_SURVIE.md) : Guide de survie
 - [`PUBLICATION.md`](PUBLICATION.md) : Publication
 - [`REGLES_DU_CODE.md`](REGLES_DU_CODE.md) : Règles du code de Glacis
 - [`RETIRER_UN_IMPORTANT.md`](RETIRER_UN_IMPORTANT.md) : Retirer un `!important`

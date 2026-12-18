@@ -10,7 +10,7 @@ Trois contrôles :
   dettes, feuille de route, changelog, archives) gardent le droit de citer ce qui a disparu ;
 - fiche de dossier : chaque dossier de src/ a son LISEZ-MOI.md (ce qu'il contient, par où commencer la lecture) ;
 - nombres de la porte d'entrée : les modules JavaScript, les feuilles de style et les scénarios comptés dans README.md
-  et docs/GUIDE_DE_SURVIE.md sont justes. « environ 270 modules JavaScript » peut s'écarter de 10 % du vrai nombre ;
+  sont justes. « environ 270 modules JavaScript » peut s'écarter de 10 % du vrai nombre ;
   « 143 scénarios », sans « environ », est exact.
 
 Les écarts d'aujourd'hui sont dans build/documentation-autorisee.txt : cette liste ne fait que raccourcir (accord pour y ajouter une ligne). Code de sortie 0 si tout va bien, 1 sinon. Bibliothèque standard seulement.
@@ -40,8 +40,8 @@ HISTOIRE = (
     "REFONTE",
     "LISIBILITE_MESURES",
 )
-# Les documents qu'un débutant lit d'abord : leurs nombres doivent être justes.
-PORTE_D_ENTREE = ("README.md", "docs/GUIDE_DE_SURVIE.md")
+# Le document qu'un débutant lit d'abord : ses nombres doivent être justes.
+PORTE_D_ENTREE = ("README.md",)
 # Ce que ces documents comptent : la chose comptée telle qu'elle s'écrit après le nombre.
 CHOSES_COMPTEES = ("modules JavaScript", "feuilles de style", "scénarios")
 ECART_ADMIS_AVEC_ENVIRON = 0.10

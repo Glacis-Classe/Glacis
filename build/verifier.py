@@ -22,7 +22,7 @@ ETAPES = [
         "construire la page",
         [sys.executable, "build/construire.py"],
         "La page ne se fabrique pas : le message ci-dessus nomme le fichier en cause. Corriger, ou annuler la "
-        "modification (docs/GUIDE_DE_SURVIE.md § 5).",
+        "modification (README.md, partie « Construire et vérifier »).",
     ),
     (
         "tests rapides et contrôles du code",
@@ -99,7 +99,10 @@ def garde_installee():
 def installer_garde():
     """Active la garde avant chaque commit : Git lancera .githooks/pre-commit à chaque « git commit »."""
     subprocess.run(["git", "config", "core.hooksPath", ".githooks"], cwd=RACINE, check=True)
-    print("Garde activée : chaque « git commit » lancera d'abord cette vérification (docs/GUIDE_DE_SURVIE.md § 3).")
+    print(
+        "Garde activée : chaque « git commit » lancera d'abord cette vérification "
+        "(README.md, partie « Construire et vérifier »)."
+    )
     return 0
 
 
@@ -113,7 +116,7 @@ def main():
         print("Avant de vérifier, il manque :")
         for manque_un in manque:
             print("  ✗ " + manque_un)
-        print("\nVoir docs/GUIDE_DE_SURVIE.md § 1 (installer les outils, une fois).")
+        print("\nVoir README.md, partie « Construire et vérifier » (installer les outils, une fois).")
         return 1
     # Le dépôt public n'a pas build/verifier-documentation.py (retiré à l'export) : on saute cette étape-là.
     etapes = [

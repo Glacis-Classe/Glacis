@@ -11,7 +11,7 @@ santé (par exemple un PAI) : Glacis les affiche **repliées** et rappelle de le
 
 ## Où ?
 
-Sur le disque, la clé USB ou le service synchronisé (Drive, par exemple) que **vous** avez choisi. Glacis n'ajoute aucun
+Sur le disque, la clé USB ou le service synchronisé (Nuage d'apps.education.fr, par exemple) que **vous** avez choisi. Glacis n'ajoute aucun
 transfert : si votre dossier est synchronisé, c'est ce service qui copie les fichiers, pas Glacis. Les fichiers sont
 lisibles par toute personne qui a accès au dossier : le **code de protection** (4 chiffres) évite les erreurs sur un
 poste partagé, mais **n'est pas un chiffrement**.

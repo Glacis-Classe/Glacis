@@ -1,6 +1,6 @@
 # Fonctionnalités par écran
 
-**En bref.** Ce que l'enseignant voit et fait dans chaque écran de « Glacis » (version **5.0.2**), et où se trouve le
+**En bref.** Ce que l'enseignant voit et fait dans chaque écran de « Glacis » (version **6.0** et suivantes), et où se trouve le
 code correspondant. Pour le détail d'un module :
 [`MODULES.md`](MODULES.md).
 
@@ -131,7 +131,7 @@ code correspondant. Pour le détail d'un module :
 | **Lecture** | Word, PDF ou texte en syllabes de couleur, ponts, lettres muettes ; navigation ; **fluence** intégrée (MCLM) | `lecture.js`, `fluence.js`, `lecture/syllabes.js` |
 
 - Onglets en deux rangées ; menu **« Séances »** par tableau (pages enregistrées `documents/tableaux/*.tableau.json`) ;
-  dock propre à chaque tableau. Branche d'essai 5.0.3 : tableau **Géométrie**, banque d'images, bulles d'écriture.
+  dock propre à chaque tableau.
 
 ## Mode TBI/ENI (17 novembre 2026) — réglage du poste
 
@@ -259,13 +259,13 @@ plus de Store (les applis partagées sont intégrées à la page). Voir [`../APP
 
 ## Assistant de classe (5.1.0)
 
-**Assistant**, tête de robot seule sur le bord gauche, bulle repliée au démarrage : onglet **Apprendre** ouvert par défaut, tutoriels adaptés à la vue ou à la fenêtre active, recherche sans accents et catalogue par rubriques. Chaque parcours éclaire les vrais contrôles, explique les gestes et revient à la vue initiale ; les fenêtres déjà ouvertes sont conservées. Le lancement d’un tutoriel de Réglages ou Résultats conserve le code. En remplacement, les parcours réservés à la classe sont retirés. Aucune tâche métier n’est effectuée à la place de l’utilisateur.
+**Assistant**, ampoule seule sur le bord gauche, bulle repliée au démarrage : onglet **Apprendre** ouvert par défaut, tutoriels adaptés à la vue ou à la fenêtre active, recherche sans accents et catalogue par rubriques. Chaque parcours éclaire les vrais contrôles, explique les gestes et revient à la vue initiale ; les fenêtres déjà ouvertes sont conservées. Le lancement d’un tutoriel de Réglages ou Résultats conserve le code. En remplacement, les parcours réservés à la classe sont retirés. Aucune tâche métier n’est effectuée à la place de l’utilisateur.
 
 Onglet **Conseils** : en tête, **Le point du jour** (12 novembre 2026) : activité en cours, fin et temps restant,
 dépassement, activité suivante (ou prochain jour de classe), semaine A/B et périodes particulières, activités avec un lieu
 ou un intervenant, appel du matin et de l’après-midi (présents comptés, sans prénom), cantine, documents joints vérifiés,
 rappels ; en remplacement, sans appel ni cantine. Puis les conseils : trois affichés, classés par
-priorité, « Voir les autres » montre le reste ; chacun se masque. Une **pastille** sur le robot (même nombre sur l’onglet
+priorité, « Voir les autres » montre le reste ; chacun se masque. Une **pastille** sur l'ampoule (même nombre sur l’onglet
 « Conseils ») compte les conseils importants (dossier, appel, rappels, documents, reprises, bilan, nouvelle version),
 recalculés chaque minute même assistant fermé ; ni son ni ouverture automatique. L’assistant reconnaît aussi un site
 intégré, l’écran d’autonomie et chaque outil de Préparer (« Pas encore de tutoriel pour cet écran »).
@@ -315,7 +315,7 @@ Les ressources contrôlées sont les documents explicitement joints (`ress`, tou
 Les conseils ne montrent ni titre de note, ni prénom, ni résultat individuel. En mode ou édition
 Remplaçant, seuls les rappels d’alarme sont proposés. Aucun son ni ouverture automatique.
 « Plus tard · 15 min », « Masquer ce conseil », « Réafficher les conseils » ; Actualiser relit les
-pièces jointes. Échap replie la bulle et rend le focus à la tête du robot. Le contenu d’Apprendre suit les changements d’écran sans rouvrir un volet replié. Le volet se range pendant un tutoriel ; Échap ou Terminer le retrouve avec la même recherche.
+pièces jointes. Échap replie la bulle et rend le focus à l'ampoule. Le contenu d’Apprendre suit les changements d’écran sans rouvrir un volet replié. Le volet se range pendant un tutoriel ; Échap ou Terminer le retrouve avec la même recherche.
 Code : `accompagnement/assistant.js`, `.css`, `coeur/actions.js` (registre), `accompagnement/recherche.js` (recherche commune), `accompagnement/assistant-tutoriels.js` et moteur `accompagnement/visites-guidees.js` ; tests : `assistant`, `assistant_sonde`, `assistant_actions`, `assistant_recherche`, `assistant_tutoriels`, `assistant_bulle`.
 Bulle dépliée au survol, repliée après la sortie sans interrompre une saisie. Au survol d’un autre écran que la Journée
 qui a des tutoriels, la bulle s’ouvre sur « Apprendre › Cet écran » (recherche vidée) ; sur la Journée, à l’ouverture

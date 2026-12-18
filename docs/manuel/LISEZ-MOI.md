@@ -6,6 +6,10 @@ chaque version (décision du 2 décembre 2026). Il est **fabriqué** à partir d
 `python3 build/manuel.py`, et **vérifié** à chaque commit par `build/verifier-manuel.py` : une fonction visible de
 Glacis sans page est refusée (règle : [`../REGLES_DU_CODE.md`](../REGLES_DU_CODE.md) § 4 bis).
 
+> **Lecture en ligne :** les chapitres de `chapitres/` montrent des captures `images/*.png` qui ne sont pas gardées
+> par Git (elles se refont à chaque fabrication, voir plus bas). Pour lire le mode d'emploi illustré, ouvrez
+> [`Glacis-mode-d-emploi.pdf`](Glacis-mode-d-emploi.pdf).
+
 ## Ce que contient ce dossier
 
 | Fichier | Rôle |

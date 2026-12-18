@@ -1,7 +1,7 @@
 #!/bin/sh
 # Garde avant chaque commit : refuse un commit qui casserait la page, les règles du code ou la documentation.
 # Activée une fois par dépôt : « python3 build/verifier.py --installer-garde » (ou git config core.hooksPath .githooks).
-# Pour passer outre une seule fois, en connaissance de cause : git commit --no-verify (docs/GUIDE_DE_SURVIE.md § 3).
+# Pour passer outre une seule fois, en connaissance de cause : git commit --no-verify (README.md, partie « Construire et vérifier »).
 
 racine=$(git rev-parse --show-toplevel) || exit 1
 cd "$racine" || exit 1

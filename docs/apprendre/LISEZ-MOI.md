@@ -11,8 +11,8 @@ formation ; les paliers 4 (relire le travail d'un autre contributeur) et 5 (l'ap
 | [2. Diagnostiquer](2-diagnostiquer.md) | lire une erreur, ouvrir la console, retrouver le module en cause | retrouvez le module et la ligne d'une erreur, et dites ce qui s'est passé |
 | [3. Corriger](3-corriger.md) | lire un petit module, faire une modification, la faire vérifier par un test | trouvez un défaut grâce au test qui échoue, le corrigez, ajoutez un cas au test |
 
-**Avant de commencer** : les outils installés ([guide de survie](../GUIDE_DE_SURVIE.md) § 1), et le Terminal ouvert dans le dossier du dépôt (`cd` suivi
-du chemin du dossier, voir le guide de survie). Les mots marqués ↗ sont au [glossaire](../GLOSSAIRE.md#mots-du-métier).
+**Avant de commencer** : les outils installés ([README](../../README.md), partie « Construire et vérifier »), et le Terminal
+ouvert dans le dossier du dépôt (`cd` suivi du chemin du dossier). Les mots marqués ↗ sont au [glossaire](../GLOSSAIRE.md#mots-du-métier).
 
 **Ce qu'on ne risque pas.** Rien de ce que vous faites dans ces leçons ne part sur GitHub tant que vous ne tapez pas
 `git push`, et rien n'est publié sans la procédure de publication. Tout se défait avec `git restore`.

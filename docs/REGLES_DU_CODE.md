@@ -3,7 +3,7 @@
 Ces règles valent pour **tout** changement, quel que soit son auteur, dans `src/`, les applis intégrées, `build/`, `tests/` et `themes/`.
 
 **En bref.** Chaque règle dit quel outil la vérifie. `python3 build/verifier.py` les lance toutes, et la garde avant
-chaque commit aussi ([`GUIDE_DE_SURVIE.md`](GUIDE_DE_SURVIE.md) § 3). Une règle vérifiée ne recule plus : c'est un
+chaque commit aussi ([`README.md`](../README.md), partie « Construire et vérifier »). Une règle vérifiée ne recule plus : c'est un
 **cliquet**, dont le nombre d'écarts permis par fichier ne fait que baisser. Une règle sans outil est tenue à la main et
 notée dans le registre des dettes de l'atelier avec l'outil qui manque. Ce document dit ce qui est vrai
 aujourd'hui.
@@ -130,7 +130,7 @@ La documentation et le mode d'emploi suivent le code **dans le même envoi** (2 
 | **Une fonction qui change d'apparence ou de gestes** : son chapitre et ses scènes sont corrigés dans le même envoi. | revue ; les captures se refont à la fabrication du PDF |
 | **Le PDF suit ses chapitres** : `python3 build/manuel.py` refabrique `docs/manuel/Glacis-mode-d-emploi.pdf` avant chaque publication (essai ou stable) ; le PDF est publié avec la page. | avis de `build/verifier-manuel.py` (empreinte des sources, `docs/manuel/empreinte.txt`) |
 | **La documentation de référence dit vrai** : un fichier cité entre accents graves dans `docs/` (hors archives) ou `README.md` existe encore. | `build/documentation-lisible.py` ; écarts d'aujourd'hui dans `build/documentation-autorisee.txt`, liste qui ne fait que raccourcir |
-| **Les nombres de la porte d'entrée sont justes** : les modules JavaScript, les feuilles de style et les scénarios comptés dans `README.md` et `docs/GUIDE_DE_SURVIE.md`. Un nombre précédé de « environ » peut s'écarter de 10 % ; un nombre seul est exact. | `build/documentation-lisible.py` |
+| **Les nombres de la porte d'entrée sont justes** : les modules JavaScript, les feuilles de style et les scénarios comptés dans `README.md`. Un nombre précédé de « environ » peut s'écarter de 10 % ; un nombre seul est exact. | `build/documentation-lisible.py` |
 | **Chaque dossier de `src/` a sa fiche** `LISEZ-MOI.md` : ce qu'il contient, par où commencer la lecture, les modules principaux, ce qu'il ne fait pas. | `build/documentation-lisible.py` (même liste) |
 
 ## 5. Tests

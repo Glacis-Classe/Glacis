@@ -54,7 +54,7 @@ python3 tests/cibles.py outils
 ```
 
 Il finit par `✓ outils (57 s)` (le temps varie de quelques secondes), un bilan d'une ligne, « Tout est bon. » et
-`FIN`. Il faut avoir installé Playwright et Chromium (guide de survie § 1). Sans nom de scénario, `python3 tests/cibles.py` choisit seul ceux que vos changements
+`FIN`. Il faut avoir installé Playwright et Chromium (README, partie « Construire et vérifier »). Sans nom de scénario, `python3 tests/cibles.py` choisit seul ceux que vos changements
 concernent.
 
 ## 4. Livrer un essai
@@ -94,7 +94,7 @@ git restore src/outils/chronometre.js   # ce fichier redevient comme au dernier 
    ```
 4. `git restore src/outils/chronometre.js`. Ensuite `git status` dit « nothing to commit, working tree clean » (rien à
    enregistrer, dossier propre). S'il commence par « Not currently on any branch », vous n'êtes sur aucune branche :
-   ce n'est pas grave, voir le guide de survie § 6 pour en créer une. `dist/Glacis.html` n'apparaît jamais dans `git status` : la page fabriquée n'est pas
+   ce n'est pas grave, `git switch -c mon-sujet` en crée une. `dist/Glacis.html` n'apparaît jamais dans `git status` : la page fabriquée n'est pas
    suivie par Git ; c'est pour cela qu'il faut la refabriquer.
 
 **À retenir.** Modifier `src/`, fabriquer, vérifier ; `git diff` pour voir, `git restore` pour défaire.

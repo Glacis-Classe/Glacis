@@ -99,7 +99,7 @@ Les mots de la programmation qu'emploient la documentation et les messages des o
 | **Mise de côté** (`git stash`) | ranger des modifications hors de vue pour les reprendre plus tard ; à éviter pendant une publication, on oublie ce qu'on a rangé |
 | **Clone** | la copie d'un dépôt sur un ordinateur ; **superficiel** quand il ne garde qu'une partie de l'historique |
 | **Différence** (*diff*) | les lignes retirées (−) et ajoutées (+) entre deux états d'un fichier |
-| **Annuler** (`git restore`, `git revert`) | revenir à l'état enregistré d'un fichier ; défaire un commit par un commit inverse (voir le [guide de survie](GUIDE_DE_SURVIE.md#5-annuler)) |
+| **Annuler** (`git restore`, `git revert`) | revenir à l'état enregistré d'un fichier ; défaire un commit par un commit inverse (voir le [README](../README.md), partie « Construire et vérifier ») |
 | **Action** (GitHub Actions) | un programme que GitHub lance tout seul après un envoi : fabriquer, vérifier, publier |
 | **Pull request** | une demande de fusion commentée sur GitHub ; le projet n'en utilise pas (fusions par avance rapide après vérification) |
 

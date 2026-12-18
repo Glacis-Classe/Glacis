@@ -311,7 +311,7 @@ dossier ; une fois par clé).
 | Appel | Rôle |
 |---|---|
 | `Demonstration.ouvrir(tuto?)` | dans la vraie page : cadre `#demoFond` › `#demoCadre` sur `?classe-demo=1[&tuto=<id>]` ; sans effet si déjà ouvert ou si `DEMO` |
-| `Demonstration.fermer()` | retire le cadre, vide les clés `gldemo*` et la base `gldemo`, rend le focus (robot de l'assistant) |
+| `Demonstration.fermer()` | retire le cadre, vide les clés `gldemo*` et la base `gldemo`, rend le focus (ampoule de l'assistant) |
 | `Demonstration.dossier()` | dans la page de démonstration : le `DossierMemoire` et ses fichiers fictifs (`reglages/…`, `suivi/2026-11-06.json`, `suivi/2026-11-09.json`) ; `soir()` choisit la variante de 16 h 45 |
 | `Demonstration.installer()` | ruban `#demoRuban` (`#demoMoment`, `#demoQuitter`), tutoriel `?tuto=` lancé (par le moteur inscrit) |
 | `Demonstration.declarerTutoriels(T)` | le moteur des tutoriels s'inscrit (`AideAssistant`, à son chargement ; lot 12 : la démonstration n'importe plus l'accompagnement) |
@@ -343,12 +343,12 @@ Les documents du dossier restent cherchés par Explorer (`Applis.chercher`, lect
 
 ## Assistant (5.1.0)
 
-`Assistant.init()` installe la tête de robot à gauche et ses accès souris/clavier/tactile.
+`Assistant.init()` installe l'ampoule à gauche et ses accès souris/clavier/tactile.
 `Assistant.ouvrir(survol = false)` bascule la bulle au clic ; `true` ouvre sans focus ni fermeture si déjà ouverte,
 et sur « Apprendre › Cet écran » hors Journée quand l’écran a des tutoriels, sauf juste après l’action d’un conseil
 (`Assistant.suiteConseils`, posé par l’action, consommé à l’ouverture suivante).
 `Assistant.garder(oui)` règle le maintien temporaire, en mémoire de session ;
-`Assistant.fermer(revenir = true)` replie, avec retour du focus au robot si demandé.
+`Assistant.fermer(revenir = true)` replie, avec retour du focus à l'ampoule si demandé.
 `Assistant.fermerBientot()` programme le repli du survol après 600 ms sans toucher aux saisies.
 `Assistant.choisirOnglet("apprendre"|"conseils")` choisit son contenu.
 `AideAssistant.rendre()` actualise le catalogue selon l’écran ou le panneau ; `AideAssistant.contexte()` → `{cle, nom}`

@@ -63,10 +63,11 @@ reproductible à partir de lui ([`docs/PUBLICATION.md`](docs/PUBLICATION.md)) : 
 
 ## Lire ou modifier le code
 
-Lisez d'abord, et seulement, le [**guide de survie**](docs/GUIDE_DE_SURVIE.md) (une page) : installer les outils,
-construire la page, vérifier que tout va bien, voir ce qui a changé, annuler une modification. Il dit lui-même quoi lire
-ensuite (parcours d'apprentissage, glossaire). Le reste de la documentation (plusieurs centaines de pages) sert de
-référence : on y cherche une réponse, on ne la lit pas en entier ; elle commence à `docs/LISEZ-MOI.md`.
+Lisez d'abord, et seulement, la partie [**Construire et vérifier**](#construire-et-vérifier) plus bas : installer
+les outils, construire la page, vérifier que tout va bien, annuler une modification. Ensuite, le
+[parcours d'apprentissage](docs/apprendre/LISEZ-MOI.md) (trois leçons avec exercices) et le
+[glossaire](docs/GLOSSAIRE.md) quand un mot vous arrête. Le reste de la documentation (plusieurs centaines de pages) sert
+de référence : on y cherche une réponse, on ne la lit pas en entier ; elle commence à `docs/LISEZ-MOI.md`.
 
 **Un problème, une idée ?** Voir [`CONTRIBUTING.md`](CONTRIBUTING.md) : comment signaler, et ce qui est accepté ou non.
 
@@ -74,7 +75,7 @@ référence : on y cherche une réponse, on ne la lit pas en entier ; elle comme
 
 | Écran | Contenu |
 |---|---|
-| **Accueil** (ancienne Journée) | Grille de widgets : l'activité en cours et la suivante et la suivante, qui avancent avec l'horaire ; une case « faite » par activité, rapport du jour ; aperçu d'une journée préparée ; cours double ou triple |
+| **Accueil** (ancienne Journée) | Grille de widgets : l'activité en cours et la suivante, qui avancent avec l'horaire ; une case « faite » par activité, rapport du jour ; aperçu d'une journée préparée ; cours double ou triple |
 | **Tableaux** | Tableau blanc, tableau avec lignages (Seyès, cursive CP à majuscules bâtons, outils surligneur, règle, remplir, gomme), numération manipulable, opérations posées, géométrie avec instruments et figures mesurées, lecture en couleur et fluence ; séances enregistrées |
 | **Rituels** | Calcul mental, Flash Maths, explorer un nombre (cartes ou fleur), lecture flash, mot et phrase du jour, problèmes — du GS au CM2, trois paliers, progression en cinq périodes, séances |
 | **Élèves** | Appel, cantine, tirage au sort équitable, groupes, métiers |
@@ -85,7 +86,7 @@ référence : on y cherche une réponse, on ne la lit pas en entier ; elle comme
 | **Documents** | PDF, Word et images en fenêtres, mode présentation des PDF, « Au tableau » |
 | **Explorer** | Applis intégrées (Échecs, Labo des signes, La dizaine cachée, Les sons), outils, sites, documents ; dans l'application Windows, applis ajoutées à la main |
 
-L’**Assistant** propose une tête de robot au bord gauche : tutoriels visuels ciblés, recherche commune (écrans, outils,
+L’**Assistant** propose une ampoule au bord gauche : tutoriels visuels ciblés, recherche commune (écrans, outils,
 réglages, tutoriels ; Ctrl K), catalogue par écran et conseils du jour. Une **classe de démonstration** (classe fictive
 isolée, rien n’est enregistré) permet d’essayer les gestes pour de vrai.
 
@@ -106,7 +107,7 @@ range dans sa page.
 À lire plus tard : la carte des dossiers, pour savoir où chercher.
 
 ```
-src/                 le code : environ 270 modules JavaScript, environ 120 feuilles de style, rangés par écran
+src/                 le code : environ 300 modules JavaScript, environ 120 feuilles de style, rangés par écran
   coeur/             ce que tout le reste emploie : données, fenêtres, réglages, mises à jour, navigation, icônes…
   demarrage/         la navigation, les raccourcis clavier, la page de démarrage, la remise à zéro, window.Glacis
   journee/ tableaux/ rituels/ outils/ eleves/ preparer/ atelier/ resultats/ documents/ calendrier/ lecture/
@@ -131,18 +132,46 @@ ordre alphabétique : il s'exécute dans l'ordre de ses `import`) ; chaque modul
 
 ## Construire et vérifier
 
+**Installer les outils, une fois** : Git, Python 3, Node.js (version « LTS ») et Chrome ou Edge (Firefox et Safari ne
+savent pas relier un dossier). Puis, dans le dossier du dépôt :
+
 ```
-npm ci                                  # une fois, dans le dossier du dépôt : les outils (détail : guide de survie § 1)
-python3 build/construire.py             # fabrique dist/Glacis.html (quelques secondes)
-python3 build/verifier.py               # tout ce qui se vérifie en une minute environ, avec un bilan en français
+npm ci                                            # les outils de contrôle (dossier node_modules/, ignoré par Git)
+python3 -m pip install -r tests/requirements.txt  # Playwright, ruff, cryptography
+python3 -m playwright install chromium            # le navigateur des scénarios de test
+git config user.name "Votre nom"                  # votre nom dans chaque commit
+git config user.email "ADRESSE"                   # l'adresse privée que propose votre forge (réglages du compte)
 ```
+
+**Construire et vérifier** :
+
+```
+python3 build/construire.py                   # fabrique dist/Glacis.html (quelques secondes), à ouvrir dans Chrome ou Edge
+python3 build/verifier.py                     # tout ce qui se vérifie en une minute environ, avec un bilan en français
+python3 build/verifier.py --installer-garde   # une fois : chaque « git commit » lance d'abord cette vérification
+```
+
+La **garde avant chaque commit** refuse un commit qui casserait la page, les règles du code ou la documentation, avec
+le bilan qui dit quoi corriger. Ne la contournez pas (`git commit --no-verify`) : c'est elle qui protège la classe
+d'une page cassée. Pour essayer sans toucher à une vraie classe : **Assistant › Apprendre › Classe de démonstration**.
+
+**Voir ce qui a changé, travailler sans risque, annuler** :
+
+```
+git status                 # les fichiers modifiés, pas encore enregistrés (git diff : le détail)
+git switch -c mon-sujet    # une branche à vous, pour essayer sans risque
+git restore <fichier>      # un fichier modifié redevient comme au dernier commit (git restore . : tout)
+git revert <numéro>        # défait un commit déjà fait par un commit inverse : rien n'est effacé
+```
+
+Évitez `git push --force` et `git reset --hard` : ces commandes effacent l'historique.
 
 Les scénarios dans un vrai navigateur demandent Playwright une fois
 (`python3 -m pip install -r tests/requirements.txt` puis `python3 -m playwright install chromium`) :
 
 ```
 python3 tests/cibles.py                 # seulement les scénarios touchés par vos changements
-python3 tests/cibles.py --tous          # toute la suite (environ 145 scénarios, une heure sur 2 processeurs) : avant une publication
+python3 tests/cibles.py --tous          # toute la suite (environ 150 scénarios, une heure sur 2 processeurs) : avant une publication
 ```
 
 Une version destinée à la classe n'est publiée qu'après validation de l'auteur, sur le site des mises à jour (voir

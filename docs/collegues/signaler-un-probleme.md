@@ -19,5 +19,6 @@ Ni prénom d'élève, ni note, ni appréciation, ni information de santé. Rempl
 
 ## Autres canaux
 
-Les signalements peuvent aussi être déposés comme **tickets** sur La Forge, quand le dépôt public de Glacis y sera ouvert
-(adresse annoncée à ce moment-là).
+Les signalements et les idées peuvent aussi être déposés dans les
+[tickets du dépôt sur La Forge](https://forge.apps.education.fr/franckvarault/glacis/-/issues) (modèles « Signalement »
+et « Idée », voir [`CONTRIBUTING.md`](../../CONTRIBUTING.md)).

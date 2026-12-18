@@ -12,7 +12,7 @@ nombres en lettres pour l'horloge, le thermomètre, la numération et les rituel
 `tests/logique/outils.test.js`.
 
 Un seul fichier de tests rapides se lance en une fraction de seconde, avec `node` (le moteur JavaScript hors du
-navigateur, installé au guide de survie § 1) : `--test` lance son vérificateur de tests, `--test-reporter` lui fait
+navigateur, installé avec les outils, voir le README, partie « Construire et vérifier ») : `--test` lance son vérificateur de tests, `--test-reporter` lui fait
 écrire le rapport en français, une ligne par bloc (`tests/logique/rapport.mjs` ; `.mjs` est un fichier JavaScript) :
 
 ```
@@ -66,7 +66,7 @@ nombres et ce qu'ils doivent donner. Ajoutez, après la ligne `101: "cent-un",`,
 2. Corrigez sans `git restore` : remettez le s à la main. Relancez le test.
 3. Ajoutez le cas 180 (§ 3), relancez le test, puis lancez `python3 build/verifier.py`.
 4. Regardez `git diff`. Quels fichiers ont changé, et de combien de lignes ?
-5. Gardez le nouveau cas sur une branche à vous (guide de survie § 6), ou annulez-le.
+5. Gardez le nouveau cas sur une branche à vous (`git switch -c mon-sujet`), ou annulez-le.
 
 ## Corrigé
 
