@@ -6,7 +6,7 @@
   "scripts": {
     "icones": "tauri icon icone.png",
     "construire": "tauri build --bundles nsis",
-    "construire:linux": "tauri build --bundles deb,appimage"
+    "construire:linux": "tauri build --bundles deb"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.4"

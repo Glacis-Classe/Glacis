@@ -2,7 +2,7 @@
 
 La même page que dans le navigateur (`dist/Glacis.html`, édition Classe), affichée par une petite
 application de bureau, pour **Windows** (installateur NSIS, moteur WebView2) et, depuis le 29 novembre 2026, pour
-**Linux** (paquet `.deb` pour Zorin OS, Ubuntu, Debian, Mint ; fichier **AppImage** pour toutes les distributions ;
+**Linux** (paquet `.deb` pour Zorin OS, Ubuntu, Debian, Mint ;
 moteur WebKitGTK). Même code Rust pour les deux ; ce qui diffère est dit plus bas (« Linux »). Ce qu'elle apporte :
 
 - **dossier « Glacis » retenu** (fichier du profil de l'application) : choisi une fois, il est rebranché tout seul à chaque démarrage, même
@@ -39,16 +39,16 @@ Sur un ordinateur **Linux** (Ubuntu 22.04 ou plus récent ; paquets `libwebkit2g
 libxdo-dev libssl-dev patchelf file`, Rust et Node) :
 
     python build/construire-appli.py
-    cd tauri && npm ci && npm run construire:linux      # = npx tauri build --bundles deb,appimage
+    cd tauri && npm ci && npm run construire:linux      # = npx tauri build --bundles deb
 
-Résultat : `src-tauri/target/release/bundle/deb/Glacis_<version>_amd64.deb` (≈ 5 Mo : WebKitGTK vient du système) et
-`bundle/appimage/Glacis_<version>_amd64.AppImage` (≈ 80 Mo : WebKitGTK et GTK sont dedans).
+Résultat : `src-tauri/target/release/bundle/deb/Glacis_<version>_amd64.deb` (≈ 5 Mo : WebKitGTK vient du système).
+Pas d'AppImage : trop lourde pour le site (limite de 25 Mo par fichier, `docs/PUBLICATION.md`), décision du
+18 décembre 2026 ; le code de l'application sait encore la remplacer sur place (`installation.rs`), sans qu'aucun
+paquet n'en soit publié.
 
 ## Linux
 
-- **Installer** : double-clic sur le `.deb` (Logiciels de Zorin OS ou d'Ubuntu), ou `sudo apt install ./Glacis_….deb` ;
-  l'AppImage se rend exécutable (clic droit › Propriétés › « Autoriser l'exécution », ou `chmod +x`) puis se lance
-  telle quelle, de préférence rangée dans `~/Applications/` (sa mise à jour la remplace là où elle est).
+- **Installer** : double-clic sur le `.deb` (Logiciels de Zorin OS ou d'Ubuntu), ou `sudo apt install ./Glacis_….deb`.
 - **Dossier retenu** : `~/.config/fr.glacis-classe.glacis/dossier-glacis.txt` ; données du moteur (stockage de la page) :
   `~/.local/share/fr.glacis-classe.glacis/`. La fenêtre de choix du dossier est celle de GTK.
 - **Commande `systeme`** : dit à la page le système (`linux`) et le format (`deb`, `appimage`, ou rien pour une

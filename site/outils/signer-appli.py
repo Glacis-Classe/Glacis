@@ -1,5 +1,5 @@
 """Signe les paquets de l'application d'un paquet de version (outils/paquet.py) : l'installateur Windows et, quand la
-version les a, le .deb et l'AppImage de Linux. La signature (Minisign, pour le module de mise à jour de Tauri) est
+version l'a, le .deb de Linux. La signature (Minisign, pour le module de mise à jour de Tauri) est
 écrite dans le latest.json du paquet, plateforme par plateforme. L'application refuse un paquet dont la signature ne
 correspond pas à sa clé publique.
 
@@ -13,7 +13,7 @@ Chaîne de signature :
   · chaque signature est revérifiée ici comme le fait l'application (minisign-verify dans installer_paquet) : clé
     publique CLE_MAJ de tauri/src-tauri/src/lib.rs, signature du paquet, signature du commentaire, nom et version du
     fichier signé ; une signature que l'application refuserait n'est jamais publiée. Le nom signé donne aussi le format
-    du paquet (.exe, .deb, .AppImage) : l'application n'installe que le format sous lequel elle a été installée.
+    du paquet (.exe, .deb) : l'application n'installe que le format sous lequel elle a été installée.
 
     python site/outils/signer-appli.py <paquet>              # publication (secret TAURI_SIGNING_PRIVATE_KEY)
     python site/outils/signer-appli.py --a-blanc <paquet>    # essai : clé jetable, rien n'est écrit

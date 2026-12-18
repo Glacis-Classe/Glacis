@@ -20,7 +20,7 @@ releases = aide.charger("releases.py")
 
 def faux_paquet(dossier, version, signe=True, linux=False):
     """Un paquet de version minimal, comme outils/paquet.py l'écrit (page factice, installateur factice) ; `linux` : avec
-    le .deb et l'AppImage."""
+    le .deb."""
     dossier.mkdir(parents=True)
     page = f'<meta name="glacis-version" content="{version}">'.encode()
     (dossier / "Glacis.html").write_bytes(page)
@@ -30,8 +30,8 @@ def faux_paquet(dossier, version, signe=True, linux=False):
     (dossier / "fiche.json").write_text(json.dumps(fiche), encoding="utf-8")
     plateformes = ["windows-x86_64"] + (list(regles.PLATEFORMES_LINUX) if linux else [])
     for nom_plateforme in plateformes:
-        # l'AppImage est le gros paquet (≈ 80 Mio en vrai) : ici trois cents octets contre six
-        gros = nom_plateforme.endswith("appimage")
+        # le .deb sert de gros paquet (pour essayer la limite du site) : ici trois cents octets contre deux
+        gros = nom_plateforme.endswith("deb")
         (dossier / regles.nom_paquet(nom_plateforme, version)).write_bytes(b"paquet" * (50 if gros else 1))
     fiche_appli = {
         "version": version,
@@ -71,11 +71,10 @@ class Noms(unittest.TestCase):
     def test_paquets_linux(self):
         """Les paquets Linux portent le milieu « amd64 » ; « -essai » avant l'extension pour une pré-version."""
         self.assertEqual(regles.nom_paquet("linux-x86_64-deb", "6.1.0"), "Glacis_6.1.0_amd64.deb")
-        self.assertEqual(regles.nom_paquet("linux-x86_64-appimage", "6.1.0"), "Glacis_6.1.0_amd64.AppImage")
         self.assertEqual(regles.nom_paquet("linux-x86_64-deb", "6.1.0-beta.1"), "Glacis_6.1.0-beta.1_amd64-essai.deb")
         self.assertEqual(
-            paquet.adresse_paquet("linux-x86_64-appimage", "6.1.0-beta.1"),
-            "https://glacis-classe.fr/appli/essai/Glacis_6.1.0-beta.1_amd64-essai.AppImage",
+            paquet.adresse_paquet("linux-x86_64-deb", "6.1.0-beta.1"),
+            "https://glacis-classe.fr/appli/essai/Glacis_6.1.0-beta.1_amd64-essai.deb",
         )
 
     def test_notes_de_la_version_du_code(self):
@@ -135,27 +134,25 @@ class Rangement(unittest.TestCase):
         self.assertEqual(list((self.site / "appli" / "essai").glob("*.exe")), [])
 
     def test_paquets_linux_ranges(self):
-        """Le .deb et l'AppImage rejoignent l'installateur dans appli/ et sont annoncés par latest.json."""
+        """Le .deb rejoint l'installateur dans appli/ et est annoncé par latest.json (l'AppImage n'est plus publiée)."""
         self.ranger("6.1.0", linux=("6.1.0",))
         self.assertEqual(
             sorted(self.lire("appli/latest.json")["platforms"]),
-            ["linux-x86_64-appimage", "linux-x86_64-deb", "windows-x86_64"],
+            ["linux-x86_64-deb", "windows-x86_64"],
         )
-        for nom in ("Glacis_6.1.0_amd64.deb", "Glacis_6.1.0_amd64.AppImage", "Glacis_6.1.0_x64-setup.exe"):
+        for nom in ("Glacis_6.1.0_amd64.deb", "Glacis_6.1.0_x64-setup.exe"):
             self.assertTrue((self.site / "appli" / nom).is_file(), nom)
 
     def test_paquet_trop_gros_pour_le_site_reste_dans_la_release(self):
-        """Cloudflare Pages refuse un fichier de plus de 25 Mio : l'AppImage n'est ni copiée sur le site ni annoncée par son
-        latest.json ; le .deb et l'installateur restent."""
+        """Cloudflare Pages refuse un fichier de plus de 25 Mio : un paquet trop gros n'est ni copié sur le site ni annoncé par
+        son latest.json ; l'installateur reste."""
         ancienne = assembler.LIMITE_FICHIER_SITE
         assembler.LIMITE_FICHIER_SITE = 100
         self.addCleanup(setattr, assembler, "LIMITE_FICHIER_SITE", ancienne)
         self.ranger("6.1.0-beta.2", linux=("6.1.0-beta.2",))
-        self.assertEqual(
-            sorted(self.lire("appli/essai/latest.json")["platforms"]), ["linux-x86_64-deb", "windows-x86_64"]
-        )
-        self.assertEqual(list((self.site / "appli" / "essai").glob("*.AppImage")), [])
-        self.assertTrue((self.site / "appli" / "essai" / "Glacis_6.1.0-beta.2_amd64-essai.deb").is_file())
+        self.assertEqual(sorted(self.lire("appli/essai/latest.json")["platforms"]), ["windows-x86_64"])
+        self.assertEqual(list((self.site / "appli" / "essai").glob("*.deb")), [])
+        self.assertTrue((self.site / "appli" / "essai" / "Glacis_6.1.0-beta.2_x64-setup-essai.exe").is_file())
 
     def test_installateur_windows_trop_gros_refuse(self):
         """Sans installateur Windows sur le site, rien ne serait proposé : l'assemblage s'arrête."""

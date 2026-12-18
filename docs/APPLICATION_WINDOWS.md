@@ -1,6 +1,6 @@
 # Application de bureau : Windows et Linux (Tauri 2)
 
-> Depuis le 29 novembre 2026, la même coquille donne aussi l'**application Linux** (paquet `.deb` et AppImage, moteur
+> Depuis le 29 novembre 2026, la même coquille donne aussi l'**application Linux** (paquet `.deb`, moteur
 > WebKitGTK) : ce document garde son nom, ce qui est propre à Linux est au § 7 et dans `tauri/LISEZ-MOI.md` › Linux.
 
 **En bref.** L'application « Glacis » pour Windows affiche **la même page** que le navigateur (`dist/Glacis.html`,
@@ -149,20 +149,21 @@ installation (« Informations complémentaires » → « Exécuter quand même �
 
 **Linux : fait** (Windows et Linux).
 
-- **Formats** : `.deb` (Zorin OS, Ubuntu, Debian, Mint : petit, WebKitGTK fourni par le système, se met à jour avec le
-  mot de passe d'administrateur) et **AppImage** (toutes distributions, un seul fichier qui contient WebKitGTK et GTK,
-  se met à jour sans mot de passe). Fabriqués par le dépôt public sur **Ubuntu 22.04** : utilisables sur Ubuntu 22.04
+- **Format** : `.deb` (Zorin OS, Ubuntu, Debian, Mint : petit, WebKitGTK fourni par le système, se met à jour avec le
+  mot de passe d'administrateur). Plus d'AppImage depuis le 18 décembre 2026 (80 Mo : le site de Cloudflare Pages refuse
+  les fichiers de plus de 25 Mo ; le code de `installation.rs` sait encore la remplacer sur place, sans paquet publié).
+  Fabriqué par le dépôt public sur **Ubuntu 22.04** : utilisables sur Ubuntu 22.04
   et suivants (Zorin OS 17 et 18, Mint 21 et 22, Debian 12…).
-- **Fiche `latest.json`** : une plateforme par paquet, `windows-x86_64`, `linux-x86_64-deb`, `linux-x86_64-appimage`
-  (`site/outils/paquet.py` n'annonce les paquets Linux que s'ils ont été fabriqués) ; noms
-  `Glacis_<v>_amd64.deb` et `Glacis_<v>_amd64.AppImage` (`-essai` avant l'extension pour le canal d'essai). Une
+- **Fiche `latest.json`** : une plateforme par paquet, `windows-x86_64`, `linux-x86_64-deb`
+  (`site/outils/paquet.py` n'annonce le paquet Linux que s'il a été fabriqué) ; noms
+  `Glacis_<v>_amd64.deb` (`-essai` avant l'extension pour le canal d'essai). Une
   application Linux qui ne trouve pas son paquet dans la fiche n'a rien à installer (« à jour »).
 - **Code** : aucune autre différence dans `lib.rs` (`app_config_dir` donne `~/.config/fr.glacis-classe.glacis/`) ;
   installation des mises à jour par format (`installation.rs`) ; WebKitGTK sans rendu DMA-BUF (fenêtre vide sinon sur bien des ordinateurs) ;
   rendu logiciel automatique sans pilote graphique (`rendu_linux.rs`). Mode d'emploi pour l'enseignant :
   [`APPLICATION_LINUX.md`](APPLICATION_LINUX.md).
 - **Essayé le 29 novembre 2026** sur Ubuntu 24.04 (même base que Zorin OS 18), dans un écran virtuel : le `.deb` et
-  l'AppImage démarrent, rebranchent le dossier retenu, écrivent les données de la classe, affichent l'Accueil, les
+  l'AppImage (alors publiée) démarrent, rebranchent le dossier retenu, écrivent les données de la classe, affichent l'Accueil, les
   Tableaux, Explorer et l'appli Échecs (protocole `appli://`) ; fenêtre sans barre de titre avec ses pastilles.
 - **Essayé sur un vrai poste** (Zorin OS, carte NVIDIA) en décembre 2026 : fenêtre vide tant que Secure Boot refusait le
   pilote NVIDIA, Glacis affiché une fois le pilote réparé.

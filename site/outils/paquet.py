@@ -6,10 +6,9 @@ fabriquer. Le paquet devient ensuite les fichiers de la Release GitHub de la ver
     latest.json                      la fiche de l'application (signatures écrites par outils/signer-appli.py)
     Glacis_<version>_x64-setup.exe   l'installateur Windows (« -essai » à la fin du nom pour une pré-version)
     Glacis_<version>_amd64.deb       le paquet Linux Debian, Ubuntu, Zorin OS (s'il est donné)
-    Glacis_<version>_amd64.AppImage  le fichier Linux pour toutes les distributions (s'il est donné)
     essayer.zip                      la version en ligne et ses aperçus (versions stables seulement)
 
-    python site/outils/paquet.py --installateur <exe> [--deb <deb> --appimage <AppImage>] [--essayer dist/en-ligne]
+    python site/outils/paquet.py --installateur <exe> [--deb <deb>] [--essayer dist/en-ligne]
                                  [--date AAAA-MM-JJ] <dossier du paquet>
 
 Le numéro vient de src/coeur/version.js ; la page doit porter ce numéro (balise glacis-version) et être l'édition
@@ -97,7 +96,6 @@ def main():
     lecteur.add_argument("--page", default=str(RACINE / "dist" / "Glacis.html"))
     lecteur.add_argument("--installateur", required=True)
     lecteur.add_argument("--deb")
-    lecteur.add_argument("--appimage")
     lecteur.add_argument("--essayer")
     lecteur.add_argument("--date", default=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"))
     arguments = lecteur.parse_args()
@@ -107,13 +105,10 @@ def main():
     titre, notes = lire_notes(version)
     page = Path(arguments.page).read_bytes()
     controler_page(page, version, "classe")
-    if bool(arguments.deb) != bool(arguments.appimage):
-        sys.exit("--deb et --appimage vont ensemble : les deux paquets Linux, ou aucun")
     # plateforme de latest.json → fichier fabriqué ; l'installateur Windows est toujours là
     fabriques = {"windows-x86_64": Path(arguments.installateur)}
     if arguments.deb:
         fabriques["linux-x86_64-deb"] = Path(arguments.deb)
-        fabriques["linux-x86_64-appimage"] = Path(arguments.appimage)
     for fichier in fabriques.values():
         controler_fichier(fichier, version)
     if canal == "stable" and not arguments.essayer:

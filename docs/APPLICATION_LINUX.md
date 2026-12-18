@@ -6,16 +6,17 @@ Debian…). Le fonctionnement interne (code Rust, fabrication des paquets) est d
 
 ## 1. Quel fichier choisir
 
-Glacis pour Linux existe sous deux formes. Elles contiennent la même application.
+Glacis pour Linux existe sous une seule forme : le paquet `.deb`. Il y a eu aussi une AppImage dans la première bêta de la
+6.1 ; elle n'est plus proposée (décision du 18 décembre 2026 : elle pèse environ 80 Mo, ce que le site ne peut pas héberger
+(limite de 25 Mo), et une mise à jour automatique aurait demandé un autre hébergement).
 
 | Fichier | Pour qui | Taille | Mise à jour |
 |---|---|---|---|
 | **`Glacis_<version>_amd64.deb`** | Zorin OS, Ubuntu, Linux Mint, Debian (Ubuntu 22.04 ou plus récent) | ≈ 6 Mo | Glacis demande le **mot de passe d'administrateur** |
-| **`Glacis_<version>_amd64.AppImage`** | Toutes les distributions | ≈ 85 Mo | À la main (voir § 3) : pas de mise à jour automatique |
 
-Le `.deb` est conseillé sous Zorin OS : il est petit, parce qu'il utilise le moteur d'affichage déjà installé sur
-l'ordinateur (**WebKitGTK**, la pièce qui dessine les pages web dans les applications Linux). L'AppImage emporte son
-propre moteur : elle marche partout, mais pèse plus lourd.
+Le `.deb` est petit, parce qu'il utilise le moteur d'affichage déjà installé sur l'ordinateur (**WebKitGTK**, la pièce
+qui dessine les pages web dans les applications Linux). Les distributions qui n'utilisent pas les paquets `.deb` (Fedora,
+Arch…) ne sont pas prises en charge pour l'instant.
 
 ## 2. Installer
 
@@ -24,11 +25,6 @@ propre moteur : elle marche partout, mais pèse plus lourd.
 - Ou, dans un terminal, dans le dossier du fichier : `sudo apt install ./Glacis_<version>_amd64.deb`.
 - Glacis apparaît ensuite dans le menu des applications.
 - Pour le désinstaller : `sudo apt remove glacis`. Le dossier « Glacis » de la classe n'est pas touché.
-
-**AppImage**
-- Clic droit sur le fichier › Propriétés › Permissions › cocher « Autoriser l'exécution » (ou `chmod +x` dans un terminal).
-- Double-cliquer pour lancer. Rien n'est installé : le fichier est l'application. Le ranger une fois pour toutes
-  (par exemple dans un dossier « Applications » du dossier personnel), car la mise à jour le remplace sur place.
 
 Au premier lancement, Glacis demande où se trouve le dossier « Glacis » de la classe. Il le retient ensuite.
 Pour passer de la maison à l'école, le plus simple est de le mettre dans **Nuage**, le cloud de l'Éducation nationale
@@ -39,14 +35,9 @@ seul ordinateur, elle n'apporte rien.
 
 Glacis vérifie lui-même s'il existe une nouvelle version (Réglages › Mises à jour) et propose de l'installer.
 Chaque paquet est **signé** : Glacis refuse un fichier qui ne vient pas de glacis-classe.fr, ou qui est prévu pour une
-autre installation (un `.deb` n'est jamais installé à la place d'une AppImage, ni l'inverse).
+autre installation (un paquet prévu pour un autre système n'est jamais installé).
 
 - **`.deb`** : une fenêtre demande le mot de passe d'administrateur, puis Glacis se ferme, s'installe et se rouvre.
-- **AppImage** : **pas de mise à jour automatique pour l'instant.** Le site de Glacis (Cloudflare Pages) refuse les
-  fichiers de plus de 25 Mo et l'AppImage en pèse environ 85 ; l'application ne peut télécharger que depuis
-  glacis-classe.fr. L'AppImage se prend donc dans la page des Releases du dépôt public (`Releases › la version ›
-  Assets`) et remplace l'ancien fichier à la main. Le code de remplacement sur place existe dans l'application
-  (`installation.rs`), mais aucune fiche ne l'annonce. Le `.deb` se met à jour seul.
 
 ## 4. Fenêtre vide : Secure Boot et pilote NVIDIA
 
@@ -73,6 +64,6 @@ Si `nvidia-smi` n'existe pas : ouvrir « Pilotes additionnels » (Logiciels et m
 `nvidia-driver-…` conseillé, appliquer, puis reprendre à l'étape 1.
 
 **Si la fenêtre reste vide malgré tout** : lancer Glacis depuis un terminal en imposant le rendu logiciel,
-`GLACIS_RENDU=logiciel glacis` (ou `GLACIS_RENDU=logiciel ./Glacis_<version>_amd64.AppImage`), puis écrire à
+`GLACIS_RENDU=logiciel glacis`, puis écrire à
 contact@glacis-classe.fr en joignant ce que le terminal affiche.
 `GLACIS_RENDU=materiel` fait l'inverse : il garde la carte graphique même si Glacis n'a trouvé aucun pilote.

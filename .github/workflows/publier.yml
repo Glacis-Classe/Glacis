@@ -3,7 +3,7 @@
 # Étiquette vX.Y.Z sur main (version stable) ou vX.Y.Z-beta.N / vX.Y.Z-rc.N (pré-version, canal d'essai) :
 #   1. contrôles : l'étiquette est le numéro de src/coeur/version.js, ses notes existent, tests des outils du site ;
 #   2. la page (édition Classe) et la version en ligne, construites depuis les sources ;
-#   3. l'installateur Windows et, sur une machine Ubuntu 22.04, le .deb et l'AppImage de Linux, fabriqués par Tauri
+#   3. l'installateur Windows et, sur une machine Ubuntu 22.04, le .deb de Linux, fabriqués par Tauri
 #      depuis les mêmes sources (paquets utilisables sur Ubuntu 22.04 et suivants, Zorin OS 17 et 18, Mint, Debian 12) ;
 #   3 bis. en même temps : « Vérifier » (verifier.yml) doit être VERT sur exactement le commit publié, avec ses scénarios
 #      Chromium et WebKit (site/outils/exiger_verifier.py : l'action attend une exécution en cours, refuse un commit jamais
@@ -268,15 +268,15 @@ jobs:
           path: fabrique
       - name: Page de l'application et numéro de version
         run: python build/construire-appli.py --page fabrique/Glacis.html
-      - name: Fabriquer le .deb et l'AppImage (dépendances fixées)
+      - name: Fabriquer le .deb (dépendances fixées)
         working-directory: tauri
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx tauri build --bundles deb,appimage -- --locked
+          npx tauri build --bundles deb -- --locked
       - name: Rassembler les paquets
         run: |
           mkdir paquets-linux
-          cp tauri/src-tauri/target/release/bundle/deb/*_amd64.deb tauri/src-tauri/target/release/bundle/appimage/*_amd64.AppImage paquets-linux/
+          cp tauri/src-tauri/target/release/bundle/deb/*_amd64.deb paquets-linux/
           ls -l paquets-linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -311,7 +311,6 @@ jobs:
           --page fabrique/page/Glacis.html
           --installateur "$(ls fabrique/installateur/*.exe)"
           --deb "$(ls fabrique/linux/*.deb)"
-          --appimage "$(ls fabrique/linux/*.AppImage)"
           --essayer fabrique/page/en-ligne
       - name: Signature des paquets à blanc (clé jetable)
         run: python site/outils/signer-appli.py --a-blanc paquet
@@ -358,8 +357,8 @@ jobs:
           if [ "${{ needs.controles.outputs.canal }}" = "stable" ]; then essayer="--essayer fabrique/page/en-ligne"; fi
           python site/outils/paquet.py paquet --page fabrique/page/Glacis.html \
             --installateur "$(ls fabrique/installateur/*.exe)" \
-            --deb "$(ls fabrique/linux/*.deb)" --appimage "$(ls fabrique/linux/*.AppImage)" $essayer
-      - name: Signer l'installateur, le .deb et l'AppImage
+            --deb "$(ls fabrique/linux/*.deb)" $essayer
+      - name: Signer l'installateur et le .deb
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

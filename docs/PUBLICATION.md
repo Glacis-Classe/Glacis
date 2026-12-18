@@ -1,6 +1,6 @@
 # Publication
 
-Ce dépôt publie lui-même Glacis : la page, l'installateur Windows et les paquets Linux (`.deb`, AppImage) signés, les
+Ce dépôt publie lui-même Glacis : la page, l'installateur Windows et le paquet Linux (`.deb`) signé, les
 fiches de mise à jour et le site
 [`glacis-classe.fr`](https://glacis-classe.fr/). Tout passe par l'action **« Publier »**
 (`.github/workflows/publier.yml`) ; rien ne part sans une validation dans
@@ -16,7 +16,7 @@ l'environnement protégé `publication`.
    - **pré-version** (canal d'essai, « Proposer aussi les versions bêta ») : `vX.Y.Z-beta.N` ou `vX.Y.Z-rc.N`, sur
      n'importe quelle branche (en pratique `essai`).
 4. L'action vérifie que l'étiquette est bien le numéro de `version.js`, construit la page et la version en ligne,
-   fabrique l'installateur Windows et, sur une machine Ubuntu 22.04, le `.deb` et l'AppImage (utilisables sur Ubuntu 22.04
+   fabrique l'installateur Windows et, sur une machine Ubuntu 22.04, le `.deb` (utilisable sur Ubuntu 22.04
    et suivants, Zorin OS 17 et 18, Mint 21 et 22, Debian 12), et, en même temps, **exige que « Vérifier » soit vert sur
    exactement ce commit** (voir plus bas), puis **joue un test de fumée** sur la page fabriquée (dans Chromium, puis dans
    WebKit), puis attend la validation (« Review deployments » › `publication`). Un contrôle en échec arrête tout : rien
@@ -75,26 +75,24 @@ signé pour de vrai ni mis en ligne.
 |---|---|
 | `Glacis.html` | la page (édition Classe), construite par `build/construire.py` |
 | `fiche.json` | numéro, date, titre, notes, taille et empreinte SHA-256 de la page |
-| `latest.json` | la fiche de l'application, avec la signature de chaque paquet (`windows-x86_64`, `linux-x86_64-deb`, `linux-x86_64-appimage`) |
+| `latest.json` | la fiche de l'application, avec la signature de chaque paquet (`windows-x86_64`, `linux-x86_64-deb`) |
 | `Glacis_<version>_x64-setup.exe` | l'installateur Windows (`-essai` à la fin du nom pour une pré-version) |
 | `Glacis_<version>_amd64.deb` | le paquet Linux pour Zorin OS, Ubuntu, Debian, Mint (`-essai` avant l'extension pour une pré-version) |
-| `Glacis_<version>_amd64.AppImage` | le fichier Linux pour toutes les distributions (idem). **Reste dans la Release** : trop gros pour le site (voir ci-dessous) |
 | `essayer.zip` | la version en ligne et ses aperçus (versions stables seulement) |
 
 **Limite du site : 25 Mio par fichier.** Cloudflare Pages refuse tout fichier plus gros (« Pages only supports files up to
-25 MiB », arrêt de la mise en ligne, constaté le 18 décembre 2026 avec l'AppImage de 80 Mio). `assembler.py` ne dépose donc
-sur le site que les paquets sous `LIMITE_FICHIER_SITE` (`regles.py`) et retire des `latest.json` du site la plateforme d'un
-paquet trop gros : l'AppImage reste dans la Release (à télécharger à la main), et Glacis, installé en AppImage, ne se met pas
-à jour tout seul (la fiche n'a rien à lui proposer). L'installateur Windows ne peut pas être exclu : trop gros, l'assemblage
-s'arrête. Une mise à jour automatique de l'AppImage demanderait un autre hébergement des gros fichiers (R2 de Cloudflare, par
-exemple) et une adresse de plus dans la politique de contenu de l'application, donc un nouvel installateur : décision.
+25 MiB », arrêt de la mise en ligne, constaté le 18 décembre 2026 avec une AppImage de 80 Mio). C'est pourquoi Linux n'a
+que le `.deb` (décision, 18 décembre 2026 : « On ne propose que le deb »). Par sécurité, `assembler.py` ne dépose
+sur le site que les paquets sous `LIMITE_FICHIER_SITE` (`regles.py`) et retire du `latest.json` du site la plateforme d'un
+paquet plus gros, qui reste dans la Release (l'application ne télécharge que depuis `glacis-classe.fr`) ; un installateur
+Windows trop gros arrête l'assemblage.
 
 ## 3. Les outils (`site/outils/`)
 
 | Script | Rôle |
 |---|---|
 | `regles.py` | règles communes : canal, ordre des versions, noms des paquets de chaque plateforme (`PAQUETS`) |
-| `paquet.py` | réunit la page, l'installateur Windows, le `.deb` et l'AppImage (`--deb`, `--appimage`), les notes et la version en ligne en un paquet de version |
+| `paquet.py` | réunit la page, l'installateur Windows et le `.deb` (`--deb`), les notes et la version en ligne en un paquet de version |
 | `signer-appli.py` | signe chaque paquet de l'application (Minisign, outil Tauri fixé dans `site/outils/signature/`) et revérifie chaque signature comme l'application, avec la clé `CLE_MAJ` de `tauri/src-tauri/src/lib.rs` (le nom signé dit le format : l'application n'installe que celui sous lequel elle a été installée) |
 | `releases.py` | télécharge les paquets des versions en ligne depuis les Releases |
 | `assembler.py` | range les paquets dans `site/` (`stable/`, `essai/`, `entrees/`, `appli/`, `essayer/`) |

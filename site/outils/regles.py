@@ -3,7 +3,7 @@
 - l'ordre des versions (le même que Glacis : MiseAJour.comparer, build/numeros.py) ;
 - l'écriture d'un numéro : à trois nombres pour Tauri, courte pour la page (« 6.0 · bêta 30 ») ;
 - le canal d'une version et le dossier de l'application de chaque canal dans `appli/` ;
-- les paquets de l'application (installateur Windows, `.deb` et AppImage de Linux) : plateformes de `latest.json` et noms ;
+- les paquets de l'application (installateur Windows et `.deb` de Linux) : plateformes de `latest.json` et noms ;
 - les pages de présentation du site (liste `PAGES`) et les adresses sous lesquelles Cloudflare Pages les sert ;
 - la lecture d'un fichier `_headers` de Cloudflare Pages et les en-têtes qu'il joint à une adresse.
 
@@ -32,14 +32,12 @@ DOSSIER_APPLI = {"stable": "", "essai": "essai"}
 PAQUETS = {
     "windows-x86_64": ("x64-setup", "exe"),
     "linux-x86_64-deb": ("amd64", "deb"),
-    "linux-x86_64-appimage": ("amd64", "AppImage"),
 }
-PLATEFORMES_LINUX = ("linux-x86_64-deb", "linux-x86_64-appimage")
+PLATEFORMES_LINUX = ("linux-x86_64-deb",)
 # Cloudflare Pages refuse tout fichier de plus de 25 Mio (sinon « Pages only supports files up to 25 MiB » arrête la mise en
-# ligne) : un paquet plus gros ne se dépose pas sur le site, il reste dans la Release GitHub (l'AppImage de Linux, ≈ 80 Mio).
-# L'application ne peut le télécharger que depuis glacis-classe.fr (politique de contenu de la coquille) : sa plateforme
-# est retirée de latest.json publié sur le site, et son format ne se met pas à jour tout seul (le paquet se prend dans la
-# Release, voir docs/PUBLICATION.md).
+# ligne) : un paquet plus gros ne se dépose pas sur le site, il reste dans la Release GitHub (c'était le cas de l'AppImage,
+# ≈ 80 Mio, qui n'est plus publiée). L'application ne peut télécharger que depuis glacis-classe.fr (politique de contenu de
+# la coquille) : la plateforme d'un tel paquet est retirée de latest.json publié sur le site (docs/PUBLICATION.md).
 LIMITE_FICHIER_SITE = 25 * 1024 * 1024
 EXTENSIONS_PAQUETS = tuple(f"*.{extension}" for _, extension in PAQUETS.values())
 
