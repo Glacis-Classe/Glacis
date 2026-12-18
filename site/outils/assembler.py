@@ -19,7 +19,7 @@ de la branche de travail, où rien n'est signé).
 
 import json, shutil, sys, zipfile
 from pathlib import Path
-from regles import DOSSIER_APPLI, EXTENSIONS_PAQUETS, canal_de, ordre_version
+from regles import DOSSIER_APPLI, EXTENSIONS_PAQUETS, LIMITE_FICHIER_SITE, canal_de, ordre_version
 
 SITE = Path(__file__).resolve().parent.parent
 FABRIQUES = ("stable", "essai", "essayer", "entrees", "appli", "_site")
@@ -49,12 +49,24 @@ def ranger(dossier, fiche, fiche_appli, canal):
     )
     appli = SITE / "appli" / DOSSIER_APPLI[canal]
     appli.mkdir(parents=True, exist_ok=True)
-    noms = [plateforme["url"].rsplit("/", 1)[-1] for plateforme in fiche_appli["platforms"].values()]
-    for nom in noms:
+    noms = []
+    for nom_plateforme, plateforme in list(fiche_appli["platforms"].items()):
+        nom = plateforme["url"].rsplit("/", 1)[-1]
         if not (dossier / nom).is_file():
             sys.exit(f"{dossier} : paquet {nom} absent")
+        taille = (dossier / nom).stat().st_size
+        if taille > LIMITE_FICHIER_SITE:
+            # trop gros pour Cloudflare Pages : il reste dans la Release, et latest.json du site ne l'annonce pas
+            if nom_plateforme == "windows-x86_64":
+                sys.exit(f"{dossier} : l'installateur Windows ({taille} octets) dépasse la limite du site")
+            print(
+                f"{canal} : {nom} ({taille / 1048576:.1f} Mio) reste dans la Release, hors du site (limite {LIMITE_FICHIER_SITE // 1048576} Mio)"
+            )
+            del fiche_appli["platforms"][nom_plateforme]
+            continue
         shutil.copyfile(dossier / nom, appli / nom)
-    shutil.copyfile(dossier / "latest.json", appli / "latest.json")
+        noms.append(nom)
+    (appli / "latest.json").write_text(json.dumps(fiche_appli, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if canal == "stable":
         if not (dossier / "essayer.zip").is_file():
             sys.exit(f"{dossier} : essayer.zip absent (la version stable publie la version en ligne)")

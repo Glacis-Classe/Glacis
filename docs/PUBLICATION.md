@@ -78,8 +78,16 @@ signé pour de vrai ni mis en ligne.
 | `latest.json` | la fiche de l'application, avec la signature de chaque paquet (`windows-x86_64`, `linux-x86_64-deb`, `linux-x86_64-appimage`) |
 | `Glacis_<version>_x64-setup.exe` | l'installateur Windows (`-essai` à la fin du nom pour une pré-version) |
 | `Glacis_<version>_amd64.deb` | le paquet Linux pour Zorin OS, Ubuntu, Debian, Mint (`-essai` avant l'extension pour une pré-version) |
-| `Glacis_<version>_amd64.AppImage` | le fichier Linux pour toutes les distributions (idem) |
+| `Glacis_<version>_amd64.AppImage` | le fichier Linux pour toutes les distributions (idem). **Reste dans la Release** : trop gros pour le site (voir ci-dessous) |
 | `essayer.zip` | la version en ligne et ses aperçus (versions stables seulement) |
+
+**Limite du site : 25 Mio par fichier.** Cloudflare Pages refuse tout fichier plus gros (« Pages only supports files up to
+25 MiB », arrêt de la mise en ligne, constaté le 18 décembre 2026 avec l'AppImage de 80 Mio). `assembler.py` ne dépose donc
+sur le site que les paquets sous `LIMITE_FICHIER_SITE` (`regles.py`) et retire des `latest.json` du site la plateforme d'un
+paquet trop gros : l'AppImage reste dans la Release (à télécharger à la main), et Glacis, installé en AppImage, ne se met pas
+à jour tout seul (la fiche n'a rien à lui proposer). L'installateur Windows ne peut pas être exclu : trop gros, l'assemblage
+s'arrête. Une mise à jour automatique de l'AppImage demanderait un autre hébergement des gros fichiers (R2 de Cloudflare, par
+exemple) et une adresse de plus dans la politique de contenu de l'application, donc un nouvel installateur : décision.
 
 ## 3. Les outils (`site/outils/`)
 

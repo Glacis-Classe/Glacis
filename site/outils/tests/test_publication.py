@@ -30,7 +30,9 @@ def faux_paquet(dossier, version, signe=True, linux=False):
     (dossier / "fiche.json").write_text(json.dumps(fiche), encoding="utf-8")
     plateformes = ["windows-x86_64"] + (list(regles.PLATEFORMES_LINUX) if linux else [])
     for nom_plateforme in plateformes:
-        (dossier / regles.nom_paquet(nom_plateforme, version)).write_bytes(b"paquet")
+        # l'AppImage est le gros paquet (≈ 80 Mio en vrai) : ici trois cents octets contre six
+        gros = nom_plateforme.endswith("appimage")
+        (dossier / regles.nom_paquet(nom_plateforme, version)).write_bytes(b"paquet" * (50 if gros else 1))
     fiche_appli = {
         "version": version,
         "notes": "n",
@@ -141,6 +143,27 @@ class Rangement(unittest.TestCase):
         )
         for nom in ("Glacis_6.1.0_amd64.deb", "Glacis_6.1.0_amd64.AppImage", "Glacis_6.1.0_x64-setup.exe"):
             self.assertTrue((self.site / "appli" / nom).is_file(), nom)
+
+    def test_paquet_trop_gros_pour_le_site_reste_dans_la_release(self):
+        """Cloudflare Pages refuse un fichier de plus de 25 Mio : l'AppImage n'est ni copiée sur le site ni annoncée par son
+        latest.json ; le .deb et l'installateur restent."""
+        ancienne = assembler.LIMITE_FICHIER_SITE
+        assembler.LIMITE_FICHIER_SITE = 100
+        self.addCleanup(setattr, assembler, "LIMITE_FICHIER_SITE", ancienne)
+        self.ranger("6.1.0-beta.2", linux=("6.1.0-beta.2",))
+        self.assertEqual(
+            sorted(self.lire("appli/essai/latest.json")["platforms"]), ["linux-x86_64-deb", "windows-x86_64"]
+        )
+        self.assertEqual(list((self.site / "appli" / "essai").glob("*.AppImage")), [])
+        self.assertTrue((self.site / "appli" / "essai" / "Glacis_6.1.0-beta.2_amd64-essai.deb").is_file())
+
+    def test_installateur_windows_trop_gros_refuse(self):
+        """Sans installateur Windows sur le site, rien ne serait proposé : l'assemblage s'arrête."""
+        ancienne = assembler.LIMITE_FICHIER_SITE
+        assembler.LIMITE_FICHIER_SITE = 1
+        self.addCleanup(setattr, assembler, "LIMITE_FICHIER_SITE", ancienne)
+        with self.assertRaises(SystemExit):
+            self.ranger("6.0.1")
 
     def test_essai_depasse_sans_paquets_linux(self):
         """Une pré-version dépassée par la stable ne laisse aucun paquet, Linux compris."""
