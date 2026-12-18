@@ -29,7 +29,9 @@ async def page(navigateur, w, h, errs):
 async def chute(onglet):
     """un objet lâché sur un plateau tombe et rebondit (balance vivante, 17 novembre 2026) : on attend qu'il soit posé avant de le reprendre"""
     try:
-        await onglet.wait_for_function("[...Balance.g, ...Balance.d].every(x => !x.f)", timeout=4000)
+        await onglet.wait_for_function(
+            "[...Balance.g, ...Balance.d].every(x => !x.f)", timeout=30000
+        )  # attente d'un état : l'objet se pose en quelques images sur une machine libre, bien plus lentement sur une machine chargée
     except Exception as e:
         print("ERR objet encore en chute", e)
 
@@ -191,10 +193,15 @@ async def controler_minuteur_en_marche(onglet):
     )
     await onglet.click("#p-minuteur .boutonReglagesPanneau")
     await onglet.wait_for_timeout(300)
+    # on compare la fin du décompte avant et après le clic : l'écart est exactement une minute, quelle que soit la lenteur
+    # de la machine (la durée écoulée depuis le départ ne compte plus)
+    fin_avant = await onglet.evaluate("Minuteur.fin")
     await onglet.click('#p-minuteur [data-minuteur-minutes="-1"]')
-    await onglet.wait_for_timeout(80)
+    await onglet.wait_for_function("(fin) => Minuteur.fin !== fin", arg=fin_avant, timeout=30000)
+    fin_apres = await onglet.evaluate("Minuteur.fin")
+    verifier(fin_avant - fin_apres == 60000, f"en marche : − 1 min (la fin recule de {fin_avant - fin_apres} ms)")
     reste = await onglet.evaluate("Minuteur.fin - Date.now()")
-    verifier(115000 < reste < 121000, f"en marche : − 1 min ({reste})")
+    verifier(0 < reste < 180000, f"en marche : il reste du temps au décompte ({reste})")
     await onglet.click("#minuteurDepart")
     await onglet.wait_for_timeout(80)
     verifier("Reprendre" in await onglet.locator("#minuteurDepart").inner_text(), "pause : Reprendre")

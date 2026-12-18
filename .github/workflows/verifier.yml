@@ -1,10 +1,18 @@
-# Vérification légère à chaque envoi sur essai ou main (et à la demande) : les étapes de « python3 build/verifier.py »
-# (page construite, tests rapides et contrôles du code dont la mise en forme du Python et du Rust, types, documentation
-# vraie, mode d'emploi), plus l'audit des dépendances Rust de l'application (« cargo audit », base RustSec).
-# Les étapes sont lancées une par une, parce que build/verifier.py appelle aussi build/verifier-documentation.py
-# (journal des interventions), un fichier que ce dépôt public ne contient pas ; à regrouper en « python build/verifier.py »
+# Vérification à chaque envoi sur essai ou main (et à la demande). C'est ICI que se joue toute la preuve de qualité d'un
+# commit ; « Publier » (publier.yml) exige que cette action soit verte sur exactement le commit publié, puis ne rejoue
+# qu'un test de fumée sur la page qu'il fabrique. Un test instable ne bloque donc jamais une version : on relance
+# « Vérifier » (Re-run failed jobs, ou Run workflow sur la branche), sans recréer d'étiquette.
+#   · « Vérification du code » : les étapes de « python3 build/verifier.py » (page construite, tests rapides et contrôles du
+#     code dont la mise en forme du Python et du Rust, types, documentation vraie, mode d'emploi) ;
+#   · « Scénarios Chromium » : toute la suite de tests/tout.py dans Chromium, sur la page construite (--publication) ;
+#   · « Scénarios WebKit » : le jeu de scénarios WebKit (JEU_WEBKIT), le moteur le plus proche de WebKitGTK, celui de
+#     Glacis sous Linux ;
+#   · « Audit des dépendances Rust » : « cargo audit », base RustSec.
+# Les étapes de « Vérification du code » sont lancées une par une, parce que build/verifier.py appelle aussi le contrôle du
+# journal des interventions, un fichier que ce dépôt public ne contient pas ; à regrouper en « python build/verifier.py »
 # le jour où ce fichier ou cette étape change.
-# Les scénarios dans un navigateur ne sont pas joués ici : ils le sont avant chaque publication (publier.yml).
+# Les noms « Scénarios Chromium » et « Scénarios WebKit » sont lus par « Publier » (site/outils/exiger_verifier.py) : les
+# changer là-bas aussi.
 #
 # Sécurité : actions désignées par leur commit (étiquette en commentaire) ; outils installés par « npm ci
 # --ignore-scripts » ; aucun secret.
@@ -50,6 +58,116 @@ jobs:
         run: python build/documentation-lisible.py
       - name: Mode d'emploi
         run: python build/verifier-manuel.py
+
+  page:
+    # la page construite une fois, jouée par les deux jobs de scénarios (et rangée 30 jours : « Publier » compare son
+    # empreinte à celle de la page qu'il fabrique)
+    name: Page construite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Outils de construction (versions fixées, sans scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install --require-hashes --only-binary=':all:' -r tests/exigences-ci.txt
+      - name: Construire la page
+        run: python build/construire.py
+      - name: Empreinte de la page
+        run: |
+          sha256sum dist/Glacis.html | tee dist/Glacis.html.sha256
+          echo "Page construite : $(cut -c1-16 dist/Glacis.html.sha256)…" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page-verifiee
+          # les scénarios jouent aussi les applis construites (dist/applis/) et la carte des sources (trouver-module.py)
+          path: |
+            dist/Glacis.html
+            dist/Glacis.html.sha256
+            dist/Glacis.programme.map
+            dist/applis/
+          if-no-files-found: error
+          retention-days: 30
+
+  scenarios-chromium:
+    name: Scénarios Chromium
+    needs: page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Outils de test (versions fixées, sans scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install --require-hashes --only-binary=':all:' -r tests/exigences-ci.txt
+          python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page-verifiee
+          path: dist
+      - name: Toute la suite dans Chromium
+        run: |
+          mkdir -p tests/sorties
+          python tests/cibles.py --publication --jobs 4 --sortie tests/sorties/chromium.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: scenarios-chromium
+          path: |
+            tests/sorties/chromium.log
+            tests/sorties/echecs/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  scenarios-webkit:
+    # Glacis tourne dans WebKitGTK sous Linux (docs/TESTS.md § 1 decies). Deux scénarios à la fois seulement : à quatre sur
+    # quatre processeurs, trois d'entre eux dépassaient leur délai.
+    name: Scénarios WebKit
+    needs: page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Outils de test (versions fixées, sans scripts)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install --require-hashes --only-binary=':all:' -r tests/exigences-ci.txt
+          python -m playwright install --with-deps webkit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: page-verifiee
+          path: dist
+      - name: Le jeu de scénarios dans WebKit
+        run: |
+          mkdir -p tests/sorties
+          python tests/cibles.py --moteur webkit --jobs 2 --sortie tests/sorties/webkit.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: scenarios-webkit
+          path: |
+            tests/sorties/webkit.log
+            tests/sorties/echecs/
+          if-no-files-found: ignore
+          retention-days: 14
 
   audit-rust:
     name: Audit des dépendances Rust

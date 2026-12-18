@@ -18,7 +18,7 @@ outils/signer-appli.py). Les essais installés jusqu'à la bêta 13 ne lisent qu
 ainsi la version stable dès sa sortie, et personne ne reste sur une ancienne version d'essai.
 """
 
-import base64, hashlib, json, os, re, shutil, sys, urllib.error, urllib.request
+import base64, gzip, hashlib, json, os, re, shutil, sys, urllib.error, urllib.request
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -136,7 +136,12 @@ def empreinte(script):
 SCRIPT_EXECUTE = re.compile(r"<script>(.*?)</script>", re.S)  # script en ligne sans attribut : celui qui s'exécute
 SCRIPT_QUELCONQUE = re.compile(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S)  # tout script écrit dans la page
 PONT_PAR_ADRESSE = re.compile(r"<script\b[^>]*\bsrc=[\"']/_ma-classe/pont\.js[\"'][^>]*>\s*</script>", re.I)
-PAGE_D_APPLI = re.compile(r'"html":\s*"([A-Za-z0-9+/=]+)"')  # page d'une appli intégrée, en base64 dans la page
+# page d'une appli intégrée : depuis le 16 décembre 2026, un paquet de la page (gzip écrit en base64, lu par
+# paquetDeLaPage dans coeur/page.js) ; avant, un champ « html » en base64. Sans ses empreintes, la politique de contenu
+# bloque les scripts de l'appli et elle ne s'ouvre pas dans Glacis en ligne.
+PAQUET_D_APPLI = re.compile(
+    r'<script type="text/plain" id="paquet-appli-[^"]*" data-paquet="gzip">\s*([A-Za-z0-9+/=\s]+?)\s*</script>'
+)
 
 
 def scripts_de_glacis(nom):
@@ -149,9 +154,12 @@ def scripts_de_glacis(nom):
     # tous les scripts non vides, comme l'application (Tauri) : Glacis recrée pdf.js en ligne à partir du texte de
     # #pdfLib, qui doit donc être autorisé lui aussi
     scripts = [texte for texte in SCRIPT_QUELCONQUE.findall(page) if texte]
-    applis = PAGE_D_APPLI.findall(page)
+    applis = PAQUET_D_APPLI.findall(page)
+    annoncees = set(re.findall(r'\bpaquet"?:\s*"(paquet-appli-[^"]+)"', page))
+    if len(applis) != len(annoncees):  # une appli non comptée ne s'ouvrirait pas en ligne : on ne publie pas
+        sys.exit(f"{nom} : {len(annoncees)} appli(s) intégrée(s) annoncée(s), {len(applis)} page(s) d'appli lue(s)")
     for code in applis:
-        page_appli = base64.b64decode(code).decode("utf-8")
+        page_appli = gzip.decompress(base64.b64decode(code)).decode("utf-8")
         if pont:
             page_appli = PONT_PAR_ADRESSE.sub(lambda _: "<script>" + pont.group(1) + "</" + "script>", page_appli, 1)
         scripts += SCRIPT_EXECUTE.findall(page_appli)

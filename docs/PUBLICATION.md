@@ -17,38 +17,57 @@ l'environnement protégé `publication`.
      n'importe quelle branche (en pratique `essai`).
 4. L'action vérifie que l'étiquette est bien le numéro de `version.js`, construit la page et la version en ligne,
    fabrique l'installateur Windows et, sur une machine Ubuntu 22.04, le `.deb` et l'AppImage (utilisables sur Ubuntu 22.04
-   et suivants, Zorin OS 17 et 18, Mint 21 et 22, Debian 12), et, en même temps, **fait passer les tests de l'appli** à la
-   page construite (dans Chromium, puis dans WebKit : voir plus bas), puis attend la validation (« Review deployments » ›
-   `publication`). Un test en échec arrête tout : rien n'est proposé à la validation.
+   et suivants, Zorin OS 17 et 18, Mint 21 et 22, Debian 12), et, en même temps, **exige que « Vérifier » soit vert sur
+   exactement ce commit** (voir plus bas), puis **joue un test de fumée** sur la page fabriquée (dans Chromium, puis dans
+   WebKit), puis attend la validation (« Review deployments » › `publication`). Un contrôle en échec arrête tout : rien
+   n'est proposé à la validation.
 5. Après validation : les trois paquets sont signés, la **Release** de la version est créée (ses fichiers servent aux
    publications suivantes), les fiches sont signées et le site est mis en ligne.
 
 Le site montre toujours la dernière version stable, et la dernière pré-version si elle est plus récente. Une pré-version
 dépassée par une version stable n'est plus proposée : le canal d'essai annonce alors la version stable.
 
-**Les tests de chaque version** : `python tests/cibles.py --publication` (job « Tests de l'appli »), c'est-à-dire
-toute la suite de `tests/tout.py` sauf les scénarios de `HORS_PUBLICATION` (dans `tests/cibles.py`, chacun avec sa
-raison : `inventaire`, près d'une heure, et `metiers_historique`, au tirage parfois faux). Quatre scénarios à la fois ;
-un scénario en échec est relancé seul jusqu'à deux fois. Le bilan (`publication.log`) et la sortie complète de chaque
-échec restent 14 jours dans l'artefact « tests » de l'action : c'est la preuve que la version a passé ses tests.
-Avant de publier, lancer `python tests/cibles.py --publication` chez soi évite une surprise.
+**La preuve de qualité, en deux temps** (décision du 18 décembre 2026 : une publication ne doit plus échouer
+parce qu'une machine de GitHub est lente) :
 
-**Les tests sous WebKit** (job « Tests WebKit ») : sous Linux, Glacis tourne dans WebKitGTK, pas dans Chromium. L'action
-joue donc aussi le jeu de 29 scénarios de `JEU_WEBKIT` (`tests/cibles.py`) dans le WebKit de Playwright, le moteur de
-test le plus proche : `python tests/cibles.py --moteur webkit` (détail : `docs/TESTS.md`, « Scénarios sous WebKit »). Deux
-scénarios à la fois. Un échec arrête aussi la publication ; le bilan est dans l'artefact « tests-webkit ».
+1. **« Vérifier »** (`verifier.yml`) tourne à chaque envoi sur `essai` ou
+   `main` (et à la demande : Actions › Vérifier › Run workflow). Il joue tout : la vérification du code (`python
+   build/verifier.py`, étape par étape, car ce dépôt n'a pas le contrôle du journal), **toute la suite de
+   scénarios dans Chromium** (`python tests/cibles.py --publication`, ce qui est dans `tests/tout.py` sauf
+   `HORS_PUBLICATION`) et **le jeu WebKit dans WebKit** (`python tests/cibles.py --moteur webkit`, 29 scénarios), plus
+   `cargo audit`. Un scénario en échec est relancé seul jusqu'à deux fois ; un bilan et la sortie de chaque échec
+   restent 14 jours (artefacts `scenarios-chromium` et `scenarios-webkit`).
+2. **« Publier »** n'en rejoue rien. Son job « « Vérifier » vert sur ce commit » (`site/outils/exiger_verifier.py`) lit
+   l'API de GitHub : il faut une exécution de « Vérifier » **terminée en succès sur exactement le commit étiqueté**, avec
+   ses travaux « Scénarios Chromium » et « Scénarios WebKit » réussis (un commit vérifié avant leur arrivée est refusé).
+   Une exécution en cours est attendue (2 h au plus) ; une exécution absente est attendue 5 minutes, puis la publication
+   s'arrête en disant quoi faire.
 
-**À chaque envoi sur `essai` ou `main`**, l'action légère `verifier.yml` lance
-les étapes de `python build/verifier.py` (page construite, tests rapides et contrôles du code, types, documentation,
-mode d'emploi ; une par une, car ce dépôt n'a pas `build/verifier-documentation.py`) et
-`cargo audit` sur `tauri/src-tauri/Cargo.lock` (base RustSec : une dépendance Rust à faille connue la met en rouge).
-Elle ne joue pas les scénarios du navigateur, réservés à la publication.
+**Si « Vérifier » est rouge à cause d'un test instable** : Actions › Vérifier › l'exécution en échec › « Re-run failed
+jobs » (ou Run workflow sur `essai`). Quand elle est verte, ouvrir l'exécution de « Publier » et la relancer (« Re-run all
+jobs ») : **l'étiquette et la Release ne se recréent pas**. Un vrai échec se corrige dans l'atelier, puis un nouvel
+export.
+
+**Le test de fumée** (job « Test de fumée ») répond à la seule question que « Vérifier » ne peut pas trancher : la page
+**réellement fabriquée** par « Publier » (réduction, emballage), celle des installateurs, fonctionne-t-elle ? `python
+tests/cibles.py --fumee` joue `JEU_FUMEE` : le scénario `fumee` (la page s'ouvre, l'Accueil affiche ses widgets, les
+quatre applis intégrées se lancent dans leur cadre isolé, un PDF et un Word s'ouvrent) et neuf scénarios courts. Tous
+**attendent un état, jamais une durée** ; chacun est durci par `--repeter 3 --charge 2` sous Chromium et sous WebKit avant
+d'entrer dans le jeu. Le job compare aussi l'empreinte de la page fabriquée à celle que « Vérifier » a jouée
+(information : un écart se signale en avertissement, la fumée fait foi). Bilans dans l'artefact `fumee`.
+
+Avant de publier, lancer `python tests/cibles.py --publication` chez soi reste le meilleur moyen d'éviter une surprise.
+`--fumee` (une minute) se lance aussi chez soi, après `python build/construire.py`.
+
+**Au quotidien** : exporter vers `essai`, attendre que « Vérifier » soit vert (une demi-heure environ), créer l'étiquette,
+valider « Publier ». Créer l'étiquette avant la fin de « Vérifier » marche aussi : « Publier » attend.
 
 **Republier le site** sans nouvelle version (après un changement de `site/` : page de présentation, films…) :
 Actions › Publier › Run workflow › `republier-le-site`. Le site est reconstruit à partir des Releases.
 
-**Essayer sans rien publier** : un envoi sur la branche `fabrication`, ou Run workflow › `essai`. Toute la chaîne passe,
-avec des clés jetables ; rien n'est signé pour de vrai ni mis en ligne.
+**Essayer sans rien publier** : un envoi sur la branche `fabrication`, ou Run workflow › `essai`. Toute la chaîne passe
+(le commit doit déjà avoir passé « Vérifier », donc venir de `essai` ou de `main`), avec des clés jetables ; rien n'est
+signé pour de vrai ni mis en ligne.
 
 ## 2. Ce que contient une Release
 

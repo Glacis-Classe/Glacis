@@ -38,6 +38,7 @@ TESTS = [
     "journal_contact",
     "geometrie_audio_blanc",
     "chargement",
+    "fumee",
     "visite_guidee",
     "journee",
     "journee_faites",

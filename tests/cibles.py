@@ -8,8 +8,10 @@
     python3 tests/cibles.py numeration outils ces scénarios-là
     python3 tests/cibles.py --tous            toute la suite de tests/tout.py, en parallèle (avant une publication)
     python3 tests/cibles.py --tous --carte    idem, et refait tests/carte-scenarios.json (modules utilisés, durées)
-    python3 tests/cibles.py --publication     la suite sauf les scénarios de HORS_PUBLICATION : ce que l'action de
-                                              publication lance avant chaque version (docs/PUBLICATION.md)
+    python3 tests/cibles.py --publication     la suite sauf les scénarios de HORS_PUBLICATION : ce que l'action
+                                              « Vérifier » lance à chaque envoi sur essai ou main (docs/PUBLICATION.md)
+    python3 tests/cibles.py --fumee           le test de fumée (JEU_FUMEE) : ce que l'action « Publier » lance sur la page
+                                              fabriquée juste avant de signer, avec --moteur webkit pour WebKit
 
     python3 tests/cibles.py --moteur webkit   le jeu de scénarios WebKit (JEU_WEBKIT, docs/TESTS.md § 1 decies) joué dans le
                                               WebKit de Playwright, le plus proche de WebKitGTK (Glacis sous Linux) ;
@@ -95,6 +97,24 @@ JEU_WEBKIT = [
     "documents_word",
     "applis_integrees",  # applis (dont les sons)
     "rappels_notes",  # popover (widget Notes)
+]
+# Test de fumée (--fumee) : joué par l'action « Publier » sur la page réellement fabriquée, juste avant de signer. La suite
+# complète a déjà passé dans « Vérifier » sur le même commit ; ici, une preuve rapide sur l'objet publié : la page s'ouvre,
+# l'Accueil s'affiche, les applis intégrées se lancent, un PDF et un Word s'ouvrent. Tous attendent un état, jamais une durée
+# (durcis par « --repeter 3 --charge 2 » sous Chromium et sous WebKit) ; en ajouter un demande la même épreuve ; pas
+# « donnees_dossier » : il lit le dossier privé du navigateur, que le WebKit de Playwright n'a pas.
+JEU_FUMEE = [
+    "fumee",  # ouverture, Accueil, les quatre applis intégrées, un PDF et un Word
+    "chargement",  # la page s'ouvre sans erreur JavaScript ni erreur de console
+    "lot2a_chargement",  # pdf.js chargé à la première ouverture seulement
+    "chargement_erreurs",  # un chargement qui échoue se dit sans casser la page
+    "metiers_images",  # Élèves : les images des métiers
+    "documents_pdf",  # PDF : télécommande
+    "documents_word",  # Word : feuilles, page suivante
+    "journee",  # l'Accueil et la journée
+    "fenetres",  # fenêtres et z-index
+    "onglets",
+    "themes_moteur",  # les thèmes (color-mix)
 ]
 # Outils et documents sans effet sur la page : ne lancent rien
 NEUTRES = re.compile(
@@ -505,11 +525,17 @@ def refaire_carte(durees, tests):
 
 
 def scenarios_demandes(args, tests, ecrire):
-    """Les scénarios demandés sur la ligne de commande (--tous, --publication ou des noms), ou None s'il faut choisir
+    """Les scénarios demandés sur la ligne de commande (--tous, --publication, --fumee ou des noms), ou None s'il faut choisir
     d'après les changements depuis la base."""
     if args.tous:
         ecrire(f"Toute la suite : {len(tests)} scénarios.")
         return list(tests)
+    if args.fumee:
+        inconnus = [n for n in JEU_FUMEE if n not in tests]
+        if inconnus:
+            sys.exit("Scénario(s) de JEU_FUMEE absent(s) de tests/tout.py : " + ", ".join(inconnus))
+        ecrire(f"Test de fumée : {len(JEU_FUMEE)} scénarios sur {len(tests)}.")
+        return list(JEU_FUMEE)
     if args.publication:
         noms = [n for n in tests if n not in HORS_PUBLICATION]
         ecrire(f"Scénarios de la publication : {len(noms)} sur {len(tests)}.")
@@ -536,6 +562,7 @@ def main():
     analyseur.add_argument("--tous", action="store_true")
     analyseur.add_argument("--carte", action="store_true")
     analyseur.add_argument("--publication", action="store_true")
+    analyseur.add_argument("--fumee", action="store_true")
     analyseur.add_argument("--moteur", choices=["chromium", "webkit"], default="chromium")
     analyseur.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     analyseur.add_argument("--sortie")

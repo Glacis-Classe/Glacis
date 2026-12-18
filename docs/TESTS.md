@@ -37,7 +37,8 @@ python3 tests/cibles.py --liste          # quels scénarios, et pourquoi (change
 python3 tests/cibles.py                  # les lancer, en parallèle
 python3 tests/cibles.py numeration       # tel scénario (ou plusieurs)
 python3 tests/cibles.py --tous --carte --sortie LOG   # suite complète + carte refaite (avant publication)
-python3 tests/cibles.py --publication    # ce que l'action de publication lance (suite sans HORS_PUBLICATION)
+python3 tests/cibles.py --publication    # ce que l'action « Vérifier » lance dans Chromium (suite sans HORS_PUBLICATION)
+python3 tests/cibles.py --fumee          # le test de fumée que « Publier » joue sur la page fabriquée (JEU_FUMEE)
 ```
 
 - **Choix** : dans un module JavaScript modifié, chaque passage changé est rattaché à la **fonction** qui le contient
@@ -450,11 +451,9 @@ la section « Scénarios sous WebKit » des dettes connues) :
   `depart_robuste` (l'IndexedDB muet injecté n'est pas pris en compte), `rituels_organisation` et `balance_minuteur_problemes`
   sous trop de charge.
 
-**Dans la publication** : le job « Tests de l'appli » (`.github/workflows/publier.yml`, dépôt public Glacis) installe seulement
-Chromium. Pour y ajouter ce jeu : `python -m playwright install --with-deps webkit` à côté de celui de Chromium, puis une
-seconde commande, `python tests/cibles.py --moteur webkit --jobs 2`, après `--publication` (environ 12 minutes de plus : 29 scénarios en 11,4 min à 2 en parallèle sur 4 processeurs, tous du premier coup ;
-le runner ubuntu-24.04 a 4 processeurs). Le jeu n'a été joué que dans le conteneur de travail (Ubuntu 24.04, Playwright
-1.66) : **aucun lancement sur GitHub Actions n'a été fait** par cette fiche.
+**Sur GitHub** : le jeu de 29 scénarios est joué dans WebKit par « Vérifier » (job « Scénarios WebKit », deux scénarios à la
+fois : à quatre sur quatre processeurs, trois dépassaient leur délai) ; « Publier » n'en joue que le test de fumée
+(§ 5). Le jeu a aussi tourné dans le conteneur de travail (Ubuntu 24.04, Playwright 1.60 à 1.66).
 
 ## 2. Écrire un test
 
@@ -512,10 +511,20 @@ de `tests/LISEZ-MOI.md` (le vérificateur de documentation le contrôle).
 
 ## 5. Tests sur GitHub
 
-- **`.github/workflows/publier.yml` — « Publier »**, job **« Tests de l'appli »** : à chaque version (étiquette `v*`)
-  et à chaque essai de la chaîne (branche `fabrication`, « Run workflow › essai »). Ubuntu 24.04, Python 3.12,
-  Chromium de Playwright, 60 min au plus : la page construite par le job « page » (celle qui sera publiée) passe
-  `python tests/cibles.py --publication --jobs 4` ; un échec arrête la publication avant la validation. Artefact
-  **tests** (14 jours) : bilan `publication.log` et sortie complète de chaque échec. Détail :
-  [`PUBLICATION.md`](PUBLICATION.md) § 1.
+- **`.github/workflows/verifier.yml` — « Vérifier »**, à chaque envoi sur `essai` ou `main` (et à la demande) : la page
+  est construite une fois (job « Page construite »), puis jouée par le job **« Scénarios Chromium »**
+  (`python tests/cibles.py --publication --jobs 4`, 90 min au plus) et le job **« Scénarios WebKit »**
+  (`python tests/cibles.py --moteur webkit --jobs 2`). Un scénario en échec est relancé seul jusqu'à deux fois ; si un
+  test reste rouge sur la machine lente de GitHub, on **relance « Vérifier »** (Re-run failed jobs). Artefacts
+  `scenarios-chromium` et `scenarios-webkit` (14 jours).
+- **`.github/workflows/publier.yml` — « Publier »** (étiquette `v*`, branche `fabrication`, « Run workflow › essai ») ne
+  rejoue pas la suite : le job « « Vérifier » vert sur ce commit » exige que « Vérifier » soit vert sur exactement le même
+  commit (`site/outils/exiger_verifier.py`, testé par `site/outils/tests/test_exiger_verifier.py`), puis le job **« Test
+  de fumée »** joue `python tests/cibles.py --fumee` (Chromium) et `--fumee --moteur webkit` sur la page fabriquée ici,
+  celle qui sera publiée. Artefact `fumee`. Détail : [`PUBLICATION.md`](PUBLICATION.md) § 1.
+- **Écrire un scénario de fumée** : seulement des attentes d'état (`jusqua`, `vaut`, `relire`, `wait_for_function`), avec
+  un délai large (45 s) : jamais de `wait_for_timeout` qui décide d'un résultat. Avant de l'ajouter à `JEU_FUMEE`
+  (`tests/cibles.py`) : `python3 tests/cibles.py MON_SCENARIO --repeter 3 --charge 2 --jobs 2`, sous Chromium **et** avec
+  `--moteur webkit`, sans aucun échec. Pas `donnees_dossier` ni les scénarios qui lisent le dossier privé du navigateur
+  (OPFS) : le WebKit de Playwright ne l'a pas.
 - Pendant le travail, la suite **locale** (`tests/cibles.py`) fait foi : aucun test ne tourne à chaque envoi.

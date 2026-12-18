@@ -123,6 +123,23 @@ async def verifier_word_avec_image(page):
     await page.wait_for_timeout(600)
 
 
+async def verifier_les_applis_integrees(page):
+    """Chaque appli intégrée s'ouvre et ses scripts s'exécutent : elle déclare sa barre par le pont. Dans un cadre
+    « blob: » (navigateur, ou application sans dossier connecté), ses scripts ne passent que par leurs empreintes
+    (build/empreintes_applis.py) : sans elles, l'appli restait blanche (18 décembre 2026)."""
+    ouvertes = await page.evaluate(
+        """async () => { const out = [];
+              for (const appli of Applis.integrees()) {
+                await Applis.lancer(appli);
+                for (let essai = 0; essai < 40 && !Applis.scene?.barre; essai++) await new Promise(fin => setTimeout(fin, 100));
+                out.push(appli.id + (Applis.scene?.barre ? '' : ' : rien déclaré'));
+                Applis.quitterScene(false, appli.id);
+              }
+              return out; }"""
+    )
+    assert ouvertes and all(" : " not in x for x in ouvertes), f"applis intégrées sous la politique : {ouvertes}"
+
+
 async def verifier_l_accueil_et_les_cartes(page):
     """Vérifie l'Accueil : carte, œuvre, Ce jour-là, avec leurs images intégrées."""
     # ----- Accueil : carte, œuvre, ce jour-là (cartes et images intégrées)
@@ -139,6 +156,7 @@ async def verifier_l_accueil_et_les_cartes(page):
     # ----- Explorer, impression A4 (cadre écrit par la page), classe de démonstration
     await page.evaluate("Applis.ouvrir(); 0")
     await page.wait_for_timeout(500)
+    await verifier_les_applis_integrees(page)
     await page.evaluate("Applis.fermer(); 0")
     await page.wait_for_timeout(300)
     await page.evaluate(

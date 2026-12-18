@@ -1,5 +1,5 @@
 """Sert dist/ en HTTP avec la politique de contenu (CSP) de l'application Windows, telle que Tauri l'applique : la
-politique de tauri/src-tauri/tauri.conf.json, et dans script-src l'empreinte SHA-256 de chaque <script> non vide de la
+politique de tauri/src-tauri/tauri.conf.json (avec les scripts des applis intégrées, build/empreintes_applis.py), et dans script-src l'empreinte SHA-256 de chaque <script> non vide de la
 page (Tauri les calcule à la compilation ; « dangerousDisableAssetCspModification » laisse style-src tel quel). Les
 violations sont envoyées à /csp-rapport et notées dans tests/sorties/csp-rapports.txt.
 
@@ -13,10 +13,13 @@ WebView2 est un Chromium : la même politique, appliquée par le même moteur, s
 adresses propres à l'application changent : 'self' vaut ici http://127.0.0.1:<port> (http://tauri.localhost dans
 l'application)."""
 
-import base64, hashlib, html.parser, json, pathlib, threading, urllib.parse
+import base64, hashlib, html.parser, json, pathlib, sys, threading, urllib.parse
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / "build"))
+from empreintes_applis import empreintes_des_applis  # noqa: E402
+
 DIST = RACINE / "dist"
 CONF = RACINE / "tauri" / "src-tauri" / "tauri.conf.json"
 SORTIES = RACINE / "tests" / "sorties"
@@ -62,8 +65,12 @@ EVAL = False  # toute la suite : Playwright évalue ses attentes (wait_for_funct
 
 
 def politique(page):
+    """La politique de contenu de l'application pour cette page, telle que Tauri l'applique (et un rapport des violations)."""
     csp = dict(json.loads(CONF.read_text(encoding="utf-8"))["app"]["security"]["csp"])
-    csp["script-src"] = csp["script-src"] + " " + " ".join(empreintes(page)) + (" 'unsafe-eval'" if EVAL else "")
+    # script-src tel que build/construire-appli.py l'écrit ('self' et les scripts des applis intégrées, ouvertes sans
+    # dossier dans un cadre « blob: »), puis les empreintes que Tauri ajoute pour la page
+    applis = empreintes_des_applis(page.decode("utf-8"))
+    csp["script-src"] = " ".join(["'self'", *applis, *empreintes(page)]) + (" 'unsafe-eval'" if EVAL else "")
     return "; ".join(f"{k} {valeur}" for k, valeur in csp.items()) + "; report-uri /csp-rapport"
 
 

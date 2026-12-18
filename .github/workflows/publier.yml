@@ -5,15 +5,19 @@
 #   2. la page (édition Classe) et la version en ligne, construites depuis les sources ;
 #   3. l'installateur Windows et, sur une machine Ubuntu 22.04, le .deb et l'AppImage de Linux, fabriqués par Tauri
 #      depuis les mêmes sources (paquets utilisables sur Ubuntu 22.04 et suivants, Zorin OS 17 et 18, Mint, Debian 12) ;
-#   3 bis. en même temps, les tests de l'appli sur la page construite : « tests/cibles.py --publication » (toute la
-#      suite sauf deux scénarios, voir HORS_PUBLICATION) dans Chromium, et « tests/cibles.py --moteur webkit » (le jeu
-#      de 29 scénarios) dans le WebKit de Playwright, le plus proche de WebKitGTK, le moteur de Glacis sous Linux ;
-#      un scénario en échec arrête tout, avant la validation ;
+#   3 bis. en même temps : « Vérifier » (verifier.yml) doit être VERT sur exactement le commit publié, avec ses scénarios
+#      Chromium et WebKit (site/outils/exiger_verifier.py : l'action attend une exécution en cours, refuse un commit jamais
+#      vérifié). Publier ne rejoue donc plus la suite complète : le code testé est celui qui est publié, et un test
+#      instable se règle en relançant « Vérifier », sans recréer d'étiquette. Puis un TEST DE FUMÉE (tests/cibles.py
+#      --fumee, une dizaine de scénarios rapides qui attendent un état et non une durée) joue la page réellement
+#      fabriquée, dans Chromium et dans WebKit : la fabrication elle-même (réduction, emballage) est ainsi éprouvée ;
+#      un échec arrête tout, avant la validation ;
 #   4. après validation dans l'environnement protégé « publication » : signature des trois paquets, Release GitHub de
 #      la version (ses fichiers servent aux publications suivantes), signature des fiches et mise en ligne de
 #      https://glacis-classe.fr (Cloudflare Pages).
-# Envoi sur la branche fabrication, ou « Run workflow » avec « essai » : mêmes étapes 1 à 3 bis, puis toute la chaîne avec
-# des clés jetables ; rien n'est signé pour de vrai, rien n'est publié.
+# Envoi sur la branche fabrication, ou « Run workflow » avec « essai » : mêmes étapes 1 à 3 bis (le commit doit donc déjà
+# avoir passé « Vérifier » : branche essai ou main), puis toute la chaîne avec des clés jetables ; rien n'est signé pour de
+# vrai, rien n'est publié.
 # « Run workflow » avec « republier-le-site » : remet le site en ligne à partir des Releases (après un changement de
 # site/, sans nouvelle version de Glacis) ; validation dans « publication » aussi.
 #
@@ -112,50 +116,40 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  tests:
-    # la page testée est celle du job « page » : exactement celle qui sera publiée
-    name: Tests de l'appli
-    needs: [controles, page]
+  verifier-vert:
+    # la preuve de qualité du commit : « Vérifier » (verifier.yml) vert sur exactement ce commit, scénarios compris.
+    # Attend une exécution en cours (jusqu'à 2 h) ; refuse un commit jamais vérifié, avec la marche à suivre.
+    name: « Vérifier » vert sur ce commit
+    needs: controles
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 150
+    permissions:
+      actions: read # lire les exécutions de « Vérifier » et ses travaux
+      contents: read
+    outputs:
+      run_id: ${{ steps.preuve.outputs.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Outils de test (versions fixées, sans scripts)
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          pip install --require-hashes --only-binary=':all:' -r tests/exigences-ci.txt
-          python -m playwright install --with-deps chromium
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: page
-          path: dist
-      - name: Scénarios de la publication
-        run: |
-          mkdir -p tests/sorties
-          python tests/cibles.py --publication --jobs 4 --sortie tests/sorties/publication.log
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: tests
-          path: |
-            tests/sorties/publication.log
-            tests/sorties/echecs/
-          if-no-files-found: ignore
-          retention-days: 14
+      - name: « Vérifier » est vert sur ce commit
+        id: preuve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python site/outils/exiger_verifier.py --depot "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA"
 
-  webkit:
-    # même page que le job « tests », jouée dans WebKit : Glacis tourne dans WebKitGTK sous Linux (docs/TESTS.md § 1 decies).
-    # Deux scénarios à la fois seulement : à quatre sur quatre processeurs, trois d'entre eux dépassent leur délai.
-    name: Tests WebKit
-    needs: [controles, page]
+  fumee:
+    # test de fumée sur la page du job « page » : exactement celle qui sera publiée (et dans les installateurs). Il attend
+    # « Vérifier » : si la suite complète est rouge, inutile de jouer la fumée. Chromium puis WebKit (Glacis tourne dans
+    # WebKitGTK sous Linux) ; les deux sont jouées même si la première échoue, pour tout voir d'un coup.
+    name: Test de fumée
+    needs: [controles, page, verifier-vert]
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
+    permissions:
+      actions: read # télécharger la page jouée par « Vérifier » et la comparer
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -168,21 +162,38 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           pip install --require-hashes --only-binary=':all:' -r tests/exigences-ci.txt
-          python -m playwright install --with-deps webkit
+          python -m playwright install --with-deps chromium webkit
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: page
           path: dist
-      - name: Scénarios sous WebKit
+      - name: La page fabriquée est-elle celle que « Vérifier » a jouée ?
+        # information, pas barrage : la fumée ci-dessous éprouve de toute façon la page fabriquée ici
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ needs.verifier-vert.outputs.run_id }}" --name page-verifiee --dir verifiee || { echo "::warning::page de « Vérifier » introuvable (conservée 30 jours)"; exit 0; }
+          attendue=$(cut -d' ' -f1 verifiee/Glacis.html.sha256)
+          obtenue=$(sha256sum dist/Glacis.html | cut -d' ' -f1)
+          if [ "$attendue" = "$obtenue" ]; then
+            echo "Page identique à celle que « Vérifier » a jouée (${obtenue:0:16}…)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::la page fabriquée ici (${obtenue:0:16}…) diffère de celle que « Vérifier » a jouée (${attendue:0:16}…) : la fumée ci-dessous fait foi"
+          fi
+      - name: Test de fumée dans Chromium
         run: |
           mkdir -p tests/sorties
-          python tests/cibles.py --moteur webkit --jobs 2 --sortie tests/sorties/webkit.log
+          python tests/cibles.py --fumee --jobs 2 --sortie tests/sorties/fumee-chromium.log
+      - name: Test de fumée dans WebKit
+        if: ${{ !cancelled() }}
+        run: python tests/cibles.py --fumee --moteur webkit --jobs 2 --sortie tests/sorties/fumee-webkit.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: tests-webkit
+          name: fumee
           path: |
-            tests/sorties/webkit.log
+            tests/sorties/fumee-chromium.log
+            tests/sorties/fumee-webkit.log
             tests/sorties/echecs/
           if-no-files-found: ignore
           retention-days: 14
@@ -276,7 +287,7 @@ jobs:
 
   essai:
     name: Essai de la chaîne (rien n'est publié)
-    needs: [controles, page, windows, linux, tests, webkit]
+    needs: [controles, page, verifier-vert, fumee, windows, linux]
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
     steps:
@@ -313,7 +324,7 @@ jobs:
 
   publier:
     name: Publier ${{ needs.controles.outputs.version }}
-    needs: [controles, page, windows, linux, tests, webkit]
+    needs: [controles, page, verifier-vert, fumee, windows, linux]
     if: github.ref_type == 'tag'
     environment: publication
     runs-on: ubuntu-24.04

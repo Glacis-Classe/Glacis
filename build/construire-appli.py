@@ -5,7 +5,9 @@
 
 1. construit l'édition Classe (python build/construire.py) ;
 2. la copie en tauri/www/index.html (la page que l'application affiche) ;
-3. reporte le numéro de version (src/coeur/version.js) dans tauri/src-tauri/tauri.conf.json, Cargo.toml et Cargo.lock.
+3. reporte le numéro de version (src/coeur/version.js) dans tauri/src-tauri/tauri.conf.json, Cargo.toml et Cargo.lock ;
+4. écrit dans script-src de tauri.conf.json les empreintes des scripts des applis intégrées (build/empreintes_applis.py :
+   sans dossier connecté, une appli s'ouvre dans un cadre « blob: » qui hérite de la politique de la page).
 Refuse de commencer si tauri/src-tauri/licences/licences-rust.txt ne correspond plus à Cargo.lock (python
 build/licences-rust.py le réécrit avec cargo-about).
 L'installateur Windows se fabrique ensuite avec Tauri (voir tauri/LISEZ-MOI.md) : sur GitHub, l'action « Publier »
@@ -16,6 +18,7 @@ import json, re, shutil, subprocess, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from empreintes_applis import empreintes_des_applis  # noqa: E402
 from numeros import VERSION_JS, trois  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -46,6 +49,8 @@ def main():
     conf = TAURI / "src-tauri" / "tauri.conf.json"
     configuration = json.loads(conf.read_text(encoding="utf-8"))
     configuration["version"] = numero_version
+    csp = configuration["app"]["security"]["csp"]
+    csp["script-src"] = " ".join(["'self'", *empreintes_des_applis(page.read_text(encoding="utf-8"))])
     conf.write_text(json.dumps(configuration, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     cargo = TAURI / "src-tauri" / "Cargo.toml"
     cargo.write_text(
